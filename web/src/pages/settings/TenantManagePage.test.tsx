@@ -405,7 +405,8 @@ describe('TenantManagePage create', () => {
     ['contactPhone', '联系电话', '1'.repeat(33), 'contact phone must be at most 32 characters'],
     ['locale', '默认语言', 'abcdefghijk', 'locale must be a BCP-47 tag such as zh-CN'],
   ])('rejects_the_%s_column_width_boundary_before_calling_the_api', async (field, label, value, message) => {
-    const user2 = userEvent.setup()
+    // 边界值需逐键敲入超长字符串，关闭击键间延迟以免在慢机器上超过默认 5s 超时。
+    const user2 = userEvent.setup({ delay: null })
     renderPage()
     await screen.findByText('演示租户')
 
