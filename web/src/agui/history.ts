@@ -45,8 +45,9 @@ interface snapshotPayload {
 
 // collectSnapshotMessages 解析 SSE 流：只关心 data 行的 JSON 载荷，拿到
 // 首个 MESSAGES_SNAPSHOT 即取消读取（reader.cancel）并返回——历史立即
-// 渲染，不等快照流关闭；其后的事件对快照回放没有意义。
-async function collectSnapshotMessages(body: ReadableStream<Uint8Array>): Promise<snapshotPayload> {
+// 渲染，不等快照流关闭；其后的事件对快照回放没有意义。主线过滤快照
+// （/agui/dialogue/history，形状对齐本端点）复用同一解析。
+export async function collectSnapshotMessages(body: ReadableStream<Uint8Array>): Promise<snapshotPayload> {
   const reader = body.getReader()
   const decoder = new TextDecoder()
   let buffer = ''

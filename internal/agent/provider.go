@@ -88,9 +88,9 @@ func NewVectorStore(store biz.VectorStore) vectorstore.VectorStore {
 // 检索与列库工具共用检索用例（可见库集合与检索条件在 biz 收口），观测与
 // 审计经注入契约接入；cleanup 释放框架资源。测试注入替身走
 // NewStackWithOptions。
-func NewStack(c *conf.Agent, logger *slog.Logger, sessions session.Service, vectors vectorstore.VectorStore, users *biz.UserUsecase, search *biz.KnowledgeSearchUsecase, grants *biz.GrantUsecase, catalog biz.TextModelCatalog, observer biz.AgentRunObserver, audit *biz.AuditUsecase) (*Stack, func(), error) {
+func NewStack(c *conf.Agent, logger *slog.Logger, sessions session.Service, vectors vectorstore.VectorStore, users *biz.UserUsecase, search *biz.KnowledgeSearchUsecase, grants *biz.GrantUsecase, dialogue *biz.DialogueUsecase, catalog biz.TextModelCatalog, observer biz.AgentRunObserver, audit *biz.AuditUsecase) (*Stack, func(), error) {
 	st, err := NewStackWithOptions(c, logger, sessions, vectors, users, search, grants,
-		WithAuditHook(audit), WithRunObserver(observer), WithTextModelCatalog(catalog))
+		WithDialogueUsecase(dialogue), WithAuditHook(audit), WithRunObserver(observer), WithTextModelCatalog(catalog))
 	if err != nil {
 		return nil, nil, err
 	}

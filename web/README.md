@@ -112,6 +112,14 @@ npm 构建会覆盖占位页，提交前用
   按失败提示，不做 execCommand 回退。用户提问气泡下方右侧另有「复制提问」
   图标，默认透明，指针进入该条消息或聚焦后显示，复制提问原文。工具调用
   折叠卡的「参数」「结果」标题右侧各有复制图标，复制对应原文。
+- 对话树（可重编辑提问）：树化会话每次发送先 `POST /agui/dialogue/question`
+  建提问节点（重编辑经 `editOf` 在同分叉组建兄弟并接管主线选择），再以
+  `forwardedProps.dialogue.nodeId` 发起运行；流结束后 `POST
+  /agui/dialogue/answer` 提交回答并记录 runId。历史快照改走
+  `POST /agui/dialogue/history`（主线过滤，形状与 `/agui/history` 一致，
+  解析复用）；分叉点以 `‹ i/n ›` 控件切换主线（`agui/dialogue.ts` 的
+  `switchDialogueMainline` + 重拉快照重投影），存量无树会话保持既有
+  `/agui/history` 行为。
 - 历史回放：切换会话时 `POST /agui/history` 拉一次 messages snapshot
   （`agui/history.ts` 手解 SSE data 行）。拿到首份 `MESSAGES_SNAPSHOT` 即
   `reader.cancel()` 返回，不等快照运行走完；不跟 follow 流——上游 track

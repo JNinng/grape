@@ -5,37 +5,55 @@ import {
   PopoverAnchor,
   PopoverContent,
 } from '@/components/ui/popover'
+import { ForkNavigator } from './ForkNavigator'
 import { useHoverPopover } from './useHoverPopover'
 
 // QuestionNode 是一条可跳转的提问：id 与用户消息同源，text 是消息正文。
+// fork 是该提问在其分叉组内的位次（index 从 0 计）：树化会话才有，弹框
+// 列表以此显示 i/n 位次。
 export interface QuestionNode {
   id: string
   text: string
+  fork?: { index: number; count: number }
 }
 
 // userQuestionsOf 按流内顺序提取用户提问节点：只取用户消息，空正文不造
-// 节点（历史脏数据不生成不可读的跳转目标）。
-export function userQuestionsOf(items: ChatItem[]): QuestionNode[] {
+// 节点（历史脏数据不生成不可读的跳转目标）。forkOf 由调用方按树投影
+// 提供分叉位次（存量无树会话不传，节点不带 fork）。
+export function userQuestionsOf(
+  items: ChatItem[],
+  forkOf?: (messageId: string) => { index: number; count: number } | undefined,
+): QuestionNode[] {
   const questions: QuestionNode[] = []
   for (const item of items) {
     if (item.kind === 'message' && item.role === 'user' && item.content !== '') {
-      questions.push({ id: item.id, text: item.content })
+      questions.push({ id: item.id, text: item.content, fork: forkOf?.(item.id) })
     }
   }
   return questions
 }
 
 // QuestionNavigator 是消息区右侧中部的提问导航：竖排圆点对应每条提问，
-// 悬浮弹出单行提问列表（超长省略），点圆点或列表项都滚动到对应提问。
-// 没有提问时不渲染。滚动位置由调用方按 id 定位，本组件不感知滚动容器。
+// 悬浮弹出单行提问列表（超长省略，行尾带分叉位次 i/n），点圆点或列表
+// 项都滚动到对应提问。没有提问时不渲染。滚动位置由调用方按 id 定位，
+// 本组件不感知滚动容器。
 export function QuestionNavigator({
   items,
   onJump,
+  forkOf,
+  onForkSwitch,
+  forkBusy = false,
 }: {
   items: ChatItem[]
   onJump: (messageId: string) => void
+  forkOf?: (messageId: string) => { index: number; count: number } | undefined
+  // onForkSwitch 提供后，分叉提问的弹框行内出现 ‹ i/n › 切换控件（复用
+  // ForkNavigator），可直接在导航里切换主线分支；切换不关闭弹框，行内
+  // 位次随重投影即时更新。forkBusy 置真时切换控件禁用。
+  onForkSwitch?: (messageId: string, direction: 'left' | 'right') => void
+  forkBusy?: boolean
 }) {
-  const questions = useMemo(() => userQuestionsOf(items), [items])
+  const questions = useMemo(() => userQuestionsOf(items, forkOf), [items, forkOf])
   const { open, setOpen, cancelClose, scheduleClose } = useHoverPopover()
 
   const jump = (messageId: string) => {
@@ -92,17 +110,39 @@ export function QuestionNavigator({
         >
           <p className="px-2 py-1 text-xs text-muted-foreground">提问列表</p>
           <ul className="space-y-0.5">
-            {questions.map((question) => (
-              <li key={question.id}>
-                <button
-                  type="button"
-                  onClick={() => jump(question.id)}
-                  className="block w-full cursor-pointer truncate rounded-md px-2 py-1.5 text-left text-sm text-foreground transition-colors select-none hover:bg-brand-soft"
-                >
-                  {question.text}
-                </button>
-              </li>
-            ))}
+            {questions.map((question) => {
+              const switchable = question.fork !== undefined && onForkSwitch !== undefined
+              return (
+                <li key={question.id}>
+                  <div className="flex w-full items-center gap-1.5 rounded-md px-1.5 py-1 transition-colors hover:bg-brand-soft">
+                    <button
+                      type="button"
+                      onClick={() => jump(question.id)}
+                      className="min-w-0 flex-1 cursor-pointer truncate text-left text-sm text-foreground select-none"
+                    >
+                      {question.text}
+                    </button>
+                    {/* 位次徽标常显（fork 存在即展示）；切换控件仅在提供
+                        onForkSwitch 时出现（复用 ForkNavigator，含位次
+                        展示）。aria-hidden 保持行可访问名称为提问原文。 */}
+                    {question.fork !== undefined && !switchable && (
+                      <span aria-hidden className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                        {question.fork.index + 1}/{question.fork.count}
+                      </span>
+                    )}
+                    {switchable && question.fork !== undefined && (
+                      <ForkNavigator
+                        index={question.fork.index}
+                        count={question.fork.count}
+                        disabled={forkBusy}
+                        onPrev={() => onForkSwitch(question.id, 'left')}
+                        onNext={() => onForkSwitch(question.id, 'right')}
+                      />
+                    )}
+                  </div>
+                </li>
+              )
+            })}
           </ul>
         </PopoverContent>
       </Popover>

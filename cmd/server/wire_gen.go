@@ -270,10 +270,12 @@ func wireApp(confServer *conf.Server, confData *conf.Data, auth *conf.Auth, conf
 	vectorstoreVectorStore := agent.NewVectorStore(vectorStore)
 	grantRepo := pg_sqlc.NewGrantRepo(pg_sqlcData)
 	grantUsecase := biz.NewGrantUsecase(grantRepo)
+	dialogueRepo := pg_sqlc.NewDialogueRepo(pg_sqlcData)
+	dialogueUsecase := biz.NewDialogueUsecase(dialogueRepo)
 	runtimeMetrics := ops.NewRuntimeMetrics()
 	auditRepo := pg_sqlc.NewAuditRepo(pg_sqlcData)
 	auditUsecase := biz.NewAuditUsecase(auditRepo, redactRegistry)
-	stack, cleanup14, err := agent.NewStack(confAgent, logger, service2, vectorstoreVectorStore, userUsecase, knowledgeSearchUsecase, grantUsecase, modelResolver, runtimeMetrics, auditUsecase)
+	stack, cleanup14, err := agent.NewStack(confAgent, logger, service2, vectorstoreVectorStore, userUsecase, knowledgeSearchUsecase, grantUsecase, dialogueUsecase, modelResolver, runtimeMetrics, auditUsecase)
 	if err != nil {
 		cleanup13()
 		cleanup12()

@@ -42,6 +42,40 @@ type AgentConfirmationLog struct {
 	CreatedAt pgtype.Timestamp `db:"created_at" json:"created_at"`
 }
 
+// Agent 对话树节点：一个框架会话（thread_id）一棵树，节点按 Q→A 交替，分叉点为同 parent 的多个 Q（重编辑兄弟）；每个 Q 至多一个 A（部分唯一索引）；主线选择（selected）只落在 Q 上，切主线不改写已落库事件。树表只存 Q/A 纯文本正文与 run_id 关联，富内容以框架会话事件流为唯一事实。租户隔离 RLS + 应用层 tenant_id/user_id 参数双保险（与 96_agent_grant.sql 口径一致）
+type AgentDialogueNode struct {
+	// 节点行 ID（应用层发号）
+	ID int64 `db:"id" json:"id"`
+	// 租户 ID：仓储从认证 ctx 提取并显式过滤，不来自请求侧输入
+	TenantID string `db:"tenant_id" json:"tenant_id"`
+	// 属主用户 ID（对话树归属，即认证本人；仓储显式过滤作 RLS 关闭时兜底）
+	UserID int64 `db:"user_id" json:"user_id"`
+	// 对话树 ID，即框架会话 ID（AG-UI threadId），全程单轨
+	ThreadID string `db:"thread_id" json:"thread_id"`
+	// 树内节点 ID（应用层发号，全局唯一）：分支 filter key 以根到该节点的主线节点 id 链构造
+	NodeID string `db:"node_id" json:"node_id"`
+	// 父节点 ID：A 的父是所属 Q，下一轮 Q 的父是上一轮 A，根 Q 为 NULL（分叉组按同 parent 归一）
+	ParentID *string `db:"parent_id" json:"parent_id"`
+	// 节点类型：q 提问 / a 回答
+	Kind string `db:"kind" json:"kind"`
+	// 节点正文：Q 存提问原文（重编辑预填与摘要），A 可空（富内容以会话事件流为唯一事实）
+	Content string `db:"content" json:"content"`
+	// 该 Q 轮次模型运行的 AG-UI runId，answer 提交时落库，供主线快照按运行边界（RUN_STARTED/RUN_FINISHED）过滤 track 事件
+	RunID *string `db:"run_id" json:"run_id"`
+	// 同分叉点内从左到右的序号（组内 max+1 递增）
+	SiblingOrder int32 `db:"sibling_order" json:"sibling_order"`
+	// 主线选择：该分叉点选中的兄弟（仅 Q 有意义），单事务内组内清零 → 目标置位
+	Selected bool `db:"selected" json:"selected"`
+	// 创建操作者（属主本人）
+	CreatedBy int64 `db:"created_by" json:"created_by"`
+	// 创建时间（数据库时钟）
+	CreatedAt pgtype.Timestamp `db:"created_at" json:"created_at"`
+	// 最后更新操作者（切主线时显式赋值）
+	UpdatedBy *int64 `db:"updated_by" json:"updated_by"`
+	// 最后更新时间（切主线时显式赋值，不依赖触发器）
+	UpdatedAt pgtype.Timestamp `db:"updated_at" json:"updated_at"`
+}
+
 // 模型调用留痕表：记录管线侧每次模型/类模型调用（文本生成、向量化、检索重排、外部文档解析）的证据链（一次调用一行，append-only 不可变更）。scenario 词表由应用层把门（biz/model_call_log.go），无数据库 CHECK；保留期与归档策略由根目录 operations.md「保留期与归档统一口径」裁定，当前不设清理、不设归档目标，以全量保留为默认语义 [@default_sort: created_at DESC @pk: id]
 type AgentModelCallLog struct {
 	// 日志 ID，自增序列 [@dynamic: exact, membership]

@@ -2,7 +2,7 @@
 
 关系存储的声明资产目录：`schema/` 十五个域文件（表结构与注释 DSL）、
 `rls.sql` / `operate.sql` / `expose.sql`、`96_agent_grant.sql`、
-`98_*.sql` 函数声明文件与 `queries/`。本文件是这些对象里函数与命名查询的
+`96_agent_dialogue.sql`、`98_*.sql` 函数声明文件与 `queries/`。本文件是这些对象里函数与命名查询的
 索引：签名、属性与返回值约定。
 
 三层权限模型见 [permission.md](../../../../permission.md)，部署执行顺序见
@@ -36,13 +36,14 @@ doc）与本索引。再生成：本目录 `sqlc generate -f sqlc.yaml` 或项�
 | 15 | expose.sql | 只读判定函数、范围版本表与 bump 触发器 |
 | 16 | operate.sql | `fn_can_*` 写前判定与角色判定族 |
 | 17 | 96_agent_grant.sql | Agent 工具授权表、未撤销唯一约束与租户 RLS |
-| 18 | schema/97_agent_retrieval_log.sql | Agent 检索留痕表（append-only，`hits` 最终命中 + `stages` 阶段时间线 jsonb）与租户 RLS |
-| 19 | schema/99_model_call_log.sql | Agent 模型调用留痕表（append-only，动态查询能力由列注释 DSL 声明）与租户 RLS |
-| 20 | queries/ | 写侧判定、固定 CRUD、权限查询与 Agent 审计/授权/留痕/模型调用/知识库/介质/模型/对象读写（23 个文件、195 条查询） |
-| 21 | 98_menu_write.sql | sys_menu 四个 SECURITY DEFINER 受控写函数 |
-| 22 | 98_config_write.sql | sys_config 三个 SECURITY DEFINER 受控写函数 |
-| 23 | 98_model_write.sql | sys_model 平台行建/改/软删三个 SECURITY DEFINER 受控写函数 |
-| 24 | 98_tenant_guard.sql | 租户删除前置受控计数函数 |
+| 18 | 96_agent_dialogue.sql | Agent 对话树节点表（Q/A 交替、分叉与主线选择）、回答部分唯一约束与租户 RLS |
+| 19 | schema/97_agent_retrieval_log.sql | Agent 检索留痕表（append-only，`hits` 最终命中 + `stages` 阶段时间线 jsonb）与租户 RLS |
+| 20 | schema/99_model_call_log.sql | Agent 模型调用留痕表（append-only，动态查询能力由列注释 DSL 声明）与租户 RLS |
+| 21 | queries/ | 写侧判定、固定 CRUD、权限查询与 Agent 审计/授权/对话树/留痕/模型调用/知识库/介质/模型/对象读写（24 个文件、202 条查询） |
+| 22 | 98_menu_write.sql | sys_menu 四个 SECURITY DEFINER 受控写函数 |
+| 23 | 98_config_write.sql | sys_config 三个 SECURITY DEFINER 受控写函数 |
+| 24 | 98_model_write.sql | sys_model 平台行建/改/软删三个 SECURITY DEFINER 受控写函数 |
+| 25 | 98_tenant_guard.sql | 租户删除前置受控计数函数 |
 | — | role.sql | grape_u / test_u 角色、schema 使用权、DML 授权与 RLS 会话变量写入权 |
 | — | [seed/](seed/) | 生产默认种子：根租户自举数据，12 个 SQL 文件，顺序由 [seed.go](seed/seed.go) 声明 |
 | — | test_seed.sql | 集成测试种子（`t-test-*` 租户），仅由 `TestDeployFiles` 在生产清单后追加 |
@@ -65,8 +66,9 @@ doc）与本索引。再生成：本目录 `sqlc generate -f sqlc.yaml` 或项�
 91_knowledge + 92_model + 93_oss + 95_agent_audit + 97_agent_retrieval_log +
 99_model_call_log）+
 `rls.sql` / `operate.sql` / `expose.sql` + `96_agent_grant.sql` +
+`96_agent_dialogue.sql` +
 `98_menu_write.sql` + `98_config_write.sql` + `98_model_write.sql` +
-`98_tenant_guard.sql`；queries 列表 = `queries/` 二十三个文件。函数声明文件
+`98_tenant_guard.sql`；queries 列表 = `queries/` 二十四个文件。函数声明文件
 只提供 queries 调用所需签名（受控写、删除前置计数、权限判定），函数体是否
 存在由部署顺序保证。
 
@@ -621,7 +623,8 @@ append-only 日志面，应用层不重复过滤）；写入侧租户一律取�
 租户表策略统一为 `tenant_id = current_setting('app.tenant_id')`，读写都检查
 且表主不豁免（FORCE）；会话未设置变量时什么都读写不到。策略随域文件走
 （基线在 `rls.sql`、范围版本在 `expose.sql`、Agent 审计在
-`schema/95_agent_audit.sql`、工具授权在 `96_agent_grant.sql`、检索留痕在
+`schema/95_agent_audit.sql`、工具授权在 `96_agent_grant.sql`、对话树在
+`96_agent_dialogue.sql`、检索留痕在
 `schema/97_agent_retrieval_log.sql`、模型调用留痕在
 `schema/99_model_call_log.sql`）。`sys_tenant` 额外允许命中自身 `id`；
 `sys_config` 无租户列，不设 RLS。

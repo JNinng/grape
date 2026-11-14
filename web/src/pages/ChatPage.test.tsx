@@ -8,6 +8,19 @@ import { clearSession, setSession } from '../auth/store'
 vi.mock('../api/agentSessions', () => ({
   fetchAgentSessions: vi.fn(),
 }))
+vi.mock('../agui/dialogue', async (importOriginal) => ({
+  // 树投影纯函数（mainlineQuestions / forkGroupOf）保留真实现，仅替换
+  // 网络端点。
+  ...(await importOriginal<typeof import('../agui/dialogue')>()),
+  fetchDialogueThreads: vi.fn(async () => []),
+  fetchDialogueTree: vi.fn(async () => ({ threadId: '', nodes: [], mainline: [] })),
+  fetchDialogueHistory: vi.fn(async () => []),
+  createDialogueQuestion: vi.fn(async () => ({
+    nodeId: 'node-test-1',
+  })),
+  submitDialogueAnswer: vi.fn(async () => undefined),
+  switchDialogueMainline: vi.fn(),
+}))
 vi.mock('../agui/history', () => ({
   fetchHistorySnapshot: vi.fn(),
 }))
@@ -28,6 +41,12 @@ vi.mock('../api/session', () => ({
 
 import { fetchAgentSessions } from '../api/agentSessions'
 import { logout } from '../api/session'
+import {
+  createDialogueQuestion,
+  fetchDialogueHistory,
+  fetchDialogueTree,
+  type DialogueTree,
+} from '../agui/dialogue'
 import { fetchHistorySnapshot } from '../agui/history'
 import { AlreadyDecidedError, decideConfirmation, fetchPendingConfirmations } from '../agui/confirmation'
 import { cancelRun } from '../agui/cancel'
@@ -502,5 +521,67 @@ describe('ChatPage history convergence after decision', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+})
+
+describe('ChatPage inline question edit', () => {
+  it('edits_inline_prunes_the_old_branch_and_runs_with_dialogue_node', async () => {
+    // 树化会话：主线 n1（提问）→ a1（回答），历史已回放。
+    const dialogueTree: DialogueTree = {
+      threadId: 'thread-edit',
+      nodes: [
+        {
+          nodeId: 'n1',
+          parentId: '',
+          kind: 'q',
+          content: '第一个问题',
+          runId: 'run-1',
+          siblingOrder: 1,
+          selected: true,
+          createdAt: '2026-01-01T00:00:00Z',
+        },
+        {
+          nodeId: 'a1',
+          parentId: 'n1',
+          kind: 'a',
+          content: '',
+          runId: 'run-1',
+          siblingOrder: 1,
+          selected: false,
+          createdAt: '2026-01-01T00:01:00Z',
+        },
+      ],
+      mainline: ['n1', 'a1'],
+    }
+    vi.mocked(fetchDialogueTree).mockResolvedValue(dialogueTree)
+    vi.mocked(fetchDialogueHistory).mockResolvedValue([
+      { kind: 'message', id: 'u-1', role: 'user', content: '第一个问题' },
+      { kind: 'message', id: 'a-1', role: 'assistant', content: '第一答' },
+    ] as ChatItem[])
+    const stub = agentStub()
+    mockCreateAgent.mockReturnValue(stub as never)
+    const user = userEvent.setup()
+    renderChat()
+
+    await screen.findByText('第一答')
+    await user.click(screen.getByRole('button', { name: '重编辑提问' }))
+
+    // 行内编辑态：原气泡位置替换为编辑器，原文预填。
+    const editor = screen.getByLabelText('编辑提问') as HTMLTextAreaElement
+    expect(editor.value).toBe('第一个问题')
+    await user.clear(editor)
+    await user.type(editor, '修改后的问题')
+    await user.click(screen.getByRole('button', { name: '发送编辑后的提问' }))
+
+    await waitFor(() => expect(stub.runAgent).toHaveBeenCalledTimes(1))
+    // 兄弟提问建在被编辑节点所在分叉组（editOf = n1），运行携带其 nodeId。
+    expect(createDialogueQuestion).toHaveBeenCalledWith(expect.any(String), '修改后的问题', 'n1')
+    expect(stub.runAgent.mock.calls[0][0]).toMatchObject({
+      forwardedProps: { dialogue: { nodeId: 'node-test-1' } },
+    })
+    // 主线剪枝：被编辑提问之后的旧回答（第一答）退出视图，不出现新回答挂旧子树。
+    const log = screen.getByRole('log')
+    expect(log).toHaveTextContent('修改后的问题')
+    expect(log).not.toHaveTextContent('第一答')
   })
 })

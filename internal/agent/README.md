@@ -39,12 +39,13 @@ runner、AG-UI handler 与 ack 许可网关只在本层构造，server 经 servi
 | [llm.go](llm.go) | 模型链构造：OpenAI 兼容候选，failover / hedge / logging 包装与日志脱敏。 |
 | [textmodel.go](textmodel.go) | 按运行解析文本模型：catalog 非 nil 时经租户目录取 spec、按可变字段缓存整条链，否则用静态模型；非空时以 `agent.WithModel` 覆盖本次运行，并按 spec 的生成预算包装输出上限（`GenerationConfig.MaxTokens`）与追加 `agent.WithModelContextWindow`。 |
 | [thinking.go](thinking.go) | 按运行覆盖思考强度：从 `forwardedProps.thinking` 解析档位（off / low / medium / high），包装本次运行的模型并在每次请求副本上写 `GenerationConfig.ThinkingEnabled` 与 `ReasoningEffort`（保留 IterModel 能力）。 |
+| [dialogue.go](dialogue.go) | 对话树（可重编辑提问）的分支 filter key 注入：resolver 每次运行必被调用——`forwardedProps.dialogue.nodeId` 存在时按该节点推导，ack 恢复续跑按主线叶提问推导，thread 不在树表（存量会话）不注入保持框架默认；树化会话上推导失败一律拒绝运行（fail-closed，空/默认 key 会泄漏事件进全部分支）。 |
 | [concurrency.go](concurrency.go) | 按 userKey 的 chat 在途运行门控（超限 429），并向观测推送起止与拒绝。 |
 | [provider.go](provider.go) | Wire `ProviderSet`：骨架、框架会话存储（预建表、TTL 翻译）、向量适配器。 |
 | [identity/](identity/) | userKey 编解码、`UserKeyFromContext`、`ErrMissingIdentity`；身份的单一代码点。 |
 | [tools/](tools/README.md) | 业务工具（echo / 用户 / 检索 / 列库）、检索 ctx 事实接线（会话 + 查询 + 来源）、biz 向量契约的框架适配器（top_k 20 硬上限，当前仅框架侧面保留）。 |
 | [audit/](audit/) | 审计挂点 `Hook`、工具终态 wrapper、恢复路径代执行归集器、自动授权终态转写器、共用写入纪律 `WriteAudit`。 |
-| [httpapi/](httpapi/) | 会话列表、事件窗口、会话模型用量（模型型号与 token 用量；首字/思考为本轮口径）、授权管理、工具箱用户级启停端点（`{base}/toolboxes`）、许可源适配器，以及 ack 归属守卫与决定审计拦截器。 |
+| [httpapi/](httpapi/) | 会话列表、事件窗口、会话模型用量（模型型号与 token 用量；首字/思考为本轮口径）、授权管理、工具箱用户级启停端点（`{base}/toolboxes`）、对话树端点（`{base}/dialogue*`：threads/tree/question/answer/switch 与主线过滤快照 history，后者按主线各提问的 run_id 运行边界过滤 track 事件后复用框架快照折叠）、许可源适配器，以及 ack 归属守卫与决定审计拦截器。 |
 | [internal/testsupport/](internal/testsupport/) | 各包共享的替身与夹具；只允许 `_test.go` 导入，且不 import agent 树的生产包（否则成环）。 |
 
 ## 关键约束

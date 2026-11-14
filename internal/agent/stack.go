@@ -83,8 +83,11 @@ type Stack struct {
 	// usage 是会话模型用量端点（模型型号与 token 用量等调用事实）的
 	// 装配物，与事件窗口共用同一 session.Service 与 userKey 编码。
 	usage *httpapi.SessionUsage
-	audit audit.Hook
-	gate  *runGate
+	// dialogue 是对话树端点（可重编辑提问：threads/tree/question/
+	// answer/switch/history）的装配物，nil 即未启用对话树。
+	dialogue *httpapi.Dialogue
+	audit    audit.Hook
+	gate     *runGate
 }
 
 // StackOption 定制骨架装配，供测试注入替身（如 stub 模型）。
@@ -95,6 +98,14 @@ type stackOptions struct {
 	audit         audit.Hook
 	observer      biz.AgentRunObserver
 	catalog       biz.TextModelCatalog
+	dialogue      *biz.DialogueUsecase
+}
+
+// WithDialogueUsecase 注入对话树用例：树化会话的每次运行经 resolver 注入
+// 分支 filter key（可重编辑提问的事件分支，见 dialogue.go），并挂载对话
+// 树端点面。缺省 nil = 未启用对话树（测试装配、存量行为不变）。
+func WithDialogueUsecase(dialogue *biz.DialogueUsecase) StackOption {
+	return func(o *stackOptions) { o.dialogue = dialogue }
 }
 
 // WithModelOverride 用给定模型替换按配置构造的 LLM provider。
@@ -220,13 +231,15 @@ func NewStackWithOptions(c *conf.Agent, logger *slog.Logger, sessions session.Se
 	// 每次运行（含恢复路径续跑）都经网关许可策略评估；缺它则分级表
 	// 形同虚设、恢复路径降级为拒绝。同一 resolver 上追加本次运行的文本
 	// 模型（catalog 按租户解析、否则静态模型）、思考强度与工具箱启停的
-	// 运行覆盖（均来自 forwardedProps），许可策略保持原样。
-	runOptionResolver := toolboxRunOptionResolver(runModelOptionResolver(
-		o.catalog,
-		newTextModelCache(c.GetLlm()),
-		llm,
-		gateway.RunOptionResolver(),
-	))
+	// 运行覆盖（均来自 forwardedProps）、对话树的分支 filter key（树化
+	// 会话每次运行必注入，恢复路径按主线叶推导），许可策略保持原样。
+	runOptionResolver := dialogueRunOptionResolver(o.dialogue, c.GetAppName(),
+		toolboxRunOptionResolver(runModelOptionResolver(
+			o.catalog,
+			newTextModelCache(c.GetLlm()),
+			llm,
+			gateway.RunOptionResolver(),
+		)))
 	aguiRunner := aguirunner.New(coreRunner,
 		aguirunner.WithAppName(c.GetAppName()),
 		aguirunner.WithSessionService(sessions),
@@ -283,14 +296,24 @@ func NewStackWithOptions(c *conf.Agent, logger *slog.Logger, sessions session.Se
 	sessionTools := httpapi.NewSessionTools(sessions, c.GetAppName(), []httpapi.ToolboxView{
 		{Name: knowledgeToolboxName, Description: knowledgeToolboxDescription},
 	})
+	// 对话树端点面：未注入用例即不装配（nil 挂载跳过）；快照能力在
+	// 构造期断言（框架 runner 的可选能力接口）。
+	var dialogue *httpapi.Dialogue
+	if o.dialogue != nil {
+		dialogue, err = httpapi.NewDialogue(o.dialogue, sessions, aguiRunner, c.GetAppName())
+		if err != nil {
+			return nil, fmt.Errorf("agent: create dialogue endpoints: %w", err)
+		}
+	}
 	return &Stack{
-		handler:     newMux(aguiServer.Handler(), gateway, sessions, httpapi.NewGrantAdmin(grants), sessionTools, c.GetAppName(), base, o.audit, gate, logger),
+		handler:     newMux(aguiServer.Handler(), gateway, sessions, httpapi.NewGrantAdmin(grants), sessionTools, dialogue, c.GetAppName(), base, o.audit, gate, logger),
 		runner:      coreRunner,
 		basePath:    base,
 		vectors:     vectors,
 		sessions:    httpapi.NewSessionList(sessions, c.GetAppName()),
 		eventWindow: httpapi.NewEventWindow(sessions, c.GetAppName()),
 		usage:       httpapi.NewSessionUsage(sessions, c.GetAppName()),
+		dialogue:    dialogue,
 		audit:       o.audit,
 		gate:        gate,
 	}, nil
@@ -339,10 +362,10 @@ func (s *Stack) EventWindowHandler() nethttp.Handler { return s.eventWindow }
 func (s *Stack) SessionUsageHandler() nethttp.Handler { return s.usage }
 
 // newMux 构造外层 ServeMux：AG-UI 子树按前缀挂载，ackhttp 挂更深前缀，
-// 授权管理与工具箱启停端点以方法+路径模式先命中；ack 子树外套会话归属
-// 守卫，audit 非 nil 时守卫内层再套决定路由审计面。gate 为 nil 时 AG-UI
-// 原样挂载。
-func newMux(aguiHandler nethttp.Handler, gateway *ack.Gateway, sessions session.Service, grants *httpapi.GrantAdmin, toolboxes *httpapi.SessionTools, appName, basePath string, auditHook audit.Hook, gate *runGate, logger *slog.Logger) nethttp.Handler {
+// 授权管理、工具箱启停与对话树端点以方法+路径模式先命中；ack 子树外套
+// 会话归属守卫，audit 非 nil 时守卫内层再套决定路由审计面。gate 为 nil
+// 时 AG-UI 原样挂载。
+func newMux(aguiHandler nethttp.Handler, gateway *ack.Gateway, sessions session.Service, grants *httpapi.GrantAdmin, toolboxes *httpapi.SessionTools, dialogue *httpapi.Dialogue, appName, basePath string, auditHook audit.Hook, gate *runGate, logger *slog.Logger) nethttp.Handler {
 	mux := nethttp.NewServeMux()
 	if grants != nil {
 		mux.Handle(nethttp.MethodGet+" "+basePath+"/grants", grants)
@@ -350,6 +373,14 @@ func newMux(aguiHandler nethttp.Handler, gateway *ack.Gateway, sessions session.
 	}
 	mux.Handle(nethttp.MethodGet+" "+basePath+"/toolboxes", toolboxes)
 	mux.Handle(nethttp.MethodPost+" "+basePath+"/toolboxes", toolboxes)
+	if dialogue != nil {
+		mux.Handle(nethttp.MethodGet+" "+basePath+"/dialogue/threads", dialogue)
+		mux.Handle(nethttp.MethodGet+" "+basePath+"/dialogue", dialogue)
+		mux.Handle(nethttp.MethodPost+" "+basePath+"/dialogue/history", dialogue)
+		mux.Handle(nethttp.MethodPost+" "+basePath+"/dialogue/question", dialogue)
+		mux.Handle(nethttp.MethodPost+" "+basePath+"/dialogue/answer", dialogue)
+		mux.Handle(nethttp.MethodPost+" "+basePath+"/dialogue/switch", dialogue)
+	}
 	mux.Handle(basePath+"/", gate.wrap(basePath, aguiHandler))
 	ackMux := nethttp.NewServeMux()
 	ackhttp.Mount(ackMux, gateway, ackhttp.WithPrefix(basePath+defaultAckSuffix))

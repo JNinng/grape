@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { ChevronDownIcon, SparklesIcon } from 'lucide-react'
 import { groupChatUnits, type ChatItem, type MessageItem, type ReasoningItem, type ToolCallItem } from '../../agui/events'
 import {
@@ -51,9 +51,20 @@ function MessageBubble({ item }: { item: MessageItem }) {
 // MessageTurn 是带角色标签的单项消息（用户 / 系统）：标签在气泡上方，
 // 用户消息右对齐。data-message-id 供提问导航按 id 定位滚动；scroll-mt-6
 // 让 scrollIntoView 停在气泡上沿时留出呼吸空间。用户提问下方右侧有
-// 「复制提问」图标，默认透明，指针进入该条消息或键盘聚焦后显示。
-function MessageTurn({ item }: { item: MessageItem }) {
+// 「复制提问」图标与调用方注入的附加工具（重编辑 / 分支切换，树化会话
+// 才有），默认透明，指针进入该条消息或键盘聚焦后显示。editor 非空即该
+// 条处于行内编辑态：气泡与工具行整体替换为编辑器。
+function MessageTurn({
+  item,
+  userTools,
+  editor,
+}: {
+  item: MessageItem
+  userTools?: ReactNode
+  editor?: ReactNode
+}) {
   const isUser = item.role === 'user'
+  const editing = editor !== undefined && isUser
   return (
     <article
       data-role={item.role}
@@ -61,10 +72,15 @@ function MessageTurn({ item }: { item: MessageItem }) {
       className={`scroll-mt-6 ${isUser ? 'group/user flex flex-col items-end' : 'flex flex-col items-start'}`}
     >
       <span className="mb-1 px-1 text-xs text-muted-foreground">{roleLabel(item.role)}</span>
-      <MessageBubble item={item} />
-      {isUser && item.content !== '' && (
-        <div className="mt-1 px-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover/user:opacity-100">
-          <CopyTextButton text={item.content} label="复制提问" />
+      {editing ? (
+        editor
+      ) : (
+        <MessageBubble item={item} />
+      )}
+      {isUser && !editing && (item.content !== '' || userTools !== undefined) && (
+        <div className="mt-1 flex items-center gap-1.5 px-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover/user:opacity-100">
+          {userTools}
+          {item.content !== '' && <CopyTextButton text={item.content} label="复制提问" />}
         </div>
       )}
     </article>
@@ -98,7 +114,7 @@ function AssistantTurn({
             <div
               ref={answerRef}
               data-streaming={message.streaming ? 'true' : undefined}
-              className="w-fit max-w-full rounded-2xl rounded-bl-sm border bg-card px-4 py-2.5 text-sm leading-relaxed text-card-foreground shadow-xs"
+              className="w-full rounded-2xl rounded-bl-sm border bg-card px-4 py-2.5 text-sm leading-relaxed text-card-foreground shadow-xs"
             >
               {message.content === '' && message.streaming ? (
                 <span aria-hidden className="inline-block h-4 w-1 animate-pulse rounded-sm bg-current align-text-bottom" />
@@ -231,7 +247,21 @@ function ToolCallEntry({ item }: { item: ToolCallItem }) {
 // 落在标签之下。运行中且无任何流式项时补一行载入提示——模型在等首个
 // token 或内部处理阶段，界面仍需表达「正在思考」；工具执行中由工具卡
 // 自身的运行态承担提示，不重复呈现。空列表给出占位文案。
-export function MessageList({ items, running = false }: { items: ChatItem[]; running?: boolean }) {
+export function MessageList({
+  items,
+  running = false,
+  renderUserTools,
+  editBubble,
+}: {
+  items: ChatItem[]
+  running?: boolean
+  // renderUserTools 为用户消息注入附加工具（重编辑按钮、分支切换控件）：
+  // 树化会话由调用方按树投影生成，其余情况不传（工具位只有复制按钮）。
+  renderUserTools?: (item: MessageItem) => ReactNode
+  // editBubble 声明当前处于行内编辑态的用户消息：该条气泡与工具行整体
+  // 替换为调用方提供的编辑器节点（同一时刻至多一条）。
+  editBubble?: { messageId: string; editor: ReactNode }
+}) {
   const streaming = items.some(
     (item) => (item.kind === 'message' && item.streaming) || (item.kind === 'reasoning' && item.streaming),
   )
@@ -246,9 +276,18 @@ export function MessageList({ items, running = false }: { items: ChatItem[]; run
       {groupChatUnits(items).map((unit) =>
         unit.kind === 'item' ? (
           unit.item.kind === 'tool' ? (
-            <ToolCallEntry key={unit.item.toolCallId} item={unit.item} />
+            // 工具卡与助手回合共用同一助手列（85% 收敛）：思考框、回答
+            // 框与工具卡三种框宽度一致，不再各按内容/整行自由伸缩。
+            <div key={unit.item.toolCallId} className="flex w-full max-w-[85%] flex-col items-start">
+              <ToolCallEntry item={unit.item} />
+            </div>
           ) : (
-            <MessageTurn key={unit.item.id} item={unit.item} />
+            <MessageTurn
+              key={unit.item.id}
+              item={unit.item}
+              userTools={renderUserTools?.(unit.item)}
+              editor={editBubble !== undefined && editBubble.messageId === unit.item.id ? editBubble.editor : undefined}
+            />
           )
         ) : (
           <AssistantTurn

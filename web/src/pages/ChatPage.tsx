@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { Event, Message } from '@ag-ui/client'
 import { Link, useNavigate } from 'react-router'
 import {
@@ -6,6 +6,7 @@ import {
   FlaskConicalIcon,
   LogOutIcon,
   MoreHorizontalIcon,
+  PenLineIcon,
   PlusIcon,
   SendIcon,
   SettingsIcon,
@@ -16,6 +17,19 @@ import { logout } from '../api/session'
 import { createChatAgent } from '../agui/agent'
 import { cancelRun } from '../agui/cancel'
 import { fetchPendingConfirmations } from '../agui/confirmation'
+import {
+  createDialogueQuestion,
+  fetchDialogueHistory,
+  fetchDialogueThreads,
+  fetchDialogueTree,
+  forkGroupOf,
+  mainlineQuestions,
+  submitDialogueAnswer,
+  switchDialogueMainline,
+  type DialogueNodeDTO,
+  type DialogueThreadMeta,
+  type DialogueTree,
+} from '../agui/dialogue'
 import {
   applyChatEvent,
   initialChatState,
@@ -34,7 +48,9 @@ import { buildToolboxForwardedProps } from '../agui/toolboxPrefs'
 import { getUser } from '../auth/store'
 import { GrapeMark } from '../ui/icons'
 import { ConfirmationCard } from './chat/ConfirmationCard'
+import { ForkNavigator } from './chat/ForkNavigator'
 import { MessageList } from './chat/MessageList'
+import { QuestionEditor } from './chat/QuestionEditor'
 import { QuestionNavigator } from './chat/QuestionNavigator'
 import { ThinkingPicker } from './chat/ThinkingPicker'
 import { ToolboxPanel } from './chat/ToolboxPanel'
@@ -78,8 +94,8 @@ const HISTORY_CONVERGENCE_DELAYS_MS = [1_000, 2_000, 2_000, 3_000, 3_000]
 const SCROLL_BOTTOM_THRESHOLD_PX = 32
 
 // sessionTitle 由会话元数据推导展示标题：框架会话无业务标题字段，取
-// 短 ID + 更新时间呈现，不伪造语义。
-function sessionTitle(session: AgentSessionMeta): string {
+// 短 ID + 更新时间呈现，不伪造语义。对话树线程与框架会话共用该形态。
+function sessionTitle(session: { id: string }): string {
   return `会话 ${session.id.slice(0, 8)}`
 }
 
@@ -99,7 +115,12 @@ export function ChatPage() {
   const [input, setInput] = useState('')
   const [historyError, setHistoryError] = useState<string | null>(null)
   const [sessions, setSessions] = useState<AgentSessionMeta[]>([])
+  const [dialogueThreads, setDialogueThreads] = useState<DialogueThreadMeta[]>([])
   const [sessionsError, setSessionsError] = useState<string | null>(null)
+  // dialogue 是当前会话的对话树（可重编辑提问）：null 即存量无树会话
+  // （保持既有行为：不建树、不注入分支 key、历史走既有快照端点）。
+  const [dialogue, setDialogue] = useState<DialogueTree | null>(null)
+  const [forkBusy, setForkBusy] = useState(false)
   const [logoutOpen, setLogoutOpen] = useState(false)
   // thinkingLevel 是思考强度的本地偏好：每次运行经 forwardedProps 下发，
   // 后端据此覆盖本次运行的模型生成配置。
@@ -116,6 +137,22 @@ export function ChatPage() {
   const runIdRef = useRef<string | null>(null)
   const threadIdRef = useRef(threadId)
   threadIdRef.current = threadId
+  // dialogueRef/editOfRef 供异步回调读取对话树与重编辑目标：重编辑在
+  // 发送时消费一次（预填原文后点发送即建兄弟提问）。
+  const dialogueRef = useRef<DialogueTree | null>(null)
+  dialogueRef.current = dialogue
+  const editOfRef = useRef<string | null>(null)
+  // editIndexRef 是被编辑消息在 items 内的下标：发送时据此剪枝旧主线
+  // 尾段（被编辑提问及其后的旧回答与后续轮次退出主线视图）。
+  const editIndexRef = useRef(-1)
+  // inlineEdit 是行内编辑态：原气泡替换为编辑器（原文预填），同一时刻
+  // 至多一条；null 即无编辑态。
+  const [inlineEdit, setInlineEdit] = useState<{
+    messageId: string
+    messageIndex: number
+    nodeId: string
+    text: string
+  } | null>(null)
   // pollTimerRef 持有决定后历史收敛轮询的当前定时器：重复决定重置节奏，
   // 会话切换或卸载即时作废。
   const pollTimerRef = useRef<number | null>(null)
@@ -188,7 +225,9 @@ export function ChatPage() {
           }
           return
         }
-        void fetchHistorySnapshot(tid)
+        void (dialogueRef.current !== null && dialogueRef.current.nodes.length > 0
+          ? fetchDialogueHistory(tid)
+          : fetchHistorySnapshot(tid))
           .then((items) => {
             if (threadIdRef.current !== tid) {
               return
@@ -212,11 +251,17 @@ export function ChatPage() {
     [clearHistoryPoll],
   )
 
-  // 会话列表：进入页面加载一次，发送消息后刷新（新会话入库后出现在列表）。
+  // 会话列表：进入页面加载一次，发送消息后刷新（新会话入库后出现在列
+  // 表）。对话树线程（threads 端点）与框架会话合并去重，最新活动在前；
+  // threads 端点失败不阻塞侧栏（仅树化线程缺席）。
   const reloadSessions = useCallback(async () => {
     try {
-      const list = await fetchAgentSessions()
+      const [list, threads] = await Promise.all([
+        fetchAgentSessions(),
+        fetchDialogueThreads().catch(() => [] as DialogueThreadMeta[]),
+      ])
       setSessions(list)
+      setDialogueThreads(threads)
       setSessionsError(null)
     } catch (err) {
       setSessionsError(err instanceof Error ? err.message : '会话列表加载失败')
@@ -229,22 +274,41 @@ export function ChatPage() {
 
   // 切换会话（含新建）：终止进行中的运行与决定后收敛轮询，重置对话态
   // 并拉一次历史快照与待确认列表。历史不跟流（上游 follow 同毫秒缺陷，
-  // 快照即回放）。
+  // 快照即回放）。树化会话先取树（决定历史来源与工具位形态），树为空
+  // 即存量会话走既有快照端点；取树失败按存量降级。
   useEffect(() => {
     agentRef.current?.abortRun()
     agentRef.current = null
     runIdRef.current = null
+    editOfRef.current = null
+    setInlineEdit(null)
     clearHistoryPoll()
     // 换会话回到「跟随底部」：新会话的历史与后续输出都应贴底呈现。
     stickToBottomRef.current = true
     setChat(initialChatState())
     setHistoryError(null)
+    setDialogue(null)
     let cancelled = false
-    fetchHistorySnapshot(threadId)
+    fetchDialogueTree(threadId)
+      .then((tree) => {
+        if (cancelled) {
+          return undefined
+        }
+        const loaded = tree.nodes.length > 0 ? tree : null
+        setDialogue(loaded)
+        return loaded !== null ? fetchDialogueHistory(threadId) : fetchHistorySnapshot(threadId)
+      })
+      .catch(() => {
+        if (cancelled) {
+          return undefined
+        }
+        setDialogue(null)
+        return fetchHistorySnapshot(threadId)
+      })
       .then((items) => {
         // 快照仅在对话仍为空时整体应用：用户在快照回传前已发言（本地
         // 已有消息）则以本地为准，避免回包覆盖正在进行的输入。
-        if (!cancelled) {
+        if (items !== undefined && !cancelled) {
           setChat((s) => (s.items.length === 0 ? { ...s, items } : s))
         }
       })
@@ -267,17 +331,63 @@ export function ChatPage() {
     return () => window.clearInterval(timer)
   }, [refreshPending])
 
-  const send = async () => {
-    const text = input.trim()
+  // refreshDialogueTree 重拉当前会话的对话树（发送/切换后刷新主线与
+  // 分叉视图）；树为空的会话回落 null（存量形态）。
+  const refreshDialogueTree = useCallback(async (tid: string) => {
+    try {
+      const tree = await fetchDialogueTree(tid)
+      if (threadIdRef.current !== tid) {
+        return
+      }
+      setDialogue(tree.nodes.length > 0 ? tree : null)
+    } catch {
+      // 树刷新失败不打断对话：沿用上一次树状态。
+    }
+  }, [])
+
+  const send = async (overrideText?: string) => {
+    const text = (overrideText ?? input).trim()
     if (text === '' || chat.running) {
       return
     }
-    setInput('')
+    if (overrideText === undefined) {
+      setInput('')
+    }
     // 发送即恢复跟随：新消息与其输出应贴底可见，即使此前在翻阅历史。
     stickToBottomRef.current = true
     const tid = threadId
+    // 对话树路径判定：树化会话，或全新会话（尚未入库、首个提问即根节
+    // 点）。存量无树会话保持既有行为（不建树、不注入分支 key）。
+    const treeThread =
+      (dialogueRef.current !== null && dialogueRef.current.nodes.length > 0) ||
+      (!sessions.some((s) => s.id === tid) && dialogueThreads.every((t) => t.id !== tid))
+    // 重编辑目标由行内编辑器提交时写入（底部输入发送不受影响）；消费
+    // 一次即失效。editIndex 是被编辑消息在 items 内的下标。
+    const editOf = editOfRef.current
+    const editIndex = editIndexRef.current
+    editOfRef.current = null
+    editIndexRef.current = -1
+    let nodeId: string | null = null
+    if (treeThread) {
+      try {
+        nodeId = (await createDialogueQuestion(tid, text, editOf ?? undefined)).nodeId
+      } catch (err) {
+        setChat((s) => ({
+          ...s,
+          error: err instanceof Error ? err.message : '创建提问失败',
+        }))
+        return
+      }
+    }
     const userMessage: MessageItem = { kind: 'message', id: newId('msg'), role: 'user', content: text }
-    setChat((s) => ({ ...s, items: [...s.items, userMessage], running: true, error: null }))
+    setChat((s) => {
+      // 重编辑：新提问接管其分叉组的主线选择，被编辑提问及其后的主线
+      // 尾段（旧回答与后续轮次）整体退出主线视图——本地先剪枝再追加，
+      // 流式回答落在剪枝后的主线尾部，与服务端重投影一致（刷新前后
+      // 视图相同，不出现新回答挂旧子树）。
+      const base = editOf !== null && editIndex >= 0 ? s.items.slice(0, editIndex) : s.items
+      return { ...s, items: [...base, userMessage], running: true, error: null }
+    })
 
     const agent = createChatAgent({ threadId: tid })
     const message: Message = { id: userMessage.id, role: 'user', content: text }
@@ -286,19 +396,21 @@ export function ChatPage() {
     const runId = newId('run')
     runIdRef.current = runId
 
+    // 思考强度与会话工具覆盖随运行下发：本次运行内的全部模型调用按
+    // 同一取值覆盖，切换只影响后续运行（在途运行保持启动时的取值）。
+    // 会话工具覆盖与思考强度同构——浏览器本地 per-thread 偏好，无覆盖
+    // 时不下发键。树化会话再下发 dialogue.nodeId，服务端据此注入分支
+    // filter key（事件分支与上下文裁剪的分叉依据）。
+    const forwardedProps: Record<string, unknown> = {
+      ...buildThinkingForwardedProps(thinkingLevel),
+      ...buildToolboxForwardedProps(tid),
+    }
+    if (nodeId !== null) {
+      forwardedProps.dialogue = { nodeId }
+    }
     try {
-      // 思考强度与会话工具覆盖随运行下发：本次运行内的全部模型调用按
-      // 同一取值覆盖，切换只影响后续运行（在途运行保持启动时的取值）。
-      // 会话工具覆盖与思考强度同构——浏览器本地 per-thread 偏好，无覆盖
-      // 时不下发键。
       await agent.runAgent(
-        {
-          runId,
-          forwardedProps: {
-            ...buildThinkingForwardedProps(thinkingLevel),
-            ...buildToolboxForwardedProps(tid),
-          },
-        },
+        { runId, forwardedProps },
         {
           onEvent: ({ event }) => {
             // 订阅器以擦除形态（BaseEvent）回调；reducer 的 default 分支
@@ -327,9 +439,147 @@ export function ChatPage() {
         runIdRef.current = null
         agentRef.current = null
       }
+      if (nodeId !== null) {
+        // 回答提交：重复提交（409）幂等忽略；其余失败不阻断对话，
+        // 仅影响该轮回答在树内的落库（快照仍可按运行边界回放）。
+        try {
+          await submitDialogueAnswer(tid, nodeId, runId)
+        } catch {
+          // 静默：A 行落库失败不进错误横幅。
+        }
+        void refreshDialogueTree(tid)
+      }
       void refreshPending(tid)
       void reloadSessions()
     }
+  }
+
+  // handleForkSwitch 在分叉点左右切换主线选择：只改 selected 并以主线
+  // 过滤快照重投影视图，不重跑模型。运行中禁用（树状态以服务端为准）。
+  const handleForkSwitch = async (nodeId: string, direction: 'left' | 'right') => {
+    const tid = threadId
+    setForkBusy(true)
+    try {
+      const tree = await switchDialogueMainline(tid, nodeId, direction)
+      if (threadIdRef.current !== tid) {
+        return
+      }
+      setDialogue(tree)
+      const items = await fetchDialogueHistory(tid)
+      if (threadIdRef.current !== tid || runIdRef.current !== null) {
+        return
+      }
+      setChat((s) => ({ ...s, items }))
+    } catch (err) {
+      setChat((s) => ({
+        ...s,
+        error: err instanceof Error ? err.message : '分支切换失败',
+      }))
+    } finally {
+      setForkBusy(false)
+    }
+  }
+
+  // handleEditQuestion 打开该条提问的行内编辑态（原气泡替换为编辑器，
+  // 原文预填）：记录对应主线提问节点与消息下标，发送时经 submit 编辑
+  // 路径建兄弟提问（同分叉组、接管主线选择）。同一时刻至多一条编辑态。
+  const handleEditQuestion = (messageId: string, content: string) => {
+    const tree = dialogueRef.current
+    if (tree === null) {
+      return
+    }
+    const questions = mainlineQuestions(tree)
+    const userMessages = chat.items.filter(
+      (item): item is MessageItem => item.kind === 'message' && item.role === 'user',
+    )
+    const index = userMessages.findIndex((item) => item.id === messageId)
+    if (index < 0 || index >= questions.length) {
+      return
+    }
+    const messageIndex = chat.items.findIndex(
+      (item) => item.kind === 'message' && item.role === 'user' && item.id === messageId,
+    )
+    setInlineEdit({ messageId, messageIndex, nodeId: questions[index].nodeId, text: content })
+  }
+
+  // submitInlineEdit 提交行内编辑：写入重编辑目标与剪枝下标后按编辑
+  // 文本走正常发送路径（先建兄弟提问，再以 dialogue.nodeId 发起运行）。
+  const submitInlineEdit = () => {
+    if (inlineEdit === null) {
+      return
+    }
+    editOfRef.current = inlineEdit.nodeId
+    editIndexRef.current = inlineEdit.messageIndex
+    setInlineEdit(null)
+    void send(inlineEdit.text)
+  }
+
+  const cancelInlineEdit = () => {
+    setInlineEdit(null)
+  }
+
+  // mainlineQuestionFor 按用户消息 id 定位其主线提问与分叉位次（消息序
+  // 与主线提问序一一对应）：工具位与提问导航共用同一映射。存量无树会话
+  // 或消息不在主线提问序内返回 undefined。
+  const mainlineQuestionFor = (
+    messageId: string,
+  ): { question: DialogueNodeDTO; fork: { index: number; count: number } | undefined } | undefined => {
+    const tree = dialogue
+    if (tree === null || tree.nodes.length === 0) {
+      return undefined
+    }
+    const questions = mainlineQuestions(tree)
+    const userMessages = chat.items.filter(
+      (chatItem): chatItem is MessageItem => chatItem.kind === 'message' && chatItem.role === 'user',
+    )
+    const index = userMessages.findIndex((chatItem) => chatItem.id === messageId)
+    if (index < 0 || index >= questions.length) {
+      return undefined
+    }
+    const question = questions[index]
+    const group = forkGroupOf(tree, question.parentId)
+    const position = group.findIndex((node) => node.nodeId === question.nodeId)
+    const fork = group.length > 1 && position >= 0 ? { index: position, count: group.length } : undefined
+    return { question, fork }
+  }
+
+  // forkOf 供提问导航弹框行展示分叉位次（i/n）。
+  const forkOf = (messageId: string) => mainlineQuestionFor(messageId)?.fork
+
+  // renderUserTools 为用户消息注入树化工具：分叉点切换控件（组内多于
+  // 一个兄弟时）与重编辑按钮。存量会话不注入（工具位只有复制提问）。
+  const renderUserTools = (item: MessageItem) => {
+    const tree = dialogue
+    if (tree === null || tree.nodes.length === 0 || chat.running) {
+      return undefined
+    }
+    const located = mainlineQuestionFor(item.id)
+    if (located === undefined) {
+      return undefined
+    }
+    const { question, fork } = located
+    return (
+      <>
+        {fork !== undefined && (
+          <ForkNavigator
+            index={fork.index}
+            count={fork.count}
+            disabled={forkBusy}
+            onPrev={() => void handleForkSwitch(question.nodeId, 'left')}
+            onNext={() => void handleForkSwitch(question.nodeId, 'right')}
+          />
+        )}
+        <button
+          type="button"
+          onClick={() => handleEditQuestion(item.id, item.content)}
+          aria-label="重编辑提问"
+          className="inline-flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-soft hover:text-foreground"
+        >
+          <PenLineIcon aria-hidden className="size-3.5" />
+          重编辑
+        </button>
+      </>
+    )
   }
 
   const handleCancel = async () => {
@@ -377,6 +627,24 @@ export function ChatPage() {
     navigate('/login', { replace: true })
   }
 
+  // threadList 是侧栏会话清单：对话树线程与框架会话按 id 合并去重，
+  // 同 id 取较新的元数据，整体按活动时间降序。
+  const threadList = useMemo(() => {
+    const byId = new Map<string, AgentSessionMeta>()
+    for (const thread of dialogueThreads) {
+      byId.set(thread.id, thread)
+    }
+    for (const session of sessions) {
+      const existing = byId.get(session.id)
+      if (existing === undefined || new Date(session.updatedAt).getTime() > new Date(existing.updatedAt).getTime()) {
+        byId.set(session.id, session)
+      }
+    }
+    return [...byId.values()].sort(
+      (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
+    )
+  }, [dialogueThreads, sessions])
+
   return (
     <div className="flex h-full overflow-hidden bg-background">
       <aside aria-label="会话侧栏" className="flex w-72 shrink-0 flex-col border-r border-sidebar-border bg-sidebar">
@@ -405,7 +673,7 @@ export function ChatPage() {
             滚动条出现/消失而挤动消息宽度。 */}
         <nav className="min-h-0 flex-1 overflow-y-scroll px-3 pb-4">
           <ul aria-label="会话列表" className="space-y-1">
-            {sessions.map((session) => {
+            {threadList.map((session) => {
               const active = session.id === threadId
               return (
                 <li key={session.id}>
@@ -555,7 +823,29 @@ export function ChatPage() {
             <div className="mx-auto w-full max-w-5xl 2xl:max-w-6xl space-y-4 px-6 py-6">
               {/* 待确认时运行挂起等人决定，不呈现「正在思考」：载入提示只
                   表示模型侧仍在处理。 */}
-              <MessageList items={chat.items} running={chat.running && chat.confirmations.length === 0} />
+              <MessageList
+                items={chat.items}
+                running={chat.running && chat.confirmations.length === 0}
+                renderUserTools={renderUserTools}
+                editBubble={
+                  inlineEdit !== null
+                    ? {
+                        messageId: inlineEdit.messageId,
+                        editor: (
+                          <QuestionEditor
+                            value={inlineEdit.text}
+                            busy={chat.running}
+                            onChange={(text) => {
+                              setInlineEdit((s) => (s === null ? s : { ...s, text }))
+                            }}
+                            onSubmit={submitInlineEdit}
+                            onCancel={cancelInlineEdit}
+                          />
+                        ),
+                      }
+                    : undefined
+                }
+              />
               {chat.confirmations.map((confirmation) => (
                 <ConfirmationCard
                   key={confirmation.confirmationId}
@@ -578,7 +868,18 @@ export function ChatPage() {
               ))}
             </div>
           </div>
-          <QuestionNavigator items={chat.items} onJump={jumpToQuestion} />
+          <QuestionNavigator
+            items={chat.items}
+            onJump={jumpToQuestion}
+            forkOf={forkOf}
+            forkBusy={forkBusy || chat.running}
+            onForkSwitch={(messageId, direction) => {
+              const located = mainlineQuestionFor(messageId)
+              if (located !== undefined) {
+                void handleForkSwitch(located.question.nodeId, direction)
+              }
+            }}
+          />
         </div>
 
         <form

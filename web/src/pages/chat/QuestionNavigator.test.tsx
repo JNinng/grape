@@ -26,6 +26,14 @@ describe('userQuestionsOf', () => {
     const items: ChatItem[] = [{ kind: 'message', id: 'u-0', role: 'user', content: '' }]
     expect(userQuestionsOf(items)).toEqual([])
   })
+
+  it('attaches_fork_position_from_the_callback', () => {
+    const questions = userQuestionsOf(historyItems(), (id) =>
+      id === 'u-2' ? { index: 0, count: 2 } : undefined,
+    )
+    expect(questions[0].fork).toBeUndefined()
+    expect(questions[1].fork).toEqual({ index: 0, count: 2 })
+  })
 })
 
 describe('QuestionNavigator', () => {
@@ -66,5 +74,59 @@ describe('QuestionNavigator', () => {
     await user.click(screen.getByRole('button', { name: '跳转到提问 2' }))
 
     expect(onJump).toHaveBeenCalledWith('u-2')
+  })
+
+  it('shows_fork_position_in_the_question_list_rows', async () => {
+    const user = userEvent.setup()
+    render(
+      <QuestionNavigator
+        items={historyItems()}
+        onJump={vi.fn()}
+        forkOf={(id) => (id === 'u-1' ? { index: 1, count: 3 } : undefined)}
+      />,
+    )
+
+    await user.hover(screen.getByRole('button', { name: '跳转到提问 1' }))
+    expect(await screen.findByText('2/3')).toBeInTheDocument()
+    // 行的可访问名称仍是提问原文（位次徽标 aria-hidden），点击照常跳转。
+    await user.click(screen.getByRole('button', { name: '第一个问题' }))
+  })
+
+  it('switches_branches_inline_when_onForkSwitch_is_provided', async () => {
+    const user = userEvent.setup()
+    const onForkSwitch = vi.fn()
+    const onJump = vi.fn()
+    render(
+      <QuestionNavigator
+        items={historyItems()}
+        onJump={onJump}
+        forkOf={(id) => (id === 'u-1' ? { index: 0, count: 2 } : undefined)}
+        onForkSwitch={onForkSwitch}
+      />,
+    )
+
+    await user.hover(screen.getByRole('button', { name: '跳转到提问 1' }))
+    const prev = await screen.findByRole('button', { name: '上一分支' })
+    const next = screen.getByRole('button', { name: '下一分支' })
+    // 出界侧禁用；另一侧点击即切换，且不触发行跳转。
+    expect(prev).toBeDisabled()
+    await user.click(next)
+    expect(onForkSwitch).toHaveBeenCalledWith('u-1', 'right')
+    expect(onJump).not.toHaveBeenCalled()
+  })
+
+  it('does_not_render_switch_controls_without_onForkSwitch', async () => {
+    const user = userEvent.setup()
+    render(
+      <QuestionNavigator
+        items={historyItems()}
+        onJump={vi.fn()}
+        forkOf={(id) => (id === 'u-1' ? { index: 1, count: 3 } : undefined)}
+      />,
+    )
+
+    await user.hover(screen.getByRole('button', { name: '跳转到提问 1' }))
+    expect(await screen.findByText('2/3')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '上一分支' })).not.toBeInTheDocument()
   })
 })

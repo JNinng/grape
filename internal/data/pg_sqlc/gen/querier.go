@@ -49,6 +49,9 @@ type Querier interface {
 	CheckVisible(ctx context.Context, arg CheckVisibleParams) (bool, error)
 	// 删除已撤销或过期超过宽限期的会话，返回删除行数
 	CleanupExpiredSysSessions(ctx context.Context, graceSeconds int64) (int64, error)
+	// 分叉组内清零主线选择：重编辑与切主线的「组内清零」半步，与目标置位
+	// 同事务执行；parent_id 归一口径同上
+	ClearAgentDialogueForkSelection(ctx context.Context, arg ClearAgentDialogueForkSelectionParams) (int64, error)
 	// 复制对象（CopyObject）：单语句完成「读源 + 写目标」，源不存在时无行
 	// 返回（Backend 映射 KeyNotFound）；content_type/metadata 由服务端按
 	// x-amz-metadata-directive 给出的完整元数据传入
@@ -126,6 +129,12 @@ type Querier interface {
 	GetActiveSysSessionByTokenHash(ctx context.Context, accessTokenHash string) (SysSession, error)
 	// 按确认 ID 点查（租户谓词同源兜底，见文件头）；无行即不存在或跨租户
 	GetAgentConfirmationLogByConfirmationID(ctx context.Context, confirmationID string) (AgentConfirmationLog, error)
+	// 分叉组内兄弟序号上限：新 Q 的 sibling_order = 组内 max + 1；根组
+	// （parent_id IS NULL）以 IS NOT DISTINCT FROM 归一比较
+	GetAgentDialogueMaxSiblingOrder(ctx context.Context, arg GetAgentDialogueMaxSiblingOrderParams) (int32, error)
+	// 按租户内节点 ID 取节点（node_id 全局唯一）：跨租户、跨用户或不存在
+	// 统一 miss（pgx.ErrNoRows），不泄露存在性
+	GetAgentDialogueNode(ctx context.Context, arg GetAgentDialogueNodeParams) (AgentDialogueNode, error)
 	// 按工具调用 ID 点查（租户谓词同源兜底，见文件头）；无行即不存在或跨租户
 	GetAgentToolCallLogByToolCallID(ctx context.Context, toolCallID string) (AgentToolCallLog, error)
 	// 按租户内 id 取授权行（含已吊销，供吊销前归属判定）；跨租户等同不存在
@@ -315,6 +324,13 @@ type Querier interface {
 	HasUserRole(ctx context.Context, arg HasUserRoleParams) (bool, error)
 	// 写入一条授权确认审计；租户取会话 app.tenant_id，写入者与用户同值
 	InsertAgentConfirmationLog(ctx context.Context, arg InsertAgentConfirmationLogParams) (AgentConfirmationLog, error)
+	// 对话树节点的固定查询（public.agent_dialogue_node）。租户与身份取认证
+	// ctx（IdentityTx 注入），每条查询显式携带 tenant_id + user_id 作 RLS
+	// 关闭时的应用层兜底（与 96_agent_grant.sql 口径一致）。
+	// 写入一个树节点（Q 或 A）：ID 应用层发号；A 行命中
+	// agent_dialogue_node_answer_un 部分唯一索引（重复提交回答）时 ON
+	// CONFLICT DO NOTHING，返回实际写入行数（0 = 已存在回答）
+	InsertAgentDialogueNode(ctx context.Context, arg InsertAgentDialogueNodeParams) (int64, error)
 	// Agent 模型调用留痕固定命名查询：表为追加写
 	// （append-only），只有写入，没有更新/删除面。租户边界双重声明：
 	// RLS（schema/99_model_call_log.sql 的策略）为主，写入侧租户一律取会话
@@ -415,6 +431,13 @@ type Querier interface {
 	ListActiveRoleOptionsByIDs(ctx context.Context, ids []int64) ([]ListActiveRoleOptionsByIDsRow, error)
 	// 按会话过滤分页查询授权确认审计（时间倒序）；session_id 为 NULL 不过滤
 	ListAgentConfirmationLogs(ctx context.Context, arg ListAgentConfirmationLogsParams) ([]AgentConfirmationLog, error)
+	// 整树读取：按属主 + 会话拉全量节点，树投影与主线推导在用例层完成；
+	// 排序键（created_at, id）与索引 idx_agent_dialogue_node_tree 对齐
+	ListAgentDialogueNodesByThread(ctx context.Context, arg ListAgentDialogueNodesByThreadParams) ([]AgentDialogueNode, error)
+	// 会话侧栏：按属主列对话树，每组取首行时间作创建时间、最后活动时间作
+	// 更新时间；排序与索引 idx_agent_dialogue_node_threads 对齐（活动时间
+	// 降序，同秒以最大行 ID 决序）
+	ListAgentDialogueThreads(ctx context.Context, arg ListAgentDialogueThreadsParams) ([]ListAgentDialogueThreadsRow, error)
 	// 按会话/来源过滤分页查询检索留痕（时间倒序）；NULL 参数不过滤
 	ListAgentRetrievalLogs(ctx context.Context, arg ListAgentRetrievalLogsParams) ([]AgentRetrievalLog, error)
 	// 按会话过滤分页查询工具调用审计（时间倒序）；session_id 为 NULL 不过滤
@@ -548,6 +571,8 @@ type Querier interface {
 	// 按当前刷新令牌哈希轮换令牌；仅命中启用、未撤销且未过期的会话，
 	// 未命中时更新 0 行
 	RotateSysSession(ctx context.Context, arg RotateSysSessionParams) (SysSession, error)
+	// 置位主线选择：「目标置位」半步，目标不存在或非 Q 更新 0 行
+	SelectAgentDialogueNode(ctx context.Context, arg SelectAgentDialogueNodeParams) (int64, error)
 	// 个人中心专用：替换本人口令哈希
 	SetMyPassword(ctx context.Context, arg SetMyPasswordParams) (int64, error)
 	// 置位目标状态（停用 0 / 恢复 1，幂等目标状态写）；updated_at 由触发器刷新

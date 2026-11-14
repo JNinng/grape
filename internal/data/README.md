@@ -74,7 +74,8 @@ SQL 对象的签名、属性与三态返回值见
 [permission.md](../../permission.md)。
 
 关系仓储按领域分布在 `pg_sqlc` 根包：用户与分配、部门/用户组/角色/
-菜单/字典、权限码与 Agent 工具授权、配置族、会话与审计、租户。各仓储
+菜单/字典、权限码与 Agent 工具授权、对话树（`dialogue.go`）、配置族、
+会话与审计、租户。各仓储
 构造函数统一注册在 [pg_sqlc/provider.go](pg_sqlc/provider.go)。
 
 ## 审计与留痕
