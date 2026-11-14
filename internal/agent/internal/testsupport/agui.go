@@ -17,10 +17,20 @@ import (
 // StartChat 在后台 goroutine 发起 chat：运行阻塞在确认等待时请求不返回，
 // 由决定唤醒后收尾。返回响应记录通道。
 func StartChat(h nethttp.Handler, threadID, runID, message string) <-chan *httptest.ResponseRecorder {
+	return StartChatWithForwardedProps(h, threadID, runID, message, "")
+}
+
+// StartChatWithForwardedProps 同 StartChat，但允许携带 forwardedProps
+// 原始 JSON（如思考强度与工具箱启停覆盖）；空串表示不下发。
+func StartChatWithForwardedProps(h nethttp.Handler, threadID, runID, message, forwardedProps string) <-chan *httptest.ResponseRecorder {
 	done := make(chan *httptest.ResponseRecorder, 1)
 	go func() {
-		body := fmt.Sprintf(`{"threadId":%q,"runId":%q,"messages":[{"id":"m-%s","role":"user","content":%q}]}`,
-			threadID, runID, runID, message)
+		props := ""
+		if forwardedProps != "" {
+			props = fmt.Sprintf(`,"forwardedProps":%s`, forwardedProps)
+		}
+		body := fmt.Sprintf(`{"threadId":%q,"runId":%q%v,"messages":[{"id":"m-%s","role":"user","content":%q}]}`,
+			threadID, runID, props, runID, message)
 		req := httptest.NewRequest(nethttp.MethodPost, "/agui/", strings.NewReader(body))
 		req.Header.Set("Content-Type", "application/json")
 		rec := httptest.NewRecorder()

@@ -25,6 +25,7 @@ import (
 	"trpc.group/trpc-go/trpc-agent-go/agent/llmagent"
 	"trpc.group/trpc-go/trpc-agent-go/knowledge/vectorstore"
 	"trpc.group/trpc-go/trpc-agent-go/model"
+	"trpc.group/trpc-go/trpc-agent-go/plugin/toolsearch"
 	"trpc.group/trpc-go/trpc-agent-go/runner"
 	"trpc.group/trpc-go/trpc-agent-go/server/agui"
 	"trpc.group/trpc-go/trpc-agent-go/server/agui/adapter"
@@ -159,14 +160,40 @@ func NewStackWithOptions(c *conf.Agent, logger *slog.Logger, sessions session.Se
 
 	// echo 打通框架链路；业务工具经 biz 用户用例访问数据；检索与列库
 	// 工具共用检索用例（可见库集合与检索条件在 biz 收口，两工具同源）。
-	tools := append([]tool.Tool{agenttools.NewEchoTool()}, agenttools.NewUserTools(users)...)
-	tools = append(tools, agenttools.NewSearchTool(search), agenttools.NewKnowledgeLibrariesTool(search))
+	presetTools := append([]tool.Tool{agenttools.NewEchoTool()}, agenttools.NewUserTools(users)...)
+	knowledgeTools := []tool.Tool{
+		agenttools.NewSearchTool(search),
+		agenttools.NewKnowledgeLibrariesTool(search),
+	}
+	tools := append(append([]tool.Tool{}, presetTools...), knowledgeTools...)
 	// 挂点或观测契约非 nil 时给全量工具清单包一层 wrapper（echo 同样留
-	// 痕）：同一包装点同时服务审计与观测，且随清单进入 ack 网关，恢复
-	// 路径代执行同样被覆盖。
+	// 痕）：同一包装点同时服务审计与观测。包装后按原集合形状拆回
+	// preset / deferred 两段，保证 LLMAgent、toolsearch 插件与 ack 网关
+	// 持有同一批工具实例（审计与恢复路径代执行全覆盖）。
 	if o.audit != nil || o.observer != nil {
 		tools = audit.AuditedTools(tools, o.audit, o.observer, logger)
 	}
+	presetTools, knowledgeTools = tools[:len(presetTools)], tools[len(presetTools):]
+
+	// 工具箱启停：用户级解析挂在框架会话服务上，会话级覆盖走
+	// forwardedProps 运行覆盖（不落库，见 toolbox.go）；权限过滤器把
+	// 生效值翻译成插件的目录隐去与调用拦截。
+	toolboxes := &toolboxControl{sessions: sessions, appName: c.GetAppName()}
+	knowledgeToolNames := toolNames(knowledgeTools)
+
+	// toolsearch 插件：知识库工具注册为 deferred——默认不下发模型，模型
+	// 经 tool_search 发现并加载；DispatchToolCalls 模式下加载后的调用统
+	// 一走 call_tool，工具面恒定在两个入口。preset 工具仍由
+	// llmagent.WithTools 下发，插件只登记不重复注入。
+	searchPlugin := toolsearch.New(presetTools,
+		toolsearch.WithToolboxes([]toolsearch.Toolbox{{
+			Name:        knowledgeToolboxName,
+			Description: knowledgeToolboxDescription,
+			Tools:       knowledgeTools,
+		}}),
+		toolsearch.WithToolPermissionFilter(toolboxes.filter(knowledgeToolboxName, knowledgeToolNames)),
+		toolsearch.WithInvocationMode(toolsearch.DispatchToolCalls),
+	)
 
 	// ack 网关：app 名与 AG-UI runner 一致；分级表与工具集构造期登记；
 	// 许可源接授权存储，audit 非 nil 时挂授权终态观察转写器。
@@ -180,21 +207,26 @@ func NewStackWithOptions(c *conf.Agent, logger *slog.Logger, sessions session.Se
 	}
 	gateway := newGateway(sessions, c.GetAppName(), logger, identity.UserKeyFromContext, tools, grantSource, permissionObserver)
 
-	ag := llmagent.New(c.GetAppName(), llmAgentOptions(c, llm, tools)...)
+	ag := llmagent.New(c.GetAppName(), llmAgentOptions(c, llm, presetTools)...)
 
-	coreRunner := runner.NewRunner(c.GetAppName(), ag, runner.WithSessionService(sessions))
+	coreRunner := runner.NewRunner(c.GetAppName(), ag,
+		runner.WithSessionService(sessions),
+		// toolsearch 插件挂 runner：AG-UI 与恢复路径共用同一 coreRunner，
+		// 插件对两条链路同时生效。
+		runner.WithPlugins(searchPlugin),
+	)
 
 	runTimeout := runTimeoutOf(c)
 	// 每次运行（含恢复路径续跑）都经网关许可策略评估；缺它则分级表
 	// 形同虚设、恢复路径降级为拒绝。同一 resolver 上追加本次运行的文本
-	// 模型（catalog 按租户解析、否则静态模型）与思考强度（forwardedProps），
-	// 许可策略保持原样。
-	runOptionResolver := runModelOptionResolver(
+	// 模型（catalog 按租户解析、否则静态模型）、思考强度与工具箱启停的
+	// 运行覆盖（均来自 forwardedProps），许可策略保持原样。
+	runOptionResolver := toolboxRunOptionResolver(runModelOptionResolver(
 		o.catalog,
 		newTextModelCache(c.GetLlm()),
 		llm,
 		gateway.RunOptionResolver(),
-	)
+	))
 	aguiRunner := aguirunner.New(coreRunner,
 		aguirunner.WithAppName(c.GetAppName()),
 		aguirunner.WithSessionService(sessions),
@@ -248,8 +280,11 @@ func NewStackWithOptions(c *conf.Agent, logger *slog.Logger, sessions session.Se
 
 	base := basePathOf(c)
 	gate := newRunGate(c.GetAgui().GetMaxConcurrentRuns(), o.observer)
+	sessionTools := httpapi.NewSessionTools(sessions, c.GetAppName(), []httpapi.ToolboxView{
+		{Name: knowledgeToolboxName, Description: knowledgeToolboxDescription},
+	})
 	return &Stack{
-		handler:     newMux(aguiServer.Handler(), gateway, sessions, httpapi.NewGrantAdmin(grants), c.GetAppName(), base, o.audit, gate, logger),
+		handler:     newMux(aguiServer.Handler(), gateway, sessions, httpapi.NewGrantAdmin(grants), sessionTools, c.GetAppName(), base, o.audit, gate, logger),
 		runner:      coreRunner,
 		basePath:    base,
 		vectors:     vectors,
@@ -304,14 +339,17 @@ func (s *Stack) EventWindowHandler() nethttp.Handler { return s.eventWindow }
 func (s *Stack) SessionUsageHandler() nethttp.Handler { return s.usage }
 
 // newMux 构造外层 ServeMux：AG-UI 子树按前缀挂载，ackhttp 挂更深前缀，
-// 授权管理端点以方法+路径模式先命中；ack 子树外套会话归属守卫，audit
-// 非 nil 时守卫内层再套决定路由审计面。gate 为 nil 时 AG-UI 原样挂载。
-func newMux(aguiHandler nethttp.Handler, gateway *ack.Gateway, sessions session.Service, grants *httpapi.GrantAdmin, appName, basePath string, auditHook audit.Hook, gate *runGate, logger *slog.Logger) nethttp.Handler {
+// 授权管理与工具箱启停端点以方法+路径模式先命中；ack 子树外套会话归属
+// 守卫，audit 非 nil 时守卫内层再套决定路由审计面。gate 为 nil 时 AG-UI
+// 原样挂载。
+func newMux(aguiHandler nethttp.Handler, gateway *ack.Gateway, sessions session.Service, grants *httpapi.GrantAdmin, toolboxes *httpapi.SessionTools, appName, basePath string, auditHook audit.Hook, gate *runGate, logger *slog.Logger) nethttp.Handler {
 	mux := nethttp.NewServeMux()
 	if grants != nil {
 		mux.Handle(nethttp.MethodGet+" "+basePath+"/grants", grants)
 		mux.Handle(nethttp.MethodDelete+" "+basePath+"/grants/{id}", grants)
 	}
+	mux.Handle(nethttp.MethodGet+" "+basePath+"/toolboxes", toolboxes)
+	mux.Handle(nethttp.MethodPost+" "+basePath+"/toolboxes", toolboxes)
 	mux.Handle(basePath+"/", gate.wrap(basePath, aguiHandler))
 	ackMux := nethttp.NewServeMux()
 	ackhttp.Mount(ackMux, gateway, ackhttp.WithPrefix(basePath+defaultAckSuffix))
@@ -430,6 +468,19 @@ func compressionOptions(c *conf.Agent) []llmagent.Option {
 // 的 "user"——那会让跨租户会话混入同一命名空间。
 func resolveUserID(ctx context.Context, _ *adapter.RunAgentInput) (string, error) {
 	return identity.UserKeyFromContext(ctx)
+}
+
+// toolNames 按声明顺序提取工具名：nil 声明的工具不可用（框架插件同样
+// 跳过），一并略去。
+func toolNames(tools []tool.Tool) []string {
+	names := make([]string, 0, len(tools))
+	for _, t := range tools {
+		if t == nil || t.Declaration() == nil {
+			continue
+		}
+		names = append(names, t.Declaration().Name)
+	}
+	return names
 }
 
 // ptr 是标量取指针的小工具（GenerationConfig 字段皆为指针形态）。

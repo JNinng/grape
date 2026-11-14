@@ -63,7 +63,7 @@ npm 构建会覆盖占位页，提交前用
 | [src/App.tsx](src/App.tsx) | 路由表与全局装配：会话失效回登录、`Toaster`、每路由 `PageTransition`。 |
 | [src/api/](src/api/) | 各后端服务的 HTTP 客户端；`http.ts` 统一附 Bearer 并执行 401 单飞刷新重放，其余按业务域分文件。 |
 | [src/auth/](src/auth/) | 会话态与权限：令牌存取、单飞刷新、`ProtectedRoute`、权限码 Provider 与路由守卫。 |
-| [src/agui/](src/agui/) | AG-UI 接入：Agent 工厂、纯函数事件 reducer、历史快照、确认决定、取消与运行 ID。 |
+| [src/agui/](src/agui/) | AG-UI 接入：Agent 工厂、纯函数事件 reducer、历史快照、确认决定、取消与运行 ID；思考强度（`thinking.ts`）与会话工具覆盖（`toolboxPrefs.ts`）的 forwardedProps 契约。 |
 | [src/components/](src/components/) | 通用交互层：`ui/` 本地改写组件、`manage/` 管理页共享件、主题提供者与两个切换器、换页过渡。 |
 | [src/pages/](src/pages/) | 页面与页面私有拆件：登录、对话、复现；`settings/` 为管理面。 |
 | [src/ui/icons.tsx](src/ui/icons.tsx) | 仅保留 `GrapeMark` 品牌标；通用图标一律用 lucide-react。 |
@@ -146,6 +146,19 @@ npm 构建会覆盖占位页，提交前用
   runId 定位）；404 为运行已结束的正常竞态。
 - 会话列表：`GET /agui/sessions` 按更新时间降序；切换会话重置对话态并
   拉历史，新建会话生成新 threadId。归属由服务端认证身份决定。
+- 会话工具（输入框左侧图标触发器，与思考强度同款悬浮交互，排在思考
+  强度之前）：列出工具箱（名称/描述）与「用户默认 / 本会话覆盖」两级
+  开关及解析后的生效值。**用户默认**经 `api/sessionTools.ts` 消费
+  `{base}/toolboxes`（GET 用户级状态、POST 写/清），作用于该用户全部新
+  会话；**本会话覆盖**与思考强度同构——偏好按 threadId 存浏览器本地
+  （`agui/toolboxPrefs.ts`），经 forwardedProps（键 `toolboxes`）随每次
+  运行下发（与思考强度合并为同一 forwardedProps），后端按「运行覆盖 >
+  用户级 > 缺省启用」解析（机制见
+  [../internal/agent/README.md](../internal/agent/README.md)「工具箱
+  （deferred 工具）与启停」）。本地记忆不落库、不建会话：新会话发首条
+  消息前即可预配置，刷新沿用、换设备/清存储回落用户级或缺省；换会话即
+  按新 threadId 重读覆盖，上一会话的覆盖不残留。停用对在途运行不即时
+  生效，运行中触发器禁用（与思考强度同口径）。
 
 ## 管理页（/settings）
 

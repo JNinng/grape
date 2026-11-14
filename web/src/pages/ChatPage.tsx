@@ -30,12 +30,14 @@ import {
   saveThinkingPreference,
   type ThinkingLevel,
 } from '../agui/thinking'
+import { buildToolboxForwardedProps } from '../agui/toolboxPrefs'
 import { getUser } from '../auth/store'
 import { GrapeMark } from '../ui/icons'
 import { ConfirmationCard } from './chat/ConfirmationCard'
 import { MessageList } from './chat/MessageList'
 import { QuestionNavigator } from './chat/QuestionNavigator'
 import { ThinkingPicker } from './chat/ThinkingPicker'
+import { ToolboxPanel } from './chat/ToolboxPanel'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import {
   AlertDialog,
@@ -285,22 +287,33 @@ export function ChatPage() {
     runIdRef.current = runId
 
     try {
-      // 思考强度随运行下发：本次运行内的全部模型调用按同一档位覆盖，
-      // 切换档位只影响后续运行（在途运行保持启动时的取值）。
-      await agent.runAgent({ runId, forwardedProps: buildThinkingForwardedProps(thinkingLevel) }, {
-        onEvent: ({ event }) => {
-          // 订阅器以擦除形态（BaseEvent）回调；reducer 的 default 分支
-          // 忽略未知类型，此处断言回联合是安全的。
-          if (threadIdRef.current === tid) {
-            setChat((s) => applyChatEvent(s, event as Event))
-          }
+      // 思考强度与会话工具覆盖随运行下发：本次运行内的全部模型调用按
+      // 同一取值覆盖，切换只影响后续运行（在途运行保持启动时的取值）。
+      // 会话工具覆盖与思考强度同构——浏览器本地 per-thread 偏好，无覆盖
+      // 时不下发键。
+      await agent.runAgent(
+        {
+          runId,
+          forwardedProps: {
+            ...buildThinkingForwardedProps(thinkingLevel),
+            ...buildToolboxForwardedProps(tid),
+          },
         },
-        onRunFailed: ({ error }) => {
-          if (threadIdRef.current === tid) {
-            setChat((s) => ({ ...s, running: false, error: error.message }))
-          }
+        {
+          onEvent: ({ event }) => {
+            // 订阅器以擦除形态（BaseEvent）回调；reducer 的 default 分支
+            // 忽略未知类型，此处断言回联合是安全的。
+            if (threadIdRef.current === tid) {
+              setChat((s) => applyChatEvent(s, event as Event))
+            }
+          },
+          onRunFailed: ({ error }) => {
+            if (threadIdRef.current === tid) {
+              setChat((s) => ({ ...s, running: false, error: error.message }))
+            }
+          },
         },
-      })
+      )
     } catch (err) {
       if (threadIdRef.current === tid) {
         setChat((s) => ({
@@ -576,7 +589,11 @@ export function ChatPage() {
           className="shrink-0 border-t bg-card px-6 pt-4 pb-3"
         >
           <div className="mx-auto w-full max-w-5xl 2xl:max-w-6xl">
-            <div className="flex items-end gap-2 rounded-2xl border border-input bg-card p-2 shadow-xs transition focus-within:border-ring focus-within:ring-2 focus-within:ring-ring">
+            <div className="flex items-end rounded-2xl border border-input bg-card p-2 shadow-xs transition focus-within:border-ring focus-within:ring-2 focus-within:ring-ring">
+              {/* 会话工具：工具箱启停（用户默认写后端、本会话覆盖存浏览器
+                  本地经 forwardedProps 随运行下发）；对在途运行不即时生效，
+                  运行中同样禁用。 */}
+              <ToolboxPanel threadId={threadId} disabled={chat.running} />
               {/* 思考强度：触发器只显示图标与档位，悬浮弹出档位单选；在途
                   运行保持启动时的取值，运行时禁用避免误解为即时生效。 */}
               <ThinkingPicker
