@@ -24,6 +24,7 @@
     "react": "^19.3.1",
     "react-day-picker": "^10.0.2",
     "react-dom": "^19.3.1",
+    "react-json-view-lite": "^2.5.0",
     "react-router": "^7.18.4",
     "rehype-harden": "^1.1.9",
     "remark-breaks": "^4.0.0",

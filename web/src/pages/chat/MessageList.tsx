@@ -1,4 +1,5 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import { ChevronDownIcon, SparklesIcon } from 'lucide-react'
 import { groupChatUnits, type ChatItem, type MessageItem, type ReasoningItem, type ToolCallItem } from '../../agui/events'
 import {
@@ -9,12 +10,15 @@ import {
 import { Spinner } from '@/components/ui/spinner'
 import { CopyTextButton } from '@/components/copy-text-button'
 import { MarkdownContent, renderedPlainTextOf } from '@/components/markdown'
+import { JsonView, collapseAllNested } from 'react-json-view-lite'
 import { AnswerCopyMenu } from './AnswerCopyMenu'
 
 // sanitize 口径：模型文本与工具参数/结果一律不可信。assistant 正文与思考
 // 内容经 components/markdown 的 Streamdown 管线渲染（不解析原始 HTML，
-// sanitize + 链接/图片加固，外链图片不渲染）；用户消息与工具参数/结果仍
-// 以 React 文本节点渲染（等价于 textContent），不走 HTML 注入路径。
+// sanitize + 链接/图片加固，外链图片不渲染）；用户消息以 React 文本节点
+// 渲染（等价于 textContent）。工具参数/结果优先以 JSON 树呈现（见
+// JsonOrText）：解析为对象/数组时走 JsonView，解析失败或标量值回落为纯
+// 文本节点，二者均不走 HTML 注入路径。
 function roleLabel(role: MessageItem['role']): string {
   switch (role) {
     case 'user':
@@ -190,6 +194,110 @@ function ReasoningEntry({ item }: { item: ReasoningItem }) {
   )
 }
 
+// 工具参数/结果的 JSON 树样式：react-json-view-lite v2 的 style 接收的是
+// 类名字符串（非 CSS 变量、无 dark/theme prop），故这里自给一套类名，颜色
+// 全部落在 index.css 的 .jv-* 上（走语义 token，随浅/深主题与主题色系自动
+// 联动）。不引入库自带 index.css（其默认 teal 暗色会破坏卡片配色）。
+const jvStyle = {
+  container: 'jv-container',
+  basicChildStyle: 'jv-child',
+  label: 'jv-label',
+  clickableLabel: 'jv-label jv-clickable',
+  nullValue: 'jv-null',
+  undefinedValue: 'jv-undefined',
+  numberValue: 'jv-number',
+  stringValue: 'jv-string',
+  booleanValue: 'jv-boolean',
+  otherValue: 'jv-other',
+  punctuation: 'jv-punct',
+  expandIcon: 'jv-expand',
+  collapseIcon: 'jv-collapse',
+  collapsedContent: 'jv-collapsed',
+  childFieldsContainer: 'jv-children',
+  ariaLables: { collapseJson: '收起 JSON', expandJson: '展开 JSON' },
+  stringifyStringValues: false,
+  quotesForFieldNames: true,
+  noQuotesForStringValues: false,
+}
+
+// parseJsonObject 尝试把不可信文本解析为对象/数组：仅对象/数组值得以树形
+// 呈现（工具载荷的常见形态）；标量（字符串/数字/布尔/null）与解析失败一律
+// 返回 undefined，由调用方回落纯文本，避免引号等冗余。
+function parseJsonObject(text: string): object | undefined {
+  try {
+    const value: unknown = JSON.parse(text)
+    if (value !== null && typeof value === 'object') return value
+    return undefined
+  } catch {
+    return undefined
+  }
+}
+
+// cascadeExpandIn 级联展开 scope 内的全部节点：父节点展开后子节点才进入 DOM，
+// 故每展开一个就 flushSync 让 React 落盘，再继续展开下一层，直到无收起节点。
+function cascadeExpandIn(scope: HTMLElement) {
+  let guard = 0
+  while (guard++ < 2000) {
+    const btn = scope.querySelector<HTMLElement>('[role="button"][aria-expanded="false"]')
+    if (!btn) break
+    flushSync(() => {
+      btn.click()
+    })
+  }
+}
+
+// JsonOrText 是工具参数/结果的统一呈现：解析为对象/数组时走可折叠 JSON 树，
+// 否则回落为 .code-block 纯文本（React 文本节点，不解析原始 HTML）。
+function JsonOrText({ text }: { text: string }) {
+  const data = parseJsonObject(text)
+  const containerRef = useRef<HTMLDivElement>(null)
+  if (data === undefined) {
+    return <pre className="code-block">{text}</pre>
+  }
+  // Ctrl/Cmd + 左键级联展开/收缩：点中某节点则级联展开或收缩其整棵子树，点
+  // 空白则对整棵 JSON 级联切换；叶子节点无可展开/收起则忽略。库的父子节点
+  // 一旦收起即从 DOM 卸载（天然级联），展开则需逐层 flushSync 落盘。捕获阶
+  // 段拦截并 stopPropagation，阻止库默认的「单击切换」，避免目标节点被再次
+  // 切换回原状态。
+  const handleCtrlToggle = (event: MouseEvent) => {
+    if (!(event.ctrlKey || event.metaKey)) return
+    const root = containerRef.current
+    if (!root) return
+    event.preventDefault()
+    event.stopPropagation()
+    const origin = (event.target as HTMLElement).closest<HTMLElement>('[role="treeitem"]')
+    const expandedAttr = origin?.getAttribute('aria-expanded')
+    if (origin === null) {
+      if (root.querySelector('[role="button"][aria-expanded="true"]')) {
+        root.querySelectorAll<HTMLElement>('[role="button"][aria-expanded="true"]').forEach((b) => b.click())
+      } else {
+        cascadeExpandIn(root)
+      }
+    } else if (expandedAttr === null) {
+      return
+    } else if (expandedAttr === 'true') {
+      origin.querySelectorAll<HTMLElement>('[role="button"][aria-expanded="true"]').forEach((b) => b.click())
+    } else {
+      cascadeExpandIn(origin)
+    }
+  }
+  return (
+    <div
+      ref={containerRef}
+      onClickCapture={handleCtrlToggle}
+      title="Ctrl/⌘ + 点击 级联展开/收缩"
+      className="rounded-lg bg-muted p-3"
+    >
+      <JsonView
+        data={data}
+        style={jvStyle}
+        shouldExpandNode={collapseAllNested}
+        clickToExpandNode
+      />
+    </div>
+  )
+}
+
 // ToolCallEntry 折叠展示一次工具调用：摘要行含工具名与状态；参数与
 // 结果仅在展开后可见，两段标题右侧各有复制图标（复制对应原文）。摘要行
 // 的文案保持单一直接文本节点（工具名与状态一体呈现），状态点与展开箭头
@@ -224,7 +332,7 @@ function ToolCallEntry({ item }: { item: ToolCallItem }) {
                 <h4 className="text-xs font-medium text-muted-foreground">参数</h4>
                 <CopyTextButton text={item.argsText} label="复制参数" />
               </div>
-              <pre className="code-block">{item.argsText}</pre>
+              <JsonOrText text={item.argsText} />
             </>
           )}
           {item.result !== null && (
@@ -233,7 +341,7 @@ function ToolCallEntry({ item }: { item: ToolCallItem }) {
                 <h4 className="text-xs font-medium text-muted-foreground">结果</h4>
                 <CopyTextButton text={item.result} label="复制结果" />
               </div>
-              <pre className="code-block">{item.result}</pre>
+              <JsonOrText text={item.result} />
             </>
           )}
         </div>

@@ -450,6 +450,78 @@
   .code-block {
     @apply overflow-x-auto rounded-lg bg-muted p-3 font-mono text-xs leading-relaxed break-words whitespace-pre-wrap text-secondary-foreground;
   }
+
+  /* 工具参数/结果的 JSON 树查看器（react-json-view-lite 自定义 StyleProps
+   * 类）：颜色全部走语义 token，随浅/深主题与主题色系自动联动；不引入
+   * oklch/color-mix，旧内核可解析。箭头字形 ▶/▼/… 复刻库内 base 类。 */
+  .jv-container {
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    background: transparent;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+  }
+  .jv-child {
+    margin: 0;
+    padding: 0 10px;
+  }
+  .jv-children {
+    margin: 0;
+    padding: 0;
+  }
+  .jv-label {
+    font-weight: 600;
+    margin-right: 5px;
+    color: var(--brand-text);
+  }
+  .jv-clickable {
+    cursor: pointer;
+  }
+  .jv-punct {
+    margin-right: 5px;
+    font-weight: 700;
+    color: var(--muted-foreground);
+  }
+  .jv-null,
+  .jv-undefined {
+    color: var(--muted-foreground);
+  }
+  .jv-number {
+    color: #f59e0b;
+  }
+  .jv-string {
+    color: var(--success-text);
+  }
+  .jv-boolean {
+    color: var(--destructive);
+  }
+  .jv-other {
+    color: var(--card-foreground);
+  }
+  .jv-expand,
+  .jv-collapse,
+  .jv-collapsed {
+    cursor: pointer;
+    margin-right: 5px;
+    -webkit-user-select: none;
+    user-select: none;
+    color: var(--muted-foreground);
+  }
+  .jv-expand,
+  .jv-collapse {
+    font-size: 1.2em;
+  }
+  .jv-expand::after {
+    content: '\25B8';
+  }
+  .jv-collapse::after {
+    content: '\25BE';
+  }
+  .jv-collapsed::after {
+    content: '...';
+    font-size: 0.8em;
+  }
 }
 
 /* Streamdown 第三方产物的兼容收敛（不带 layer，优先级高于 Tailwind 工具

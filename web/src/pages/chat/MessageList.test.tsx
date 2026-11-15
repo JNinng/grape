@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ChatItem } from '../../agui/events'
@@ -231,5 +231,54 @@ describe('MessageList rendering', () => {
 
     expect(screen.getByText(/工具 echo · 运行中/)).toBeInTheDocument()
     expect(screen.queryByText('正在思考…')).not.toBeInTheDocument()
+  })
+
+  it('cascades_collapse_on_ctrl_click_of_a_json_node', async () => {
+    const user = userEvent.setup()
+    const items: ChatItem[] = [
+      {
+        kind: 'tool',
+        toolCallId: 'call-1',
+        name: 'f',
+        argsText: JSON.stringify({ a: { b: { c: 1 } }, d: 2 }),
+        result: null,
+        done: true,
+      },
+    ]
+    const { container } = render(<MessageList items={items} />)
+    await user.click(screen.getByText(/工具 f/))
+
+    const tree = container.querySelector('[role="tree"]')
+    expect(tree).not.toBeNull()
+    // 根级默认展开：存在恰好一个展开态节点按钮。
+    expect(tree!.querySelectorAll('[role="button"][aria-expanded="true"]')).toHaveLength(1)
+
+    // Ctrl + 点击整棵 JSON 级联收起，所有展开态按钮消失。
+    fireEvent.click(tree!, { ctrlKey: true })
+    expect(tree!.querySelectorAll('[role="button"][aria-expanded="true"]')).toHaveLength(0)
+  })
+
+  it('cascades_expand_on_ctrl_click_of_a_collapsed_json_node', async () => {
+    const items: ChatItem[] = [
+      {
+        kind: 'tool',
+        toolCallId: 'call-1',
+        name: 'f',
+        argsText: JSON.stringify({ a: { b: { c: 1 } }, d: 2 }),
+        result: null,
+        done: true,
+      },
+    ]
+    const { container } = render(<MessageList items={items} />)
+    fireEvent.click(screen.getByText(/工具 f/))
+
+    const tree = container.querySelector<HTMLElement>('[role="tree"]')!
+    const aItem = within(tree).getByText(/"a"/).closest('[role="treeitem"]')!
+    // a 这一支默认收起：其范围内无展开态按钮。
+    expect(aItem.querySelectorAll('[role="button"][aria-expanded="true"]')).toHaveLength(0)
+
+    // Ctrl + 点击 a：级联展开 a 及其整棵子树（a、b 两个可展开节点）。
+    fireEvent.click(within(tree).getByText(/"a"/), { ctrlKey: true })
+    expect(aItem.querySelectorAll('[role="button"][aria-expanded="true"]')).toHaveLength(2)
   })
 })
