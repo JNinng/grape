@@ -66,6 +66,13 @@ function formatTime(iso: string): string {
   return Number.isNaN(t.getTime()) ? iso : t.toLocaleString()
 }
 
+// sessionTitle 与会话页同口径：有业务名用名字，无名字的存量会话回退
+// 短 ID。
+function sessionTitle(session: { id: string; name?: string }): string {
+  const name = session.name?.trim()
+  return name ? name : `会话 ${session.id.slice(0, 8)}`
+}
+
 // formatEpochMs 渲染毫秒时间戳为本地时间（秒级精度已足够对账）；缺失
 // 或非法值给占位，不伪造时间。
 function formatEpochMs(ms: number | null | undefined): string {
@@ -1058,7 +1065,7 @@ export function ReplayPage() {
                         active ? 'text-brand-text' : 'text-foreground'
                       }`}
                     >
-                      {`会话 ${session.id.slice(0, 8)}`}
+                      {sessionTitle(session)}
                     </span>
                     <time
                       dateTime={session.updatedAt}

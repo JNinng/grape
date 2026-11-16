@@ -66,9 +66,10 @@ func deployFiles() []string {
 		// （queries/agent_grant.sql），策略随域文件走，只依赖 role.sql
 		// 的角色存在。
 		"96_agent_grant.sql",
-		// Agent 对话树：对话树节点表（Q/A 交替、分叉与主线选择）+ 租户
-		// RLS + 运行角色授权；入 sqlc catalog（queries/agent_dialogue.sql），
-		// 策略随域文件走，只依赖 role.sql 的角色存在。
+		// Agent 对话树：对话树节点表（Q/A 交替、分叉与主线选择）与会话
+		// 名表（thread 级元数据）+ 租户 RLS + 运行角色授权；入 sqlc catalog
+		// （queries/agent_dialogue.sql），策略随域文件走，只依赖 role.sql
+		// 的角色存在。
 		"96_agent_dialogue.sql",
 		// Agent 检索留痕：表 + 租户 RLS；入 sqlc catalog
 		// （queries/agent_retrieval_log.sql），策略随域文件走，

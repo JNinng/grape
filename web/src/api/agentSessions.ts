@@ -2,9 +2,11 @@ import { authFetch } from './http'
 import { toApiError } from './toApiError'
 
 // agent 会话列表端点（GET /agui/sessions）的 DTO：字段与后端
-// service/agent_sessions.go 的 JSON 形状对齐，时间为 UTC RFC3339。
+// service/agent_sessions.go 的 JSON 形状对齐，时间为 UTC RFC3339；
+// name 为空串表示无业务名（前端回退短 ID）。
 export interface AgentSessionMeta {
   id: string
+  name?: string
   createdAt: string
   updatedAt: string
 }

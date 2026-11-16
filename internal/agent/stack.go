@@ -305,12 +305,18 @@ func NewStackWithOptions(c *conf.Agent, logger *slog.Logger, sessions session.Se
 			return nil, fmt.Errorf("agent: create dialogue endpoints: %w", err)
 		}
 	}
+	// 会话列表的名称来源：对话树用例未注入时为 nil 接口（避免把 nil
+	// 指针装成非 nil 接口后误调）。
+	var threadNamer httpapi.ThreadNamer
+	if o.dialogue != nil {
+		threadNamer = o.dialogue
+	}
 	return &Stack{
 		handler:     newMux(aguiServer.Handler(), gateway, sessions, httpapi.NewGrantAdmin(grants), sessionTools, dialogue, c.GetAppName(), base, o.audit, gate, logger),
 		runner:      coreRunner,
 		basePath:    base,
 		vectors:     vectors,
-		sessions:    httpapi.NewSessionList(sessions, c.GetAppName()),
+		sessions:    httpapi.NewSessionList(sessions, c.GetAppName(), threadNamer),
 		eventWindow: httpapi.NewEventWindow(sessions, c.GetAppName()),
 		usage:       httpapi.NewSessionUsage(sessions, c.GetAppName()),
 		dialogue:    dialogue,
@@ -379,6 +385,7 @@ func newMux(aguiHandler nethttp.Handler, gateway *ack.Gateway, sessions session.
 		mux.Handle(nethttp.MethodPost+" "+basePath+"/dialogue/history", dialogue)
 		mux.Handle(nethttp.MethodPost+" "+basePath+"/dialogue/question", dialogue)
 		mux.Handle(nethttp.MethodPost+" "+basePath+"/dialogue/answer", dialogue)
+		mux.Handle(nethttp.MethodPost+" "+basePath+"/dialogue/rename", dialogue)
 		mux.Handle(nethttp.MethodPost+" "+basePath+"/dialogue/switch", dialogue)
 	}
 	mux.Handle(basePath+"/", gate.wrap(basePath, aguiHandler))

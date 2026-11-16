@@ -30,18 +30,52 @@ WHERE tenant_id = sqlc.arg('tenant_id')
 ORDER BY created_at, id;
 
 -- 会话侧栏：按属主列对话树，每组取首行时间作创建时间、最后活动时间作
--- 更新时间；排序与索引 idx_agent_dialogue_node_threads 对齐（活动时间
--- 降序，同秒以最大行 ID 决序）
+-- 更新时间；name 取会话级元数据（本功能上线前的会话没有名称行，空串即
+-- 「无业务名」）。排序与索引 idx_agent_dialogue_node_threads 对齐（活动
+-- 时间降序，同秒以最大行 ID 决序）
 -- name: ListAgentDialogueThreads :many
-SELECT thread_id,
-       MIN(created_at)::timestamp             AS created_at,
-       MAX(COALESCE(updated_at, created_at))::timestamp AS updated_at,
-       MAX(id)::int8                          AS last_id
-FROM public.agent_dialogue_node
+SELECT n.thread_id,
+       MIN(n.created_at)::timestamp             AS created_at,
+       MAX(COALESCE(n.updated_at, n.created_at))::timestamp AS updated_at,
+       MAX(n.id)::int8                          AS last_id,
+       COALESCE(t.name, '')                     AS name
+FROM public.agent_dialogue_node n
+LEFT JOIN public.agent_dialogue_thread t
+       ON t.tenant_id = n.tenant_id
+      AND t.user_id = n.user_id
+      AND t.thread_id = n.thread_id
+WHERE n.tenant_id = sqlc.arg('tenant_id')
+  AND n.user_id = sqlc.arg('user_id')
+GROUP BY n.thread_id, t.name
+ORDER BY MAX(COALESCE(n.updated_at, n.created_at)) DESC, MAX(n.id) DESC;
+
+-- 首个根提问落库时的默认命名：只在会话尚无名称行时插入（ON CONFLICT
+-- DO NOTHING），用户改名后不再覆盖；与节点写入同事务执行
+-- name: EnsureAgentDialogueThreadName :execrows
+INSERT INTO public.agent_dialogue_thread (tenant_id, user_id, thread_id, name, created_by)
+VALUES (sqlc.arg('tenant_id'), sqlc.arg('user_id'), sqlc.arg('thread_id'),
+        sqlc.arg('name'), sqlc.arg('created_by'))
+ON CONFLICT (tenant_id, user_id, thread_id) DO NOTHING;
+
+-- 用户显式改名：只更新名称与审计列；行不存在（本功能上线前没有名称行的
+-- 会话、跨租户或跨用户）更新 0 行，由仓储映射 NotFound，不泄露存在性
+-- name: RenameAgentDialogueThread :execrows
+UPDATE public.agent_dialogue_thread
+SET name = sqlc.arg('name'),
+    updated_by = sqlc.arg('updated_by'),
+    updated_at = CURRENT_TIMESTAMP
 WHERE tenant_id = sqlc.arg('tenant_id')
   AND user_id = sqlc.arg('user_id')
-GROUP BY thread_id
-ORDER BY MAX(COALESCE(updated_at, created_at)) DESC, MAX(id) DESC;
+  AND thread_id = sqlc.arg('thread_id');
+
+-- 会话列表带名：按给定会话 ID 批量取名称（框架侧会话列表只有元数据，
+-- 名称从对话树侧投影；无行的会话不出现在结果里即「无业务名」）
+-- name: ListAgentDialogueThreadNames :many
+SELECT thread_id, name
+FROM public.agent_dialogue_thread
+WHERE tenant_id = sqlc.arg('tenant_id')
+  AND user_id = sqlc.arg('user_id')
+  AND thread_id = ANY (sqlc.arg('thread_ids')::varchar[]);
 
 -- 分叉组内兄弟序号上限：新 Q 的 sibling_order = 组内 max + 1；根组
 -- （parent_id IS NULL）以 IS NOT DISTINCT FROM 归一比较

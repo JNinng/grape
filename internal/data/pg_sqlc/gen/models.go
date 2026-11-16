@@ -76,6 +76,26 @@ type AgentDialogueNode struct {
 	UpdatedAt pgtype.Timestamp `db:"updated_at" json:"updated_at"`
 }
 
+// Agent 会话级元数据：一行一个框架会话（thread_id），当前只承载展示名称；首个根提问落库时与节点同事务写入默认名（ON CONFLICT DO NOTHING，仅在尚无名称行时写入），用户改名走 UPDATE。本功能上线前的会话没有名称行，前端回退短 ID 展示
+type AgentDialogueThread struct {
+	// 租户 ID：仓储从认证 ctx 提取并显式过滤，不来自请求侧输入
+	TenantID string `db:"tenant_id" json:"tenant_id"`
+	// 属主用户 ID（与对话树节点同口径，仓储显式过滤作 RLS 关闭时兜底）
+	UserID int64 `db:"user_id" json:"user_id"`
+	// 对话树 ID，即框架会话 ID（AG-UI threadId）
+	ThreadID string `db:"thread_id" json:"thread_id"`
+	// 会话展示名称：首个根提问截断生成的默认名或用户显式改名（1–128 字符）
+	Name string `db:"name" json:"name"`
+	// 创建操作者（属主本人）
+	CreatedBy int64 `db:"created_by" json:"created_by"`
+	// 创建时间（数据库时钟）
+	CreatedAt pgtype.Timestamp `db:"created_at" json:"created_at"`
+	// 最后更新操作者（改名时显式赋值）
+	UpdatedBy *int64 `db:"updated_by" json:"updated_by"`
+	// 最后更新时间（改名时显式赋值，不依赖触发器）
+	UpdatedAt pgtype.Timestamp `db:"updated_at" json:"updated_at"`
+}
+
 // 模型调用留痕表：记录管线侧每次模型/类模型调用（文本生成、向量化、检索重排、外部文档解析）的证据链（一次调用一行，append-only 不可变更）。scenario 词表由应用层把门（biz/model_call_log.go），无数据库 CHECK；保留期与归档策略由根目录 operations.md「保留期与归档统一口径」裁定，当前不设清理、不设归档目标，以全量保留为默认语义 [@default_sort: created_at DESC @pk: id]
 type AgentModelCallLog struct {
 	// 日志 ID，自增序列 [@dynamic: exact, membership]

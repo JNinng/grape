@@ -120,6 +120,9 @@ type Querier interface {
 	// 状态校验）仍可撤销的角色；调用方要求受影响行数等于请求数，否则整批
 	// 回滚
 	DeleteUserRoles(ctx context.Context, arg DeleteUserRolesParams) (int64, error)
+	// 首个根提问落库时的默认命名：只在会话尚无名称行时插入（ON CONFLICT
+	// DO NOTHING），用户改名后不再覆盖；与节点写入同事务执行
+	EnsureAgentDialogueThreadName(ctx context.Context, arg EnsureAgentDialogueThreadNameParams) (int64, error)
 	// 会话级活跃许可：许可评估第一优先（会话级先于全局级，次序由用例层
 	// 编排）；tenant_id 显式过滤是 RLS 之外的应用层兜底（与向量层隔离口径一致）
 	GetActiveAgentToolGrantForSession(ctx context.Context, arg GetActiveAgentToolGrantForSessionParams) (AgentToolGrant, error)
@@ -434,9 +437,13 @@ type Querier interface {
 	// 整树读取：按属主 + 会话拉全量节点，树投影与主线推导在用例层完成；
 	// 排序键（created_at, id）与索引 idx_agent_dialogue_node_tree 对齐
 	ListAgentDialogueNodesByThread(ctx context.Context, arg ListAgentDialogueNodesByThreadParams) ([]AgentDialogueNode, error)
+	// 会话列表带名：按给定会话 ID 批量取名称（框架侧会话列表只有元数据，
+	// 名称从对话树侧投影；无行的会话不出现在结果里即「无业务名」）
+	ListAgentDialogueThreadNames(ctx context.Context, arg ListAgentDialogueThreadNamesParams) ([]ListAgentDialogueThreadNamesRow, error)
 	// 会话侧栏：按属主列对话树，每组取首行时间作创建时间、最后活动时间作
-	// 更新时间；排序与索引 idx_agent_dialogue_node_threads 对齐（活动时间
-	// 降序，同秒以最大行 ID 决序）
+	// 更新时间；name 取会话级元数据（本功能上线前的会话没有名称行，空串即
+	// 「无业务名」）。排序与索引 idx_agent_dialogue_node_threads 对齐（活动
+	// 时间降序，同秒以最大行 ID 决序）
 	ListAgentDialogueThreads(ctx context.Context, arg ListAgentDialogueThreadsParams) ([]ListAgentDialogueThreadsRow, error)
 	// 按会话/来源过滤分页查询检索留痕（时间倒序）；NULL 参数不过滤
 	ListAgentRetrievalLogs(ctx context.Context, arg ListAgentRetrievalLogsParams) ([]AgentRetrievalLog, error)
@@ -552,6 +559,9 @@ type Querier interface {
 	MoveSysMenu(ctx context.Context, arg MoveSysMenuParams) (SysMenu, error)
 	// 批量物理删除成员映射；移除非成员更新 0 行（幂等）
 	RemoveSysUserGroupMembers(ctx context.Context, arg RemoveSysUserGroupMembersParams) (int64, error)
+	// 用户显式改名：只更新名称与审计列；行不存在（本功能上线前没有名称行的
+	// 会话、跨租户或跨用户）更新 0 行，由仓储映射 NotFound，不泄露存在性
+	RenameAgentDialogueThread(ctx context.Context, arg RenameAgentDialogueThreadParams) (int64, error)
 	// 管理吊销：调用方（GrantUsecase.Revoke）已验 agent:grant:revoke 权限
 	// 码；已吊销或不存在更新 0 行
 	RevokeAgentToolGrantManaged(ctx context.Context, arg RevokeAgentToolGrantManagedParams) (int64, error)

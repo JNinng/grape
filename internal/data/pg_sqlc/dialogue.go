@@ -11,10 +11,10 @@ import (
 )
 
 // dialogueRepo 是 biz.DialogueRepo 的 PostgreSQL 实现
-// （public.agent_dialogue_node）。全部操作经会话门面在租户事务内执行
-// （RLS）；数据行查询每条显式携带认证租户 + 属主过滤——参数取自认证
-// 身份而非请求侧输入，RLS 被关闭时跨租户、跨用户仍不可见（应用层兜底，
-// 与授权存储口径一致）。
+// （public.agent_dialogue_node 节点表与 public.agent_dialogue_thread 会话
+// 名表）。全部操作经会话门面在租户事务内执行（RLS）；数据行查询每条显式
+// 携带认证租户 + 属主过滤——参数取自认证身份而非请求侧输入，RLS 被关闭时
+// 跨租户、跨用户仍不可见（应用层兜底，与授权存储口径一致）。
 type dialogueRepo struct {
 	data *Data
 }
@@ -59,9 +59,21 @@ func dialogueParentArg(parentID string) *string {
 
 // CreateQuestion 写入提问节点：单事务内「分叉组内清零 selected → 组内
 // max+1 定序 → 插入并置 selected」。清零对普通继续（新组为空）命中 0
-// 行，与重编辑共用同一形态。
-func (r *dialogueRepo) CreateQuestion(ctx context.Context, auth biz.Identity, node *biz.DialogueNode) error {
+// 行，与重编辑共用同一形态；defaultName 非空（根提问）时在同事务内补写
+// 会话默认名，已有名称行（含用户改名）时 ON CONFLICT 跳过。
+func (r *dialogueRepo) CreateQuestion(ctx context.Context, auth biz.Identity, node *biz.DialogueNode, defaultName string) error {
 	return r.data.IdentityTx(ctx, pgAuth(auth), func(s *IdentityTx) error {
+		if defaultName != "" {
+			if _, err := s.Q().EnsureAgentDialogueThreadName(ctx, gen.EnsureAgentDialogueThreadNameParams{
+				TenantID:  auth.TenantID,
+				UserID:    auth.UserID,
+				ThreadID:  node.ThreadID,
+				Name:      defaultName,
+				CreatedBy: auth.UserID,
+			}); err != nil {
+				return err
+			}
+		}
 		if _, err := s.Q().ClearAgentDialogueForkSelection(ctx, gen.ClearAgentDialogueForkSelectionParams{
 			UpdatedBy: &auth.UserID,
 			TenantID:  auth.TenantID,
@@ -190,6 +202,7 @@ func (r *dialogueRepo) ListThreads(ctx context.Context, auth biz.Identity) ([]*b
 		for i := range rows {
 			out = append(out, &biz.DialogueThread{
 				ID:        rows[i].ThreadID,
+				Name:      rows[i].Name,
 				CreatedAt: tsToTime(rows[i].CreatedAt),
 				UpdatedAt: tsToTime(rows[i].UpdatedAt),
 			})
@@ -200,6 +213,54 @@ func (r *dialogueRepo) ListThreads(ctx context.Context, auth biz.Identity) ([]*b
 		return nil, err
 	}
 	return out, nil
+}
+
+// ListThreadNames 按属主批量取会话名称：无名称行的会话不出现在结果里，
+// 调用方按缺失回退展示。
+func (r *dialogueRepo) ListThreadNames(ctx context.Context, auth biz.Identity, threadIDs []string) (map[string]string, error) {
+	out := make(map[string]string, len(threadIDs))
+	if len(threadIDs) == 0 {
+		return out, nil
+	}
+	err := r.data.IdentityTx(ctx, pgAuth(auth), func(s *IdentityTx) error {
+		rows, err := s.Q().ListAgentDialogueThreadNames(ctx, gen.ListAgentDialogueThreadNamesParams{
+			TenantID:  auth.TenantID,
+			UserID:    auth.UserID,
+			ThreadIds: threadIDs,
+		})
+		if err != nil {
+			return err
+		}
+		for i := range rows {
+			out[rows[i].ThreadID] = rows[i].Name
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// RenameThread 显式改名：只改名称与审计列；行不存在（本功能上线前没有
+// 名称行的会话、跨租户或跨用户）更新 0 行即 NotFound。
+func (r *dialogueRepo) RenameThread(ctx context.Context, auth biz.Identity, threadID, name string) error {
+	return r.data.IdentityTx(ctx, pgAuth(auth), func(s *IdentityTx) error {
+		rows, err := s.Q().RenameAgentDialogueThread(ctx, gen.RenameAgentDialogueThreadParams{
+			UpdatedBy: &auth.UserID,
+			TenantID:  auth.TenantID,
+			UserID:    auth.UserID,
+			ThreadID:  threadID,
+			Name:      name,
+		})
+		if err != nil {
+			return err
+		}
+		if rows == 0 {
+			return biz.ErrDialogueThreadNotFound
+		}
+		return nil
+	})
 }
 
 // SwitchMainline 切换主线：单事务内「目标分叉组内清零 → 目标置位」，

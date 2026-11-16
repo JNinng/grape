@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"grape/internal/agent/identity"
+	"grape/internal/biz"
 
 	"trpc.group/trpc-go/trpc-agent-go/session"
 )
@@ -27,19 +28,27 @@ const (
 	sessionListMaxLimit     = 100
 )
 
+// ThreadNamer 是会话名称投影来源（对话树用例实现）：按当前身份批量取
+// 会话名称，缺行即「无业务名」。名称是展示增强，取不到不阻塞列表。
+type ThreadNamer interface {
+	ListThreadNames(ctx context.Context, auth biz.Identity, threadIDs []string) (map[string]string, error)
+}
+
 // SessionList 是 agent 会话列表端点的装配物：消费骨架既有的框架
 // session.Service 与 app 名（与 AG-UI / ack 同一实例、同一命名空间），
 // 归属过滤以认证身份经 identity.EncodeUserKey 编码的 userKey 为唯一来源，不信任
-// 任何请求侧归属参数。装配期随 Stack 构造（NewStackWithOptions），HTTP
+// 任何请求侧归属参数；会话名称从对话树侧按同一身份批量投影（namer 可为
+// nil，此时名称恒为空）。装配期随 Stack 构造（NewStackWithOptions），HTTP
 // 形态经 Stack.SessionsHandler 交 service 注册进 Kratos 链。
 type SessionList struct {
 	sessions session.Service
 	appName  string
+	namer    ThreadNamer
 }
 
-// NewSessionList 构造会话列表装配物。
-func NewSessionList(sessions session.Service, appName string) *SessionList {
-	return &SessionList{sessions: sessions, appName: appName}
+// NewSessionList 构造会话列表装配物；namer 为 nil 时只返回框架元数据。
+func NewSessionList(sessions session.Service, appName string, namer ThreadNamer) *SessionList {
+	return &SessionList{sessions: sessions, appName: appName, namer: namer}
 }
 
 // sessionMeta 是会话列表项的元数据投影：不含事件与轨迹（框架
@@ -74,9 +83,10 @@ func (s *SessionList) listSessions(ctx context.Context, userKey string, offset, 
 }
 
 // sessionItem 是会话列表项的响应 DTO：时间以 UTC RFC3339 渲染，前端按
-// 本地时区展示。
+// 本地时区展示；name 为空串即无业务名（前端回退短 ID）。
 type sessionItem struct {
 	ID        string `json:"id"`
+	Name      string `json:"name"`
 	CreatedAt string `json:"createdAt"`
 	UpdatedAt string `json:"updatedAt"`
 }
@@ -110,14 +120,39 @@ func (s *SessionList) ServeHTTP(w nethttp.ResponseWriter, r *nethttp.Request) {
 		return
 	}
 	reply := sessionListReply{Sessions: make([]sessionItem, 0, len(metas))}
+	names := s.threadNamesOf(r.Context(), metas)
 	for _, meta := range metas {
 		reply.Sessions = append(reply.Sessions, sessionItem{
 			ID:        meta.ID,
+			Name:      names[meta.ID],
 			CreatedAt: meta.CreatedAt.UTC().Format(time.RFC3339),
 			UpdatedAt: meta.UpdatedAt.UTC().Format(time.RFC3339),
 		})
 	}
 	writeSessionListJSON(w, nethttp.StatusOK, reply)
+}
+
+// threadNamesOf 按当前身份批量投影本页会话的名称：namer 未装配或身份
+// 缺失时返回空集（名称为展示增强，不阻塞列表）；查询失败记 warn 后按
+// 无业务名继续，列表本身仍然可用。
+func (s *SessionList) threadNamesOf(ctx context.Context, metas []sessionMeta) map[string]string {
+	if s.namer == nil || len(metas) == 0 {
+		return nil
+	}
+	auth, ok := biz.IdentityFromContext(ctx)
+	if !ok {
+		return nil
+	}
+	ids := make([]string, 0, len(metas))
+	for _, meta := range metas {
+		ids = append(ids, meta.ID)
+	}
+	names, err := s.namer.ListThreadNames(ctx, auth, ids)
+	if err != nil {
+		slog.WarnContext(ctx, "list agent thread names failed", "error", err)
+		return nil
+	}
+	return names
 }
 
 // sessionListPageOf 解析 offset/limit 查询参数：缺省 offset=0、

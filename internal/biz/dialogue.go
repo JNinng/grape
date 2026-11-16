@@ -22,7 +22,15 @@ import (
 var (
 	ErrDialogueInvalidArgument = kratoserrors.BadRequest("AGENT_DIALOGUE_INVALID_ARGUMENT", "invalid agent dialogue argument")
 	ErrDialogueNodeNotFound    = kratoserrors.NotFound("AGENT_DIALOGUE_NODE_NOT_FOUND", "agent dialogue node not found")
+	ErrDialogueThreadNotFound  = kratoserrors.NotFound("AGENT_DIALOGUE_THREAD_NOT_FOUND", "agent dialogue thread not found")
 	ErrDialogueAnswerExists    = kratoserrors.Conflict("AGENT_DIALOGUE_ANSWER_EXISTS", "agent dialogue answer already exists")
+)
+
+// 会话名称约束：默认名按 rune 截断到 30 字（超长加省略号），用户改名上限
+// 128 字符（与表列 varchar(128) 一致）。
+const (
+	dialogueThreadNameLimit    = 30
+	dialogueThreadNameMaxRunes = 128
 )
 
 // 节点类型封闭词表：q 提问 / a 回答（与表 CHECK 约束一致）。
@@ -49,9 +57,12 @@ type DialogueNode struct {
 	CreatedAt    time.Time
 }
 
-// DialogueThread 是对话树的侧栏元数据（id/createdAt/updatedAt）。
+// DialogueThread 是对话树的侧栏元数据（id/name/createdAt/updatedAt）。
+// Name 为空串表示该会话尚无业务名称（本功能上线前的会话没有名称行），
+// 展示层回退短 ID。
 type DialogueThread struct {
 	ID        string
+	Name      string
 	CreatedAt time.Time
 	UpdatedAt time.Time
 }
@@ -69,8 +80,9 @@ type DialogueTree struct {
 // 场景的应用层兜底，与授权存储口径一致）。
 type DialogueRepo interface {
 	// CreateQuestion 写入一个提问节点：单事务内「分叉组内清零 selected →
-	// 组内 max+1 定序 → 插入并置 selected」，重编辑与普通继续统一走它。
-	CreateQuestion(ctx context.Context, auth Identity, node *DialogueNode) error
+	// 组内 max+1 定序 → 插入并置 selected」，重编辑与普通继续统一走它；
+	// defaultName 非空时同事务补写会话默认名（已有名称行则跳过）。
+	CreateQuestion(ctx context.Context, auth Identity, node *DialogueNode, defaultName string) error
 	// SubmitAnswer 写入一个回答节点（父为提问、run_id 落库）：A 行部分
 	// 唯一索引防重复，重复提交返回 ErrDialogueAnswerExists。
 	SubmitAnswer(ctx context.Context, auth Identity, node *DialogueNode) error
@@ -82,6 +94,11 @@ type DialogueRepo interface {
 	ListThread(ctx context.Context, auth Identity, threadID string) ([]*DialogueNode, error)
 	// ListThreads 按属主列对话树元数据（活动时间降序），供会话侧栏。
 	ListThreads(ctx context.Context, auth Identity) ([]*DialogueThread, error)
+	// ListThreadNames 按属主批量取会话名称（缺行即无业务名）。
+	ListThreadNames(ctx context.Context, auth Identity, threadIDs []string) (map[string]string, error)
+	// RenameThread 显式改名：行不存在（含跨租户/跨用户）返回
+	// ErrDialogueThreadNotFound。
+	RenameThread(ctx context.Context, auth Identity, threadID, name string) error
 	// SwitchMainline 切换主线：单事务内「目标分叉组内清零 → 目标置位」。
 	SwitchMainline(ctx context.Context, auth Identity, threadID, nodeID string) error
 }
@@ -148,10 +165,29 @@ func (uc *DialogueUsecase) CreateQuestion(ctx context.Context, auth Identity, th
 		Kind:     DialogueNodeKindQuestion,
 		Content:  content,
 	}
-	if err := uc.repo.CreateQuestion(ctx, auth, node); err != nil {
+	// 根提问（parent 为空）是会话首个提问：同事务补写默认名；重编辑根
+	// 提问时名称行已存在，仓储的 ON CONFLICT DO NOTHING 保证不覆盖用户
+	// 改名。
+	defaultName := ""
+	if parent == "" {
+		defaultName = defaultDialogueThreadName(content)
+	}
+	if err := uc.repo.CreateQuestion(ctx, auth, node, defaultName); err != nil {
 		return nil, err
 	}
 	return node, nil
+}
+
+// defaultDialogueThreadName 由首个提问正文生成默认会话名：换行与连续
+// 空白归一为单个空格，按 rune 截断到 dialogueThreadNameLimit，超长加
+// 省略号；提问正文本身保持原样落库。
+func defaultDialogueThreadName(content string) string {
+	normalized := strings.Join(strings.Fields(content), " ")
+	runes := []rune(normalized)
+	if len(runes) <= dialogueThreadNameLimit {
+		return normalized
+	}
+	return string(runes[:dialogueThreadNameLimit]) + "…"
 }
 
 // SubmitAnswer 提交回答节点：父为该提问并记录 runId。A 行部分唯一索引
@@ -315,6 +351,24 @@ func (uc *DialogueUsecase) ThreadHasTree(ctx context.Context, auth Identity, thr
 // ListThreads 按本人列对话树元数据，供会话侧栏。
 func (uc *DialogueUsecase) ListThreads(ctx context.Context, auth Identity) ([]*DialogueThread, error) {
 	return uc.repo.ListThreads(ctx, auth)
+}
+
+// ListThreadNames 按本人批量取会话名称（框架会话列表补名用；缺行即无
+// 业务名，调用方回退短 ID）。
+func (uc *DialogueUsecase) ListThreadNames(ctx context.Context, auth Identity, threadIDs []string) (map[string]string, error) {
+	return uc.repo.ListThreadNames(ctx, auth, threadIDs)
+}
+
+// RenameThread 显式改名：trim 空白，空名或超过 128 字符拒绝；尚无名称行
+// 的会话（本功能上线前的历史会话）与跨租户/跨用户同为
+// ErrDialogueThreadNotFound。
+func (uc *DialogueUsecase) RenameThread(ctx context.Context, auth Identity, threadID, name string) error {
+	threadID = strings.TrimSpace(threadID)
+	name = strings.TrimSpace(name)
+	if threadID == "" || name == "" || len([]rune(name)) > dialogueThreadNameMaxRunes {
+		return ErrDialogueInvalidArgument
+	}
+	return uc.repo.RenameThread(ctx, auth, threadID, name)
 }
 
 // DialogueMainline 返回根→叶的主线节点序列（biz 层纯函数）：自根逐层

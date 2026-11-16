@@ -45,7 +45,7 @@ runner、AG-UI handler 与 ack 许可网关只在本层构造，server 经 servi
 | [identity/](identity/) | userKey 编解码、`UserKeyFromContext`、`ErrMissingIdentity`；身份的单一代码点。 |
 | [tools/](tools/README.md) | 业务工具（echo / 用户 / 检索 / 列库）、检索 ctx 事实接线（会话 + 查询 + 来源）、biz 向量契约的框架适配器（top_k 20 硬上限，当前仅框架侧面保留）。 |
 | [audit/](audit/) | 审计挂点 `Hook`、工具终态 wrapper、恢复路径代执行归集器、自动授权终态转写器、共用写入纪律 `WriteAudit`。 |
-| [httpapi/](httpapi/) | 会话列表、事件窗口、会话模型用量（模型型号与 token 用量；首字/思考为本轮口径）、授权管理、工具箱用户级启停端点（`{base}/toolboxes`）、对话树端点（`{base}/dialogue*`：threads/tree/question/answer/switch 与主线过滤快照 history，后者按主线各提问的 run_id 运行边界过滤 track 事件后复用框架快照折叠）、许可源适配器，以及 ack 归属守卫与决定审计拦截器。 |
+| [httpapi/](httpapi/) | 会话列表（框架元数据 + 对话树侧会话名投影）、事件窗口、会话模型用量（模型型号与 token 用量；首字/思考为本轮口径）、授权管理、工具箱用户级启停端点（`{base}/toolboxes`）、对话树端点（`{base}/dialogue*`：threads/tree/question/answer/rename/switch 与主线过滤快照 history，后者按主线各提问的 run_id 运行边界过滤 track 事件后复用框架快照折叠）、许可源适配器，以及 ack 归属守卫与决定审计拦截器。 |
 | [internal/testsupport/](internal/testsupport/) | 各包共享的替身与夹具；只允许 `_test.go` 导入，且不 import agent 树的生产包（否则成环）。 |
 
 ## 关键约束

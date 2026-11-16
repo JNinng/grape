@@ -28,9 +28,11 @@ export interface DialogueTree {
   mainline: string[]
 }
 
-// DialogueThreadMeta 是侧栏对话树元数据。
+// DialogueThreadMeta 是侧栏对话树元数据；name 为空串即存量无业务名
+// （展示层回退短 ID）。
 export interface DialogueThreadMeta {
   id: string
+  name?: string
   createdAt: string
   updatedAt: string
 }
@@ -111,6 +113,19 @@ export async function switchDialogueMainline(
   }
   const body = (await res.json()) as DialogueTree
   return { threadId: body.threadId ?? threadId, nodes: body.nodes ?? [], mainline: body.mainline ?? [] }
+}
+
+// renameDialogueThread 显式改会话名（trim 与长度校验由服务端执行）：
+// 存量无业务名的会话返回 404，调用方按不可改名处理。
+export async function renameDialogueThread(threadId: string, name: string): Promise<void> {
+  const res = await authFetch(`${dialogueBase}/rename`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ threadId, name }),
+  })
+  if (!res.ok) {
+    throw await toApiError(res)
+  }
 }
 
 // fetchDialogueHistory 拉取主线过滤快照并折叠为渲染项：POST SSE，解析

@@ -119,7 +119,9 @@ npm 构建会覆盖占位页，提交前用
   `POST /agui/dialogue/history`（主线过滤，形状与 `/agui/history` 一致，
   解析复用）；分叉点以 `‹ i/n ›` 控件切换主线（`agui/dialogue.ts` 的
   `switchDialogueMainline` + 重拉快照重投影），存量无树会话保持既有
-  `/agui/history` 行为。
+  `/agui/history` 行为。会话名随首个根提问由服务端截断生成，侧栏条目的
+  编辑入口经 `POST /agui/dialogue/rename` 显式改名（仅已命名会话提供，
+  改名结果立即同步两条列表来源）。
 - 历史回放：切换会话时 `POST /agui/history` 拉一次 messages snapshot
   （`agui/history.ts` 手解 SSE data 行）。拿到首份 `MESSAGES_SNAPSHOT` 即
   `reader.cancel()` 返回，不等快照运行走完；不跟 follow 流——上游 track
@@ -152,7 +154,8 @@ npm 构建会覆盖占位页，提交前用
   轮次上限即停。会话切走即停，运行中跳过该轮，单轮失败静默。
 - 取消：运行中 `POST /agui/cancel`（`RunAgentInput` 形状，threadId +
   runId 定位）；404 为运行已结束的正常竞态。
-- 会话列表：`GET /agui/sessions` 按更新时间降序；切换会话重置对话态并
+- 会话列表：`GET /agui/sessions` 按更新时间降序，条目带会话名（无名称行
+  的存量会话为空串，展示回退短 ID）；切换会话重置对话态并
   拉历史，新建会话生成新 threadId。归属由服务端认证身份决定。
 - 会话工具（输入框左侧图标触发器，与思考强度同款悬浮交互，排在思考
   强度之前）：列出工具箱（名称/描述）与「用户默认 / 本会话覆盖」两级

@@ -324,6 +324,15 @@ async function expandStage(user: ReturnType<typeof userEvent.setup>, index: numb
 }
 
 describe('ReplayPage four-facet evidence view', () => {
+  it('shows_business_session_name_in_sidebar', async () => {
+    mockFetchSessions.mockResolvedValue([
+      { id: 'thread-1', name: '季度复盘', createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T02:00:00Z' },
+    ])
+    renderReplay()
+    expect(await screen.findByRole('button', { name: /季度复盘/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /会话 thread-1/ })).not.toBeInTheDocument()
+  })
+
   it('degrades_history_failure_to_empty_state_and_keeps_other_facets', async () => {
     // 无 track 事件会话：/history 快照上游 500（RunStartedEvent validation
     // failed）。回放面降级为空态提示而非整页错误横幅，审计与留痕照常装载。

@@ -48,6 +48,37 @@ func (q *Queries) ClearAgentDialogueForkSelection(ctx context.Context, arg Clear
 	return result.RowsAffected(), nil
 }
 
+const ensureAgentDialogueThreadName = `-- name: EnsureAgentDialogueThreadName :execrows
+INSERT INTO public.agent_dialogue_thread (tenant_id, user_id, thread_id, name, created_by)
+VALUES ($1, $2, $3,
+        $4, $5)
+ON CONFLICT (tenant_id, user_id, thread_id) DO NOTHING
+`
+
+type EnsureAgentDialogueThreadNameParams struct {
+	TenantID  string `db:"tenant_id" json:"tenant_id"`
+	UserID    int64  `db:"user_id" json:"user_id"`
+	ThreadID  string `db:"thread_id" json:"thread_id"`
+	Name      string `db:"name" json:"name"`
+	CreatedBy int64  `db:"created_by" json:"created_by"`
+}
+
+// 首个根提问落库时的默认命名：只在会话尚无名称行时插入（ON CONFLICT
+// DO NOTHING），用户改名后不再覆盖；与节点写入同事务执行
+func (q *Queries) EnsureAgentDialogueThreadName(ctx context.Context, arg EnsureAgentDialogueThreadNameParams) (int64, error) {
+	result, err := q.db.Exec(ctx, ensureAgentDialogueThreadName,
+		arg.TenantID,
+		arg.UserID,
+		arg.ThreadID,
+		arg.Name,
+		arg.CreatedBy,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const getAgentDialogueMaxSiblingOrder = `-- name: GetAgentDialogueMaxSiblingOrder :one
 SELECT COALESCE(MAX(sibling_order), 0)::int4 AS max_order
 FROM public.agent_dialogue_node
@@ -220,16 +251,62 @@ func (q *Queries) ListAgentDialogueNodesByThread(ctx context.Context, arg ListAg
 	return items, nil
 }
 
-const listAgentDialogueThreads = `-- name: ListAgentDialogueThreads :many
-SELECT thread_id,
-       MIN(created_at)::timestamp             AS created_at,
-       MAX(COALESCE(updated_at, created_at))::timestamp AS updated_at,
-       MAX(id)::int8                          AS last_id
-FROM public.agent_dialogue_node
+const listAgentDialogueThreadNames = `-- name: ListAgentDialogueThreadNames :many
+SELECT thread_id, name
+FROM public.agent_dialogue_thread
 WHERE tenant_id = $1
   AND user_id = $2
-GROUP BY thread_id
-ORDER BY MAX(COALESCE(updated_at, created_at)) DESC, MAX(id) DESC
+  AND thread_id = ANY ($3::varchar[])
+`
+
+type ListAgentDialogueThreadNamesParams struct {
+	TenantID  string   `db:"tenant_id" json:"tenant_id"`
+	UserID    int64    `db:"user_id" json:"user_id"`
+	ThreadIds []string `db:"thread_ids" json:"thread_ids"`
+}
+
+type ListAgentDialogueThreadNamesRow struct {
+	ThreadID string `db:"thread_id" json:"thread_id"`
+	Name     string `db:"name" json:"name"`
+}
+
+// 会话列表带名：按给定会话 ID 批量取名称（框架侧会话列表只有元数据，
+// 名称从对话树侧投影；无行的会话不出现在结果里即「无业务名」）
+func (q *Queries) ListAgentDialogueThreadNames(ctx context.Context, arg ListAgentDialogueThreadNamesParams) ([]ListAgentDialogueThreadNamesRow, error) {
+	rows, err := q.db.Query(ctx, listAgentDialogueThreadNames, arg.TenantID, arg.UserID, arg.ThreadIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListAgentDialogueThreadNamesRow
+	for rows.Next() {
+		var i ListAgentDialogueThreadNamesRow
+		if err := rows.Scan(&i.ThreadID, &i.Name); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listAgentDialogueThreads = `-- name: ListAgentDialogueThreads :many
+SELECT n.thread_id,
+       MIN(n.created_at)::timestamp             AS created_at,
+       MAX(COALESCE(n.updated_at, n.created_at))::timestamp AS updated_at,
+       MAX(n.id)::int8                          AS last_id,
+       COALESCE(t.name, '')                     AS name
+FROM public.agent_dialogue_node n
+LEFT JOIN public.agent_dialogue_thread t
+       ON t.tenant_id = n.tenant_id
+      AND t.user_id = n.user_id
+      AND t.thread_id = n.thread_id
+WHERE n.tenant_id = $1
+  AND n.user_id = $2
+GROUP BY n.thread_id, t.name
+ORDER BY MAX(COALESCE(n.updated_at, n.created_at)) DESC, MAX(n.id) DESC
 `
 
 type ListAgentDialogueThreadsParams struct {
@@ -242,11 +319,13 @@ type ListAgentDialogueThreadsRow struct {
 	CreatedAt pgtype.Timestamp `db:"created_at" json:"created_at"`
 	UpdatedAt pgtype.Timestamp `db:"updated_at" json:"updated_at"`
 	LastID    int64            `db:"last_id" json:"last_id"`
+	Name      string           `db:"name" json:"name"`
 }
 
 // 会话侧栏：按属主列对话树，每组取首行时间作创建时间、最后活动时间作
-// 更新时间；排序与索引 idx_agent_dialogue_node_threads 对齐（活动时间
-// 降序，同秒以最大行 ID 决序）
+// 更新时间；name 取会话级元数据（本功能上线前的会话没有名称行，空串即
+// 「无业务名」）。排序与索引 idx_agent_dialogue_node_threads 对齐（活动
+// 时间降序，同秒以最大行 ID 决序）
 func (q *Queries) ListAgentDialogueThreads(ctx context.Context, arg ListAgentDialogueThreadsParams) ([]ListAgentDialogueThreadsRow, error) {
 	rows, err := q.db.Query(ctx, listAgentDialogueThreads, arg.TenantID, arg.UserID)
 	if err != nil {
@@ -261,6 +340,7 @@ func (q *Queries) ListAgentDialogueThreads(ctx context.Context, arg ListAgentDia
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.LastID,
+			&i.Name,
 		); err != nil {
 			return nil, err
 		}
@@ -270,6 +350,40 @@ func (q *Queries) ListAgentDialogueThreads(ctx context.Context, arg ListAgentDia
 		return nil, err
 	}
 	return items, nil
+}
+
+const renameAgentDialogueThread = `-- name: RenameAgentDialogueThread :execrows
+UPDATE public.agent_dialogue_thread
+SET name = $1,
+    updated_by = $2,
+    updated_at = CURRENT_TIMESTAMP
+WHERE tenant_id = $3
+  AND user_id = $4
+  AND thread_id = $5
+`
+
+type RenameAgentDialogueThreadParams struct {
+	Name      string `db:"name" json:"name"`
+	UpdatedBy *int64 `db:"updated_by" json:"updated_by"`
+	TenantID  string `db:"tenant_id" json:"tenant_id"`
+	UserID    int64  `db:"user_id" json:"user_id"`
+	ThreadID  string `db:"thread_id" json:"thread_id"`
+}
+
+// 用户显式改名：只更新名称与审计列；行不存在（本功能上线前没有名称行的
+// 会话、跨租户或跨用户）更新 0 行，由仓储映射 NotFound，不泄露存在性
+func (q *Queries) RenameAgentDialogueThread(ctx context.Context, arg RenameAgentDialogueThreadParams) (int64, error) {
+	result, err := q.db.Exec(ctx, renameAgentDialogueThread,
+		arg.Name,
+		arg.UpdatedBy,
+		arg.TenantID,
+		arg.UserID,
+		arg.ThreadID,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const selectAgentDialogueNode = `-- name: SelectAgentDialogueNode :execrows

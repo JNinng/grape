@@ -36,10 +36,10 @@ doc）与本索引。再生成：本目录 `sqlc generate -f sqlc.yaml` 或项�
 | 15 | expose.sql | 只读判定函数、范围版本表与 bump 触发器 |
 | 16 | operate.sql | `fn_can_*` 写前判定与角色判定族 |
 | 17 | 96_agent_grant.sql | Agent 工具授权表、未撤销唯一约束与租户 RLS |
-| 18 | 96_agent_dialogue.sql | Agent 对话树节点表（Q/A 交替、分叉与主线选择）、回答部分唯一约束与租户 RLS |
+| 18 | 96_agent_dialogue.sql | Agent 对话树节点表（Q/A 交替、分叉与主线选择）、会话名表（thread 级元数据）、回答部分唯一约束与租户 RLS |
 | 19 | schema/97_agent_retrieval_log.sql | Agent 检索留痕表（append-only，`hits` 最终命中 + `stages` 阶段时间线 jsonb）与租户 RLS |
 | 20 | schema/99_model_call_log.sql | Agent 模型调用留痕表（append-only，动态查询能力由列注释 DSL 声明）与租户 RLS |
-| 21 | queries/ | 写侧判定、固定 CRUD、权限查询与 Agent 审计/授权/对话树/留痕/模型调用/知识库/介质/模型/对象读写（24 个文件、202 条查询） |
+| 21 | queries/ | 写侧判定、固定 CRUD、权限查询与 Agent 审计/授权/对话树/留痕/模型调用/知识库/介质/模型/对象读写（24 个文件、205 条查询） |
 | 22 | 98_menu_write.sql | sys_menu 四个 SECURITY DEFINER 受控写函数 |
 | 23 | 98_config_write.sql | sys_config 三个 SECURITY DEFINER 受控写函数 |
 | 24 | 98_model_write.sql | sys_model 平台行建/改/软删三个 SECURITY DEFINER 受控写函数 |
@@ -585,6 +585,25 @@ RLS 为主，读侧 WHERE 显式带同源租户谓词作应用层兜底（RLS �
 两个 `GetActive*` 的「无行」是正常控制流：仓储映射为 `(nil, nil)`，会话级
 先于全局级由 `biz.GrantUsecase.Resolve` 编排。`tenant_id` 在全部查询显式
 过滤，作 RLS 之外的应用层兜底。
+
+### agent_dialogue.sql（对话树与会话名固定 CRUD）
+
+全部查询显式携带 `tenant_id + user_id`（取认证身份），作 RLS 关闭时的应用
+层兜底；会话名行的存在性即「该会话已有业务名」，节点表行的存在性即「该会话
+已建树」。
+
+| 查询 | 类型 | 参数 → 返回 | 作用 |
+| --- | --- | --- | --- |
+| InsertAgentDialogueNode | :execrows | 节点字段（parent_id/run_id 可空）→ 行数 | 写入 Q/A 节点；A 行命中回答部分唯一索引时 ON CONFLICT 跳过（0 行=重复提交） |
+| GetAgentDialogueNode | :one | 租户/用户/node_id → 节点 | 按树内节点 ID 点查；无行即不存在或跨租户/跨用户 |
+| ListAgentDialogueNodesByThread | :many | 租户/用户/thread_id → 节点集 | 整树读取（created_at, id 序），树投影与主线推导在用例层 |
+| ListAgentDialogueThreads | :many | 租户/用户 → 行集（含 name） | 会话侧栏：按会话聚合首行/末次时间，LEFT JOIN 会话名表（无名称行即空串） |
+| EnsureAgentDialogueThreadName | :execrows | 租户/用户/thread_id/默认名 → 行数 | 首个根提问同事务补写默认名；ON CONFLICT DO NOTHING 只在无名称行时写入 |
+| RenameAgentDialogueThread | :execrows | 租户/用户/thread_id/新名 → 行数 | 用户显式改名（更新审计列）；无名称行更新 0 行即 NotFound |
+| ListAgentDialogueThreadNames | :many | 租户/用户 + thread_id 数组 → 行集 | 框架会话列表按页批量补名；无名称行的会话不出现在结果里 |
+| GetAgentDialogueMaxSiblingOrder | :one | 租户/用户/thread_id/parent（可空）→ 组内最大序号 | 新 Q 的 sibling_order = max+1 |
+| ClearAgentDialogueForkSelection | :execrows | 租户/用户/thread_id/parent → 行数 | 分叉组内清零主线选择（组内首个插入的兄弟兜底） |
+| SelectAgentDialogueNode | :execrows | 租户/用户/thread_id/node_id → 行数 | 置位主线选择；目标不存在或非 Q 更新 0 行 |
 
 ### agent_retrieval_log.sql（Agent 检索留痕读写）
 

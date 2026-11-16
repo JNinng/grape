@@ -51,7 +51,7 @@ func newSessionListFixture(t *testing.T) (*SessionList, *inmemory.SessionService
 	if !ok {
 		t.Fatalf("session service type = %T, want *inmemory.SessionService", svc)
 	}
-	return NewSessionList(memory, sessionListTestAppName), memory
+	return NewSessionList(memory, sessionListTestAppName, nil), memory
 }
 
 // seedSessionListSessions 以指定 userKey 播种 n 个会话；userKey 经
@@ -230,12 +230,110 @@ func TestSessionList_when_userkey_unencodable_returns_401(t *testing.T) {
 // TestSessionList_when_storage_errors_returns_internal_error 验证存储
 // 故障分支：错误细节只进日志，响应为 500 固定文案。
 func TestSessionList_when_storage_errors_returns_internal_error(t *testing.T) {
-	h := NewSessionList(sessionListErrorSessions{}, sessionListTestAppName)
+	h := NewSessionList(sessionListErrorSessions{}, sessionListTestAppName, nil)
 	rec := sessionListDo(t, h, &sessionListTestIdentity, "")
 	if rec.Code != nethttp.StatusInternalServerError {
 		t.Fatalf("storage error status = %d, want 500", rec.Code)
 	}
 	if body := rec.Body.String(); !strings.Contains(body, "internal error") {
 		t.Fatalf("storage error body = %q, want fixed internal error message", body)
+	}
+}
+
+// sessionListNamer 是会话名称投影替身：按给定映射返回名称并记录入参
+// 身份与会话 ID 集。
+type sessionListNamer struct {
+	names  map[string]string
+	err    error
+	gotIDs []string
+	gotID  biz.Identity
+}
+
+func (n *sessionListNamer) ListThreadNames(_ context.Context, auth biz.Identity, threadIDs []string) (map[string]string, error) {
+	n.gotID = auth
+	n.gotIDs = append([]string(nil), threadIDs...)
+	if n.err != nil {
+		return nil, n.err
+	}
+	out := make(map[string]string, len(threadIDs))
+	for _, id := range threadIDs {
+		if name, ok := n.names[id]; ok {
+			out[id] = name
+		}
+	}
+	return out, nil
+}
+
+// sessionListNames 解析列表响应体并返回 id → name 映射（守卫 name 字段
+// 恒出现、未知会话为空串）。
+func sessionListNames(t *testing.T, body string) map[string]string {
+	t.Helper()
+	var reply struct {
+		Sessions []struct {
+			ID   string `json:"id"`
+			Name string `json:"name"`
+		} `json:"sessions"`
+	}
+	if err := json.Unmarshal([]byte(body), &reply); err != nil {
+		t.Fatalf("parse sessions reply %q: %v", body, err)
+	}
+	out := make(map[string]string, len(reply.Sessions))
+	for _, item := range reply.Sessions {
+		out[item.ID] = item.Name
+	}
+	return out
+}
+
+// TestSessionList_projects_thread_names_for_caller 验证名称投影：按认证
+// 身份批量取本页会话名称，已知会话带业务名、无名称行的会话为空串。
+func TestSessionList_projects_thread_names_for_caller(t *testing.T) {
+	svc, closeSvc, err := testsupport.NewMemorySessionService()
+	if err != nil {
+		t.Fatalf("build session service: %v", err)
+	}
+	t.Cleanup(closeSvc)
+	memory := svc.(*inmemory.SessionService)
+	namer := &sessionListNamer{names: map[string]string{"named-0": "季度复盘"}}
+	h := NewSessionList(memory, sessionListTestAppName, namer)
+	seedSessionListSessions(t, memory, "t-1", 7, "named", 1)
+	seedSessionListSessions(t, memory, "t-1", 7, "plain", 1)
+
+	rec := sessionListDo(t, h, &sessionListTestIdentity, "")
+	if rec.Code != nethttp.StatusOK {
+		t.Fatalf("sessions status = %d, want 200\n%s", rec.Code, rec.Body.String())
+	}
+	names := sessionListNames(t, rec.Body.String())
+	if names["named-0"] != "季度复盘" {
+		t.Fatalf("named-0 name = %q, want 季度复盘 (all=%v)", names["named-0"], names)
+	}
+	if names["plain-0"] != "" {
+		t.Fatalf("plain-0 name = %q, want empty for session without thread row", names["plain-0"])
+	}
+	if namer.gotID.TenantID != "t-1" || namer.gotID.UserID != 7 {
+		t.Fatalf("namer identity = %+v, want caller identity", namer.gotID)
+	}
+	if len(namer.gotIDs) != 2 {
+		t.Fatalf("namer ids = %v, want the page's two sessions", namer.gotIDs)
+	}
+}
+
+// TestSessionList_when_name_lookup_fails_keeps_list 验证名称查询失败不
+// 阻塞列表：记 warn 后按无业务名返回 200。
+func TestSessionList_when_name_lookup_fails_keeps_list(t *testing.T) {
+	svc, closeSvc, err := testsupport.NewMemorySessionService()
+	if err != nil {
+		t.Fatalf("build session service: %v", err)
+	}
+	t.Cleanup(closeSvc)
+	memory := svc.(*inmemory.SessionService)
+	h := NewSessionList(memory, sessionListTestAppName, &sessionListNamer{err: errors.New("name lookup down")})
+	seedSessionListSessions(t, memory, "t-1", 7, "named", 1)
+
+	rec := sessionListDo(t, h, &sessionListTestIdentity, "")
+	if rec.Code != nethttp.StatusOK {
+		t.Fatalf("name lookup failure status = %d, want 200\n%s", rec.Code, rec.Body.String())
+	}
+	if names := sessionListNames(t, rec.Body.String()); names["named-0"] != "" {
+		t.Fatalf("named-0 name = %q, want empty when lookup fails", names["named-0"])
 	}
 }

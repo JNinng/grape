@@ -19,6 +19,7 @@ vi.mock('../agui/dialogue', async (importOriginal) => ({
     nodeId: 'node-test-1',
   })),
   submitDialogueAnswer: vi.fn(async () => undefined),
+  renameDialogueThread: vi.fn(async () => undefined),
   switchDialogueMainline: vi.fn(),
 }))
 vi.mock('../agui/history', () => ({
@@ -44,7 +45,9 @@ import { logout } from '../api/session'
 import {
   createDialogueQuestion,
   fetchDialogueHistory,
+  fetchDialogueThreads,
   fetchDialogueTree,
+  renameDialogueThread,
   type DialogueTree,
 } from '../agui/dialogue'
 import { fetchHistorySnapshot } from '../agui/history'
@@ -62,6 +65,8 @@ const mockDecide = vi.mocked(decideConfirmation)
 const mockCancelRun = vi.mocked(cancelRun)
 const mockCreateAgent = vi.mocked(createChatAgent)
 const mockLogout = vi.mocked(logout)
+const mockRenameThread = vi.mocked(renameDialogueThread)
+const mockFetchThreads = vi.mocked(fetchDialogueThreads)
 
 function loginReply(): LoginReply {
   return {
@@ -132,6 +137,74 @@ describe('ChatPage session list', () => {
     renderChat()
 
     expect(await screen.findByRole('alert')).toHaveTextContent('会话列表加载失败：backend down')
+  })
+})
+
+describe('ChatPage session naming', () => {
+  it('shows_the_business_name_and_falls_back_to_short_id', async () => {
+    mockFetchSessions.mockResolvedValue([
+      { id: 'thread-aaaa-1', name: '季度复盘', createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T02:00:00Z' },
+      { id: 'thread-bbbb-2', name: '', createdAt: '2026-01-02T00:00:00Z', updatedAt: '2026-01-02T02:00:00Z' },
+    ])
+    renderChat()
+
+    const list = await screen.findByLabelText('会话列表')
+    expect(list).toHaveTextContent('季度复盘')
+    expect(list).toHaveTextContent('会话 thread-b')
+    expect(list).not.toHaveTextContent('会话 thread-a')
+  })
+
+  it('keeps_name_from_threads_when_session_meta_lacks_it', async () => {
+    mockFetchSessions.mockResolvedValue([
+      { id: 'thread-aaaa-1', createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T05:00:00Z' },
+    ])
+    mockFetchThreads.mockResolvedValue([
+      { id: 'thread-aaaa-1', name: '树侧名称', createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T02:00:00Z' },
+    ])
+    renderChat()
+
+    const list = await screen.findByLabelText('会话列表')
+    expect(list).toHaveTextContent('树侧名称')
+    expect(list).not.toHaveTextContent('会话 thread-a')
+  })
+
+  it('renames_the_session_and_updates_the_sidebar', async () => {
+    const user = userEvent.setup()
+    mockFetchSessions.mockResolvedValue([
+      { id: 'thread-aaaa-1', name: '季度复盘', createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T02:00:00Z' },
+    ])
+    renderChat()
+
+    await screen.findByLabelText('会话列表')
+    await user.click(screen.getByRole('button', { name: '重命名会话 季度复盘' }))
+    await user.click(await screen.findByRole('menuitem', { name: '重命名' }))
+    const dialog = await screen.findByRole('dialog')
+    const input = within(dialog).getByLabelText('会话名称')
+    await user.clear(input)
+    await user.type(input, '  新季度复盘  ')
+    await user.click(within(dialog).getByRole('button', { name: '保存' }))
+
+    await waitFor(() => expect(mockRenameThread).toHaveBeenCalledWith('thread-aaaa-1', '新季度复盘'))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(screen.getByLabelText('会话列表')).toHaveTextContent('新季度复盘')
+  })
+
+  it('keeps_the_dialog_open_with_an_error_when_rename_fails', async () => {
+    const user = userEvent.setup()
+    mockFetchSessions.mockResolvedValue([
+      { id: 'thread-aaaa-1', name: '季度复盘', createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T02:00:00Z' },
+    ])
+    mockRenameThread.mockRejectedValueOnce(new Error('thread not found'))
+    renderChat()
+
+    await screen.findByLabelText('会话列表')
+    await user.click(screen.getByRole('button', { name: '重命名会话 季度复盘' }))
+    await user.click(await screen.findByRole('menuitem', { name: '重命名' }))
+    const dialog = await screen.findByRole('dialog')
+    await user.click(within(dialog).getByRole('button', { name: '保存' }))
+
+    expect(await within(dialog).findByText('thread not found')).toBeInTheDocument()
+    expect(screen.getByLabelText('会话列表')).toHaveTextContent('季度复盘')
   })
 })
 

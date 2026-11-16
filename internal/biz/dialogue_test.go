@@ -2,17 +2,19 @@ package biz
 
 import (
 	"context"
+	"strings"
 	"testing"
 )
 
 // fakeDialogueRepo 是对话树仓储替身：节点收进内存切片，按 ListThread
 // 语义投影（真实仓储的分叉组清零与序号推导在用例层已覆盖，替身只维护
-// 树形状不变量）。
+// 树形状不变量）；names 模拟会话级名称（只在缺失时补默认名）。
 type fakeDialogueRepo struct {
 	nodes []*DialogueNode
+	names map[string]string
 }
 
-func (f *fakeDialogueRepo) CreateQuestion(_ context.Context, _ Identity, node *DialogueNode) error {
+func (f *fakeDialogueRepo) CreateQuestion(_ context.Context, _ Identity, node *DialogueNode, defaultName string) error {
 	// 组内清零 → max+1 定序 → 插入并置位（替身按仓储契约执行）。
 	max := int32(0)
 	for _, existing := range f.nodes {
@@ -27,6 +29,14 @@ func (f *fakeDialogueRepo) CreateQuestion(_ context.Context, _ Identity, node *D
 	node.SiblingOrder = max + 1
 	node.Selected = true
 	f.nodes = append(f.nodes, node)
+	if defaultName != "" {
+		if f.names == nil {
+			f.names = make(map[string]string)
+		}
+		if _, ok := f.names[node.ThreadID]; !ok {
+			f.names[node.ThreadID] = defaultName
+		}
+	}
 	return nil
 }
 
@@ -56,6 +66,24 @@ func (f *fakeDialogueRepo) ListThread(_ context.Context, _ Identity, threadID st
 
 func (f *fakeDialogueRepo) ListThreads(_ context.Context, _ Identity) ([]*DialogueThread, error) {
 	return nil, nil
+}
+
+func (f *fakeDialogueRepo) ListThreadNames(_ context.Context, _ Identity, threadIDs []string) (map[string]string, error) {
+	out := make(map[string]string, len(threadIDs))
+	for _, id := range threadIDs {
+		if name, ok := f.names[id]; ok {
+			out[id] = name
+		}
+	}
+	return out, nil
+}
+
+func (f *fakeDialogueRepo) RenameThread(_ context.Context, _ Identity, threadID, name string) error {
+	if _, ok := f.names[threadID]; !ok {
+		return ErrDialogueThreadNotFound
+	}
+	f.names[threadID] = name
+	return nil
 }
 
 func (f *fakeDialogueRepo) SwitchMainline(_ context.Context, _ Identity, threadID, nodeID string) error {
@@ -217,5 +245,80 @@ func TestDialogueUsecase_thread_has_tree(t *testing.T) {
 	}
 	if has, _ = uc.ThreadHasTree(context.Background(), auth, "t"); !has {
 		t.Fatal("tree after first question: want true")
+	}
+}
+
+func TestDefaultDialogueThreadName_normalizes_whitespace(t *testing.T) {
+	got := defaultDialogueThreadName("  第一行\n\n第二行\t第三行  ")
+	if got != "第一行 第二行 第三行" {
+		t.Fatalf("default name = %q, want normalized single-line text", got)
+	}
+}
+
+func TestDefaultDialogueThreadName_truncates_by_rune(t *testing.T) {
+	content := strings.Repeat("会", dialogueThreadNameLimit+5)
+	got := defaultDialogueThreadName(content)
+	want := strings.Repeat("会", dialogueThreadNameLimit) + "…"
+	if got != want {
+		t.Fatalf("default name = %q, want %d runes + ellipsis", got, dialogueThreadNameLimit)
+	}
+	// 恰好等于上限时不加省略号。
+	if got := defaultDialogueThreadName(strings.Repeat("名", dialogueThreadNameLimit)); got != strings.Repeat("名", dialogueThreadNameLimit) {
+		t.Fatalf("default name at limit must not be truncated: %q", got)
+	}
+}
+
+func TestDialogueUsecase_root_question_sets_name_once(t *testing.T) {
+	repo := &fakeDialogueRepo{}
+	uc := NewDialogueUsecase(repo)
+	auth := Identity{TenantID: "t-1", UserID: 7}
+	root, err := uc.CreateQuestion(context.Background(), auth, "t", "首个提问", "")
+	if err != nil {
+		t.Fatalf("create root question: %v", err)
+	}
+	if repo.names["t"] != "首个提问" {
+		t.Fatalf("name = %q, want default from first question", repo.names["t"])
+	}
+	if err := uc.RenameThread(context.Background(), auth, "t", "用户改名"); err != nil {
+		t.Fatalf("rename: %v", err)
+	}
+	// 重编辑根提问会再走一次根命名路径，但名称行已存在：不得覆盖。
+	if _, err := uc.CreateQuestion(context.Background(), auth, "t", "重编辑提问", root.NodeID); err != nil {
+		t.Fatalf("edit root question: %v", err)
+	}
+	if repo.names["t"] != "用户改名" {
+		t.Fatalf("name = %q after root edit, want user rename preserved", repo.names["t"])
+	}
+}
+
+func TestDialogueUsecase_rename_validates_name(t *testing.T) {
+	repo := &fakeDialogueRepo{names: map[string]string{"t": "默认名"}}
+	uc := NewDialogueUsecase(repo)
+	auth := Identity{TenantID: "t-1", UserID: 7}
+	for _, name := range []string{"", "   ", "\t\n", strings.Repeat("长", dialogueThreadNameMaxRunes+1)} {
+		if err := uc.RenameThread(context.Background(), auth, "t", name); err != ErrDialogueInvalidArgument {
+			t.Fatalf("rename(%q) err = %v, want ErrDialogueInvalidArgument", name, err)
+		}
+	}
+	if err := uc.RenameThread(context.Background(), auth, "t", "  合法名  "); err != nil {
+		t.Fatalf("rename valid name: %v", err)
+	}
+	if repo.names["t"] != "合法名" {
+		t.Fatalf("name = %q, want trimmed name", repo.names["t"])
+	}
+	if err := uc.RenameThread(context.Background(), auth, "missing", "任意名"); err != ErrDialogueThreadNotFound {
+		t.Fatalf("rename missing thread err = %v, want ErrDialogueThreadNotFound", err)
+	}
+}
+
+func TestDialogueUsecase_list_thread_names_projects_known_threads(t *testing.T) {
+	repo := &fakeDialogueRepo{names: map[string]string{"t1": "甲", "t2": "乙"}}
+	uc := NewDialogueUsecase(repo)
+	names, err := uc.ListThreadNames(context.Background(), Identity{TenantID: "t-1", UserID: 7}, []string{"t1", "missing"})
+	if err != nil {
+		t.Fatalf("list thread names: %v", err)
+	}
+	if len(names) != 1 || names["t1"] != "甲" {
+		t.Fatalf("names = %v, want only known thread t1", names)
 	}
 }

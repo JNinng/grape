@@ -24,6 +24,7 @@ import {
   fetchDialogueTree,
   forkGroupOf,
   mainlineQuestions,
+  renameDialogueThread,
   submitDialogueAnswer,
   switchDialogueMainline,
   type DialogueNodeDTO,
@@ -69,12 +70,21 @@ import { AccentPicker } from '@/components/accent-picker'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { Input } from '@/components/ui/input'
 import { ModeToggle } from '@/components/mode-toggle'
 import { Separator } from '@/components/ui/separator'
 import { Textarea } from '@/components/ui/textarea'
@@ -93,10 +103,11 @@ const HISTORY_CONVERGENCE_DELAYS_MS = [1_000, 2_000, 2_000, 3_000, 3_000]
 // 增量继续跟随；用户向上翻阅后不再抢滚动位置。
 const SCROLL_BOTTOM_THRESHOLD_PX = 32
 
-// sessionTitle 由会话元数据推导展示标题：框架会话无业务标题字段，取
-// 短 ID + 更新时间呈现，不伪造语义。对话树线程与框架会话共用该形态。
-function sessionTitle(session: { id: string }): string {
-  return `会话 ${session.id.slice(0, 8)}`
+// sessionTitle 由会话元数据推导展示标题：有业务名（首问截断生成或用户
+// 改名）即展示名称，无名字的存量会话回退短 ID，不伪造语义。
+function sessionTitle(session: { id: string; name?: string }): string {
+  const name = session.name?.trim()
+  return name ? name : `会话 ${session.id.slice(0, 8)}`
 }
 
 function formatTime(iso: string): string {
@@ -117,6 +128,12 @@ export function ChatPage() {
   const [sessions, setSessions] = useState<AgentSessionMeta[]>([])
   const [dialogueThreads, setDialogueThreads] = useState<DialogueThreadMeta[]>([])
   const [sessionsError, setSessionsError] = useState<string | null>(null)
+  // renameTarget 是重命名弹窗的目标会话；null 即弹窗关闭。尚无名称行的
+  // 存量会话改名会 404，只在已带业务名的会话上提供入口。
+  const [renameTarget, setRenameTarget] = useState<{ id: string } | null>(null)
+  const [renameValue, setRenameValue] = useState('')
+  const [renameError, setRenameError] = useState<string | null>(null)
+  const [renameBusy, setRenameBusy] = useState(false)
   // dialogue 是当前会话的对话树（可重编辑提问）：null 即存量无树会话
   // （保持既有行为：不建树、不注入分支 key、历史走既有快照端点）。
   const [dialogue, setDialogue] = useState<DialogueTree | null>(null)
@@ -271,6 +288,44 @@ export function ChatPage() {
   useEffect(() => {
     void reloadSessions()
   }, [reloadSessions])
+
+  // openRename 打开改名弹窗并预填当前名称。
+  const openRename = (session: { id: string; name?: string }) => {
+    setRenameTarget({ id: session.id })
+    setRenameValue(session.name ?? '')
+    setRenameError(null)
+  }
+
+  // applyThreadName 把改名结果同步到两条列表来源，避免等待下一次列表
+  // 刷新才更新侧栏。
+  const applyThreadName = (id: string, name: string) => {
+    setSessions((prev) => prev.map((item) => (item.id === id ? { ...item, name } : item)))
+    setDialogueThreads((prev) => prev.map((item) => (item.id === id ? { ...item, name } : item)))
+  }
+
+  // submitRename 提交改名：trim 空白后为空即就地报错；服务端校验长度与
+  // 归属（尚无名称行的会话 404）。
+  const submitRename = async () => {
+    if (renameTarget === null || renameBusy) {
+      return
+    }
+    const name = renameValue.trim()
+    if (name === '') {
+      setRenameError('名称不能为空')
+      return
+    }
+    setRenameBusy(true)
+    setRenameError(null)
+    try {
+      await renameDialogueThread(renameTarget.id, name)
+      applyThreadName(renameTarget.id, name)
+      setRenameTarget(null)
+    } catch (err) {
+      setRenameError(err instanceof Error ? err.message : '改名失败')
+    } finally {
+      setRenameBusy(false)
+    }
+  }
 
   // 切换会话（含新建）：终止进行中的运行与决定后收敛轮询，重置对话态
   // 并拉一次历史快照与待确认列表。历史不跟流（上游 follow 同毫秒缺陷，
@@ -628,17 +683,25 @@ export function ChatPage() {
   }
 
   // threadList 是侧栏会话清单：对话树线程与框架会话按 id 合并去重，
-  // 同 id 取较新的元数据，整体按活动时间降序。
+  // 同 id 取较新的时间元数据，名称任一来源非空即保留（改名结果不会因
+  // 另一来源缺字段而丢失），整体按活动时间降序。
   const threadList = useMemo(() => {
-    const byId = new Map<string, AgentSessionMeta>()
+    const byId = new Map<string, AgentSessionMeta | DialogueThreadMeta>()
+    const merge = (entry: AgentSessionMeta | DialogueThreadMeta) => {
+      const existing = byId.get(entry.id)
+      if (existing === undefined) {
+        byId.set(entry.id, entry)
+        return
+      }
+      const newer = new Date(entry.updatedAt).getTime() >= new Date(existing.updatedAt).getTime() ? entry : existing
+      const name = (entry.name ?? '').trim() || (existing.name ?? '').trim()
+      byId.set(entry.id, name === '' ? newer : { ...newer, name })
+    }
     for (const thread of dialogueThreads) {
-      byId.set(thread.id, thread)
+      merge(thread)
     }
     for (const session of sessions) {
-      const existing = byId.get(session.id)
-      if (existing === undefined || new Date(session.updatedAt).getTime() > new Date(existing.updatedAt).getTime()) {
-        byId.set(session.id, session)
-      }
+      merge(session)
     }
     return [...byId.values()].sort(
       (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
@@ -675,18 +738,19 @@ export function ChatPage() {
           <ul aria-label="会话列表" className="space-y-1">
             {threadList.map((session) => {
               const active = session.id === threadId
+              const named = (session.name ?? '').trim() !== ''
               return (
-                <li key={session.id}>
+                <li key={session.id} className="group relative">
                   <button
                     type="button"
                     aria-current={active ? 'true' : undefined}
                     onClick={() => setThreadId(session.id)}
                     className={`flex w-full cursor-pointer flex-col items-start gap-0.5 rounded-xl px-3 py-2.5 text-left transition-colors select-none hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sidebar-ring ${
                       active ? 'bg-brand-soft hover:bg-brand-soft' : ''
-                    }`}
+                    } ${named ? 'pr-10' : ''}`}
                   >
                     <span
-                      className={`truncate text-sm font-medium ${
+                      className={`w-full truncate text-sm font-medium ${
                         active ? 'text-brand-text' : 'text-foreground'
                       }`}
                     >
@@ -699,6 +763,26 @@ export function ChatPage() {
                       {formatTime(session.updatedAt)}
                     </time>
                   </button>
+                  {/* 尚无名称行的存量会话服务端返回 404，只在已命名会话上
+                      提供入口。 */}
+                  {named && (
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={`重命名会话 ${sessionTitle(session)}`}
+                          className="absolute top-1.5 right-1.5 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+                        >
+                          <PenLineIcon aria-hidden className="size-3.5" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-36">
+                        <DropdownMenuItem onSelect={() => openRename(session)}>重命名</DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  )}
                 </li>
               )
             })}
@@ -749,6 +833,44 @@ export function ChatPage() {
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
+          {/* 会话改名：只改展示名称，不影响提问正文与对话树结构。 */}
+          <Dialog
+            open={renameTarget !== null}
+            onOpenChange={(open) => {
+              if (!open && !renameBusy) {
+                setRenameTarget(null)
+              }
+            }}
+          >
+            <DialogContent size="sm">
+              <DialogHeader>
+                <DialogTitle>重命名会话</DialogTitle>
+                <DialogDescription>名称最长 128 个字符，留空不可保存。</DialogDescription>
+              </DialogHeader>
+              <Input
+                aria-label="会话名称"
+                value={renameValue}
+                maxLength={128}
+                autoFocus
+                onChange={(event) => setRenameValue(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') {
+                    event.preventDefault()
+                    void submitRename()
+                  }
+                }}
+              />
+              {renameError !== null && <p className="text-sm text-destructive">{renameError}</p>}
+              <DialogFooter>
+                <Button type="button" variant="outline" disabled={renameBusy} onClick={() => setRenameTarget(null)}>
+                  取消
+                </Button>
+                <Button type="button" disabled={renameBusy} onClick={() => void submitRename()}>
+                  保存
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
         </div>
       </aside>
 

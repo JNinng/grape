@@ -1,10 +1,10 @@
-// dialogue.go 是对话树的手写 HTTP 面（端点清单见根 TODO.md / agent
-// README）：会话侧栏（threads）、整树投影（tree）、提问创建（question）、
-// 回答提交（answer）与主线切换（switch）。全部经 Kratos 中间件链入站，
-// 身份一律从认证 ctx 取（biz.IdentityFromContext），归属参数不来自请求
-// 侧输入；错误语义对齐既有手写端点——入参非法 400、不可见/不存在 404、
-// 重复回答 409、其余内部故障 500 固定文案。装配随 Stack 构造，路由以
-// 方法+路径模式在骨架 mux 内先于 AG-UI 前缀挂载。
+// dialogue.go 是对话树的手写 HTTP 面（端点清单见 agent README 的 httpapi
+// 行）：会话侧栏（threads）、整树投影（tree）、提问创建（question）、
+// 回答提交（answer）、会话改名（rename）与主线切换（switch）。全部经
+// Kratos 中间件链入站，身份一律从认证 ctx 取（biz.IdentityFromContext），
+// 归属参数不来自请求侧输入；错误语义对齐既有手写端点——入参非法 400、
+// 不可见/不存在 404、重复回答 409、其余内部故障 500 固定文案。装配随
+// Stack 构造，路由以方法+路径模式在骨架 mux 内先于 AG-UI 前缀挂载。
 
 package httpapi
 
@@ -34,7 +34,7 @@ type MessagesSnapshotter interface {
 
 // Dialogue 是对话树端点的装配物：消费对话树用例、骨架既有的框架会话
 // 存储（track 事件读取，见 dialogue_history.go）与 AG-UI 快照器。作为
-// 单一 http.Handler 挂载（ServeHTTP 内部分发六个端点）。
+// 单一 http.Handler 挂载（ServeHTTP 内部分发七个端点）。
 type Dialogue struct {
 	dialogue    *biz.DialogueUsecase
 	sessions    session.Service
@@ -74,9 +74,11 @@ type dialogueTreeDTO struct {
 	Mainline []string           `json:"mainline"`
 }
 
-// dialogueThreadDTO 是侧栏对话树元数据。
+// dialogueThreadDTO 是侧栏对话树元数据（name 为空串即尚无业务名，
+// 前端回退短 ID 展示）。
 type dialogueThreadDTO struct {
 	ID        string `json:"id"`
+	Name      string `json:"name"`
 	CreatedAt string `json:"createdAt"`
 	UpdatedAt string `json:"updatedAt"`
 }
@@ -98,10 +100,14 @@ type (
 		NodeID    string `json:"nodeId"`
 		Direction string `json:"direction"`
 	}
+	dialogueRenameRequest struct {
+		ThreadID string `json:"threadId"`
+		Name     string `json:"name"`
+	}
 )
 
-// ServeHTTP 按 method+path 分发六个端点：路由注册在骨架 mux 内以精确
-// 模式命中（GET threads/tree、POST history/question/answer/switch），
+// ServeHTTP 按 method+path 分发七个端点：路由注册在骨架 mux 内以精确
+// 模式命中（GET threads/tree、POST history/question/answer/rename/switch），
 // 本方法只做内部分发。
 func (s *Dialogue) ServeHTTP(w nethttp.ResponseWriter, r *nethttp.Request) {
 	switch {
@@ -115,6 +121,8 @@ func (s *Dialogue) ServeHTTP(w nethttp.ResponseWriter, r *nethttp.Request) {
 		s.handleQuestion(w, r)
 	case r.Method == nethttp.MethodPost && strings.HasSuffix(r.URL.Path, "/dialogue/answer"):
 		s.handleAnswer(w, r)
+	case r.Method == nethttp.MethodPost && strings.HasSuffix(r.URL.Path, "/dialogue/rename"):
+		s.handleRename(w, r)
 	case r.Method == nethttp.MethodPost && strings.HasSuffix(r.URL.Path, "/dialogue/switch"):
 		s.handleSwitch(w, r)
 	default:
@@ -138,6 +146,7 @@ func (s *Dialogue) handleThreads(w nethttp.ResponseWriter, r *nethttp.Request) {
 	for _, t := range threads {
 		items = append(items, dialogueThreadDTO{
 			ID:        t.ID,
+			Name:      t.Name,
 			CreatedAt: t.CreatedAt.UTC().Format(time.RFC3339),
 			UpdatedAt: t.UpdatedAt.UTC().Format(time.RFC3339),
 		})
@@ -198,6 +207,25 @@ func (s *Dialogue) handleAnswer(w nethttp.ResponseWriter, r *nethttp.Request) {
 		return
 	}
 	if err := s.dialogue.SubmitAnswer(r.Context(), auth, req.ThreadID, req.NodeID, req.RunID); err != nil {
+		writeDialogueError(r.Context(), w, err)
+		return
+	}
+	writeDialogueJSON(w, nethttp.StatusOK, map[string]any{})
+}
+
+// handleRename 处理 POST /dialogue/rename：显式改会话名（trim 空白、
+// 上限 128 字符），只改名称字段；尚无名称行的会话与跨租户/跨用户同为 404。
+func (s *Dialogue) handleRename(w nethttp.ResponseWriter, r *nethttp.Request) {
+	req, ok := decodeDialogueRequest[dialogueRenameRequest](w, r)
+	if !ok {
+		return
+	}
+	auth, ok := biz.IdentityFromContext(r.Context())
+	if !ok {
+		writeDialogueJSON(w, nethttp.StatusUnauthorized, map[string]string{"message": "unauthenticated"})
+		return
+	}
+	if err := s.dialogue.RenameThread(r.Context(), auth, req.ThreadID, req.Name); err != nil {
 		writeDialogueError(r.Context(), w, err)
 		return
 	}
