@@ -112,3 +112,40 @@ func TestCollectMainlineMessageIDsEmptyWithoutMainlineRuns(t *testing.T) {
 		t.Fatalf("ids = %v, want empty", ids)
 	}
 }
+
+// TestCollectMainlineMessageIDsCollectsToolCallParentMessage 验证纯工具调用
+// 轮的主线归属：TOOL_CALL_START 的 parentMessageId 必须计入，否则快照只剩
+// 工具结果消息、前端把它折叠成名称未知的孤儿工具项。
+func TestCollectMainlineMessageIDsCollectsToolCallParentMessage(t *testing.T) {
+	events := trackPayloads(t,
+		aguievents.NewRunStartedEvent("th", "run-1"),
+		aguievents.NewToolCallStartEvent("call-1", "call_tool",
+			aguievents.WithParentMessageID("msg-tool-call")),
+		aguievents.NewToolCallArgsEvent("call-1", `{}`),
+		aguievents.NewToolCallEndEvent("call-1"),
+		aguievents.NewToolCallResultEvent("msg-tool-result", "call-1", "ok"),
+		aguievents.NewRunFinishedEvent("th", "run-1"),
+	)
+	ids := collectMainlineMessageIDs(events, map[string]bool{"run-1": true})
+	for _, want := range []string{"msg-tool-call", "msg-tool-result"} {
+		if !ids[want] {
+			t.Fatalf("message id %s missing in %v", want, ids)
+		}
+	}
+}
+
+// TestCollectMainlineMessageIDsSkipsSiblingToolCallParentMessage 验证兄弟
+// 分支的工具调用所属助手消息不进主线快照。
+func TestCollectMainlineMessageIDsSkipsSiblingToolCallParentMessage(t *testing.T) {
+	events := trackPayloads(t,
+		aguievents.NewRunStartedEvent("th", "run-sibling"),
+		aguievents.NewToolCallStartEvent("call-sib", "echo",
+			aguievents.WithParentMessageID("msg-sib-call")),
+		aguievents.NewToolCallResultEvent("msg-sib-result", "call-sib", "ok"),
+		aguievents.NewRunFinishedEvent("th", "run-sibling"),
+	)
+	ids := collectMainlineMessageIDs(events, map[string]bool{"run-1": true})
+	if ids["msg-sib-call"] || ids["msg-sib-result"] {
+		t.Fatalf("sibling tool call message leaked into mainline: %v", ids)
+	}
+}

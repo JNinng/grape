@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"grape/internal/agent/audit"
+	"grape/internal/agent/discovery"
 	"grape/internal/agent/httpapi"
 	"grape/internal/agent/identity"
 	agenttools "grape/internal/agent/tools"
@@ -25,7 +26,6 @@ import (
 	"trpc.group/trpc-go/trpc-agent-go/agent/llmagent"
 	"trpc.group/trpc-go/trpc-agent-go/knowledge/vectorstore"
 	"trpc.group/trpc-go/trpc-agent-go/model"
-	"trpc.group/trpc-go/trpc-agent-go/plugin/toolsearch"
 	"trpc.group/trpc-go/trpc-agent-go/runner"
 	"trpc.group/trpc-go/trpc-agent-go/server/agui"
 	"trpc.group/trpc-go/trpc-agent-go/server/agui/adapter"
@@ -179,8 +179,8 @@ func NewStackWithOptions(c *conf.Agent, logger *slog.Logger, sessions session.Se
 	tools := append(append([]tool.Tool{}, presetTools...), knowledgeTools...)
 	// 挂点或观测契约非 nil 时给全量工具清单包一层 wrapper（echo 同样留
 	// 痕）：同一包装点同时服务审计与观测。包装后按原集合形状拆回
-	// preset / deferred 两段，保证 LLMAgent、toolsearch 插件与 ack 网关
-	// 持有同一批工具实例（审计与恢复路径代执行全覆盖）。
+	// preset / deferred 两段，保证 preset 工具、发现索引与 ack 网关持有
+	// 同一批真实工具实例（审计与恢复路径代执行全覆盖）。
 	if o.audit != nil || o.observer != nil {
 		tools = audit.AuditedTools(tools, o.audit, o.observer, logger)
 	}
@@ -188,23 +188,36 @@ func NewStackWithOptions(c *conf.Agent, logger *slog.Logger, sessions session.Se
 
 	// 工具箱启停：用户级解析挂在框架会话服务上，会话级覆盖走
 	// forwardedProps 运行覆盖（不落库，见 toolbox.go）；权限过滤器把
-	// 生效值翻译成插件的目录隐去与调用拦截。
+	// 生效值翻译成发现与调用两处的放行/拦截。
 	toolboxes := &toolboxControl{sessions: sessions, appName: c.GetAppName()}
 	knowledgeToolNames := toolNames(knowledgeTools)
 
-	// toolsearch 插件：知识库工具注册为 deferred——默认不下发模型，模型
-	// 经 tool_search 发现并加载；DispatchToolCalls 模式下加载后的调用统
-	// 一走 call_tool，工具面恒定在两个入口。preset 工具仍由
-	// llmagent.WithTools 下发，插件只登记不重复注入。
-	searchPlugin := toolsearch.New(presetTools,
-		toolsearch.WithToolboxes([]toolsearch.Toolbox{{
+	// 业务侧自建发现面：知识库工具只进索引，模型可见工具面恒定在
+	// tool_search（发现并加载）与 call_tool（按名执行）两个 preset 入口。
+	// 首轮上下文因此不含任何 deferred 工具名；框架 toolsearch 插件不再
+	// 注册，beforeModel 不会注入 <toolbox-catalog>。被 call_tool 拦下的
+	// 目标工具经观察面补一条 error 终态审计（工具未执行，但调用尝试可见）。
+	var blockedObserver discovery.BlockedObserver
+	if o.audit != nil {
+		blockedObserver = func(ctx context.Context, call discovery.BlockedCall) {
+			audit.RecordBlockedToolCall(ctx, o.audit, logger,
+				call.ToolName, call.ToolCallID, call.Arguments, call.Message)
+		}
+	}
+	knowledgeIndex := discovery.New(presetTools,
+		discovery.WithToolboxes([]discovery.Toolbox{{
 			Name:        knowledgeToolboxName,
 			Description: knowledgeToolboxDescription,
 			Tools:       knowledgeTools,
 		}}),
-		toolsearch.WithToolPermissionFilter(toolboxes.filter(knowledgeToolboxName, knowledgeToolNames)),
-		toolsearch.WithInvocationMode(toolsearch.DispatchToolCalls),
+		discovery.WithPermissionFilter(toolboxes.filter(knowledgeToolboxName, knowledgeToolNames)),
+		discovery.WithBlockedObserver(blockedObserver),
 	)
+	// 自建入口是发现/执行适配器而非业务工具，不进入 audit wrapper（避免
+	// 产生真实工具之外的审计事件）；它们也不进 ack 的静态工具集（不是恢复
+	// 路径的代执行目标）。复制后再拼接：presetTools 是 tools 的子切片，
+	// 直接 append 会覆写相邻的 deferred 段。
+	presetTools = append(append([]tool.Tool{}, presetTools...), knowledgeIndex.Tools()...)
 
 	// ack 网关：app 名与 AG-UI runner 一致；分级表与工具集构造期登记；
 	// 许可源接授权存储，audit 非 nil 时挂授权终态观察转写器。
@@ -222,9 +235,6 @@ func NewStackWithOptions(c *conf.Agent, logger *slog.Logger, sessions session.Se
 
 	coreRunner := runner.NewRunner(c.GetAppName(), ag,
 		runner.WithSessionService(sessions),
-		// toolsearch 插件挂 runner：AG-UI 与恢复路径共用同一 coreRunner，
-		// 插件对两条链路同时生效。
-		runner.WithPlugins(searchPlugin),
 	)
 
 	runTimeout := runTimeoutOf(c)
@@ -508,8 +518,7 @@ func resolveUserID(ctx context.Context, _ *adapter.RunAgentInput) (string, error
 	return identity.UserKeyFromContext(ctx)
 }
 
-// toolNames 按声明顺序提取工具名：nil 声明的工具不可用（框架插件同样
-// 跳过），一并略去。
+// toolNames 按声明顺序提取工具名：nil 声明的工具不可用，一并略去。
 func toolNames(tools []tool.Tool) []string {
 	names := make([]string, 0, len(tools))
 	for _, t := range tools {

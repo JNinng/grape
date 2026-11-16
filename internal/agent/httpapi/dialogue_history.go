@@ -189,6 +189,13 @@ func collectMainlineMessageIDs(events []session.TrackEvent, mainlineRuns map[str
 			if inMainline() && e.MessageID != "" {
 				ids[e.MessageID] = true
 			}
+		case *aguievents.ToolCallStartEvent:
+			// 纯工具调用轮没有文本消息事件（只有 TOOL_CALL_START/ARGS/END），
+			// 助手消息只能按 parentMessageId 收集；漏收会让快照只剩工具结果
+			// 消息，前端折叠成名称未知的孤儿工具项。
+			if inMainline() && e.ParentMessageID != nil && *e.ParentMessageID != "" {
+				ids[*e.ParentMessageID] = true
+			}
 		case *aguievents.CustomEvent:
 			// 用户消息以自定义事件持久化进 track（载荷即消息本体，记录
 			// 在所属运行 RUN_STARTED 之前）；其名称常量在框架 internal

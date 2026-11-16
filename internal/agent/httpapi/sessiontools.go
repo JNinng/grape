@@ -4,7 +4,7 @@ package httpapi
 // 物：前端在「会话工具」面板里为当前用户选择工具箱的用户级默认值（作用
 // 于该用户全部会话），后端经框架 session.Service 写用户级状态
 // （agent_user_states，键名 `tool:<name>:enabled`，见 toolstate 包），
-// 运行侧由 toolsearch 权限过滤器实时读取生效。会话级覆盖不经本端点（见
+// 运行侧由发现面权限过滤器实时读取生效。会话级覆盖不经本端点（见
 // agent 包 toolbox.go）。装配期随 Stack 构造并挂进外层 ServeMux（方法+
 // 路径模式，先于 AG-UI 前缀子树）；清单由骨架注入（装配期已知的注册
 // 工具箱，当前仅 knowledge），也是 POST 的白名单——非白名单 400，白名单

@@ -4,7 +4,7 @@
 // 写入 Invocation RuntimeState（不落库，恢复路径续跑不带 forwardedProps，
 // 与思考强度同口径）；用户级经框架 session.Service 持久化
 // （agent_user_states，键契约见 toolstate 包），HTTP 启停端点共用同一键值
-// 契约（httpapi.SessionTools）。权限过滤器把生效值翻译成插件的目录隐去与
+// 契约（httpapi.SessionTools）。权限过滤器把生效值翻译成发现面的搜索过滤与
 // 调用拦截。机制正文见 README「工具箱（deferred 工具）与启停」。
 package agent
 
@@ -12,7 +12,6 @@ import (
 	"context"
 
 	framework "trpc.group/trpc-go/trpc-agent-go/agent"
-	"trpc.group/trpc-go/trpc-agent-go/plugin/toolsearch"
 	"trpc.group/trpc-go/trpc-agent-go/server/agui/adapter"
 	"trpc.group/trpc-go/trpc-agent-go/session"
 
@@ -132,10 +131,10 @@ func (c *toolboxControl) resetUserToolboxEnabled(ctx context.Context, userKey, n
 		toolstate.Key(name))
 }
 
-// filter 产出 toolsearch 的权限过滤器：名单内的 deferred 工具按三级解析
+// filter 产出发现面的权限过滤器：名单内的 deferred 工具按三级解析
 // 放行/拦截；名单外（preset 等不受过滤器控制的工具）恒放行。取不到
 // Invocation 时 fail-closed=false（收紧，避免启停面被绕过）。
-func (c *toolboxControl) filter(toolboxName string, toolNames []string) toolsearch.ToolPermissionFilter {
+func (c *toolboxControl) filter(toolboxName string, toolNames []string) func(ctx context.Context, names []string) map[string]bool {
 	deferred := make(map[string]struct{}, len(toolNames))
 	for _, n := range toolNames {
 		deferred[n] = struct{}{}

@@ -36,6 +36,34 @@ func AuditedTools(tools []tool.Tool, hook Hook, observer biz.AgentRunObserver, l
 	return wrapped
 }
 
+// RecordBlockedToolCall 为在权限/已加载校验阶段被拒绝的目标工具写一条
+// status=error 的工具调用终态行：工具未执行，留痕证明调用尝试与拒绝原因
+// （发现面 call_tool 的拦截路径）。取不到调用 ID 时与执行终态 wrapper 同一
+// 纪律——无法构造合法行，只记日志跳过；写入失败只记日志、不反噬调用。
+func RecordBlockedToolCall(ctx context.Context, hook Hook, logger *slog.Logger, toolName, toolCallID, argsSummary, reason string) {
+	if hook == nil {
+		return
+	}
+	if strings.TrimSpace(toolCallID) == "" {
+		logger.Warn("tool call id missing in context, skip blocked tool call audit", "tool", toolName)
+		return
+	}
+	in := &biz.ToolCallRecordInput{
+		SessionID:        sessionIDOf(ctx),
+		ToolCallID:       toolCallID,
+		ToolName:         toolName,
+		ArgumentsSummary: argsSummary,
+		ResultSummary:    reason,
+		// 工具未进入执行面：耗时未知记 0（落库按契约留空），重试恒 0。
+		RetryCount: 0,
+		DurationMS: 0,
+		Status:     biz.ToolCallStatusError,
+	}
+	WriteAudit(ctx, logger, "record blocked tool call", func(wctx context.Context) error {
+		return hook.RecordToolCall(wctx, in)
+	})
+}
+
 // auditTool 是工具执行终态的审计与观测 wrapper：嵌入内部工具透传声明，
 // Call 计时并记终态（hook 写审计行，observer 推送计数/耗时，两个旁路面
 // 共用单一包装点）。调用 ID 从执行 ctx 取——运行内执行由框架处理器注入

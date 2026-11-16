@@ -32,8 +32,9 @@ runner、AG-UI handler 与 ack 许可网关只在本层构造，server 经 servi
 
 | 包 / 文件 | 职责 |
 | ---- | ---- |
-| [stack.go](stack.go) | 骨架装配链（模型 → 工具 → toolsearch 插件 → ack 网关 → LLMAgent → runner → AG-UI → ServeMux）与 `Stack` 访问器；`Close` 只释放 runner。 |
-| [toolbox.go](toolbox.go) | 工具箱（deferred 工具组）运行时启停：三级解析（运行覆盖 forwardedProps > 用户级 > 缺省启用）、用户级写/清与 toolsearch 权限过滤器适配；会话级覆盖与思考强度同构（浏览器本地 + forwardedProps，不落库）。HTTP 启停端点见 httpapi 的 sessiontools.go。 |
+| [stack.go](stack.go) | 骨架装配链（模型 → 工具与发现入口 → ack 网关 → LLMAgent → runner → AG-UI → ServeMux）与 `Stack` 访问器；`Close` 只释放 runner。 |
+| [toolbox.go](toolbox.go) | 工具箱（deferred 工具组）运行时启停：三级解析（运行覆盖 forwardedProps > 用户级 > 缺省启用）、用户级写/清与发现面权限过滤器适配；会话级覆盖与思考强度同构（浏览器本地 + forwardedProps，不落库）。HTTP 启停端点见 httpapi 的 sessiontools.go。 |
+| [discovery/](discovery/discovery.go) | 业务侧自建的 deferred 发现面：`tool_search`（中英双语关键词与 namespace 限定发现并加载，结果带 input_schema）与 `call_tool`（按名调用已加载工具）两个固定入口；索引由真实工具 `Declaration()` 生成，加载集合经会话状态键 `tool_search:discovered_tools` 双写持久化。 |
 | [toolstate/](toolstate/toolstate.go) | 工具箱用户级启停状态键（`tool:<name>:enabled`）与取值编码的单一契约点：根包（权限过滤器）与 httpapi（启停端点）共用，避免两端各自拼键漂移。 |
 | [gateway.go](gateway.go) | ack 网关构造：静态分级表、模型面拒绝文案、userKey 取值与许可源接线。 |
 | [llm.go](llm.go) | 模型链构造：OpenAI 兼容候选，failover / hedge / logging 包装与日志脱敏。 |
@@ -157,13 +158,16 @@ runner、AG-UI handler 与 ack 许可网关只在本层构造，server 经 servi
 | `get_current_user` | preset | allow | `UserUsecase.GetUser` | 无入参 |
 | `find_users_by_name` | preset | allow | `UserUsecase.ListUsers`（contains 模糊 + 分页） | name ≤64；limit 1–20（缺省 10） |
 | `update_my_nickname` | preset | confirm | `UserUsecase.UpdateNickname`（只改自己） | nickname ≤256 |
+| `tool_search` | preset（发现入口） | 未列入表（默认 allow） | [discovery](discovery/discovery.go) 索引（真实工具 Declaration） | queries / namespace / tool_names / max_results；结果带 input_schema |
+| `call_tool` | preset（执行入口） | 未列入表（默认 allow） | 转发真实工具的 `CallableTool.Call` | tool_name 必须在索引中；deferred 目标还须权限允许且已加载（preset 目标跳过两者） |
 | `search_internal_docs` | deferred（知识库工具箱） | 未列入表（默认 allow） | `KnowledgeSearchUsecase.Search`（可见库集合 + 固定条件 + 双路召回融合重排 + 回包聚合在 biz 收口） | query ≤512；top_k 缺省 5、上限 20 由检索用例钳制；library_id 可选（十进制字符串，省略=全部可见库，非空必须在可见集合内）；出参逐回包单元一条（mode 标记聚合粒度） |
 | `list_knowledge_libraries` | deferred（知识库工具箱） | 未列入表（默认 allow） | `KnowledgeSearchUsecase.VisibleLibraries`（与检索同一可见集合解析） | 无入参；出参至多 100 条（超出标记 truncated）；库 id 以字符串出参（int64 超 JSON number 安全范围） |
 
 preset 工具经常驻由 `llmagent.WithTools` 下发；deferred 工具（知识库
-工具箱 `knowledge`）默认不下发模型，经 toolsearch 插件按需加载，见下节
-「工具箱（deferred 工具）与启停」。ack 分级表仍按工具名评估，恢复路径
-代执行也按名解析（网关持全量工具集，不要求 deferred 工具先加载）。
+工具箱 `knowledge`）默认不下发模型，经业务侧自建的 `tool_search` /
+`call_tool` 两个 preset 入口按需发现与执行，见下节「工具箱（deferred
+工具）与启停」。ack 分级表仍按工具名评估，恢复路径代执行也按名解析（网关
+持全量工具集，不要求 deferred 工具先加载）。
 
 检索条件（`doc_status=1`、`valid_from_unix <= now`、`valid_to_unix > now`
 与 `kb_id IN 可见库集合`）由检索用例组装，经 `VectorFilter` 直传向量契约；
@@ -183,15 +187,17 @@ preset 工具经常驻由 `llmagent.WithTools` 下发；deferred 工具（知识
 ## 工具箱（deferred 工具）与启停
 
 知识库工具（`search_internal_docs` / `list_knowledge_libraries`）注册为
-toolsearch 插件（框架 `plugin/toolsearch`）的 **deferred** 工具，归入
+[discovery](discovery/discovery.go) 索引中的 **deferred** 工具，归入
 工具箱 `knowledge`（[toolbox.go](toolbox.go)）：
 
-- **加载与调用**：插件挂 `runner.WithPlugins`，AG-UI 与恢复路径共用同一
-  coreRunner，两条链路同时生效。采用 `DispatchToolCalls` 模式——deferred
-  工具默认不下发模型，工具面恒定在 `tool_search`（发现 + 加载，返回命中
-  工具的 input_schema）与 `call_tool`（按名调用已加载工具）两个入口；插
-  件在 `beforeModel` 把工具箱目录注入系统提示，加载集合用会话状态键
-  `tool_search:discovered_tools` 持久化（跨轮存活）。
+- **发现与调用**：业务侧自建 `tool_search`（发现 + 加载，返回命中工具的
+  input_schema）与 `call_tool`（按名调用已加载工具）两个 preset 入口，经
+  `llmagent.WithTools` 常量下发——deferred 工具不进模型工具面，首轮上下文
+  不出现任何 deferred 工具名。框架 `toolsearch` 插件不注册，`beforeModel`
+  因此不注入 `<toolbox-catalog>`；`tool_search` 描述只披露 namespace 目录
+  （namespace 名与描述不属于具体工具名）与可选暴露名单。加载集合用会话
+  状态键 `tool_search:discovered_tools` 双写（`SetState` +
+  `UpdateSessionState`）持久化，跨轮与重启存活。
 - **三级启停**：读取优先级 **运行覆盖 > 用户级 > 缺省（启用）**，由
   [toolbox.go](toolbox.go) 解析。
   - 运行覆盖（会话级覆盖）：与思考强度同构——前端偏好存浏览器本地
@@ -206,10 +212,13 @@ toolsearch 插件（框架 `plugin/toolsearch`）的 **deferred** 工具，归�
     `UserKey{AppName,UserID}`），写/清经框架 `session.Service`
     （`UpdateUserState` / `DeleteUserState`），多实例共享持久化，切换
     实时生效、重启不丢。
-- **权限过滤**：`toolsearch.WithToolPermissionFilter` 把生效值翻译成插件
-  的目录隐去与调用拦截——被停用的工具箱在目录中不列、`tool_search` 找不
-  到、`call_tool` 调用被拦（默认提示文案，不落地硬错误）；取不到
-  Invocation 时 fail-closed 拦截。preset 工具不受过滤器控制。
+- **权限过滤**：`discovery.PermissionFilter`（由 `toolboxControl.filter`
+  产出）在发现与调用两处统一生效——被停用的工具箱在 `tool_search` 中搜不
+  到、`call_tool` 调用被拦（框架同款英文提示文案，不落地硬错误）；取不到
+  Invocation 时 fail-closed 拦截。被拦下的目标工具以目标工具名与本次
+  `call_tool` 的调用 ID 补一条 `status=error` 终态审计行（工具未执行，参数
+  与拒绝原因入摘要），写入口与执行终态 wrapper 同一旁路纪律。preset 工具
+  不受过滤器控制。
 - **HTTP 端点**：`GET/POST {base}/toolboxes`
   （[httpapi/sessiontools.go](httpapi/sessiontools.go)）只承载用户级——
   GET 返回注册工具箱清单与用户级状态（`userEnabled`，未设置为 null），
@@ -240,6 +249,10 @@ ack 分级按 `call_tool` 名评估（未列入分级表 → allow）；当前 d
 - 会话与检索：持久化与 userKey 隔离、TTL、压缩投影、`/history` 重启
   回放、cancel；重启后孤儿确认的同意/拒绝恢复；摄取→检索闭环、跨租户
   隔离、top_k 钳制与维度漂移。
+- 发现面与启停：首轮工具面与描述不泄露 deferred 工具名；中英关键词召回、
+  required term 门控、namespace 限定与 description bias、max_results 切分、
+  权限先于切分、并发加载不丢、`call_tool` 三重校验；PG 重载后已加载集合
+  可恢复、只写内存态的对照判未加载。
 - 模型链与日志：failover / hedge 组合与全候选失败聚合；logging 开关、
   截断、api_key 永不落日志、trace_id 展开。
 

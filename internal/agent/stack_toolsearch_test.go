@@ -1,9 +1,9 @@
 package agent
 
-// toolsearch 接线的栈级集成测试：进程内会话存储 + 脚本化模型 + 记录型
-// 模型包装器，覆盖 deferred 工具面（不下发函数工具、tool_search 加载、
-// call_tool 调用）、工具箱目录下发与会话停用的调用拦截。插件自身的加载/
-// 调用机制由框架 plugin/toolsearch 测试覆盖，这里只守装配语义。
+// 发现面接线的栈级集成测试：进程内会话存储 + 脚本化模型 + 记录型模型
+// 包装器，覆盖 deferred 工具面（不下发函数工具、tool_search 发现与加载、
+// call_tool 调用）、首轮描述不泄露工具名与会话停用的发现/调用双拦截。
+// 发现机制本身由 internal/agent/discovery 的测试覆盖，这里只守装配语义。
 
 import (
 	"context"
@@ -24,23 +24,29 @@ import (
 	"trpc.group/trpc-go/trpc-agent-go/session"
 )
 
-// toolSurfaceRecorder 记录每次模型请求的最终工具面（beforeModel 之后的
-// 形态）与系统提示内容，供 deferred 工具面与目录下发断言。
+// toolSurfaceRecorder 记录每次模型请求下发的最终工具面、工具描述与系统
+// 提示内容。
 type toolSurfaceRecorder struct {
 	inner   model.Model
 	mu      sync.Mutex
-	turns   [][]string // 逐轮请求下发的工具名（排序）
-	prompts []string   // 逐轮系统提示内容（拼接全部 system 消息）
+	turns   [][]string          // 逐轮请求下发的工具名（排序）
+	descs   []map[string]string // 逐轮工具名 → 描述
+	prompts []string            // 逐轮系统提示内容（拼接全部 system 消息）
 }
 
 func (r *toolSurfaceRecorder) GenerateContent(ctx context.Context, req *model.Request) (<-chan *model.Response, error) {
 	r.mu.Lock()
 	names := make([]string, 0, len(req.Tools))
-	for name := range req.Tools {
+	descs := make(map[string]string, len(req.Tools))
+	for name, t := range req.Tools {
 		names = append(names, name)
+		if decl := t.Declaration(); decl != nil {
+			descs[name] = decl.Description
+		}
 	}
 	sort.Strings(names)
 	r.turns = append(r.turns, names)
+	r.descs = append(r.descs, descs)
 	var sb strings.Builder
 	for _, msg := range req.Messages {
 		if msg.Role == model.RoleSystem {
@@ -55,20 +61,21 @@ func (r *toolSurfaceRecorder) GenerateContent(ctx context.Context, req *model.Re
 func (r *toolSurfaceRecorder) Info() model.Info { return r.inner.Info() }
 
 // firstTurn 是请求快照的最小读侧：终态后无并发写入，直接按索引取。
-func (r *toolSurfaceRecorder) firstTurn() ([]string, string) {
+func (r *toolSurfaceRecorder) firstTurn() ([]string, string, map[string]string) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	return r.turns[0], r.prompts[0]
+	return r.turns[0], r.prompts[0], r.descs[0]
 }
 
 // newToolSearchTestStack 在给定会话存储上装配带记录型模型的测试栈。
-func newToolSearchTestStack(t *testing.T, svc session.Service, m model.Model) nethttp.Handler {
+func newToolSearchTestStack(t *testing.T, svc session.Service, m model.Model, opts ...StackOption) nethttp.Handler {
 	t.Helper()
+	stackOpts := append([]StackOption{WithModelOverride(m)}, opts...)
 	stack, err := NewStackWithOptions(testsupport.StackConf(), nil, svc, NewVectorStore(nil),
 		biz.NewUserUsecase(testsupport.NewFakeUserRepo(&biz.User{ID: testsupport.OwnerID, Status: biz.UserStatusEnabled,
 			Name: "alice", Nickname: "Alice", Locale: "zh-CN"})),
 		testsupport.NewStackKnowledgeSearch(), nil,
-		WithModelOverride(m))
+		stackOpts...)
 	if err != nil {
 		t.Fatalf("build stack: %v", err)
 	}
@@ -76,10 +83,20 @@ func newToolSearchTestStack(t *testing.T, svc session.Service, m model.Model) ne
 	return testsupport.IdentityHandler(stack.Handler(), testsupport.Tenant, testsupport.OwnerID)
 }
 
+// assertNoDeferredNames 断言文本不含任何 deferred 工具名。
+func assertNoDeferredNames(t *testing.T, label, text string) {
+	t.Helper()
+	for _, name := range []string{agenttools.SearchToolName, agenttools.ListLibrariesToolName} {
+		if strings.Contains(text, name) {
+			t.Fatalf("%s leaks deferred tool %q:\n%s", label, name, text)
+		}
+	}
+}
+
 // TestStack_when_toolsearch_wired_deferred_tools_stay_behind_search_and_call
-// 验证 DispatchToolCalls 装配语义：未加载时请求只含 preset 工具与
-// tool_search/call_tool 两个入口（deferred 不作为函数工具下发），系统
-// 提示注入工具箱目录；tool_search 加载后经 call_tool 调用真实工具。
+// 验证发现面装配语义：首轮工具面只有 preset 与 tool_search/call_tool 两个
+// 入口，描述与系统提示都不含 deferred 工具名；脚本模型先发现（结果带
+// input_schema）再经 call_tool 执行真实工具。
 func TestStack_when_toolsearch_wired_deferred_tools_stay_behind_search_and_call(t *testing.T) {
 	const (
 		threadID = "thread-toolsearch-load"
@@ -88,7 +105,7 @@ func TestStack_when_toolsearch_wired_deferred_tools_stay_behind_search_and_call(
 	script := acktest.NewScriptedModel("toolsearch-script",
 		acktest.Step{ToolCalls: []acktest.ToolCallSpec{{
 			ID: "call-search-1", Name: "tool_search",
-			Args: `{"tool_names":["list_knowledge_libraries"]}`,
+			Args: `{"queries":["知识库","knowledge base"],"namespace":"knowledge"}`,
 		}}},
 		acktest.Step{ToolCalls: []acktest.ToolCallSpec{{
 			ID: "call-dispatch-1", Name: "call_tool",
@@ -115,7 +132,7 @@ func TestStack_when_toolsearch_wired_deferred_tools_stay_behind_search_and_call(
 		t.Fatalf("tool call results = %d, want 2 (tool_search + call_tool)\n%s", n, body)
 	}
 
-	turnTools, prompt := rec.firstTurn()
+	turnTools, prompt, descs := rec.firstTurn()
 	for _, want := range []string{"tool_search", "call_tool", agenttools.EchoToolName} {
 		if !slices.Contains(turnTools, want) {
 			t.Fatalf("turn-0 tool surface missing %q: %v", want, turnTools)
@@ -126,24 +143,33 @@ func TestStack_when_toolsearch_wired_deferred_tools_stay_behind_search_and_call(
 			t.Fatalf("turn-0 tool surface must not advertise deferred %q: %v", absent, turnTools)
 		}
 	}
-	// 目录注入系统提示：工具箱行与 deferred 工具名出现在 system 消息里。
-	if !strings.Contains(prompt, "- "+knowledgeToolboxName+" (") {
-		t.Fatalf("turn-0 system prompt missing toolbox catalog row:\n%s", prompt)
+	// 首轮上下文不出现 deferred 工具名：系统提示与两个入口的描述都不含。
+	assertNoDeferredNames(t, "turn-0 system prompt", prompt)
+	assertNoDeferredNames(t, "turn-0 tool_search description", descs["tool_search"])
+	assertNoDeferredNames(t, "turn-0 call_tool description", descs["call_tool"])
+	// namespace 名可披露，是模型限定发现范围的唯一来源。
+	if !strings.Contains(descs["tool_search"], knowledgeToolboxName) {
+		t.Fatalf("tool_search description must list the namespace:\n%s", descs["tool_search"])
 	}
-	if !strings.Contains(prompt, agenttools.ListLibrariesToolName) {
-		t.Fatalf("turn-0 system prompt missing deferred tool name:\n%s", prompt)
+	// 发现结果披露名字与 input_schema（工具结果随 SSE 回传）。
+	if !strings.Contains(body, agenttools.ListLibrariesToolName) || !strings.Contains(body, "input_schema") {
+		t.Fatalf("discovery result must expose name and input_schema:\n%s", body)
 	}
 }
 
-// TestStack_when_toolbox_disabled_filter_hides_and_blocks 验证用户级停用
-// 的端到端效果：目录不列该工具箱（system 提示不含 deferred 工具名），直
-// 接 call_tool 被权限拦截（插件默认提示文案回传模型，不落地硬错误）。
-func TestStack_when_toolbox_disabled_filter_hides_and_blocks(t *testing.T) {
+// TestStack_when_toolbox_disabled_search_hides_and_call_blocks 验证用户级
+// 停用的端到端效果：tool_search 搜不到（No matches），call_tool 被权限
+// 拦截（英文拒绝文案回传模型，不落地硬错误）。
+func TestStack_when_toolbox_disabled_search_hides_and_call_blocks(t *testing.T) {
 	const (
 		threadID = "thread-toolsearch-disabled"
 		runID    = "run-toolsearch-disabled"
 	)
 	script := acktest.NewScriptedModel("toolsearch-disabled-script",
+		acktest.Step{ToolCalls: []acktest.ToolCallSpec{{
+			ID: "call-search-2", Name: "tool_search",
+			Args: `{"queries":["libraries"],"namespace":"knowledge"}`,
+		}}},
 		acktest.Step{ToolCalls: []acktest.ToolCallSpec{{
 			ID: "call-dispatch-2", Name: "call_tool",
 			Args: `{"tool_name":"list_knowledge_libraries","params":{}}`,
@@ -170,38 +196,81 @@ func TestStack_when_toolbox_disabled_filter_hides_and_blocks(t *testing.T) {
 	if !testsupport.HasType(types, "RUN_FINISHED") {
 		t.Fatalf("run must finish despite the block, types: %v\n%s", types, body)
 	}
+	if !strings.Contains(body, "No matches") {
+		t.Fatalf("disabled tool_search must report no matches:\n%s", body)
+	}
 	// SSE 体内文案经 JSON 转义（引号呈 \\"），断言不含引号的稳定子串。
 	if !strings.Contains(body, "You do not have permission to use the") ||
 		!strings.Contains(body, agenttools.ListLibrariesToolName) {
 		t.Fatalf("call_tool must be blocked by permission text:\n%s", body)
 	}
+	// 首轮仍不泄露 deferred 工具名；namespace 名可保留。
+	_, _, descs := rec.firstTurn()
+	assertNoDeferredNames(t, "turn-0 tool_search description", descs["tool_search"])
+}
 
-	// 目录隐去：turn-0 system 提示不再出现工具箱行与 deferred 工具名。
-	_, prompt := rec.firstTurn()
-	if strings.Contains(prompt, "- "+knowledgeToolboxName+" (") {
-		t.Fatalf("disabled toolbox must be hidden from the catalog:\n%s", prompt)
+// TestStack_when_call_tool_blocked_by_permission_records_target_audit 验证
+// 被权限拦下的目标工具仍落一条 error 终态审计行：工具未执行，但调用尝试
+// 与拒绝原因在审计面可见（call_tool 入口本身不进入审计 wrapper）。
+func TestStack_when_call_tool_blocked_by_permission_records_target_audit(t *testing.T) {
+	const (
+		threadID = "thread-toolsearch-block-audit"
+		runID    = "run-toolsearch-block-audit"
+		callID   = "call-blocked-audit"
+	)
+	recorder := testsupport.NewAuditRecorder()
+	script := acktest.NewScriptedModel("toolsearch-block-audit",
+		acktest.Step{ToolCalls: []acktest.ToolCallSpec{{
+			ID: callID, Name: "call_tool",
+			Args: `{"tool_name":"search_internal_docs","params":{"query":"x"}}`,
+		}}},
+		acktest.Step{Text: "blocked"},
+	)
+	svc, closeSessions, err := NewMemorySessionService()
+	if err != nil {
+		t.Fatalf("build session service: %v", err)
 	}
-	if strings.Contains(prompt, agenttools.ListLibrariesToolName) {
-		t.Fatalf("disabled deferred tool must not appear in the catalog:\n%s", prompt)
+	t.Cleanup(closeSessions)
+	if err := svc.UpdateUserState(context.Background(),
+		session.UserKey{AppName: testsupport.AppName, UserID: testsupport.OwnerUserKey(t)},
+		session.StateMap{toolstate.Key(knowledgeToolboxName): []byte("false")}); err != nil {
+		t.Fatalf("seed user state: %v", err)
+	}
+	h := newToolSearchTestStack(t, svc, script, WithAuditHook(recorder))
+
+	chat := testsupport.StartChat(h, threadID, runID, "search docs")
+	types, body := testsupport.ChatEvents(t, chat)
+	if !testsupport.HasType(types, "RUN_FINISHED") {
+		t.Fatalf("run must finish, types: %v\n%s", types, body)
+	}
+
+	rows, _, _ := recorder.Snapshot()
+	if len(rows) != 1 {
+		t.Fatalf("audit rows = %d, want 1 blocked target row", len(rows))
+	}
+	row := rows[0]
+	if row.ToolName != agenttools.SearchToolName {
+		t.Fatalf("audit tool name = %q, want %q", row.ToolName, agenttools.SearchToolName)
+	}
+	if row.ToolCallID != callID {
+		t.Fatalf("audit call id = %q, want %q", row.ToolCallID, callID)
+	}
+	if row.Status != biz.ToolCallStatusError {
+		t.Fatalf("audit status = %q, want error", row.Status)
+	}
+	if !strings.Contains(row.ArgumentsSummary, `"query":"x"`) {
+		t.Fatalf("audit args = %q, want forwarded params", row.ArgumentsSummary)
+	}
+	if !strings.Contains(row.ResultSummary, "do not have permission") {
+		t.Fatalf("audit result = %q, want denial reason", row.ResultSummary)
 	}
 }
 
 // TestStack_when_toolbox_run_override_blocks_and_reenables 验证 forwardedProps
-// 运行覆盖的端到端效果（与思考强度同构，会话级偏好不落库）：覆盖停用后
-// 目录隐去且 call_tool 被拦；用户级停用被覆盖启用时放行（运行覆盖优先）。
+// 运行覆盖的端到端效果（与思考强度同构，会话级偏好不落库）：覆盖停用时
+// 搜索无结果且 call_tool 被拦；覆盖启用压过用户级停用，发现与调用均放行。
 func TestStack_when_toolbox_run_override_blocks_and_reenables(t *testing.T) {
-	const (
-		threadID = "thread-toolsearch-run-override"
-		runID    = "run-toolsearch-run-override"
-	)
-	script := acktest.NewScriptedModel("toolsearch-run-override-script",
-		acktest.Step{ToolCalls: []acktest.ToolCallSpec{{
-			ID: "call-dispatch-3", Name: "call_tool",
-			Args: `{"tool_name":"list_knowledge_libraries","params":{}}`,
-		}}},
-		acktest.Step{Text: "done"},
-	)
-	rec := &toolSurfaceRecorder{inner: script}
+	const threadID = "thread-toolsearch-run-override"
 	svc, closeSessions, err := NewMemorySessionService()
 	if err != nil {
 		t.Fatalf("build session service: %v", err)
@@ -213,33 +282,57 @@ func TestStack_when_toolbox_run_override_blocks_and_reenables(t *testing.T) {
 		session.StateMap{toolstate.Key(knowledgeToolboxName): []byte("false")}); err != nil {
 		t.Fatalf("seed user state: %v", err)
 	}
-	h := newToolSearchTestStack(t, svc, rec)
 
-	// 运行覆盖停用：call_tool 被权限拦截，目录隐去。
-	chat := testsupport.StartChatWithForwardedProps(h, threadID, runID, "list my libraries",
+	// 运行覆盖停用：搜索无结果，call_tool 被权限拦截。第二次运行共用同一
+	// 会话历史，脚本模型必须按模型调用序数推进（acktest.ScriptedModel 以
+	// RoleTool 消息数取步，跨运行会跳过首步）。
+	h1 := newToolSearchTestStack(t, svc, newCallScriptModel(
+		acktest.Step{ToolCalls: []acktest.ToolCallSpec{{
+			ID: "call-search-off", Name: "tool_search",
+			Args: `{"queries":["libraries"],"namespace":"knowledge"}`,
+		}}},
+		acktest.Step{ToolCalls: []acktest.ToolCallSpec{{
+			ID: "call-dispatch-off", Name: "call_tool",
+			Args: `{"tool_name":"list_knowledge_libraries","params":{}}`,
+		}}},
+		acktest.Step{Text: "done"},
+	))
+	chat := testsupport.StartChatWithForwardedProps(h1, threadID, "run-off", "list my libraries",
 		`{"toolboxes":{"knowledge":false}}`)
 	types, body := testsupport.ChatEvents(t, chat)
 	if !testsupport.HasType(types, "RUN_FINISHED") {
 		t.Fatalf("run must finish despite the block, types: %v\n%s", types, body)
 	}
-	if !strings.Contains(body, "You do not have permission to use the") ||
-		!strings.Contains(body, agenttools.ListLibrariesToolName) {
+	if !strings.Contains(body, "No matches") {
+		t.Fatalf("run override disable must hide tools from search:\n%s", body)
+	}
+	if !strings.Contains(body, "You do not have permission to use the") {
 		t.Fatalf("call_tool must be blocked by run override:\n%s", body)
 	}
-	_, prompt := rec.firstTurn()
-	if strings.Contains(prompt, "- "+knowledgeToolboxName+" (") {
-		t.Fatalf("overridden toolbox must be hidden from the catalog:\n%s", prompt)
-	}
 
-	// 运行覆盖启用（压过用户级停用）：call_tool 真实执行到工具。
-	chat = testsupport.StartChatWithForwardedProps(h, threadID, runID+"-on", "list my libraries",
+	// 运行覆盖启用（压过用户级停用）：发现与调用都放行，真实工具被执行。
+	h2 := newToolSearchTestStack(t, svc, newCallScriptModel(
+		acktest.Step{ToolCalls: []acktest.ToolCallSpec{{
+			ID: "call-search-on", Name: "tool_search",
+			Args: `{"tool_names":["list_knowledge_libraries"]}`,
+		}}},
+		acktest.Step{ToolCalls: []acktest.ToolCallSpec{{
+			ID: "call-dispatch-on", Name: "call_tool",
+			Args: `{"tool_name":"list_knowledge_libraries","params":{}}`,
+		}}},
+		acktest.Step{Text: "done"},
+	))
+	chat = testsupport.StartChatWithForwardedProps(h2, threadID, "run-on", "list my libraries",
 		`{"toolboxes":{"knowledge":true}}`)
 	types, body = testsupport.ChatEvents(t, chat)
 	if !testsupport.HasType(types, "RUN_FINISHED") {
 		t.Fatalf("run must finish, types: %v\n%s", types, body)
 	}
-	// 无权限拦截文案：call_tool 放行（结果为空库列表，工具真实执行）。
-	if strings.Contains(body, "You do not have permission to use the") {
-		t.Fatalf("run override must re-enable the toolbox:\n%s", body)
+	if strings.Contains(body, "You do not have permission to use the") ||
+		strings.Contains(body, "is not loaded yet") {
+		t.Fatalf("run override must re-enable discovery and execution:\n%s", body)
+	}
+	if n := testsupport.CountTypes(types, "TOOL_CALL_RESULT"); n != 2 {
+		t.Fatalf("tool call results = %d, want 2 after re-enable\n%s", n, body)
 	}
 }

@@ -77,6 +77,10 @@ session_id（会话）
 
 - 装配期以审计包装器包住全量工具（含 echo），在调用终态（成功、失败、
   panic）记一行；运行内执行与恢复路径网关代执行是同一挂点。
+- 发现面 `call_tool` 在权限或已加载校验阶段拦截目标工具时，不执行工具，
+  但以目标工具名与本次 `call_tool` 的调用 ID 补一条 `status=error` 行（参数
+  与拒绝原因入摘要，`duration_ms` 记 0、落库为 NULL）——工具未进入执行面，
+  调用尝试与拒绝依据仍在审计面可见。未知名字不落行（索引无真实目标工具）。
 - `tool_call_id` 取框架执行 ctx；恢复路径代执行时取确认 ID（同源）。缺失
   调用 ID 无法构造合法行，记警告并跳过。`session_id` 在 live 路径取框架
   Invocation，恢复路径由确认捕获器补入；`trace_id` 取 ctx 的 SpanContext。
