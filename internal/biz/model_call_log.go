@@ -16,11 +16,10 @@ import (
 // Agent 模型调用留痕：管线侧模型/类模型调用面（文本生成、向量化、检索
 // 重排、外部文档解析）的证据链契约。写入侧由四个能力目录（openaicompleter /
 // openaiembedder / openaireranker / docparse）经 ModelCallObserver 观察面
-// 消费——观察面
-// 在「解析出端点事实之后、调用终态（含 error）」构造写入载体，用例完成
-// 身份与链路事实补齐、脱敏与截断后旁路落库；查询侧供系统设置「模型调用」
-// 管理页的动态查询端点消费。agent 对话 LLM 不在本域：会话事件流与
-// /agui/session-usage 已承载该面（见 replay.md），避免双写。
+// 消费——观察面在「解析出端点事实之后、调用终态（含 error）」构造写入
+// 载体，用例完成身份与链路事实补齐、脱敏与截断后旁路落库；查询侧供系统
+// 设置「模型调用」管理页的动态查询端点消费。agent 对话 LLM 不在本域：
+// 会话事件流与 /agui/session-usage 已承载该面（见 replay.md），避免双写。
 
 // 留痕行的领域取值：
 //   - scenario：调用场景。由调用链路经 WithModelCallScene 在调用现场声明；

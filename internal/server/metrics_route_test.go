@@ -57,7 +57,7 @@ func TestMetricsRouteBypassesBusinessMiddleware(t *testing.T) {
 		spy, nil,
 		permStubMiddleware(),
 		h,
-		// 租户管理服务本文件用例不触达，传 nil。
+		// 以下服务参数本文件用例不触达，一律传 nil。
 		nil,
 		nil,
 		nil,
@@ -80,7 +80,6 @@ func TestMetricsRouteBypassesBusinessMiddleware(t *testing.T) {
 		nil,
 		nil,
 		nil, // AgentModelCallService（本文件用例不触达，传 nil）,
-		// 租户管理服务本文件用例不触达，传 nil。
 		nil, nil, nil, nil, )
 	if err != nil {
 		t.Fatalf("build http server: %v", err)

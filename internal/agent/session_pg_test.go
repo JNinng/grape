@@ -42,8 +42,8 @@ const (
 	sessionUserID  = int64(7)
 )
 
-// sessionSetupDatabase 重建专属测试库并按 TestDeployFiles 全清单部署（清单尾部
-// 即 agent_session.sql），返回 grape_u DSN。
+// sessionSetupDatabase 重建专属测试库并按 TestDeployFiles 全清单部署（清单
+// 含 agent_session.sql，框架六表由它预建），返回 grape_u DSN。
 func sessionSetupDatabase(t *testing.T) string {
 	t.Helper()
 	adminDSN := os.Getenv("GRAPE_SESSION_TEST_ADMIN_DSN")
@@ -68,7 +68,7 @@ func sessionSetupDatabase(t *testing.T) string {
 		t.Fatalf("create test database: %v", err)
 	}
 
-	// 全清单装载：TestDeployFiles（生产清单 + 测试种子）尾随
+	// 全清单装载：TestDeployFiles（生产清单 + 测试种子），含
 	// agent_session.sql。文件含多语句与 DO 块，走 simple protocol。
 	deployDir, err := deploy.DeployDir()
 	if err != nil {

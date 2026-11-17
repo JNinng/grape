@@ -367,12 +367,11 @@ function StageUnitTable({ units }: { units: RetrievalStageUnit[] }) {
   )
 }
 
-// RetrievalStageTimeline 按执行序渲染一次检索的阶段时间线（编排层写入的
-// stages，数组顺序即执行序）：每阶段一行摘要（阶段名、查询变体、重排模
-// 型、上限、候选/单元分因计数、耗时、错误摘要），行可点开查看候选明细与
-// 回包单元明细（默认收起，button + aria-expanded 键盘可达）。limit 在
-// pack 阶段为 token 预算、其余阶段为候选上限；耗时恒显示（0 ms 即不足
-// 1ms 的量级）。落库为已脱敏形态，文本按节点渲染（不可信文本不走
+// RetrievalStageTimeline 按 stages 数组顺序（即执行序）渲染阶段时间线：
+// 每阶段一行摘要（阶段名、查询变体、重排模型、上限、分因计数、耗时、错误
+// 摘要），行可点开候选与单元明细（button + aria-expanded 键盘可达）。
+// limit 在 pack 阶段为 token 预算、其余为候选上限；耗时恒显示（0 ms 即
+// 不足 1ms 的量级）。落库为已脱敏形态，文本按节点渲染（不可信文本不走
 // innerHTML）。单路直调行无 stages，不渲染。
 function RetrievalStageTimeline({ stages }: { stages: RetrievalStage[] }) {
   if (stages.length === 0) {
@@ -1380,10 +1379,8 @@ export function ReplayPage() {
                                           </ul>
                                         </div>
                                       )}
-                                      {/* 阶段时间线（编排层写入的行）：向量/词法
-                                          召回 → 融合 → 重排 → 回包，阶段失败摘
-                                          要同榜可见；单路直调行无 stages，不渲
-                                          染不伪造。 */}
+                                      {/* 阶段时间线：向量/词法召回 → 融合 → 重排 →
+                                          回包；单路直调行无 stages，不渲染。 */}
                                       <RetrievalStageTimeline stages={stages} />
                                     </div>
                                   </CollapsibleContent>

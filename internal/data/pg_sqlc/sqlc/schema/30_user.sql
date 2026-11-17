@@ -59,9 +59,6 @@ COMMENT ON COLUMN public.sys_user.owner_user_id IS '归属用户 ID [@dynamic: e
 COMMENT ON COLUMN public.sys_user.owner_dept_id IS '归属部门 ID [@dynamic: exact, membership]';
 COMMENT ON COLUMN public.sys_user.owner_user_group_id IS '归属用户组 ID [@dynamic: exact, membership]';
 
-
--- public.sys_user_role_mapping 定义
-
 CREATE TABLE public.sys_user_role_mapping
 (
     id         int8                                                   NOT NULL,
@@ -90,9 +87,6 @@ COMMENT ON COLUMN public.sys_user_role_mapping.created_by IS '授予人（创建
 COMMENT ON COLUMN public.sys_user_role_mapping.created_at IS '授予时间（创建时间）';
 COMMENT ON COLUMN public.sys_user_role_mapping.deleted_by IS '撤销人，由应用层写入';
 COMMENT ON COLUMN public.sys_user_role_mapping.deleted_at IS '撤销时间（软删时间）';
-
-
--- public.sys_user_group 定义
 
 CREATE TABLE public.sys_user_group
 (
@@ -129,9 +123,6 @@ COMMENT ON COLUMN public.sys_user_group.updated_at IS '更新时间 [@dynamic: e
 COMMENT ON COLUMN public.sys_user_group.deleted_at IS '删除时间 [@internal]';
 COMMENT ON COLUMN public.sys_user_group.tenant_id IS '租户 ID [@internal]';
 COMMENT ON COLUMN public.sys_user_group.owner_user_id IS '组长/归属用户 [@dynamic: exact, membership]';
-
-
--- public.sys_user_group_mapping 定义
 
 CREATE TABLE public.sys_user_group_mapping
 (

@@ -154,23 +154,13 @@ COMMENT ON FUNCTION public.fn_has_permission(int8, varchar) IS '查询判断（�
 
 
 -- ============================================================
--- 范围版本：sys_perm_version 表 + bump 触发器
---
--- 外部进程缓存可视范围/权限码结果是既定用法，必须有失效信号。
--- 影响判定结果的表里 sys_user_role_mapping（撤销为软删 UPDATE）、
+-- 范围版本：sys_perm_version 表 + bump 触发器。外部进程缓存判定结果
+-- 需要失效信号；sys_user_role_mapping（撤销为软删 UPDATE）、
 -- sys_role_id_scope、sys_role_menu 的变更不会稳定刷新 updated_at，
--- 所以版本由触发器维护。
---
--- 双粒度：
---   user_id = 0   租户级行——影响多个用户的变更（角色/菜单/组织侧、
---                 用户组/组成员、用户行新增/删除及状态/归属）bump，
---                 该租户所有用户的缓存都要重拉；
---   user_id > 0   用户级行——只影响本人的角色映射变更 bump，
---                 只失效这一个用户的缓存。
--- 缓存有效性 = 两个版本都未变（GetScopeVersion 一次取回两个）。
---
--- 契约：版本只用于相等比较，不承诺跨表有序；是失效信号，不是
--- 变更日志。
+-- 版本只能由触发器维护。双粒度（user_id=0 租户级 / >0 用户级）与
+-- bump 条款见本表 COMMENT；缓存有效性 = 两个版本都未变
+--（GetScopeVersion 一次取回）。契约：版本只用于相等比较，不承诺跨表
+-- 有序，是失效信号而非变更日志。
 -- ============================================================
 
 CREATE TABLE IF NOT EXISTS public.sys_perm_version

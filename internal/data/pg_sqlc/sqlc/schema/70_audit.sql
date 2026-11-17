@@ -4,7 +4,7 @@
 -- 审计域：登录/操作日志。追加写入（append-only），永不更新，因此
 -- 省略 updated_by/updated_at/deleted_at；日志量较大，bigserial 自增主键。
 
--- 2a. sys_login_log — 登录日志
+-- sys_login_log — 登录日志
 CREATE TABLE public.sys_login_log
 (
     id             bigserial                              NOT NULL,
@@ -38,7 +38,7 @@ COMMENT ON COLUMN public.sys_login_log.login_at IS '登录时间 [@dynamic: exac
 COMMENT ON COLUMN public.sys_login_log.created_by IS '创建人/操作用户 [@dynamic: exact, membership]';
 COMMENT ON COLUMN public.sys_login_log.created_at IS '创建时间 [@dynamic: exact, membership, range, sort]';
 
--- 2b. sys_operation_log — 操作日志
+-- sys_operation_log — 操作日志
 CREATE TABLE public.sys_operation_log
 (
     id             bigserial                              NOT NULL,

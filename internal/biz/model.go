@@ -34,9 +34,8 @@ const (
 	ModelKindEmbedding = "embedding"
 	ModelKindRerank    = "rerank"
 
-	// ModelEmbeddingDimension 是本期唯一允许的嵌入维度，与
-	// agent_vector.sql 的唯一 HNSW 索引对齐。放宽维度必须同时改此处、
-	// biz 校验与 DDL 索引。
+	// ModelEmbeddingDimension 是唯一允许的嵌入维度，与 agent_vector.sql
+	// 的唯一 HNSW 索引对齐。放宽维度必须同时改此处、biz 校验与 DDL 索引。
 	ModelEmbeddingDimension = 1024
 )
 

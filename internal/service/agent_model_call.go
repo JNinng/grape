@@ -60,7 +60,7 @@ func strOrNil(v string) *string {
 }
 
 // toProtoModelCallLog 将领域模型转换为 DTO。可空列 NULL 渲染为字段缺省
-//（token 与文档 ID 的 0 值语义为「未上报 / 无文档事实」，不以 0 冒充）。
+// （token 与文档 ID 的 0 值语义为「未上报 / 无文档事实」，不以 0 冒充）。
 func toProtoModelCallLog(row *biz.ModelCallLog) *agentv1.ModelCallLog {
 	out := &agentv1.ModelCallLog{
 		Id:        row.ID,

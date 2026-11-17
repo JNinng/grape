@@ -63,7 +63,7 @@ func newAgentRetrievalTestServer(t *testing.T) *kratoshttp.Server {
 		nil,
 		nil,
 		nil,
-		// 租户管理服务本文件用例不触达，传 nil。
+		// 审计查询端点本文件用例不触达，传 nil。
 		nil,
 		retrievalService,
 		nil, // AgentModelCallService（本文件用例不触达，传 nil）,

@@ -49,26 +49,12 @@ COMMENT ON COLUMN public.sys_session.updated_by IS '更新人 [@dynamic: exact, 
 COMMENT ON COLUMN public.sys_session.updated_at IS '更新时间 [@dynamic: exact, membership, range]';
 
 
--- ============================================================
--- 过期会话清理（介质维护面）：判定（删除条件）与清理动作同处一个介质
--- 实现，调用方只传宽限期。清理不属于 biz 会话存取接口（SessionRepo
--- 不动），由介质侧维护任务经 queries/sys_session.sql 的
--- CleanupExpiredSysSessions 以池直连调用。
---
--- 关键点——SECURITY DEFINER 绕过租户 RLS：sys_session 启用
--- ENABLE + FORCE 的租户 RLS（见 rls.sql），维护任务没有租户身份，
--- 应用角色直删恒 0 行。函数以属主（部署超级用户）身份执行绕过 RLS，
--- 跨租户删除全部过期行。应用角色（grape_u）只经本函数以固定条件
--- 清理，EXECUTE 沿用 PostgreSQL 默认授权 PUBLIC（与 rls.sql 其他
--- 函数的授权风格一致，无显式 GRANT），资格由函数属主而非调用方决定，
--- 不构成跨租户扩权面。SET search_path = public 是 SECURITY DEFINER
--- 的安全惯例（防 search_path 劫持函数体内的对象解析）。
--- ============================================================
-
--- fn_cleanup_expired_sessions：删除访问令牌已过期超过宽限期或已撤销
--- 的会话行，返回删除行数。宽限期由调用方传入：访问令牌 TTL 只有
--- 30 分钟量级，宽限期吸收在途请求对已过期令牌的最后一次合法使用，
--- 也为审计/排障保留现场。
+-- fn_cleanup_expired_sessions — 过期会话清理（介质维护面）：删除已撤销
+-- 或过期超过宽限期的会话行，返回删除行数；条件收在函数内，由介质维护
+-- 任务经 CleanupExpiredSysSessions 池直连调用（不经租户/令牌事务门面）。
+-- SECURITY DEFINER 以属主身份绕过 ENABLE+FORCE 租户 RLS（维护任务无
+-- 租户身份，应用角色直删恒 0 行），SET search_path = public 防劫持；
+-- 宽限期吸收在途请求对已过期令牌的最后一次合法使用。
 CREATE OR REPLACE FUNCTION public.fn_cleanup_expired_sessions(grace_seconds bigint)
     RETURNS bigint
     LANGUAGE plpgsql

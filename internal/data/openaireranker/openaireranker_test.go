@@ -215,8 +215,9 @@ func TestReranker_when_documents_empty_returns_without_network(t *testing.T) {
 		t.Fatalf("New: %v", err)
 	}
 	defer cleanup()
-	// 端点指向 catalog 报错的替身（URL 不会被消费）：即便未配置也先按
-	// 空 documents 短路。真实端点替身不会被命中。
+	// catalog 注入解析错误替身（无端点事实可消费）：验证空 documents 短路
+	// 发生在模型解析之前——键未配置也照样返回空分数，上方哨兵端点不会被
+	// 命中。
 	got, err := c.Rerank(context.Background(), "query", nil)
 	if err != nil {
 		t.Fatalf("Rerank(empty documents) = %v, want empty scores", err)

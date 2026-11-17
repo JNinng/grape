@@ -1,5 +1,5 @@
 -- ============================================================
--- 98_menu_write.sql — sys_menu 受控写面（D2 结论）：菜单树 CRUD 的
+-- 98_menu_write.sql — sys_menu 受控写面：菜单树 CRUD 的
 -- SECURITY DEFINER 固定口径写函数。
 --
 -- 背景：sys_menu 是功能权限码链（角色 → 菜单 → 权限码）的宿主表，
@@ -95,7 +95,7 @@ END;
 $fn$
 ;
 
-COMMENT ON FUNCTION public.fn_menu_create(int8, int2, varchar, varchar, int8, int2, varchar, varchar, varchar, varchar, int4, varchar, int8) IS '菜单受控写面（D2）：新建菜单。SECURITY DEFINER 以属主（部署超级用户）执行绕过 sys_menu 的 ENABLE+FORCE 租户 RLS 与 role.sql 的直写 REVOKE——函数内以 app.tenant_id 复位租户边界（未设置即拒绝，fail-closed），grape_u 无直写权限、只能经本函数以固定口径写入。父菜单须同租户存在且未删除（父级停用不拦，口径同 fn_maintain_dept_closure），拒绝自身为父；permission_code 租户内未删除菜单间唯一由部分唯一索引兜底。EXECUTE 沿用 PostgreSQL 默认授权 PUBLIC，SET search_path = public 防 search_path 劫持';
+COMMENT ON FUNCTION public.fn_menu_create(int8, int2, varchar, varchar, int8, int2, varchar, varchar, varchar, varchar, int4, varchar, int8) IS '菜单受控写面：新建菜单。SECURITY DEFINER 以属主（部署超级用户）执行绕过 sys_menu 的 ENABLE+FORCE 租户 RLS 与 role.sql 的直写 REVOKE——函数内以 app.tenant_id 复位租户边界（未设置即拒绝，fail-closed），grape_u 无直写权限、只能经本函数以固定口径写入。父菜单须同租户存在且未删除（父级停用不拦，口径同 fn_maintain_dept_closure），拒绝自身为父；permission_code 租户内未删除菜单间唯一由部分唯一索引兜底。EXECUTE 沿用 PostgreSQL 默认授权 PUBLIC，SET search_path = public 防 search_path 劫持';
 
 -- fn_menu_update：覆盖可变字段（status/name/icon/route_path/component/
 -- permission_expr/sort_order/remark）。permission_code / menu_type /
@@ -147,7 +147,7 @@ END;
 $fn$
 ;
 
-COMMENT ON FUNCTION public.fn_menu_update(int8, int2, varchar, varchar, varchar, varchar, varchar, int4, varchar, int8) IS '菜单受控写面（D2）：覆盖可变字段（status/name/icon/route_path/component/permission_expr/sort_order/remark）。SECURITY DEFINER 绕过租户 RLS 与直写 REVOKE，函数内以 app.tenant_id 复位租户边界；permission_code/menu_type/parent_id 是身份/类型/结构列不经本路径变更；目标未命中返回 NULL（调用方按无行映射 NotFound）。EXECUTE 沿用 PostgreSQL 默认授权 PUBLIC，SET search_path = public';
+COMMENT ON FUNCTION public.fn_menu_update(int8, int2, varchar, varchar, varchar, varchar, varchar, int4, varchar, int8) IS '菜单受控写面：覆盖可变字段（status/name/icon/route_path/component/permission_expr/sort_order/remark）。SECURITY DEFINER 绕过租户 RLS 与直写 REVOKE，函数内以 app.tenant_id 复位租户边界；permission_code/menu_type/parent_id 是身份/类型/结构列不经本路径变更；目标未命中返回 NULL（调用方按无行映射 NotFound）。EXECUTE 沿用 PostgreSQL 默认授权 PUBLIC，SET search_path = public';
 
 -- fn_menu_move：移动菜单到新父级。p_parent_id 为 NULL 表示移为根；
 -- 新父级须同租户存在且未删除，沿新父级祖先链上溯命中被移动菜单即
@@ -219,7 +219,7 @@ END;
 $fn$
 ;
 
-COMMENT ON FUNCTION public.fn_menu_move(int8, int8, int8) IS '菜单受控写面（D2）：移动菜单（p_parent_id 为 NULL 表示移为根）。SECURITY DEFINER 绕过租户 RLS 与直写 REVOKE，函数内以 app.tenant_id 复位租户边界；新父级须同租户存在且未删除，沿 parent_id 祖先链上溯命中被移动菜单即拒绝（防环，迭代上限防数据损坏死循环）；目标未命中返回 NULL。EXECUTE 沿用 PostgreSQL 默认授权 PUBLIC，SET search_path = public';
+COMMENT ON FUNCTION public.fn_menu_move(int8, int8, int8) IS '菜单受控写面：移动菜单（p_parent_id 为 NULL 表示移为根）。SECURITY DEFINER 绕过租户 RLS 与直写 REVOKE，函数内以 app.tenant_id 复位租户边界；新父级须同租户存在且未删除，沿 parent_id 祖先链上溯命中被移动菜单即拒绝（防环，迭代上限防数据损坏死循环）；目标未命中返回 NULL。EXECUTE 沿用 PostgreSQL 默认授权 PUBLIC，SET search_path = public';
 
 -- fn_menu_delete：软删除菜单（deleted_at 置位）。存在未删除直接子
 -- 菜单时拒绝（自叶向根逐层删，口径同 fn_maintain_dept_closure）；
@@ -266,4 +266,4 @@ END;
 $fn$
 ;
 
-COMMENT ON FUNCTION public.fn_menu_delete(int8, int8) IS '菜单受控写面（D2）：软删除菜单（deleted_at 置位）。SECURITY DEFINER 绕过租户 RLS 与直写 REVOKE，函数内以 app.tenant_id 复位租户边界；存在未删除直接子菜单时拒绝（自叶向根逐层删）；角色-菜单映射行物理残留，fn_has_permission 活跃联结使其不再产生功能权限；目标未命中返回 0（调用方映射 NotFound），命中返回 1。EXECUTE 沿用 PostgreSQL 默认授权 PUBLIC，SET search_path = public';
+COMMENT ON FUNCTION public.fn_menu_delete(int8, int8) IS '菜单受控写面：软删除菜单（deleted_at 置位）。SECURITY DEFINER 绕过租户 RLS 与直写 REVOKE，函数内以 app.tenant_id 复位租户边界；存在未删除直接子菜单时拒绝（自叶向根逐层删）；角色-菜单映射行物理残留，fn_has_permission 活跃联结使其不再产生功能权限；目标未命中返回 0（调用方映射 NotFound），命中返回 1。EXECUTE 沿用 PostgreSQL 默认授权 PUBLIC，SET search_path = public';

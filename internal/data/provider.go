@@ -18,7 +18,7 @@ import (
 )
 
 // ProviderSet 是 data 层的 Wire 依赖注入集合，也是存储后端选择点：
-// 当前按编译期静态方式选定 pg_sqlc 关系存储后端。
+// 关系存储后端为 pg_sqlc，经编译期静态方式选定。
 var ProviderSet = wire.NewSet(pgsqlc.ProviderSet, vector.ProviderSet, gsetokenizer.ProviderSet, oss.ProviderSet, openaiembedder.ProviderSet, openaicompleter.ProviderSet, openaireranker.ProviderSet, ossclient.ProviderSet, docparse.ProviderSet, NewFacilityDiagnostics, NewFacilityMaintenance)
 
 // NewFacilityDiagnostics 聚合各能力目录的诊断面实现（biz.FacilityDiagnostics）。

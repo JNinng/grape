@@ -56,7 +56,7 @@ COMMENT ON COLUMN public.sys_model.model_key IS '选择键与向量空间键（�
 COMMENT ON COLUMN public.sys_model.provider IS 'provider 变体（openai/deepseek/qwen/glm/minimax/kimi/hunyuan 等） [@dynamic: exact @updatable: set]';
 COMMENT ON COLUMN public.sys_model.base_url IS 'OpenAI 兼容端点根地址 [@dynamic: exact @updatable: set]';
 COMMENT ON COLUMN public.sys_model.model IS '发给 provider 的模型名，可与 model_key 不同 [@dynamic: exact @updatable: set]';
-COMMENT ON COLUMN public.sys_model.dimension IS '嵌入维度；kind=embedding 时本期强制 1024 [@dynamic: exact, range @updatable: set]';
+COMMENT ON COLUMN public.sys_model.dimension IS '嵌入维度；kind=embedding 时应用层强制 1024（biz/model_manage.go 的 validateModelCfg） [@dynamic: exact, range @updatable: set]';
 COMMENT ON COLUMN public.sys_model.timeout_ms IS '单次调用超时（毫秒），空值回落 conf 默认 [@dynamic: exact, range @updatable: set]';
 COMMENT ON COLUMN public.sys_model.context_window IS '模型上下文窗口（token 数）：运行期经 agent.WithModelContextWindow 下发给框架的上下文裁剪与会话摘要；空值不声明，沿用框架按模型名注册表/128K 兜底。仅 kind=text 可携带 [@dynamic: exact, range @updatable: set]';
 COMMENT ON COLUMN public.sys_model.max_output_tokens IS '单次生成输出上限（token 数，含思考 token）：运行期覆盖本次模型调用的 GenerationConfig.MaxTokens；空值回落装配默认。必须不大于 context_window（两者均非空时）。仅 kind=text 可携带 [@dynamic: exact, range @updatable: set]';

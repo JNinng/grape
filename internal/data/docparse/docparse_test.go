@@ -18,7 +18,7 @@ import (
 	"google.golang.org/protobuf/types/known/durationpb"
 )
 
-// 解析器单测的边界：三档内档解析（xlsx / docx / html 的 markdown 产出
+// 解析器单测的边界：三种内档解析（xlsx / docx / html 的 markdown 产出
 // 形态）、外部档的 HTTP 协议与未配置拒绝、纯文本类型不经解析器。容器
 // 字节一律在测试内构造（excelize 建簿 / zip 写 OOXML），外部服务以
 // httptest 替身承接。

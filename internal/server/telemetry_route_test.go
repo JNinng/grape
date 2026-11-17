@@ -179,7 +179,7 @@ func Test_server_span_exported_for_agent_route_when_telemetry_enabled(t *testing
 		nil,
 		nil,
 		nil,
-		// 租户管理服务本文件用例不触达，传 nil。
+		// 查询出口服务本文件用例不触达，传 nil。
 		nil,
 		agentService,
 		nil,

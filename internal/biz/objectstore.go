@@ -69,7 +69,7 @@ type OSSConfigResolver interface {
 // 端点经 OSSConfigResolver 按配置解析），biz 不感知 SDK 与端点配置。
 //
 // 对象大小上限（20MB）由设施端强制（内嵌实现按 Content-Length 限流），
-// 超限以设施错误上抛；本期只开简单上传，multipart 由前端直传大文件时
+// 超限以设施错误上抛；设施只开简单上传，multipart 由前端直传大文件时
 // 经 PresignPut 走设施端内存组装（同样受限流约束）。
 type ObjectStore interface {
 	// Put 覆盖写对象：同键幂等覆盖（S3 PutObject 语义），返回新内容

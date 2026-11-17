@@ -135,7 +135,8 @@ export async function listDepts(query?: DynamicQuery): Promise<DeptSetDTO> {
   return { ...set, items: set.items ?? [] }
 }
 
-// updateDept 调用 PUT /v1/depts/update（body: "dept"，User 同款覆盖语义）。
+// updateDept 调用 PUT /v1/depts/update（body: "dept"，覆盖语义，须携带
+// 完整可变字段集合）。
 export async function updateDept(dept: UpdateDeptInput): Promise<DeptDTO> {
   const res = await authFetch('/v1/depts/update', {
     method: 'PUT',

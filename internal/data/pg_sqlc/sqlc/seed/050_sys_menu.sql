@@ -7,12 +7,6 @@
 -- 无路由）。操作权限点与 biz 常量一一对应。
 -- ======================================================================
 
---    为平台树根租户 t-super-01 构建标准的后台管理菜单树
---    菜单结构：系统管理 → 用户管理/角色管理/菜单管理/租户管理/字典管理
---                      审计管理 → 操作日志/登录日志/会话管理
---                      配置管理 → 系统配置/租户配置/功能特性/通用翻译
---                      部门管理 / 用户组管理
-
 -- 一级目录：系统管理
 INSERT INTO public.sys_menu (id, status, "name", permission_code, parent_id, menu_type, icon, route_path, component,
                              sort_order, created_by, created_at, updated_by, updated_at, deleted_at, tenant_id)

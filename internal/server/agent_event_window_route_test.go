@@ -75,7 +75,7 @@ func newAgentEventWindowTestServer(t *testing.T) (*kratoshttp.Server, *inmemory.
 		nil,
 		nil,
 		nil,
-		// 租户管理服务本文件用例不触达，传 nil。
+		// 查询出口服务本文件用例不触达，传 nil。
 		nil,
 		agentService,
 		sessionsService,

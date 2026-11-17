@@ -261,7 +261,7 @@ func NewStackWithOptions(c *conf.Agent, logger *slog.Logger, sessions session.Se
 		aguirunner.WithMessagesSnapshotFollowEnabled(true),
 		// 源元数据：快照按 messageId/toolCallId 索引事件事实（含起始
 		// 时间），复现视图据此呈现每条消息与每次工具调用的起点；同在
-		// 实时流事件上附带 rawEvent，README 声明该出口可被运维发现。
+		// 实时流事件上附带 rawEvent（前端不消费，口径见 agent README）。
 		aguirunner.WithEventSourceMetadataEnabled(true),
 		// 思考内容：模型返回 reasoning 增量时翻译为 REASONING_* 事件并
 		// 持久化，对话页据此即时展示、复现页经快照回放；是否产出思考

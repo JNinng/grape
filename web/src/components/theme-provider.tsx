@@ -1,8 +1,8 @@
 import * as React from 'react'
 
-// 主题提供者（零依赖，替代 next-themes）：theme（dark/light/system）与
-// accent（品牌色系）持久化在 localStorage，system 经 matchMedia 实时跟随；
-// 切换时临时禁用过渡，跨标签经 storage 事件同步。html 上的 .dark 与
+// 主题提供者（零依赖实现，不引第三方主题库）：theme（dark/light/system）
+// 与 accent（品牌色系）持久化在 localStorage，system 经 matchMedia 实时
+// 跟随；切换时临时禁用过渡，跨标签经 storage 事件同步。html 上的 .dark 与
 // data-accent 由 index.html 头部脚本预挂载，避免刷新闪现。
 type Theme = 'dark' | 'light' | 'system'
 type ResolvedTheme = 'dark' | 'light'

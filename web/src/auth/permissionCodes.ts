@@ -1,8 +1,8 @@
 // 管理面功能权限码常量：页面级码（*Page）用于导航/路由守卫的模块门禁，
 // Query 码用于列表/树页的数据门禁（与页面码同时持有才放行），其余操作级
-// 码用于按钮/行操作显隐；完整生产码表以
-// `internal/data/pg_sqlc/sqlc/seed/` 的 `sys_menu.permission_code` 为准。入口层仍以数据库判定为准，前端显隐只做
-// 界面收敛。
+// 码用于按钮/行操作显隐；完整生产码表以 `internal/data/pg_sqlc/sqlc/seed/`
+// 的 `sys_menu.permission_code` 为准。入口层仍以数据库判定为准，前端显隐
+// 只做界面收敛。
 export const PERM = {
   UserPage: 'sys:user',
   UserQuery: 'sys:user:query',

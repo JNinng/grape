@@ -178,9 +178,6 @@ create trigger trg_maintain_dept_closure
     for each row
 execute function fn_maintain_dept_closure();
 
-
--- public.sys_dept_closure 定义
-
 CREATE TABLE public.sys_dept_closure
 (
     ancestor_id   int8        NOT NULL,

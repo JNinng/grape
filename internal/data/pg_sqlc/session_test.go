@@ -52,8 +52,8 @@ func TestTokenLookupValidate(t *testing.T) {
 // 仓储，断言基于 sqlc/seed/ 与 sqlc/test_seed.sql 的种子事实。测试从
 // 模板库（deploy.TestTemplateDatabase）克隆全新独立库，测试间互不干扰。
 
-// 测试环境角色口令：与上方 GRAPE_TEST_DSN 示例一致。role.sql 的口令
-// 占位符装载前按此替换（干净集群上角色不存在时按真实口令创建）。
+// 测试环境角色口令：role.sql 的口令占位符装载前按此替换（干净集群上
+// 角色不存在时按真实口令创建）。
 const (
 	testGrapeUPassword = "grape_u_pwd"
 	testTestUPassword  = "test_u_pwd"

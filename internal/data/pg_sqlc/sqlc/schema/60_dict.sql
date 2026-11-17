@@ -35,9 +35,6 @@ COMMENT ON COLUMN public.sys_dict_type.updated_at IS '更新时间 [@dynamic: ex
 COMMENT ON COLUMN public.sys_dict_type.deleted_at IS '删除时间 [@internal]';
 COMMENT ON COLUMN public.sys_dict_type.tenant_id IS '租户 ID [@internal]';
 
-
--- public.sys_dict_data 定义
-
 CREATE TABLE public.sys_dict_data
 (
     id           int8                                                   NOT NULL,

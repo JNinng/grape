@@ -14,7 +14,7 @@
 -- 384K 最大输出（含思考 token）；其余行留空，运行期回落装配默认。
 -- ======================================================================
 
--- 平台嵌入模型：qwen3-embedding:0.6b，1024 维（本期唯一允许维度）
+-- 平台嵌入模型：qwen3-embedding:0.6b，1024 维（应用层固定维度）
 INSERT INTO public.sys_model (id, tenant_id, status, kind, "name", model_key, provider,
                               base_url, model, dimension, timeout_ms, context_window, max_output_tokens,
                               api_key_cipher, api_key_env,

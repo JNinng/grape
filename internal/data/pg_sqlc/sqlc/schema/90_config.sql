@@ -40,12 +40,6 @@ COMMENT ON COLUMN public.sys_config.updated_at IS '更新时间 [@dynamic: exact
 COMMENT ON COLUMN public.sys_config.deleted_at IS '删除时间 [@internal]';
 
 
--- ============================================================================
--- 5. 租户配置
---    每个租户的自定义配置参数，有 RLS 租户隔离。
---    用于存储租户级别的个性化设置，覆盖全局配置的默认值。
--- ============================================================================
-
 -- sys_tenant_config — 租户配置
 CREATE TABLE public.sys_tenant_config
 (
@@ -83,12 +77,6 @@ COMMENT ON COLUMN public.sys_tenant_config.deleted_at IS '删除时间 [@interna
 COMMENT ON COLUMN public.sys_tenant_config.tenant_id IS '租户 ID [@internal]';
 
 
--- ============================================================================
--- 6. 功能特性
---    租户级别的功能开关，控制哪些功能对特定租户开放。
---    支持灰度发布、按租户控制功能权限（如导出、SSO、API 访问等）。
--- ============================================================================
-
 -- sys_feature_flag — 功能特性
 CREATE TABLE public.sys_feature_flag
 (
@@ -125,13 +113,6 @@ COMMENT ON COLUMN public.sys_feature_flag.updated_at IS '更新时间 [@dynamic:
 COMMENT ON COLUMN public.sys_feature_flag.deleted_at IS '删除时间 [@internal]';
 COMMENT ON COLUMN public.sys_feature_flag.tenant_id IS '租户 ID [@internal]';
 
-
--- ============================================================================
--- 7. 国际适配 — 通用翻译表
---    为 sys_menu.name、sys_dict_data.label、sys_dept.name 等可翻译字段
---    提供多语言支持。一张表覆盖所有实体，通过 (table_name, row_id, column_name, locale)
---    唯一确定一条翻译记录。
--- ============================================================================
 
 -- sys_translation — 通用翻译表
 -- locale 格式：BCP-47 语言标记，如 zh-CN、en-US、ja-JP、ko-KR

@@ -39,7 +39,7 @@ export function buildThinkingForwardedProps(level: ThinkingLevel): ThinkingForwa
 }
 
 // loadThinkingPreference 读取本地偏好：未设置、词表外或存储不可用时回落
-// 缺省档位；旧版本的 on/off 值中 off 是合法档位，on 落到缺省档位。
+// 缺省档位。
 export function loadThinkingPreference(): ThinkingLevel {
   try {
     const stored = localStorage.getItem(storageKey)

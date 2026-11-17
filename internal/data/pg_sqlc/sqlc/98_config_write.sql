@@ -68,7 +68,7 @@ END;
 $fn$
 ;
 
-COMMENT ON FUNCTION public.fn_config_create(int8, int2, varchar, varchar, text, varchar, varchar, int8) IS '全局配置受控写面（D2）：新建全局配置。SECURITY DEFINER 以属主（部署超级用户）执行绕过 role.sql 的直写 REVOKE——sys_config 无租户列、无 RLS，函数内仍以 app.tenant_id 校验认证事务纪律（未设置即拒绝，fail-closed），grape_u 无直写权限、只能经本函数以固定口径写入。config_key 未删除行间唯一由部分唯一索引兜底。EXECUTE 沿用 PostgreSQL 默认授权 PUBLIC，SET search_path = public 防 search_path 劫持';
+COMMENT ON FUNCTION public.fn_config_create(int8, int2, varchar, varchar, text, varchar, varchar, int8) IS '全局配置受控写面：新建全局配置。SECURITY DEFINER 以属主（部署超级用户）执行绕过 role.sql 的直写 REVOKE——sys_config 无租户列、无 RLS，函数内仍以 app.tenant_id 校验认证事务纪律（未设置即拒绝，fail-closed），grape_u 无直写权限、只能经本函数以固定口径写入。config_key 未删除行间唯一由部分唯一索引兜底。EXECUTE 沿用 PostgreSQL 默认授权 PUBLIC，SET search_path = public 防 search_path 劫持';
 
 -- fn_config_update：覆盖可变字段（status/name/value/remark）。
 -- config_key / value_type 是身份/值语义列不经本路径变更；目标不存在或
@@ -110,7 +110,7 @@ END;
 $fn$
 ;
 
-COMMENT ON FUNCTION public.fn_config_update(int8, int2, varchar, text, varchar, int8) IS '全局配置受控写面（D2）：覆盖可变字段（status/name/value/remark）。SECURITY DEFINER 绕过直写 REVOKE，函数内以 app.tenant_id 校验认证事务纪律（未设置即拒绝）；config_key/value_type 是身份/值语义列不经本路径变更；目标未命中返回 NULL（调用方按无行映射 NotFound）。EXECUTE 沿用 PostgreSQL 默认授权 PUBLIC，SET search_path = public';
+COMMENT ON FUNCTION public.fn_config_update(int8, int2, varchar, text, varchar, int8) IS '全局配置受控写面：覆盖可变字段（status/name/value/remark）。SECURITY DEFINER 绕过直写 REVOKE，函数内以 app.tenant_id 校验认证事务纪律（未设置即拒绝）；config_key/value_type 是身份/值语义列不经本路径变更；目标未命中返回 NULL（调用方按无行映射 NotFound）。EXECUTE 沿用 PostgreSQL 默认授权 PUBLIC，SET search_path = public';
 
 -- fn_config_delete：软删除全局配置（deleted_at 置位）。目标不存在/已
 -- 软删返回 0，调用方按无行映射 NotFound；命中返回 1。
@@ -143,4 +143,4 @@ END;
 $fn$
 ;
 
-COMMENT ON FUNCTION public.fn_config_delete(int8, int8) IS '全局配置受控写面（D2）：软删除全局配置（deleted_at 置位）。SECURITY DEFINER 绕过直写 REVOKE，函数内以 app.tenant_id 校验认证事务纪律（未设置即拒绝）；目标未命中返回 0（调用方映射 NotFound），命中返回 1。EXECUTE 沿用 PostgreSQL 默认授权 PUBLIC，SET search_path = public';
+COMMENT ON FUNCTION public.fn_config_delete(int8, int8) IS '全局配置受控写面：软删除全局配置（deleted_at 置位）。SECURITY DEFINER 绕过直写 REVOKE，函数内以 app.tenant_id 校验认证事务纪律（未设置即拒绝）；目标未命中返回 0（调用方映射 NotFound），命中返回 1。EXECUTE 沿用 PostgreSQL 默认授权 PUBLIC，SET search_path = public';

@@ -46,9 +46,6 @@ COMMENT ON COLUMN public.sys_role.updated_at IS '更新时间 [@dynamic: exact, 
 COMMENT ON COLUMN public.sys_role.deleted_at IS '删除时间 [@internal]';
 COMMENT ON COLUMN public.sys_role.tenant_id IS '租户 ID [@internal]';
 
-
--- public.sys_role_id_scope 定义
-
 CREATE TABLE public.sys_role_id_scope
 (
     id         int8                                                   NOT NULL,
@@ -83,9 +80,6 @@ COMMENT ON COLUMN public.sys_role_id_scope.updated_at IS '更新时间 [@dynamic
 COMMENT ON COLUMN public.sys_role_id_scope.deleted_at IS '删除时间 [@internal]';
 COMMENT ON COLUMN public.sys_role_id_scope.tenant_id IS '租户 ID [@internal]';
 
-
--- public.sys_role_allowed_dept 定义
-
 CREATE TABLE public.sys_role_allowed_dept
 (
     id         int8                                                   NOT NULL,
@@ -116,8 +110,7 @@ COMMENT ON COLUMN public.sys_role_allowed_dept.updated_by IS '更新人 [@dynami
 COMMENT ON COLUMN public.sys_role_allowed_dept.updated_at IS '更新时间 [@dynamic: exact, membership, range]';
 COMMENT ON COLUMN public.sys_role_allowed_dept.deleted_at IS '删除时间 [@internal]';
 COMMENT ON COLUMN public.sys_role_allowed_dept.tenant_id IS '租户 ID [@internal]';
--- 1a. sys_menu — 菜单/权限树
--- menu_type: 1-目录 2-菜单 3-按钮（操作权限点）
+-- sys_menu — 菜单/权限树
 CREATE TABLE public.sys_menu
 (
     id              int8                                                   NOT NULL,
@@ -164,9 +157,7 @@ COMMENT ON COLUMN public.sys_menu.updated_at IS '更新时间 [@dynamic: exact, 
 COMMENT ON COLUMN public.sys_menu.deleted_at IS '删除时间 [@internal]';
 COMMENT ON COLUMN public.sys_menu.tenant_id IS '租户 ID [@internal]';
 
--- 1b. sys_role_menu — 角色-菜单映射
---     映射行无可变业务字段，解除授权走物理删除，
---     因此仅保留 created_by/created_at 最小审计字段（谁在何时授权），不含 updated_*/deleted_*。
+-- sys_role_menu — 角色-菜单映射
 CREATE TABLE public.sys_role_menu
 (
     role_id    int8                                   NOT NULL,

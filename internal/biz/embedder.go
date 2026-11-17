@@ -38,7 +38,8 @@ type Embedder interface {
 
 // EmbeddingSpace 是解析后的嵌入空间端点事实：模型目录（sys_model）的
 // 租户/平台行或 conf.vector.embedders 的兼容条目都可解析为同一形状。
-// Dimension 必须等于该空间实际产出维度（本期固定 1024），APIKey 已解密。
+// Dimension 必须等于该空间实际产出维度（固定 1024，见
+// ModelEmbeddingDimension），APIKey 已解密。
 type EmbeddingSpace struct {
 	Key       string
 	Provider  string
