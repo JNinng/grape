@@ -40,7 +40,7 @@ const (
 // DEFINER 函数写入，入口层另以 sys:model:platform:* 权限码把守）。
 //
 // 密钥纪律：apiKey 只写不读——接口响应只返回 hasApiKey，不返回密文或明文；
-// 更新时省略 apiKey 表示不变，clearApiKey=true 表示清除。嵌入模型本期
+// 更新时省略 apiKey 表示不变，clearApiKey=true 表示清除。嵌入模型
 // 只允许 1024 维。
 type ModelServiceClient interface {
 	// CreateModel 创建本租户模型行。
@@ -162,7 +162,7 @@ func (c *modelServiceClient) DeleteModelSuper(ctx context.Context, in *DeleteMod
 // DEFINER 函数写入，入口层另以 sys:model:platform:* 权限码把守）。
 //
 // 密钥纪律：apiKey 只写不读——接口响应只返回 hasApiKey，不返回密文或明文；
-// 更新时省略 apiKey 表示不变，clearApiKey=true 表示清除。嵌入模型本期
+// 更新时省略 apiKey 表示不变，clearApiKey=true 表示清除。嵌入模型
 // 只允许 1024 维。
 type ModelServiceServer interface {
 	// CreateModel 创建本租户模型行。

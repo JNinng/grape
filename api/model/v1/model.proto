@@ -18,7 +18,7 @@ option java_outer_classname = "ModelProto";
 // DEFINER 函数写入，入口层另以 sys:model:platform:* 权限码把守）。
 //
 // 密钥纪律：apiKey 只写不读——接口响应只返回 hasApiKey，不返回密文或明文；
-// 更新时省略 apiKey 表示不变，clearApiKey=true 表示清除。嵌入模型本期
+// 更新时省略 apiKey 表示不变，clearApiKey=true 表示清除。嵌入模型
 // 只允许 1024 维。
 service ModelService {
   // CreateModel 创建本租户模型行。
@@ -105,7 +105,7 @@ message Model {
   optional string base_url = 8;
   // 发给 provider 的模型名。
   string model = 9;
-  // 嵌入维度；kind=embedding 时本期必须为 1024，其余类别（text / rerank）
+  // 嵌入维度；kind=embedding 时必须为 1024，其余类别（text / rerank）
   // 不携带。
   optional int32 dimension = 10;
   // 单次调用超时（毫秒）。
@@ -172,7 +172,7 @@ message ModelUpdateSpec {
   optional string base_url = 4;
   // 发给 provider 的模型名。
   string model = 5;
-  // 嵌入维度；类别为 embedding 时本期必须为 1024，其余类别不携带。
+  // 嵌入维度；类别为 embedding 时必须为 1024，其余类别不携带。
   optional int32 dimension = 6;
   // 单次调用超时（毫秒）。
   optional int32 timeout_ms = 7;

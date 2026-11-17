@@ -160,7 +160,7 @@ message ListSchemaField {
   // 前端列表初始显隐：always（固定显示、不可切换）/ optional（默认显示、
   // 可切换；缺省）/ hidden（默认收起、可在列设置展开）。键始终存在。
   string visibility = 6;
-  // 已删除的过渡期布尔键（v0.6.0 由 visibility 取代）。
+  // 已删除的过渡期布尔键（由 visibility 取代）。
   reserved 7;
   reserved "hideable", "selectable";
   // 该字段可用的过滤操作符集合（eq、neq、in、not_in、gt、gte、lt、lte、

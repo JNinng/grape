@@ -45,7 +45,7 @@ type Model struct {
 	BaseUrl *string `protobuf:"bytes,8,opt,name=base_url,json=baseUrl,proto3,oneof" json:"base_url,omitempty"`
 	// 发给 provider 的模型名。
 	Model string `protobuf:"bytes,9,opt,name=model,proto3" json:"model,omitempty"`
-	// 嵌入维度；kind=embedding 时本期必须为 1024，其余类别（text / rerank）
+	// 嵌入维度；kind=embedding 时必须为 1024，其余类别（text / rerank）
 	// 不携带。
 	Dimension *int32 `protobuf:"varint,10,opt,name=dimension,proto3,oneof" json:"dimension,omitempty"`
 	// 单次调用超时（毫秒）。
@@ -459,7 +459,7 @@ type ModelUpdateSpec struct {
 	BaseUrl *string `protobuf:"bytes,4,opt,name=base_url,json=baseUrl,proto3,oneof" json:"base_url,omitempty"`
 	// 发给 provider 的模型名。
 	Model string `protobuf:"bytes,5,opt,name=model,proto3" json:"model,omitempty"`
-	// 嵌入维度；类别为 embedding 时本期必须为 1024，其余类别不携带。
+	// 嵌入维度；类别为 embedding 时必须为 1024，其余类别不携带。
 	Dimension *int32 `protobuf:"varint,6,opt,name=dimension,proto3,oneof" json:"dimension,omitempty"`
 	// 单次调用超时（毫秒）。
 	TimeoutMs *int32 `protobuf:"varint,7,opt,name=timeout_ms,json=timeoutMs,proto3,oneof" json:"timeout_ms,omitempty"`
