@@ -75,7 +75,7 @@ const mockDeleteTranslation = vi.mocked(deleteTranslation)
 const mockFetchMyPermissions = vi.mocked(fetchMyPermissions)
 const mockGetListSchema = vi.mocked(getListSchema)
 
-// configFields 对齐 sys_config 的 GetListSchema 口径：value 由 UI manifest
+// CONFIG_FIELDS 对齐 sys_config 的 GetListSchema 口径：value 由 UI manifest
 // 声明为 optional（默认显示、可切换）。
 const CONFIG_FIELDS: ListSchemaDTO['fields'] = [
   { field: 'id', label: '配置 ID', dataType: 'integer', sortable: true, visibility: 'optional', ops: ['eq', 'neq', 'in', 'not_in'] },

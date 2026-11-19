@@ -82,8 +82,8 @@ const DICT_ERROR_HINTS: Record<string, string> = {
   'dict data already exists': 'a dict data with the same value already exists under this type',
 }
 
-// dictErrorHint 归一动作失败的展示文案：命中 reason 词表给可读提示，
-// 否则透传后端原始消息。
+// dictErrorHint 归一动作失败的展示文案：按错误 message 命中词表给可读
+// 提示，否则透传后端原始消息。
 function dictErrorHint(err: unknown, fallback: string): string {
   const message = err instanceof Error ? err.message : fallback
   return DICT_ERROR_HINTS[message] ?? message

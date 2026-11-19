@@ -72,8 +72,8 @@ const USER_GROUP_ERROR_HINTS: Record<string, string> = {
   'user group already exists': 'a group with the same code or name already exists in the tenant',
 }
 
-// userGroupErrorHint 归一动作失败的展示文案：命中 reason 词表给可读提示，
-// 否则透传后端原始消息。
+// userGroupErrorHint 归一动作失败的展示文案：按错误 message 命中词表给可读
+// 提示，否则透传后端原始消息。
 function userGroupErrorHint(err: unknown, fallback: string): string {
   const message = err instanceof Error ? err.message : fallback
   return USER_GROUP_ERROR_HINTS[message] ?? message

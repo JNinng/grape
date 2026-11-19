@@ -254,11 +254,10 @@ function JsonOrText({ text }: { text: string }) {
   if (data === undefined) {
     return <pre className="code-block">{text}</pre>
   }
-  // Ctrl/Cmd + 左键级联展开/收缩：点中某节点则级联展开或收缩其整棵子树，点
-  // 空白则对整棵 JSON 级联切换；叶子节点无可展开/收起则忽略。库的父子节点
-  // 一旦收起即从 DOM 卸载（天然级联），展开则需逐层 flushSync 落盘。捕获阶
-  // 段拦截并 stopPropagation，阻止库默认的「单击切换」，避免目标节点被再次
-  // 切换回原状态。
+  // Ctrl/Cmd + 左键级联展开/收缩：点中节点则级联切换其整棵子树，点空白则
+  // 对整棵 JSON 级联切换；叶子节点无可展开/收起则忽略。库的父子节点一旦
+  // 收起即从 DOM 卸载（天然级联），展开需逐层 flushSync 落盘。捕获阶段拦
+  // 截并 stopPropagation，阻止库默认「单击切换」把目标节点再次切回原态。
   const handleCtrlToggle = (event: MouseEvent) => {
     if (!(event.ctrlKey || event.metaKey)) return
     const root = containerRef.current

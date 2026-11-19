@@ -451,11 +451,10 @@ export function ChatPage() {
     const runId = newId('run')
     runIdRef.current = runId
 
-    // 思考强度与会话工具覆盖随运行下发：本次运行内的全部模型调用按
-    // 同一取值覆盖，切换只影响后续运行（在途运行保持启动时的取值）。
-    // 会话工具覆盖与思考强度同构——浏览器本地 per-thread 偏好，无覆盖
-    // 时不下发键。树化会话再下发 dialogue.nodeId，服务端据此注入分支
-    // filter key（事件分支与上下文裁剪的分叉依据）。
+    // 思考强度与会话工具覆盖随运行下发：本次运行内的全部模型调用按同一
+    // 取值覆盖，切换只影响后续运行；两者均为浏览器本地 per-thread 偏好，
+    // 无覆盖时不下发键。树化会话再下发 dialogue.nodeId，服务端据此注入
+    // 分支 filter key（事件分支与上下文裁剪的分叉依据）。
     const forwardedProps: Record<string, unknown> = {
       ...buildThinkingForwardedProps(thinkingLevel),
       ...buildToolboxForwardedProps(tid),

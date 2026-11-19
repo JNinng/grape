@@ -69,8 +69,8 @@ const MENU_ERROR_HINTS: Record<string, string> = {
   'menu has active children': 'menu has active children; delete its child menus first',
 }
 
-// menuErrorHint 归一动作失败的展示文案：命中 reason 词表给可读提示，
-// 否则透传后端原始消息。
+// menuErrorHint 归一动作失败的展示文案：按错误 message 命中词表给可读
+// 提示，否则透传后端原始消息。
 function menuErrorHint(err: unknown, fallback: string): string {
   const message = err instanceof Error ? err.message : fallback
   return MENU_ERROR_HINTS[message] ?? message

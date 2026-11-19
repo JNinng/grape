@@ -121,8 +121,8 @@ const ROLE_ERROR_HINTS: Record<string, string> = {
   'preset role cannot be deleted': 'preset role cannot be deleted',
 }
 
-// roleErrorHint 归一动作失败的展示文案：命中 reason 词表给可读提示，
-// 否则透传后端原始消息。
+// roleErrorHint 归一动作失败的展示文案：按错误 message 命中词表给可读
+// 提示，否则透传后端原始消息。
 function roleErrorHint(err: unknown, fallback: string): string {
   const message = err instanceof Error ? err.message : fallback
   return ROLE_ERROR_HINTS[message] ?? message
