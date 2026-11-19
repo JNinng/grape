@@ -24,9 +24,10 @@
 -- 取得一个计数，不能借本函数读取行内容。SET search_path = public 是
 -- SECURITY DEFINER 的安全惯例（防 search_path 劫持函数体内的对象解析）。
 --
--- 部署：尾部独立追加（DeployFiles 清单位于 98_config_write.sql 之后、
--- 清单末尾），只依赖 schema/20_tenant.sql 的 sys_tenant 存在；入
--- sqlc catalog（函数签名），命名查询见 queries/sys_tenant.sql。
+-- 部署：尾部独立追加（DeployFiles 清单位于 98_model_write.sql 之后、
+-- schema/99_model_call_log.sql 之前），只依赖 schema/20_tenant.sql 的
+-- sys_tenant 存在；入 sqlc catalog（函数签名），命名查询见
+-- queries/sys_tenant.sql。
 --
 -- 计数按 sys_tenant.parent_id 部分索引（WHERE deleted_at IS NULL，见
 -- schema/20_tenant.sql）过滤；历史库升级需手工补建该索引（见 deploy_db.md）。

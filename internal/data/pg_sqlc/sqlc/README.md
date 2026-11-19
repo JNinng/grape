@@ -33,8 +33,8 @@ doc）与本索引。再生成：本目录 `sqlc generate -f sqlc.yaml` 或项�
 | 12 | schema/93_oss.sql | oss_object 对象表（内嵌 gofakes3 数据介质；设施面无 RLS，bucket 即命名空间） |
 | 13 | schema/95_agent_audit.sql | Agent 工具调用与授权确认审计（append-only，含租户 RLS） |
 | 14 | rls.sql | 租户 RLS 策略、`fn_accessible_*` 三件套与 updated_at 触发器 |
-| 15 | expose.sql | 只读判定函数、范围版本表与 bump 触发器 |
-| 16 | operate.sql | `fn_can_*` 写前判定与角色判定族 |
+| 15 | operate.sql | `fn_can_*` 写前判定与角色判定族 |
+| 16 | expose.sql | 只读判定函数、范围版本表与 bump 触发器 |
 | 17 | 96_agent_grant.sql | Agent 工具授权表、未撤销唯一约束与租户 RLS |
 | 18 | 96_agent_dialogue.sql | Agent 对话树节点表（Q/A 交替、分叉与主线选择）、会话名表（thread 级元数据）、回答部分唯一约束与租户 RLS |
 | 19 | schema/97_agent_retrieval_log.sql | Agent 检索留痕表（append-only，`hits` 最终命中 + `stages` 阶段时间线 jsonb）与租户 RLS |
@@ -152,7 +152,8 @@ DEFINER 以属主身份绕过 sys_menu 的 ENABLE+FORCE 租户 RLS 与直写禁�
 以 `current_setting('app.tenant_id')` 复位租户边界（未设置即拒绝）；调用方
 仍每事务设 `app.tenant_id`。EXECUTE 沿用 PostgreSQL 默认授权 PUBLIC：任何
 角色可调用，但只能以函数内固定口径在自身租户内写入，不构成跨租户扩权面。
-写路径经 `trg_bump_perm_version_tenant` 自动 bump 租户级权限版本。
+写路径经 `trg_perm_version_menu` 触发器（`fn_touch_perm_version_tenant`）
+自动 bump 租户级权限版本。
 
 | 函数 | 签名 | 作用 |
 | --- | --- | --- |

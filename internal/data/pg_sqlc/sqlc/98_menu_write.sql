@@ -24,8 +24,8 @@
 --      功能权限。permission_code / menu_type / parent_id 是身份/类型/
 --      结构列：创建后不变，parent_id 变更走 fn_menu_move。
 --   5. 审计与派生：created_by/updated_by 记操作者；updated_at 由
---      trg_touch_updated_at 兜底刷新；写路径经 trg_bump_perm_version
---      _tenant 触发器自动 bump 租户级权限版本。
+--      trg_touch_updated_at 兜底刷新；写路径经 trg_perm_version_menu
+--      触发器自动 bump 租户级权限版本。
 --
 -- EXECUTE 授权照 fn_cleanup_expired_sessions 先例：沿用 PostgreSQL
 -- 默认授权 PUBLIC（无显式 GRANT）。任何角色都能调用，但只能以函数内
@@ -33,9 +33,9 @@
 -- public 是 SECURITY DEFINER 的安全惯例（防 search_path 劫持函数体内
 -- 的对象解析）。
 --
--- 部署：尾部独立追加（DeployFiles 清单末位），只依赖 schema/40_rbac.sql
--- 的 sys_menu 存在；入 sqlc catalog（函数签名），命名查询见
--- queries/menu.sql。
+-- 部署：尾部独立追加（DeployFiles 清单尾段，其后仅 schema/
+-- 99_model_call_log.sql），只依赖 schema/40_rbac.sql 的 sys_menu 存在；
+-- 入 sqlc catalog（函数签名），命名查询见 queries/menu.sql。
 -- ============================================================
 
 -- fn_menu_create：新建菜单。租户取会话 app.tenant_id；父菜单同租户

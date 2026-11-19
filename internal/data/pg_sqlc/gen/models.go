@@ -642,7 +642,7 @@ type SysModel struct {
 	BaseUrl *string `db:"base_url" json:"base_url"`
 	// 发给 provider 的模型名，可与 model_key 不同 [@dynamic: exact @updatable: set]
 	Model string `db:"model" json:"model"`
-	// 嵌入维度；kind=embedding 时本期强制 1024 [@dynamic: exact, range @updatable: set]
+	// 嵌入维度；kind=embedding 时应用层强制 1024（biz/model_manage.go 的 validateModelCfg） [@dynamic: exact, range @updatable: set]
 	Dimension *int32 `db:"dimension" json:"dimension"`
 	// 单次调用超时（毫秒），空值回落 conf 默认 [@dynamic: exact, range @updatable: set]
 	TimeoutMs *int32 `db:"timeout_ms" json:"timeout_ms"`

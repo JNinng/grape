@@ -278,7 +278,8 @@ type Querier interface {
 	// 残留：消费侧（fn_accessible_* / fn_can_assign_role / fn_has_permission）
 	// 都联结角色表 status=1 AND deleted_at IS NULL 活跃过滤，残留行不产生
 	// 可见副作用。
-	// 按 id 读取未软删的角色（租户边界由 RLS 承担；表无 @scope，租户内全可见）
+	// 按 id 读取未软删的角色（固定点查不附加行级可见性过滤；租户边界由 RLS
+	// 承担，行级范围由动态列表的 @scope 守卫 fn_visible_role_ids 承担）
 	GetSysRoleByID(ctx context.Context, id int64) (SysRole, error)
 	// 按 id 读取操作人可见的未软删角色（fn_can_see_role：A AND G 共用判定；
 	// 不可见等同不存在，不泄露存在性；详情读面专用，写路径仍走
