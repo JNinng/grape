@@ -311,7 +311,7 @@ npm 构建会覆盖占位页，提交前用
   确认行配色按决定方向约定：放行方向绿、拒绝方向红，词表外 fail-closed
   显红，词表由后端把门（见
   [../replay.md](../replay.md#授权确认审计)）。
-- 压缩占位符识别（`replay/compaction.ts`）按 trpc-agent-go
+- 压缩占位符识别（`pages/replay/compaction.ts`）按 trpc-agent-go
   `context_compact` 的字面形状：elided 整体替换块带行式恢复引用；方括号
   截断标记带内联 `event_id=` 引用（含紧凑变体）；无引用的裸截断标记与
   策略占位符不可恢复。识别以形状特征为准，不假设必然出现。

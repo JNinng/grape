@@ -95,11 +95,12 @@ task 入口与之同构，只是没有 DTO 与查询协议转换：task 只调 b
   wire 装配中二义），不触达其实现。
 - `agent`：根包是唯一装配点，只导入 `conf`、`biz`（含随仓储接口跨界的
   `dynq`）、自身子包与框架包；子包依赖单向无环（`httpapi → audit →
-  identity`，`tools → identity`），不反向 import 根包，也不被 agent 树以外
-  的包消费。
+  identity`，`httpapi → toolstate`，`tools → identity`），不反向 import
+  根包，也不被 agent 树以外的包消费。
 - `biz`：仅允许为错误 reason 枚举导入 `api/...`；第三方依赖限装配与基础库
-  （wire、`dynq`、kratos errors、`golang.org/x/crypto`、otel trace）；
-  **禁止导入 `agent` 与任何 Agent 框架包**。
+  （wire、`dynq`、kratos errors、`golang.org/x/crypto`、otel trace）与知识
+  文件内容解析（`mimetype`、`goldmark`、`x/net/html/charset` 探测、
+  `x/text/encoding` 转码）；**禁止导入 `agent` 与任何 Agent 框架包**。
 - `data`：只为仓储接口与设施契约导入 `biz`；模型密钥 Codec 另导入
   `pkg/secret`（密钥材料由装配层注册表注入，data 只做适配）。
 - `internal/cmd`：server 二进制子命令的实现包，只被 cmd/server 的分发层
@@ -108,8 +109,9 @@ task 入口与之同构，只是没有 DTO 与查询协议转换：task 只调 b
 - `pkg/`：与 internal 各层解耦。`pkg/redact` 被 `data`（debug tracer、
   检索留痕装饰器）、`biz`（审计注册表）、`middleware`（操作审计快照）与
   `agent`（LLM 日志）消费——data 层 debug tracer 自建同默认值实例；
-  `pkg/secret` 被 `conf`（登记表装配适配）与 `data`（模型密钥 Codec，
-  密钥材料由装配层注册表注入）消费；`pkg/utils` 仅被 `middleware` 消费。
+  `pkg/secret` 被 `conf`（登记表装配适配）、`data`（模型密钥 Codec，
+  密钥材料由装配层注册表注入）与 `internal/cmd/secretctl`（材料生成）
+  消费；`pkg/utils` 仅被 `middleware` 消费。
 
 ## 手写端点归属
 
@@ -120,7 +122,7 @@ task 入口与之同构，只是没有 DTO 与查询协议转换：task 只调 b
 | --- | --- | --- | --- | --- |
 | 运维 / 探针 | `/metrics`；同类新增 `/healthz`、`/readyz`、`/debug/pprof` | `ops` | `srv.Handle`（原生 `net/http.Handler`） | 链外、免认证、只读 |
 | 设施出口 | `/s3/`（内嵌 OSS，SigV4 签名自证身份，`oss.enabled=false` 或 provider 非 local 不挂载） | data 层 [pg_sqlc/oss](data/pg_sqlc/oss/) 构造 Handler，`server` 只挂载 | `srv.HandlePrefix`（链外直挂） | 链外、免认证（SigV4 即鉴权） |
-| 业务手写 | 文件上传下载、SSE、WebSocket | `service/<资源>_http.go` | `srv.Route` + handler 内 `ctx.Middleware` | 入链、认证生效 |
+| 业务手写 | 文件上传下载、SSE | `service/<资源>_http.go` | `srv.Route` + handler 内 `ctx.Middleware` | 入链、认证生效 |
 | 前端静态托管 | SPA 页面壳与 assets（`/` 兜底） | `server/web.go`（挂载）＋根目录 `web/`（产物与 embed） | `srv.HandlePrefix("/")` 直挂、最后注册 | 链外、免认证；保留 API 前缀内 404 不回页面壳 |
 
 静态托管免认证的口径：页面壳与 assets 本身不含身份事实（登录页即页面壳），
@@ -164,10 +166,11 @@ data 按存储能力分目录：一能力一子目录，目录内自包含（装
 - 形成独立领域能力的（如发号、锁）由 biz 声明接口、对应能力目录实现，
   依赖反转接缝与关系存储一致。
 
-### 客户端热更换
+### 客户端热更换（预留约定）
 
-热更换是能力目录的可选机制：目录内出现 `reloader.go` 即声明该能力可热换，
-wire 仅注入稳定句柄。
+热更换是能力目录的预留扩展点，当前尚无目录使用：目录内出现 `reloader.go`
+即声明该能力可热换，wire 仅注入稳定句柄；细则在首个 reloader 落地时按
+实际需求补充。
 
 ## 新增资源速查
 

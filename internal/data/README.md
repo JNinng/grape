@@ -24,8 +24,9 @@
 ProviderSet 与设施诊断面/维护面，当前静态选定 `pg_sqlc` 关系存储。
 `pg_sqlc` 的三个子包只依赖根包，根包不反向引用。
 
-`pg_sqlc` 内的声明资产（`sqlc/` 下的 schema、rls、operate、expose、
-queries、seed）与生成产物（`gen/`，单 catalog）同目录；`gen/` 禁止手改。
+`pg_sqlc` 内的声明资产（`sqlc/` 下的 schema、rls/operate/expose、
+96/98 域文件、queries、seed）与生成产物（`gen/`，单 catalog）同目录；
+`gen/` 禁止手改。
 SQL 对象的签名、属性与三态返回值见
 [sqlc/README.md](pg_sqlc/sqlc/README.md)，数据库部署执行顺序见
 [deploy_db.md](../../deploy_db.md)。
@@ -52,7 +53,7 @@ SQL 对象的签名、属性与三态返回值见
 | [pg_sqlc/oss/backend.go](pg_sqlc/oss/backend.go) | gofakes3.Backend 的 PG 实现（oss_object 介质：覆盖写、Range、列举、限流、复制） |
 | [pg_sqlc/deploy/deploy.go](pg_sqlc/deploy/deploy.go) | `DeployFiles` 部署顺序单一事实源，测试种子在其后追加 |
 | [pg_sqlc/deploy/template.go](pg_sqlc/deploy/template.go) | 集成测试模板库（`grape_test_tpl`）：全量清单只装载一次，各测试 setup 经指纹失效判定后按 `grape_t_<测试名哈希>` 克隆；含 DSN 库名改写 |
-| [oss_config.go](oss_config.go) | biz.OSSConfigResolver 实现：sys_config oss.* 六键现场解析，键缺即按设施未配置拒绝 |
+| [pg_sqlc/oss_config.go](pg_sqlc/oss_config.go) | biz.OSSConfigResolver 实现：sys_config oss.* 六键现场解析，键缺即按设施未配置拒绝 |
 | [ossclient/ossclient.go](ossclient/ossclient.go) | biz.ObjectStore 的 S3 SDK 实现：端点按调用解析、客户端按端点+凭据缓存、预签名与错误映射 |
 | [openaiembedder/openaiembedder.go](openaiembedder/openaiembedder.go) | 按空间键动态解析端点、HTTP 客户端缓存、每次响应维度复核与禁用占位；注入 ModelCallObserver 在端点事实成立后留痕（场景缺省回落 embed_document，输出记维度说明） |
 | [openaicompleter/openaicompleter.go](openaicompleter/openaicompleter.go) | 按当前身份解析租户文本模型端点、单轮 user message 生成与 HTTP 客户端缓存；注入 ModelCallObserver 在端点事实成立后留痕（场景缺省回落 ingest_prefix，usage 随响应体采集） |
@@ -127,7 +128,8 @@ reranker→rerank；docparse 无回落放弃该行），不伪造其他值。向
   解密，缺失时读 `api_key_env`；写入侧按 `module_key_encrypt` 组的
   `write` 指针选版本，读取按密文首段「基础名@版本」自动选材料。业务键
   未登记、注册表缺失或密文损坏一律按 `ErrModelSecretUnavailable` 拒绝。
-- 嵌入维度本期固定 1024；平台行只能经 `98_model_write.sql` 受控函数写入。
+- 嵌入维度统一 1024（`biz.ModelEmbeddingDimension`，模型行与 conf 空间条目
+  都须声明该值）；平台行只能经 `98_model_write.sql` 受控函数写入。
 
 ## 检索留痕装饰器
 
@@ -183,9 +185,11 @@ embed_dim 逐行声明身份，CHECK 把维度列与实际向量长度绑定。
   Add），退役行保留期内与现行行共存：检索固定条件、管理页分片枚举与
   `Count` 以 is-null 排除，`Get`（复现反查）不过滤。保留期与清理 SQL 见
   [operations.md](../../operations.md)「保留期与归档统一口径」。
-- 框架适配器路径在 ctx 上携带固定条件（`doc_status` / `valid_from_unix` /
-  `valid_to_unix` / 可选 `kb_id`），适配器并入 VectorFilter；知识检索用例
-  路径直接把固定条件放进 `VectorFilter.Conditions`，不经 ctx 载体。
+- 检索固定条件（`doc_status` / `valid_from_unix` / `valid_to_unix` /
+  `kb_id` 可见库集合）由知识检索用例直接组装进 `VectorFilter.Conditions`
+  （agent 检索工具与控制台路径同走该用例）；框架适配器另留中性 ctx 载体
+  （`biz.WithRetrievalFilter`）供框架侧检索附加条件并入 VectorFilter，
+  当前仓内无消费方。
 
 ## 词元切分设施
 

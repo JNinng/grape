@@ -1,7 +1,8 @@
 # 数据库部署
 
 grape 关系存储（PostgreSQL）的部署：按序执行
-`internal/data/pg_sqlc/sqlc/` 下的 38 个 SQL 文件，最后补一次连接授权。
+`internal/data/pg_sqlc/sqlc/` 部署清单的 39 个 SQL 文件（不含测试种子
+`test_seed.sql`），最后补一次连接授权。
 执行顺序的单一事实源是
 [deploy.go](internal/data/pg_sqlc/deploy/deploy.go) 的 `DeployFiles` 清单
 （dbdeploy 执行生产清单；集成测试经 `TestDeployFiles()` 追加测试种子），
@@ -29,7 +30,7 @@ dbdeploy 执行前在内存中一次性替换，仓库与日志不落明文。
 
 ## 执行顺序
 
-按序执行 27 个步骤、38 个文件，顺序不能变（步骤 16 的种子包按
+按序执行 28 个步骤、39 个文件，顺序不能变（步骤 16 的种子包按
 `seed.Files` 逐文件执行）。`queries/` 是 sqlc 的 Go 生成输入，不执行。
 
 | 步骤 | 文件 | 作用 | 关键约束 |

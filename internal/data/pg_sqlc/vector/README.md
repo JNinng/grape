@@ -82,7 +82,7 @@ SQL 手写参数化落在本目录）；空间模型与探针契约见
 - 词法集成测试覆盖中文内容/查询命中、ts_rank_cd 排序、conditions 口径与
   向量路一致、特殊字符（单引号/反斜杠）round-trip、跨租户不可见、空分词
   查询与 `EXPLAIN` 断言 GIN 部分索引命中；分词口径本身由
-  [../../../gsetokenizer/](../../../gsetokenizer/) 单测覆盖。
+  [../../gsetokenizer/](../../gsetokenizer/) 单测覆盖。
 - 重摄对账套件以真实 `DocumentUsecase.Ingest` 驱动：同内容刷新不增行、
   内容变化退役旧 ID、读面排除退役行而 `Get` 反查仍取到命中时原文、内容
   改回旧版本后旧 ID 复活；is-null 算子与 `MarkSuperseded` 的时标形态在

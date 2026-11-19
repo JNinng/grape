@@ -73,7 +73,8 @@
 | [completer.go](completer.go) | 单次文本生成契约（质量增强面）：实现按当前身份解析租户文本模型，消费方必须把失败降级为主流程。 |
 | [reranker.go](reranker.go) | 检索重排契约（query + documents 逐段打分，质量增强面）与重排模型目录解析：未配置（`ErrRerankUnavailable`）按跳过该层处理，调用失败降级融合序；实现按当前身份解析租户重排模型，解析出的模型键随 `RerankResult` 返回供阶段留痕记录。 |
 | [tokenizer.go](tokenizer.go) | 词元切分契约（词法召回的正确性前提）：摄取建索引与查询分词必须共用同一实现实例（口径漂移即静默漏召回），本层只声明形状不消费。 |
-| [objectstore.go](objectstore.go) | 对象存储契约（Put/Get/Delete/PresignGet/PresignPut，S3 语义）与端点解析契约：端点事实在 sys_config 的 oss.* 键，AK/SK 明文口径见 permission.md。 |
+| [objectstore.go](objectstore.go) | 对象存储契约（Put/Get/Delete/PresignGet/PresignPut，S3 语义）与端点解析契约：端点事实在 sys_config 的 oss.* 键，AK/SK 明文口径见 [permission.md](../../permission.md)。 |
+| [dialogue.go](dialogue.go) | 对话树用例（agent 会话分支）：提问创建（继续与重编辑同入口，分叉组内定序）与回答提交（run_id 随 A 行落库、部分唯一索引防重）、主线投影/切换（只改 selected，不改写已落库事件）、分支 filter key 推导（运行注入与 ack 恢复续跑两入口，节点不在主线即错、不回落默认 key）、会话侧栏元数据与改名（默认名由首问截断生成）；`DialogueMainline` / `DialogueForkGroup` / `DialogueFilterKey` 是纯函数。 |
 | [document.go](document.go) | 摄取管线：按 kind 分派切分（text 区分串切段（缺省段落空行，空串关闭）+ 超长段 rune 窗口二次切分；markdown/file 标题切分，节超长回退块级装箱与固定窗口）、heading_path 元数据、内容哈希切片 ID（`<source>#<index>#<hash8>`，空间参与哈希）、逐块 embed（库级上下文检索开关开启时先为每块生成上下文前缀，文档摘要一次、前缀只拼进 embed 输入，失败降级）、按新批 ID 差量对账写入（仍在 → Update 刷新并复活、消失 → 标记退役、全新 → Add）；重摄即迁移路径。 |
 | [vectorstore.go](vectorstore.go) | 向量设施契约：文档/过滤/评分形状与读写方法面（多嵌入空间、metadata 条件（含 is_null 键缺失算子）与批量更新/退役标记 `MarkSuperseded`、枚举读面 `List`/`GetMetadata`、词法检索 `SearchLexical`——ts_rank_cd 分数未归一、与向量相似度跨方法不可比；`Count` 只计现行切片）。 |
 | [knowledge.go](knowledge.go) | 知识库与条目用例：库/条目校验（按 kind 分支——file 条目 content 可空、原件事实必填）、切分参数（大小/重叠/区分串/上下文检索开关）与嵌入模型选择、chunk metadata 同步、删除清理（file 条目随宿主软删介质行并尽力删 OSS 对象）与重建索引（file 分支重取原件重解析）、条目实际分片枚举（按分片序，取自向量存储）与单切片反查（按切片 ID 点查原文与所属条目摘要，含退役标记，供留痕历史命中反查）、可见库集合解析（`VisibleLibraries`，检索与列库工具共用；条目读面随所属库可见性收窄）。 |
@@ -101,7 +102,9 @@
   哈希/元数据截断/登出幂等、身份 ctx 往返。
 - Agent 面：审计词表配对与脱敏截断、授权会话优先/幂等/权限码边界、检索留痕分页
   与 fail-closed、模型调用留痕的观察面纪律（脱敏截断、身份缺失放弃、旁路失败
-  不反噬、超时预算、panic 恢复、身份与动态查询透传）、摄取切分（固定窗口与区分串、markdown 标题切分）/切片 ID 内容哈希（同内容同 ID、改内容或换空间出新 ID）/维度对账/
+  不反噬、超时预算、panic 恢复、身份与动态查询透传）、对话树主线推导（selected 命中与首兄弟回落）与分支
+  filter key（链式构造、越界拒绝、A 回落所属 Q）、继续/重编辑/切换的分支
+  语义、摄取切分（固定窗口与区分串、markdown 标题切分）/切片 ID 内容哈希（同内容同 ID、改内容或换空间出新 ID）/维度对账/
   重摄差量对账（刷新/退役/新增三分支、内容改回旧版本复活）/中途失败/上下文前缀生成与降级（开关关闭零调用、失败降级无前缀、前缀只进 embed
   输入）、条目 kind 校验矩阵（创建接受/拒绝、更新不可变）、知识检索的
   校验/钳制/固定条件/设施缺失透传、RRF 融合（多路累加、并列名次按首次

@@ -21,8 +21,8 @@ Go 后端（Kratos v3 + Wire + sqlc/pgx + buf），多租户 RBAC 数据权限�
 - `make api` / `make config` — 从 proto 生成 `api/` 契约代码与根目录
   `openapi.yaml`、生成 `internal/conf/conf.pb.go`
 - `make sqlc` — 生成存储代码；改了 sqlc 输入（`schema/`、`rls/operate/expose`、
-  `96_agent_grant.sql`、`98_*` 函数声明文件、`queries/`）后必须执行并连同
-  产物提交
+  `96_agent_grant.sql`、`96_agent_dialogue.sql`、`98_*` 函数声明文件、
+  `queries/`）后必须执行并连同产物提交
 - `make generate`（含 wire + tidy）— 改依赖注入后必须重跑以刷新
   `cmd/server/wire_gen.go`
 - `make all` — 上述全部
@@ -60,9 +60,9 @@ Go 后端（Kratos v3 + Wire + sqlc/pgx + buf），多租户 RBAC 数据权限�
 `api/**/*.pb.go`、`internal/conf/conf.pb.go`、
 `internal/data/pg_sqlc/gen/`、`cmd/server/wire_gen.go`、`openapi.yaml` 一律
 经 make 目标再生成。`internal/data/pg_sqlc/sqlc/`（schema +
-`rls/operate/expose` + `96_agent_grant.sql` + `98_*` 函数声明文件 +
-`queries/`）是单一事实源，动态查询能力由列注释 DSL（`@dynamic` / `@scope`
-等）声明。
+`rls/operate/expose` + `96_agent_grant.sql`、`96_agent_dialogue.sql` +
+`98_*` 函数声明文件 + `queries/`）是单一事实源，动态查询能力由列注释 DSL
+（`@dynamic` / `@scope` 等）声明。
 
 ## 分层
 

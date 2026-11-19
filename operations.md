@@ -19,7 +19,7 @@ go build -o grape ./cmd/server
   前端必须重新编译二进制。`web/dist` 缺失时有占位页兜底，`go build` 不会
   失败，但交付前必须执行 `make web`。
 - 运行配置初始化：`make config-init ARGS="--dir <目录>"` 从
-  [cmd/server/template/config.yaml](cmd/server/template/config.yaml)
+  [internal/cmd/configinit/template/config.yaml](internal/cmd/configinit/template/config.yaml)
   输出模板（与 `configs/config.yaml` 逐字节一致，仅多一份头注，有测试
   强制），敏感项填值后即可 `go run ./cmd/server -conf <dir>` 启动。
 - 构建信息注入：`make build` 按 [pkg/version](pkg/version/version.go) 契约
@@ -65,14 +65,14 @@ go build -o grape ./cmd/server
   retrieval 四类；审计表与复现视图共用同一装配实例）。
 - 配置结构（[internal/conf/conf.proto](internal/conf/conf.proto)）变更时
   同批更新 `configs/config.yaml` 与 configinit 模板
-  （[cmd/server/template/config.yaml](cmd/server/template/config.yaml)，
+  （[internal/cmd/configinit/template/config.yaml](internal/cmd/configinit/template/config.yaml)，
   测试强制逐字节一致）。
 
 ## 数据库部署与角色拆分
 
 - 执行顺序的单一事实源是
   [deploy.go](internal/data/pg_sqlc/deploy/deploy.go) 的 `DeployFiles`
-  清单（38 个文件），一键部署 `make dbdeploy`（单事务、失败整体回滚）；
+  清单（39 个文件），一键部署 `make dbdeploy`（单事务、失败整体回滚）；
   手工顺序见 [deploy_db.md](deploy_db.md)。
 - 角色拆分（[role.sql](internal/data/pg_sqlc/sqlc/role.sql)）：`grape_u`
   供应用运行连接（非超级用户，真实承受 RLS），`test_u` 供演示/验收。口令
@@ -114,8 +114,10 @@ go build -o grape ./cmd/server
   原样透传。预签名 URL 支撑前端直传直下载，URL 携带本服务对外地址
   （`oss.endpoint`），SPA 与服务同源部署时无跨域问题；跨域挂载由外部
   OSS 自身的 CORS 策略承担。
-- **限流**：单对象 ≤ 20MB（服务端按 Content-Length 拒绝，EntityTooLarge）；
-  本期只开简单上传，multipart 留给前端直传大文件时再开。
+- **限流**：单对象 ≤ 20MB（服务端按 Content-Length 拒绝，EntityTooLarge）。
+  后端只实现简单上传；multipart 请求由 gofakes3 默认内存 uploader 兜底，
+  complete 时整体走 PutObject、同受限流（分片在内存累积，对大文件无收益），
+  大文件直传需切换外部 OSS。
 - **切换真实 OSS（MinIO / AWS S3 / 阿里云 OSS）**：业务只认 S3 协议，
   仅改 sys_config——`oss.provider` 改为对应取值（本服务随即不挂 `/s3/`）、
   `oss.endpoint` / `oss.bucket` / `oss.access_key` / `oss.secret_key` /

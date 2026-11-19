@@ -25,10 +25,10 @@ runner、AG-UI handler 与 ack 许可网关只在本层构造，server 经 servi
 
 ## 包结构导览
 
-依赖单向无环：根包 → 全部子包；`httpapi → audit → identity`，
-`tools → identity`；子包只依赖 `biz` / `conf` / 框架（查询协议
-`dynq` 随 biz 仓储接口跨界），不反向 import 根包，也不被 agent 树
-以外的包消费。
+依赖单向无环：根包 → 全部子包；`httpapi → audit → identity`、
+`httpapi → toolstate`、`tools → identity`；子包只依赖 `biz` / `conf` /
+框架（查询协议 `dynq` 随 biz 仓储接口跨界），不反向 import 根包，也不被
+agent 树以外的包消费。
 
 | 包 / 文件 | 职责 |
 | ---- | ---- |
@@ -47,7 +47,7 @@ runner、AG-UI handler 与 ack 许可网关只在本层构造，server 经 servi
 | [tools/](tools/README.md) | 业务工具（echo / 用户 / 检索 / 列库）、检索 ctx 事实接线（会话 + 查询 + 来源）、biz 向量契约的框架适配器（top_k 20 硬上限，当前仅框架侧面保留）。 |
 | [audit/](audit/) | 审计挂点 `Hook`、工具终态 wrapper、恢复路径代执行归集器、自动授权终态转写器、共用写入纪律 `WriteAudit`。 |
 | [httpapi/](httpapi/) | 会话列表（框架元数据 + 对话树侧会话名投影）、事件窗口、会话模型用量（模型型号与 token 用量；首字/思考为本轮口径）、授权管理、工具箱用户级启停端点（`{base}/toolboxes`）、对话树端点（`{base}/dialogue*`：threads/tree/question/answer/rename/switch 与主线过滤快照 history，后者按主线各提问的 run_id 运行边界过滤 track 事件后复用框架快照折叠）、许可源适配器，以及 ack 归属守卫与决定审计拦截器。 |
-| [internal/testsupport/](internal/testsupport/) | 各包共享的替身与夹具；只允许 `_test.go` 导入，且不 import agent 树的生产包（否则成环）。 |
+| [internal/testsupport/](internal/testsupport/) | 各包共享的替身与夹具；只允许 `_test.go` 导入，且不 import agent 根包与其余子包的生产包（否则与使用方内部测试成环）——identity 是无回边叶子包，是唯一被引入的 agent 生产包。 |
 
 ## 关键约束
 
@@ -121,14 +121,15 @@ runner、AG-UI handler 与 ack 许可网关只在本层构造，server 经 servi
   的 failover 即本层重试维度，不另造重试包装。
 - 运行期租户覆盖：[textmodel.go](textmodel.go) 包装 ack 的
   `RunOptionResolver`，保留许可策略后按 `biz.TextModelCatalog` 解析本次
-  运行的文本模型并追加 `agent.WithModel`。模型实例缓存键包含
-  provider/base_url/model/api_key/timeout；租户只换模型，failover/hedge/
-  logging 仍从全局 conf 克隆。身份缺失、模型停用/未知、密钥不可用一律
-  拒绝本次运行（fail-closed），不回落静态默认模型。
+  运行的文本模型并追加 `agent.WithModel`。模型实例缓存键包含 spec 全部
+  可变字段（key/provider/base_url/model/api_key/timeout）；租户只换
+  模型，failover/hedge/logging 仍从全局 conf 克隆。身份缺失、模型停用/
+  未知、密钥不可用一律拒绝本次运行（fail-closed），不回落静态默认模型。
 - 运行期生成预算：目录行声明的 `max_output_tokens` 经模型包装层覆盖每次
   请求副本的 `GenerationConfig.MaxTokens`（思考 token 计入该上限），
   `context_window` 经 `agent.WithModelContextWindow` 交给框架做上下文裁剪
-  与会话摘要；两者未声明时沿用装配默认（`defaultMaxTokens`）。
+  与会话摘要；前者未声明时沿用装配默认（`defaultMaxTokens`），后者未声明
+  时不设覆盖、按框架默认执行。
 - 运行期思考强度：[thinking.go](thinking.go) 从 `forwardedProps.thinking`
   （封闭词表 off / low / medium / high）取本次运行的档位，把模型包装一层
   后在每次请求副本上写 `GenerationConfig.ThinkingEnabled` 与

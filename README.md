@@ -10,7 +10,8 @@ RBAC 数据权限体系与 Agent 运行时适配（trpc-agent-go / ack），前�
 - `make api` / `make config` — 从 proto 生成 `api/` 契约、`openapi.yaml` 与
   `internal/conf/conf.pb.go`
 - `make sqlc` — 生成存储代码（改了 `schema/`、`rls/operate/expose`、
-  `96_agent_grant.sql`、`98_*` 函数声明文件或 `queries/` 后必须执行并提交）
+  `96_agent_grant.sql`、`96_agent_dialogue.sql`、`98_*` 函数声明文件或
+  `queries/` 后必须执行并提交）
 - `make generate` — wire + tidy，刷新 `cmd/server/wire_gen.go`
 - `make all` — 上述全部
 - `make web` — 构建前端到 `web/dist`（交付前必须执行）
@@ -39,9 +40,9 @@ RBAC 数据权限体系与 Agent 运行时适配（trpc-agent-go / ack），前�
 `api/**/*.pb.go`、`internal/conf/conf.pb.go`、
 `internal/data/pg_sqlc/gen/`、`cmd/server/wire_gen.go`、`openapi.yaml` 一律经
 make 目标再生成，禁止手改。`internal/data/pg_sqlc/sqlc/` 是存储侧单一事实
-源：schema 十五个文件 + `rls/operate/expose` + `96_agent_grant.sql` + `98_*`
-函数声明文件 + `queries/`，动态查询能力由列注释 DSL（`@dynamic` / `@scope`
-等）声明。
+源：schema 十五个文件 + `rls/operate/expose` + `96_agent_grant.sql` +
+`96_agent_dialogue.sql` + `98_*` 函数声明文件 + `queries/`，动态查询能力由
+列注释 DSL（`@dynamic` / `@scope` 等）声明。
 
 ```bash
 # 在 internal/data/pg_sqlc/sqlc 目录执行（或项目根 make sqlc）
