@@ -64,7 +64,7 @@ const (
 )
 
 // 有效期缺省边界：无限期失效时间写 253402300799（9999-12-31T23:59:59Z），
-// 与 §3.4 的 chunk metadata 契约一致。
+// 作为 chunk metadata 有效期的无界哨兵（消费点见 effectiveChunkMetadata）。
 const unixInfinite = int64(253402300799)
 
 // KnowledgeLibrary 是知识库领域模型。ChunkDelimiter 是切分区分串：写入

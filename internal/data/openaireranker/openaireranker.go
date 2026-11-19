@@ -1,19 +1,13 @@
 // Package openaireranker 是 biz.Reranker 的 OpenAI 兼容端点实现（Jina /
 // Cohere 风格 /rerank 协议，与 openaicompleter 同口径：base_url/api_key/
 // model 由租户重排模型目录提供）。模型端点不在装配期固化：每次 Rerank 经
-// biz.RerankModelCatalog 按当前身份动态解析（租户配置 > 全局配置选键，
-// sys_model 租户/平台行优先），HTTP 客户端按 base_url + timeout 缓存。
-// 只实现「query + documents 逐段打分」的最小面，不引入框架 reranker 与
-// 其 SDK 依赖；biz 禁止触达 agent 框架适配层，本目录即检索侧重排的唯一
-// 落点。无独立设施开关：可用性完全由模型解析决定（键完全未配置时
-// Rerank 报 biz.ErrRerankUnavailable，消费方按跳过该层处理）。测试一律
-// 以 httptest 替身服务进行，禁真实网络。
-//
-// 模型调用留痕：目录注入 biz.ModelCallObserver（nil 即零开销跳过），在
-// 解析出端点事实之后、调用终态（含 error）观察一次调用一行；模型解析
-// 失败（无端点事实）不留行。场景取 ctx 声明（biz.WithModelCallScene），
-// 缺失回落 rerank；输入摘要记 query 文本（documents 即检索候选，已在
-// 检索留痕承载），输出摘要只记分数条数说明（分数不落库）。
+// biz.RerankModelCatalog 按当前身份动态解析，HTTP 客户端按 base_url +
+// timeout 缓存。只实现「query + documents 逐段打分」的最小面，不引入框架
+// reranker 与其 SDK 依赖；biz 禁止触达 agent 框架适配层，本目录即检索侧
+// 重排的唯一落点。可用性完全由模型解析决定（键完全未配置时 Rerank 报
+// biz.ErrRerankUnavailable）。模型调用留痕经 biz.ModelCallObserver
+// （留痕时序见 Rerank、载体契约见 observeCall）。测试一律以 httptest 替
+// 身服务进行，禁真实网络。
 package openaireranker
 
 import (
@@ -95,9 +89,8 @@ type rerankResponse struct {
 // 段打相关性分。空白 query 拒绝；空 documents 直接返回空分数（不解析
 // 模型、不触网）；响应 results 必须恰好覆盖全部输入下标（缺失、越界或
 // 重复均按协议错误处理）。模型解析成功即为端点事实成立，此后无论成败都
-// 以一次调用一行留痕（调用终态含 error），且结果携带解析出的模型键（调
-// 用失败时与错误同时返回、分数为 nil），供调用方的阶段留痕记录重排模型；
-// 模型解析失败无端点事实，不留行。
+// 以一次调用一行留痕（调用终态含 error），结果携带解析出的模型键（失败
+// 时与错误同时返回、分数为 nil）；解析失败无端点事实，不留行。
 func (r *dynamicReranker) Rerank(ctx context.Context, query string, documents []string) (*biz.RerankResult, error) {
 	if strings.TrimSpace(query) == "" {
 		return nil, errors.New("openaireranker: rerank query is required")
@@ -191,9 +184,9 @@ func alignScores(results []rerankResult, n int) ([]float64, error) {
 }
 
 // observeCall 构造留痕载体并交给观察面：场景取 ctx 声明，缺失回落
-// rerank；输入摘要记 query 文本，输出摘要只记分数条数说明（分数不落
-// 留痕）；rerank 调用无 kb_document 行上下文，文档 ID 恒缺省 NULL。
-// 观察面为 nil 时零开销跳过。
+// rerank；输入摘要记 query 文本（documents 即检索候选，已在检索留痕
+// 承载），输出摘要只记分数条数说明（分数不落留痕）；rerank 调用无
+// kb_document 行上下文，文档 ID 恒缺省 NULL。观察面为 nil 时零开销跳过。
 func (r *dynamicReranker) observeCall(ctx context.Context, modelKey, endpoint, query string, documents int, usage rerankUsage, callErr error, elapsed time.Duration) {
 	if r.observer == nil {
 		return

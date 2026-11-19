@@ -16,7 +16,7 @@ var searchTestNow = time.Date(2026, 11, 9, 8, 0, 0, 0, time.UTC)
 // SearchLexical 入参与 ctx 留痕事实，返回可编程结果；其余方法沿用
 // mockVectorStore。词法路默认返回空切片（nil results），可编程注入；
 // List 按来源回包聚合（pack）消费，lists 以 source_id 键编程来源全量块
-//（nil 键返回 nil——来源全量块不可得，聚合降级为仅命中块直回）。
+// （nil 键返回 nil——来源全量块不可得，聚合降级为仅命中块直回）。
 type recordingSearchStore struct {
 	mockVectorStore
 	results    []*ScoredVectorDocument
@@ -637,7 +637,7 @@ func TestKnowledgeSearch_variant_count_at_limit_accepted(t *testing.T) {
 }
 
 // conditionByKey 按 metadata 键取检索条件：条件列表顺序不是契约
-//（固定条件集合按语义而非位置断言）。
+// （固定条件集合按语义而非位置断言）。
 func conditionByKey(conditions []MetadataCondition, key string) MetadataCondition {
 	for _, cond := range conditions {
 		if cond.Key == key {

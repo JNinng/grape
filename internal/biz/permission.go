@@ -66,12 +66,10 @@ const (
 	PermDictUpdate = "sys:dict:update"
 	PermDictDelete = "sys:dict:delete"
 
-	// 配置管理（sys_config / sys_tenant_config，种子菜单 233/234 子树：
-	// 操作级权限点 258-265 由 seed 包预铺）。全局配置读取本身
-	// 即全局口径（sys_config 无 tenant_id、无 RLS，读取不设 super），
-	// 写端点经受控写函数（Create/Update/DeleteSuper）；写码只应由平台
-	// 根租户持有，且 ConfigUsecase 的写路径另强制根租户校验（子租户即使
-	// 持有写码也拒绝）。租户配置读写均走 RLS 与普通 DML，无 super。
+	// 配置管理（sys_config / sys_tenant_config，种子菜单 233/234 子树：操作级
+	// 权限点 258-265 由 seed 包预铺）。全局配置读无 tenant_id/RLS，不设 super，
+	// 写端点经受控写函数并另强制平台根租户校验（写码只应由平台根租户持有，
+	// 子租户即使持有写码也拒绝）；租户配置读写走 RLS 与普通 DML，无 super，
 	// 两组操作码按表分设（全局/租户）。
 	PermConfigGlobalQuery  = "sys:config:global:query"
 	PermConfigGlobalCreate = "sys:config:global:create"
@@ -116,10 +114,9 @@ const (
 	PermTenantDelete = "sys:tenant:delete"
 
 	// 知识库（kb_library / kb_document，种子菜单 274 子树：操作级权限点
-	// 275-278 由 seed 包预铺）。库与条目共用同一组操作码（同一管理页内的
-	// 两级维护）；重建索引并入 sys:knowledge:update。模型选项端点
-	// （ListModelOptions）也走 sys:knowledge:query，避免知识库管理员被迫
-	// 持有 sys:model:query。
+	// 275-278 由 seed 包预铺）。库与条目共用同一组操作码（同一管理页内的两级
+	// 维护），重建索引并入 sys:knowledge:update；模型选项端点（ListModelOptions）
+	// 也走 sys:knowledge:query，避免知识库管理员被迫持有 sys:model:query。
 	PermKnowledgeQuery  = "sys:knowledge:query"
 	PermKnowledgeCreate = "sys:knowledge:create"
 	PermKnowledgeUpdate = "sys:knowledge:update"
@@ -136,11 +133,10 @@ const (
 	PermModelPlatformUpdate = "sys:model:platform:update"
 	PermModelPlatformDelete = "sys:model:platform:delete"
 
-	// 模型调用留痕（agent_model_call_log，种子菜单 287 子树：操作级权限
-	// 点 288 由 seed 包预铺）。Agent 域证据面的管理查询：页面级码
-	// agent:model-call 只做前端导航收敛，List 端点以 agent:model-call:query
-	// 判定（对齐 agent:grant 的域内命名）。表按租户不按用户过滤，租户内
-	// 全量可见由码表收敛入口。
+	// 模型调用留痕（agent_model_call_log，种子菜单 287 子树：操作级权限点
+	// 288 由 seed 包预铺）。Agent 域证据面的管理查询：页面级码 agent:model-call
+	// 只做前端导航收敛，List 端点以 agent:model-call:query 判定（对齐
+	// agent:grant 的域内命名）；表按租户不按用户过滤，租户内全量可见由码表收敛。
 	PermAgentModelCallQuery = "agent:model-call:query"
 )
 

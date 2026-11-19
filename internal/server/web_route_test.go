@@ -68,7 +68,7 @@ func newWebTestServer(t *testing.T, dist fs.FS, reserved []string) *kratoshttp.S
 		// 检索留痕查询端点本文件用例不触达，传 nil。
 		nil,
 		nil, // AgentModelCallService（本文件用例不触达，传 nil）,
-		nil, nil, nil, WebHandler(newWebFileHandler(dist, reserved)), )
+		nil, nil, nil, WebHandler(newWebFileHandler(dist, reserved)))
 	if err != nil {
 		panic("build http server: " + err.Error())
 	}

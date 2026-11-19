@@ -271,7 +271,7 @@ func TestPermissionRepo_grant_change_flips_verdict_and_bumps_version(t *testing.
 	before := permTenantVersion(t, d, auth)
 
 	// 授予：角色 103 挂上菜单副本 3204（sys:user:create）→ 判定立即翻转，
-	// trg_bump_perm_version_tenant bump 租户级版本（外部缓存失效信号）。
+	// trg_perm_version_menu bump 租户级版本（外部缓存失效信号）。
 	grantRoleMenu(t, d, auth, 103, 3204)
 	if !mustHasPermission(t, d, auth, "sys:user:create") {
 		t.Fatal("user 2 must hold sys:user:create after grant")

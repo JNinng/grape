@@ -152,8 +152,8 @@ func roleMenuRowsWithCreator(t *testing.T, d *Data, auth biz.Identity, roleID in
 	return out
 }
 
-// softDeleteRoleRow 直接置位指定角色的 deleted_at（构造软删事实的辅助，
-// 与走仓储路径的用例区分开）。
+// setRoleStatus 直接改写指定角色的 status（构造失活事实的辅助，与走仓储
+// 路径的用例区分开）。
 func setRoleStatus(t *testing.T, d *Data, auth biz.Identity, id int64, status int16) {
 	t.Helper()
 	err := d.IdentityTx(context.Background(), pgAuth(auth), func(s *IdentityTx) error {
@@ -167,7 +167,7 @@ func setRoleStatus(t *testing.T, d *Data, auth biz.Identity, id int64, status in
 }
 
 // setMenuStatus 置位指定菜单的 status（构造失活事实的辅助）：sys_menu 已
-// 对运行角色 REVOKE 直写（D2），经菜单域的 SECURITY DEFINER 受控写函数
+// 对运行角色 REVOKE 直写，经菜单域的 SECURITY DEFINER 受控写函数
 // fn_menu_update 以固定口径停用。
 func setMenuStatus(t *testing.T, d *Data, auth biz.Identity, id int64, status int16) {
 	t.Helper()

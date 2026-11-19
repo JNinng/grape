@@ -21,7 +21,7 @@ const EchoToolName = "echo"
 
 // echoInput / echoOutput 是 echo 工具的入参与出参。只读、无副作用，
 // 用于打通模型 → 工具 → SSE 事件流的端到端链路；业务工具
-// 经 biz 用例接入，不再在本层堆积。
+// 经 biz 用例接入，不在本层堆积。
 type echoInput struct {
 	Text string `json:"text" jsonschema:"description=Text to echo back,required"`
 }

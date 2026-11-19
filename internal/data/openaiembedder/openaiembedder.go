@@ -1,16 +1,11 @@
-// Package openaiembedder 是 biz.Embedder 的 OpenAI 兼容端点实现（与 LLM provider 同口径：base_url/api_key/model 由模型目录或 conf 提供）。空间
-// 端点不再在装配期固化：每次 Embed 经 biz.EmbedderResolver 按空间键动态
-// 解析（模型目录租户/平台行优先，conf.vector.embedders 兜底），HTTP
-// 客户端按 base_url + timeout 缓存。只实现单文本 embeddings 调用的最小面，
-// 不引入框架 embedder 与其 SDK 依赖；每次响应按解析出的空间维度复核，
-// 端点维度漂移在调用点显式报错。测试一律以 httptest 替身服务进行，禁真实
-// 网络。
-//
-// 模型调用留痕：目录注入 biz.ModelCallObserver（nil 即零开销跳过），在
-// 解析出空间端点事实之后、调用终态（含 error）观察一次调用一行；空间
-// 解析失败（无端点事实）不留行。输出摘要只记维度说明（向量不落库）。
-// 场景取 ctx 声明（biz.WithModelCallScene），缺失回落 embed_document；
-// 文档 ID 取 ctx 声明（biz.WithModelCallDocument）。
+// Package openaiembedder 是 biz.Embedder 的 OpenAI 兼容端点实现（与 LLM
+// provider 同口径：base_url/api_key/model 由模型目录或 conf 提供）。空间
+// 端点不在装配期固化：每次 Embed 经 biz.EmbedderResolver 按空间键动态
+// 解析，HTTP 客户端按 base_url + timeout 缓存。只实现单文本 embeddings
+// 调用的最小面，不引入框架 embedder 与其 SDK 依赖；每次响应按解析出的
+// 空间维度复核，端点维度漂移在调用点显式报错。模型调用留痕经
+// biz.ModelCallObserver（留痕时序见 Embed、载体契约见 observeCall）。
+// 测试一律以 httptest 替身服务进行，禁真实网络。
 package openaiembedder
 
 import (

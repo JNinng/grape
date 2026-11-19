@@ -42,15 +42,11 @@ type S3Handler nethttp.Handler
 
 // NewHandler 构造内嵌 S3 服务的挂载 Handler。装配期系统面以池直连读取
 // sys_config（无认证身份；sys_config 无 RLS，Pool() 的既定用途）：
-//   - conf.oss.enabled=false → 返回 nil（不挂路由、不读配置）；
-//   - provider 缺失 → 错误（enabled=true 即要求显式 provider）；
-//   - provider 非 local → 返回 nil（对象存储走外部端点，本服务不出 S3 API）；
-//   - provider=local 而 oss.* 配置不齐 → 错误（fail-closed）。
+//   - enabled=false 或 provider 非 local → 返回 nil（不挂路由）；
+//   - provider 缺失，或 provider=local 而 oss.* 配置不齐 → 错误（fail-closed）。
 //
-// 返回的 Handler 在 /s3/ 前缀上先做 SigV4 校验（签名覆盖含前缀的原始
-// 路径），通过后剥前缀交给内层 gofakes3 路由（path-style）。内层服务器
-// 不再注册鉴权键（gofakes3 的鉴权中间件以路径原文参与签名，前缀剥离后
-// 会误判），外层校验是唯一鉴权点。
+// 返回 Handler 在 /s3/ 前缀外层先做 SigV4 校验（签名覆盖含前缀的原始
+// 路径）再剥前缀；内层不注册鉴权键，外层是唯一鉴权点（见 signedPrefixHandler）。
 func NewHandler(c *conf.OSS, d *pgsqlc.Data) (S3Handler, func(), error) {
 	if !c.GetEnabled() {
 		return nil, func() {}, nil

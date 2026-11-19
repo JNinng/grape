@@ -32,10 +32,9 @@ const (
 // RegisterHTTP 把文件上传路由注册到 Kratos HTTP 服务器。multipart 上传
 // 无 proto 契约（生成路由的 JSON body 编解码不承载表单），按业务手写
 // 端点落地：操作名即路径模板，认证与功能权限（sys:knowledge:create）
-// 中间件按它判定，缺令牌 fail-closed 401；路由级超时按向量化路由预算
-// 计（解析与逐块向量化同步串联，server 的 embeddingOperations 登记）。
-// 响应正文以 protojson 渲染 Document（与生成端点的 protojson 序列化
-// 口径一致），错误沿 Kratos 错误编码出口（与生成端点同形）。
+// 中间件按它判定，缺令牌 fail-closed 401；解析与逐块向量化同步串联，
+// 路由级超时按向量化预算计（server 的 embeddingOperations 登记）。
+// 响应以 protojson 渲染、错误沿 Kratos 编码出口，与生成端点同形。
 func (s *KnowledgeService) RegisterHTTP(srv *kratoshttp.Server) {
 	route := srv.Route("/")
 	route.Handle(nethttp.MethodPost, knowledgeUploadPath, s.routeUpload)

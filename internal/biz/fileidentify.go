@@ -11,9 +11,8 @@ import (
 
 // 文件识别的三层校验（上传入口，不信任客户端声明）：
 //  1. 扩展名白名单快速拒绝——明显不在摄取范围的文件不做内容嗅探；
-//  2. 内容嗅探（gabriel-vasile/mimetype，纯 Go 零 cgo）——magic bytes 定
-//     真实类型，路由与落库 MIME 一律以嗅探结果为准；扩展名与嗅探不一致
-//     记风险日志（file_name 保留原名，mime_type 存嗅探事实）；
+//  2. 内容嗅探（mimetype，纯 Go 零 cgo）——magic bytes 定真实类型，路由与
+//     落库 MIME 一律以嗅探为准；扩展名与嗅探不一致记风险日志（存嗅探事实）；
 //  3. 完整性限流——单文件 ≤ 20MB（与 oss_object 设施上限对齐）；OOXML 是
 //     zip 容器，解析前按 entry 数与解压总量上限预检防 zip 炸弹。
 //
@@ -51,8 +50,7 @@ type fileIdentity struct {
 // （注入以便测试替身；生产为 sniffMIME）。拒绝语义：
 //   - 扩展名 / 嗅探 MIME 不在白名单：ErrFileTypeUnsupported（入口层映射
 //     FILE_TYPE_UNSUPPORTED）；
-//   - 空文件、超 20MB：ErrDocumentInvalidArgument（完整性问题按入参非法
-//     拒绝，与类型不支持区分）；
+//   - 空文件、超 20MB：ErrDocumentInvalidArgument（按入参非法拒绝）；
 //   - zip 容器预检不过：ErrFileTypeUnsupported（容器事实与声明不符）。
 func identifyFile(fileName string, body []byte, sniff func([]byte) string) (*fileIdentity, error) {
 	// 第一层：扩展名白名单。

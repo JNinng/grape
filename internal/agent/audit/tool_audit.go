@@ -22,7 +22,7 @@ import (
 // AuditedTools 给工具清单包上审计/观测 wrapper：仅包装 CallableTool 形状
 // 的工具（当前全量），其余形状原样透传。hook 与 observer 都可为 nil
 // （各自缺省零行为），两者全 nil 时不应调用本函数（装配侧判空后整段不
-// 装配，保证缺省零行为变化）。
+// 装配，工具保持未包装原样）。
 func AuditedTools(tools []tool.Tool, hook Hook, observer biz.AgentRunObserver, logger *slog.Logger) []tool.Tool {
 	wrapped := make([]tool.Tool, 0, len(tools))
 	for _, t := range tools {

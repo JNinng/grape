@@ -31,7 +31,7 @@ var modelKeyPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:@-]{0,127}$`)
 // 缺失必须与显式 0=禁用可区分），不落库；用例落为缺省启用。
 const ModelStatusUnspecified int32 = -1
 
-// ModelCfg 是模型目录行的领域模型。Platform 由 tenant_id='' 推导，是
+// ModelCfg 是模型目录行的领域模型。Platform 由 tenant_id=” 推导，是
 // 响应事实而非可写字段。HasAPIKey 由密文或环境变量名是否配置推导，接口
 // 不返回密文与明文。
 type ModelCfg struct {

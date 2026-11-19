@@ -84,7 +84,7 @@ func newAgentEventWindowTestServer(t *testing.T) (*kratoshttp.Server, *inmemory.
 		nil,
 		nil,
 		nil, // AgentModelCallService（本文件用例不触达，传 nil）,
-		nil, nil, nil, WebHandler(newWebFileHandler(web.DistFS(), ReservedAPIPrefixes(agentService))), )
+		nil, nil, nil, WebHandler(newWebFileHandler(web.DistFS(), ReservedAPIPrefixes(agentService))))
 	if err != nil {
 		t.Fatalf("build http server: %v", err)
 	}

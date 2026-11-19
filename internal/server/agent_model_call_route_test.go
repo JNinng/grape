@@ -10,8 +10,8 @@ import (
 	"grape/internal/ops"
 	"grape/internal/service"
 
-	"github.com/jninng/sqlc_gen_dynamic/dynq"
 	kratoshttp "github.com/go-kratos/kratos/v3/transport/http"
+	"github.com/jninng/sqlc_gen_dynamic/dynq"
 )
 
 // modelCallRouteFakeRepo 是模型调用留痕路由测试的假仓储：认证链验证不触

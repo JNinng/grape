@@ -68,7 +68,7 @@ func newGateway(sessions session.Service, appName string, logger *slog.Logger, u
 		ack.WithUserFunc(func(ctx context.Context, _ string) string {
 			// ack 的 WithUserFunc 只返回 string：身份缺失时返回空串，
 			// 会话定位与许可查询自然落空——fail-closed 的第二道防线
-			//（第一道是外层认证中间件的 401）。
+			// （第一道是外层认证中间件的 401）。
 			key, err := userKey(ctx)
 			if err != nil {
 				return ""

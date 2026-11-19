@@ -742,7 +742,7 @@ type sessionSnapshotRawEvent struct {
 	ToolCalls map[string]sessionSourceTimestamp `json:"toolCalls"`
 }
 
-// sessionSnapshotRawEvent 取 SSE 响应内首个 MESSAGES_SNAPSHOT 事件的
+// sessionReadSnapshotRawEvent 取 SSE 响应内首个 MESSAGES_SNAPSHOT 事件的
 // rawEvent 索引。
 func sessionReadSnapshotRawEvent(t *testing.T, body string) sessionSnapshotRawEvent {
 	t.Helper()

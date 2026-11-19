@@ -49,10 +49,11 @@ type sessionUsageTokens struct {
 // 用量（部分 provider 不返回），此时 tokens 不呈现。
 //
 // invocationId 标识一次运行内的调用链：reasoningMs / firstTokenMs 是
-// **流程级**事实，框架只在首次模型调用时测量，随后复制到同一次运行的
-// 后续调用上（见 internal/telemetry/metric_chat.go 的 TimingInfo 处理）。
-// 因此这两个字段对同一 invocationId 的各条事实取值相同，展示端只应在该
-// 运行的首条事实上呈现，不能当作逐调用的首字与思考时长。
+// **流程级**事实，框架只在首次模型调用时测量，随后把同一值复制进同一次
+// 运行后续调用的 usage.timing_info（权威口径见根目录 replay.md
+// 「时间与用量事实」）。因此这两个字段对同一 invocationId 的各条事实取值
+// 相同，展示端只应在该运行的首条事实上呈现，不能当作逐调用的首字与思考
+// 时长。
 type sessionUsageFact struct {
 	MessageID    string              `json:"messageId"`
 	InvocationID string              `json:"invocationId,omitempty"`

@@ -62,7 +62,7 @@ type KnowledgeSearchQuery struct {
 // 为空。ChunkIndex/HeadingPath 是回包聚合（pack）的分档依据。Score 装配重排
 // 层且本次成功时为 rerank 相关性分，否则为 RRF 融合分——仅同次检索内可比、
 // 不代表相似度；候选不足 2 条跳过重排，Score 保持融合分。Content 为切片原文
-//（不做围栏包装——围栏是模型面语义）。
+// （不做围栏包装——围栏是模型面语义）。
 type KnowledgeSearchHit struct {
 	DocumentID  string
 	SourceID    string
@@ -563,7 +563,7 @@ func normalizeKnowledgeSearch(q *KnowledgeSearchQuery) (string, []string, int, e
 // knowledgeRetrievalConditions 组装检索固定条件：条目参与（库与条目状态
 // 取与后写入 chunk metadata）且 now 落在有效期 [from, to) 内；库范围
 // 恒以 kb_id IN 收窄到可见库集合（调用方保证非空）；重摄淘汰的历史行
-//（superseded）由 is-null 条件排除——检索只召回现行切片。时间为秒级
+// （superseded）由 is-null 条件排除——检索只召回现行切片。时间为秒级
 // unix，与摄取侧 effectiveChunkMetadata 的写入口径一致。
 func knowledgeRetrievalConditions(libraryIDs []int64, now time.Time) []MetadataCondition {
 	unix := now.Unix()

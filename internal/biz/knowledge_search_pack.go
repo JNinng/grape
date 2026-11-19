@@ -11,10 +11,10 @@ import (
 // 检索回包聚合（pack）：命中小块后按来源自动分档，聚合成面向模型的回包
 // 单元——同节多块命中拼整节、无 heading 结构的来源按 chunk_index 相邻窗口、
 // 独占命中的短文档整文档、其余小块直回。聚合与预算封顶都在检索编排层（与
-// RRF / rerank 同层），工具层只消费已聚合的回包单元做围栏包装——留痕行在
-// store.Search 调用时已写完，pack 事实只有落到编排层才有安放点。分档与预算
-// 不暴露任何模型/调用方参数（与 top_k 硬钳同一纪律，参数属代码级默认不进
-// conf）。
+// RRF / rerank 同层），工具层只消费已聚合的回包单元做围栏包装——逐路留痕
+// 行由装饰器在 store.Search 调用处写就、承载不了 pack 事实，pack 只有落到
+// 编排层（完成处自写完整留痕行）才有安放点。分档与预算不暴露任何模型/调用
+// 方参数（与 top_k 硬钳同一纪律，参数属代码级默认不进 conf）。
 
 // 回包单元的四档粒度（与留痕 stages 规划的词汇对齐）。
 const (
@@ -46,7 +46,7 @@ const (
 // 数 ≤ DocumentMaxChunks 的整文档——后三档成员含未命中兄弟块。Score = 成员
 // 最高分（rerank 分或 RRF 分，与 KnowledgeSearchHit.Score 同口径，仅同次检索
 // 内可比）；Content 按 chunk_index 序以 "\n\n" 连接。单元按 Score 降序返回
-//（同分按来源序与最小块索引，确定性全序）。
+// （同分按来源序与最小块索引，确定性全序）。
 type KnowledgeSearchUnit struct {
 	Mode        string
 	SourceID    string
@@ -123,7 +123,7 @@ func (uc *KnowledgeSearchUsecase) packSearchUnits(ctx context.Context, hits []*K
 
 // packStageUnits 把装配期的全部单元投影为 pack 阶段留痕单元：admitted 以
 // 结果集（同一 unit 指针）判定；未入包按装配期标记归因——merged 同源收编
-//（dead，document 档入包后同源其余单元内容已被包含）、redundant 来源已有
+// （dead，document 档入包后同源其余单元内容已被包含）、redundant 来源已有
 // 入包单元的保底直回、truncated 预算截断。优先级与装配期跳过顺序一致：先
 // 跳 dead、深度段再跳 fallbackOnly，余下才是预算放不下。
 func packStageUnits(entries []*packEntry, admitted []*KnowledgeSearchUnit) []retrievalPackUnit {
@@ -191,7 +191,7 @@ func packUnitReason(e *packEntry, admitted bool, sourceAdmitted bool) string {
 
 // packLastResortEntry 是来源的保底直回单元（命中分最高的命中块单块直回）：
 // 广度段在整文档/整节/窗口都放不下时以此保证「每源至少一块」。直回档来源
-//（来源全量块不可得）的成员已是保底形态，不再重复保底。
+// （来源全量块不可得）的成员已是保底形态，不再重复保底。
 func packLastResortEntry(src *packSource, universe []*packChunk) *packEntry {
 	if universe == nil {
 		return nil
@@ -330,7 +330,7 @@ func packSourceUnits(src *packSource, universe []*packChunk, singleSource bool) 
 
 // packBaseEntries 是来源的基础档位（也是整文档档的预算降级备份）：来源
 // 全量块不可得（List 失败/超防线/来源缺失）时全部直回；有 heading 结构
-//（任一命中块 heading_path 非空）按节聚合，否则相邻窗口。
+// （任一命中块 heading_path 非空）按节聚合，否则相邻窗口。
 func packBaseEntries(hits, universe []*packChunk) []*packEntry {
 	if len(hits) == 0 {
 		return nil
@@ -399,7 +399,7 @@ func buildSectionEntry(universe []*packChunk, heading string) *packEntry {
 
 // packWindowEntries 是无 heading 结构来源的相邻窗口档：命中按 chunk_index
 // 排序，索引差 ≤ WindowGap 的命中并入同一窗口；窗口范围向两侧各外扩 1 块
-//（夹取到来源边界），外扩后重叠/相接的窗口合并；窗口成员 = 来源全量块中
+// （夹取到来源边界），外扩后重叠/相接的窗口合并；窗口成员 = 来源全量块中
 // 落在索引区间内的所有块。索引不可定位（metadata 缺失或越界）的命中直回。
 func packWindowEntries(hits, universe []*packChunk) []*packEntry {
 	maxIndex := -1
@@ -485,7 +485,7 @@ func packChunkEntries(chunks []*packChunk) []*packEntry {
 // ID 升序）定序——Content 按该序以 "\n\n" 连接，DocumentIDs 收全部成员
 // 切片 ID（含未命中兄弟块），Hits 只收本次命中的成员块；Anchor 取最小索
 // 引成员，Score 取成员最高分；HeadingPath 仅 section/document 档承载
-//（section 为节路径，document 为首块值），chunk/window 恒空。
+// （section 为节路径，document 为首块值），chunk/window 恒空。
 func buildPackEntry(mode string, members []*packChunk) *packEntry {
 	sortPackChunks(members)
 	unit := &KnowledgeSearchUnit{

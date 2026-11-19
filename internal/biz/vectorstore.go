@@ -106,10 +106,11 @@ type ScoredVectorDocument struct {
 	Score    float64
 }
 
-// RetrievalFilter 是检索路径在 ctx 上携带的附加条件：框架的 SearchQuery
-// 类型不携带条件 DSL，检索工具在执行现场组装 §3.4 的固定条件（状态/有效期/
-// 可选知识库），由框架适配器读取并并入 VectorFilter。缺失时适配器不加条件
-// （摄取/清理路径不消费本载体）。
+// RetrievalFilter 是检索路径在 ctx 上携带附加 metadata 条件的中性载体：
+// 框架的 SearchQuery 类型不携带条件 DSL，框架适配器在检索入口读取本载体
+// 并并入 VectorFilter，缺失即不加条件（摄取/清理路径不消费本载体）。知识
+// 检索的固定条件（条目状态/有效期/可见库/退役排除）由检索用例直接组装进
+// VectorFilter，不经本载体。
 type RetrievalFilter struct {
 	Conditions []MetadataCondition
 }

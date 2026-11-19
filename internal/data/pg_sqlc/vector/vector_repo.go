@@ -1019,7 +1019,7 @@ func planVectorFilter(startArg int, filter *biz.VectorFilter) (*vectorFilterPlan
 // 与比较值都走占位符，操作符只从封闭集合选择（键与值都不拼进 SQL 文本）。
 // eq/ne/in 按文本比较（metadata->> 的返回值即 JSON 标量的文本形态）；
 // lt/lte/gt/gte 显式 ::bigint 后做数值比较；is_null 判定键缺失
-//（metadata->>key IS NULL，键不存在与 JSON null 同义）。
+// （metadata->>key IS NULL，键不存在与 JSON null 同义）。
 func planMetadataCondition(startArg int, cond biz.MetadataCondition) (string, []any, error) {
 	key := strings.TrimSpace(cond.Key)
 	if key == "" {

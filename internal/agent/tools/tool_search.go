@@ -75,11 +75,10 @@ type searchDocsOutput struct {
 
 // NewSearchTool 构造检索工具（只读，Tier=allow——分级表未列入的工具走
 // ack 默认 allow）。检索一律经 KnowledgeSearchUsecase：入参校验、可见库
-// 集合解析、默认嵌入空间解析、向量化、固定检索条件与回包聚合（整节/窗口/
-// 整文档/直回四档自动分档与预算封顶）都在用例内收口，工具层只做入参边界
-// 与围栏包装——agent 与前端两条链路不存在第二套口径。描述只声明工具用途
-// 与不可信内容纪律，参数与出参说明经 jsonschema tag 进入声明 schema（见
-// schema.md）。
+// 集合解析、嵌入空间解析、向量化、固定检索条件与回包聚合都在用例内收口，
+// 工具层只做入参边界与围栏包装——agent 与前端两条链路不存在第二套口径。
+// 描述只声明用途与不可信内容纪律，参数与出参说明经 jsonschema tag 进
+// 声明 schema（见 schema.md）。
 func NewSearchTool(search *biz.KnowledgeSearchUsecase) tool.Tool {
 	return function.NewFunctionTool(searchInternalDocs(search),
 		function.WithName(SearchToolName),

@@ -69,9 +69,9 @@ type dialogueNodeDTO struct {
 // dialogueTreeDTO 是整树投影响应：mainline 为主线 nodeId 序列（根→叶），
 // 前端据此渲染 ‹ i/n › 切换控件与重编辑预填。
 type dialogueTreeDTO struct {
-	ThreadID string             `json:"threadId"`
-	Nodes    []dialogueNodeDTO  `json:"nodes"`
-	Mainline []string           `json:"mainline"`
+	ThreadID string            `json:"threadId"`
+	Nodes    []dialogueNodeDTO `json:"nodes"`
+	Mainline []string          `json:"mainline"`
 }
 
 // dialogueThreadDTO 是侧栏对话树元数据（name 为空串即尚无业务名，

@@ -1,16 +1,11 @@
 // Package openaicompleter 是 biz.Completer 的 OpenAI 兼容端点实现（chat
 // completions，与 openaiembedder 同口径：base_url/api_key/model 由租户
 // 文本模型目录或 conf 提供）。模型端点不在装配期固化：每次 Complete 经
-// biz.TextModelCatalog 按当前身份动态解析（租户配置 > 全局配置 > conf 选
-// 键，sys_model 租户/平台行优先），HTTP 客户端按 base_url + timeout 缓存。
-// 只实现单轮 user message 生成的最小面，不引入框架 model 与其 SDK 依赖；
-// biz 禁止触达 agent 框架适配层，本目录即管线侧文本生成的唯一落点。测试
-// 一律以 httptest 替身服务进行，禁真实网络。
-//
-// 模型调用留痕：目录注入 biz.ModelCallObserver（nil 即零开销跳过），在
-// 解析出端点事实之后、调用终态（含 error）观察一次调用一行；模型解析
-// 失败（无端点事实）不留行。场景取 ctx 声明（biz.WithModelCallScene），
-// 缺失回落 ingest_prefix；文档 ID 取 ctx 声明（biz.WithModelCallDocument）。
+// biz.TextModelCatalog 按当前身份动态解析，HTTP 客户端按 base_url +
+// timeout 缓存。只实现单轮 user message 生成的最小面，不引入框架 model
+// 与其 SDK 依赖；biz 禁止触达 agent 框架适配层，本目录即管线侧文本生成
+// 的唯一落点。模型调用留痕经 biz.ModelCallObserver（留痕时序见 Complete、
+// 载体契约见 observeCall）。测试一律以 httptest 替身服务进行，禁真实网络。
 package openaicompleter
 
 import (
@@ -161,7 +156,7 @@ func (c *dynamicCompleter) callChatCompletions(ctx context.Context, spec biz.Tex
 }
 
 // observeCall 构造留痕载体并交给观察面：场景取 ctx 声明，缺失回落
-// ingest_prefix（补块前缀是本目录当前唯一的常驻消费面）；文档 ID 取 ctx
+// ingest_prefix（补块前缀是本目录的常驻消费面）；文档 ID 取 ctx
 // 声明（摄取链路注入），缺失落 NULL。观察面为 nil 时零开销跳过。
 func (c *dynamicCompleter) observeCall(ctx context.Context, modelKey, endpoint, prompt, content string, usage completeUsage, callErr error, elapsed time.Duration) {
 	if c.observer == nil {

@@ -18,9 +18,9 @@ var errVectorUnsupported = errors.New("agent: vector store operation not support
 
 // maxSearchTopK 是向量检索的 top_k 适配器上限：框架侧消费方经本适配器
 // 访问向量时统一收敛；存储层语义（Limit 非正取默认页大小）在其下保持
-// 不变。知识检索工具不再经本适配器（改由 KnowledgeSearchUsecase 直调
-// 契约，同一上限在用例内钳制）。默认页大小与上限不进 conf：上限是防滥用
-// 的代码级约束，conf 化反而给了绕过面。
+// 不变。知识检索工具不经本适配器：经 KnowledgeSearchUsecase 直调契约，
+// 同一上限在用例内钳制。默认页大小与上限不进 conf：上限是防滥用的代码级
+// 约束，conf 化反而给了绕过面。
 const maxSearchTopK = 20
 
 // vectorStoreAdapter 把 biz.VectorStore 契约适配为框架

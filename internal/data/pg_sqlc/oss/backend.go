@@ -1,18 +1,15 @@
-// Package oss 是内嵌对象存储设施（gofakes3，数据落 PostgreSQL
-// oss_object 表）：gofakes3.Backend 的 PG 实现与 /s3/ 挂载面。业务侧只认
-// aws-sdk-go-v2 S3 客户端（端点事实在 sys_config 的 oss.* 配置键，经
-// biz.OSSConfigResolver 解析），后续切 MinIO / 阿里云 OSS / AWS 只改配置。
+// Package oss 是内嵌对象存储设施（gofakes3，数据落 PostgreSQL oss_object 表）：
+// gofakes3.Backend 的 PG 实现与 /s3/ 挂载面。业务侧只认 aws-sdk-go-v2 S3 客户端
+// （端点事实在 sys_config 的 oss.* 配置键），切 MinIO / 阿里云 OSS / AWS 只改配置。
 //
-// 鉴权与挂载口径：SigV4 签名自证身份（AK/SK 取自 sys_config），不走
-// JWT 中间件链；本包在 /s3/ 前缀外层校验签名（签名覆盖含前缀的原始
-// 路径），校验通过后剥前缀交给内层 gofakes3 路由（path-style，host 不
-// 参与 bucket 路由）。oss_object 是设施面（无 RLS，bucket 即命名空间），
-// Backend 以池直连读写，不经事务门面。
+// SigV4 签名自证身份（AK/SK 取自 sys_config），不走 JWT 中间件链；签名在
+// /s3/ 前缀外层校验、通过后剥前缀交内层 gofakes3 路由（path-style）。
+// oss_object 是设施面（无 RLS，bucket 即命名空间），Backend 以池直连读写，
+// 不经事务门面。
 //
-// 本期只开简单上传：PutObject 按 Content-Length 限流 ≤ 20MB（超限
-// EntityTooLarge 拒绝）；不实现 MultipartBackend 时 multipart 由
-// gofakes3 内存 uploader 组装、complete 时整体走 PutObject，同样受限流
-// 约束。gofakes3 不支持版本控制、细粒度 ACL、lifecycle，业务不依赖。
+// 只支持简单上传：PutObject 按 Content-Length 限流 ≤ 20MB（超限
+// EntityTooLarge 拒绝），multipart 由 gofakes3 内存 uploader 组装、complete
+// 时整体走 PutObject，同受限流；不实现版本控制、ACL、lifecycle，业务不依赖。
 package oss
 
 import (
@@ -76,7 +73,7 @@ func (b *Backend) ListBuckets(ctx context.Context) ([]gofakes3.BucketInfo, error
 // ListBucket 列举桶内条目：SQL 按 LIKE 前缀收窄 + marker 字典序起点取
 // 行，delimiter 的公共前缀归并走 gofakes3.Prefix.Match（与 s3mem 同一
 // 算法）。空桶按 ErrNoSuchBucket 返回（与 s3mem 一致；空桶等价不存在的
-// 口径见包注释）。
+// 口径见 ListBuckets）。
 func (b *Backend) ListBucket(ctx context.Context, name string, prefix *gofakes3.Prefix, page gofakes3.ListBucketPage) (*gofakes3.ObjectList, error) {
 	exists, err := b.BucketExists(ctx, name)
 	if err != nil {

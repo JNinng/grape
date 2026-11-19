@@ -13,7 +13,7 @@ import (
 	kratoshttp "github.com/go-kratos/kratos/v3/transport/http"
 )
 
-// retrievalFakeRepo 是检索留痕路由测试的假仓储：认证链验证不触真实存储。
+// retrievalRouteFakeRepo 是检索留痕路由测试的假仓储：认证链验证不触真实存储。
 type retrievalRouteFakeRepo struct{}
 
 func (*retrievalRouteFakeRepo) Append(context.Context, *biz.RetrievalLogRecord) error {
@@ -67,7 +67,7 @@ func newAgentRetrievalTestServer(t *testing.T) *kratoshttp.Server {
 		nil,
 		retrievalService,
 		nil, // AgentModelCallService（本文件用例不触达，传 nil）,
-		nil, nil, nil, nil, )
+		nil, nil, nil, nil)
 	if err != nil {
 		t.Fatalf("build http server: %v", err)
 	}

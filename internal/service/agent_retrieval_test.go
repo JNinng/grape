@@ -78,7 +78,7 @@ func TestAgentRetrieval_list_renders_redacted_row_with_evidence_fields(t *testin
 			t.Fatalf("body missing %s:\n%s", want, body)
 		}
 	}
-	// 已删除的 rerank 两列不再出现在响应形态。
+	// 响应形态不携带 rerank 字段（历史列已移除，防回归）。
 	if strings.Contains(body, "rerank") {
 		t.Fatalf("body must not carry rerank fields anymore:\n%s", body)
 	}

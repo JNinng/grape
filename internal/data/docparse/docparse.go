@@ -1,25 +1,15 @@
 // Package docparse 是 biz.FileParser 的数据层实现：把已通过识别的原始
 // 文件字节解析为 UTF-8 markdown 产物（表格转 markdown 表格随正文切分）。
 // 解析分两档，嗅探 MIME 是唯一路由依据（扩展名不参与）：
-//   - Go 内档（零外部设施）：xlsx 用 excelize，docx 用 archive/zip +
-//     encoding/xml 手解 OOXML，html 用 x/net/html 走最小转换；
-//   - 外部档（pdf / pptx / 图片 OCR）：POST 到 conf.doc_parse.endpoint 的
-//     /parse 路径（请求体为原始文件字节，嗅探事实走 X-Grape-Mime /
-//     X-Grape-Filename 头），独立进程隔离恶意构造的解析输入；endpoint 为
-//     空即「未配置」，外部档按 biz.ErrFileTypeUnsupported 与
-//     biz.ErrFileParseUnavailable 的组合错误拒绝（配置缺失而非文件问题）。
+//   - Go 内档（零外部设施）：xlsx / docx / html 由本目录直接解析；
+//   - 外部档（pdf / pptx / 图片 OCR）：POST conf.doc_parse.endpoint 的
+//     /parse 路径，独立进程隔离恶意构造的解析输入。
 //
-// 纯文本类型（text/plain、markdown）不经解析器——识别后直接走 biz 内容
-// 识别处理，Parse 收到即拒绝（与 biz 路由白名单互为防线）。测试一律以
-// httptest 替身服务与测试内构造的容器字节进行，禁真实网络。
-//
-// 模型调用留痕：目录注入 biz.ModelCallObserver（nil 即零开销跳过），外部
-// 解析档（类模型 OCR）在调用终态（含 error）观察一次调用一行——Go 内档
-// 零外部设施，不留痕；端点未配置（未发生调用）也不留行。场景取 ctx 声明
-// （biz.WithModelCallScene），缺失放弃该行（本目录无缺省回落，不伪造）；
-// 文档 ID 取 ctx 声明（biz.WithModelCallDocument）。原件字节不落留痕：
-// input_summary 记 mime/filename/size/sha256 事实摘要，output_summary 记
-// markdown 产物截断。
+// endpoint 为空即「未配置」，外部档按配置缺失拒绝（错误语义见
+// parseExternal）；纯文本类型不经解析器，Parse 收到即拒绝。模型调用
+// 留痕：外部解析档在调用终态观察一次调用一行（Go 内档与未配置不留
+// 行），载体契约见 observeCall。测试一律以 httptest 替身服务与测试内
+// 构造的容器字节进行，禁真实网络。
 package docparse
 
 import (
@@ -43,13 +33,11 @@ import (
 // ProviderSet 是文件解析设施的 Wire 依赖注入集合。
 var ProviderSet = wire.NewSet(New)
 
-// 外部解析协议的边界：
-//   - defaultTimeout 是 conf 未设置超时的单次调用上限（与 conf.proto 注释
-//     同值）；
-//   - maxExternalMarkdownBytes 是解析产物的读取上限（20MB 原件的文本
-//     产物量级远低于此；超限按解析失败拒绝，防止失控响应撑爆内存）；
-//   - maxExternalErrorBodyBytes 是非 200 响应体取样的上限（错误文案进
-//     错误信息供排障，不整读响应）。
+// 外部解析协议的边界：defaultTimeout 是 conf 未设置超时的单次调用上限
+// （与 conf.proto 注释同值）；maxExternalMarkdownBytes 是解析产物的读取
+// 上限（超限按解析失败拒绝，防止失控响应撑爆内存）；
+// maxExternalErrorBodyBytes 是非 200 响应体取样的上限（错误文案进错误
+// 信息供排障，不整读响应）。
 const (
 	defaultTimeout            = 120 * time.Second
 	maxExternalMarkdownBytes  = 32 << 20

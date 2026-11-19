@@ -14,11 +14,9 @@ import (
 // docxToMarkdown 手解 OOXML（archive/zip + encoding/xml，零外部设施）：
 // word/document.xml 的段落与表格按文档顺序产出 markdown——标题样式段落
 // 转 ATX 标题（Heading1–6，Title/Subtitle 归一），编号段落转无序列表项
-// （不重建编号层级），表格转 markdown 表格（首行表头，单元格内段落以
-// 空格相连）。正文之外的部分（页眉页脚、脚注、批注）不解析——页眉页脚
-// 由 biz 内容识别处理的规则级兜底对解析产物生效，本解析器不把它们引进
-// 正文。token 流按本地名匹配（忽略命名空间 URI 与前缀），兼容 OOXML
-// 各方言的元素命名。
+// （不重建编号层级），表格转 markdown 表格（首行表头）。正文之外的部件
+// （页眉页脚、脚注、批注）不解析。token 流按本地名匹配（忽略命名空间
+// URI 与前缀），兼容 OOXML 各方言的元素命名。
 func docxToMarkdown(body []byte) (string, error) {
 	reader, err := zip.NewReader(bytes.NewReader(body), int64(len(body)))
 	if err != nil {
