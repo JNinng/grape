@@ -103,30 +103,47 @@ type KnowledgeLibraryList struct {
 // 对外暴露。File* 四件是 kind=file 的原件事实（创建后不变，重解析只改
 // 解析产物 content 与 content_hash）：FileName 保留上传原名、MimeType 存
 // 内容嗅探结果、FileID 引用本租户介质行（用例校验）、FileSize 为原件
-// 字节数。
+// 字节数。索引事实四件承载异步摄取的进展：IndexState（0 未索引 / 1
+// 同步中 / 2 已索引 / 3 失败）、IndexRequestedAt（最近一次请求时刻）、
+// IndexError（失败原因）、IndexedAt/IndexedEmbedder（最近一次成功事实）。
 type KnowledgeDocument struct {
-	ID              int64
-	LibraryID       int64
-	Kind            string
-	Title           string
-	Content         *string
-	SourceName      *string
-	ContentHash     *string
-	FileID          *int64
-	FileName        *string
-	MimeType        *string
-	FileSize        *int64
-	Status          int32
-	ValidFrom       *time.Time
-	ValidTo         *time.Time
-	IndexedAt       *time.Time
-	IndexedEmbedder *string
-	CreatedBy       int64
-	UpdatedBy       int64
-	CreatedAt       time.Time
-	UpdatedAt       *time.Time
-	DeletedAt       *time.Time
+	ID               int64
+	LibraryID        int64
+	Kind             string
+	Title            string
+	Content          *string
+	SourceName       *string
+	ContentHash      *string
+	FileID           *int64
+	FileName         *string
+	MimeType         *string
+	FileSize         *int64
+	Status           int32
+	ValidFrom        *time.Time
+	ValidTo          *time.Time
+	IndexedAt        *time.Time
+	IndexedEmbedder  *string
+	IndexState       int32
+	IndexRequestedAt *time.Time
+	IndexError       *string
+	CreatedBy        int64
+	UpdatedBy        int64
+	CreatedAt        time.Time
+	UpdatedAt        *time.Time
+	DeletedAt        *time.Time
 }
+
+// 条目索引状态取值（与存储层 kb_document_index_state_chk 对齐）。
+const (
+	// DocumentIndexNone 表示未索引（历史行与摄取前状态）。
+	DocumentIndexNone int32 = 0
+	// DocumentIndexSyncing 表示同步中（索引事件已登记，待消费或消费中）。
+	DocumentIndexSyncing int32 = 1
+	// DocumentIndexIndexed 表示已索引（最近一次摄取成功）。
+	DocumentIndexIndexed int32 = 2
+	// DocumentIndexFailed 表示索引失败（原因在 IndexError）。
+	DocumentIndexFailed int32 = 3
+)
 
 // KnowledgeDocumentList 是条目动态列表信封。
 type KnowledgeDocumentList struct {
@@ -144,9 +161,17 @@ type KnowledgeDocumentPage struct {
 
 // KnowledgeRepo 是知识库与条目的仓储接口。两者都是租户表，租户边界由
 // RLS 承担，kb_library 的租户内可见性由 @scope / 单行判定强制；动态 List
-// 消费 dynq 协议。更新路径先锁定目标行再写入。
+// 消费 dynq 协议。更新路径先锁定目标行再写入。索引已异步化：CreateDocument
+// 在同一事务内登记首摄事件（outbox），UpdateDocumentAndQueueIndex /
+// RequestDocumentReindex 为「业务写 + 事件登记」复合事务，消费侧三方法
+// （BeginDocumentIndex / MarkDocumentIndexed / MarkDocumentIndexFailed）
+// 以事件 ID 为幂等 CAS 键。
 type KnowledgeRepo interface {
 	GetLibrary(ctx context.Context, auth Identity, id int64) (*KnowledgeLibrary, error)
+	// GetLibraryByID 租户内直读库行（不做库级可见性判定）：消费侧以载荷
+	// 身份取库配置（切分参数/嵌入模型键）专用——可见性判定在请求现场
+	// 已完成，消费重判会让失去可见性的历史请求永久重试。
+	GetLibraryByID(ctx context.Context, auth Identity, id int64) (*KnowledgeLibrary, error)
 	ListLibraries(ctx context.Context, auth Identity, q *dynq.Query) (*KnowledgeLibraryList, error)
 	ListVisibleLibraries(ctx context.Context, auth Identity) ([]*KnowledgeLibrary, error)
 	CreateLibrary(ctx context.Context, auth Identity, l *KnowledgeLibrary) (*KnowledgeLibrary, error)
@@ -157,11 +182,30 @@ type KnowledgeRepo interface {
 	GetDocument(ctx context.Context, auth Identity, id int64) (*KnowledgeDocument, error)
 	ListDocuments(ctx context.Context, auth Identity, q *dynq.Query) (*KnowledgeDocumentList, error)
 	ListDocumentsByLibrary(ctx context.Context, auth Identity, libraryID int64, limit, offset int32) (*KnowledgeDocumentPage, error)
+	// CreateDocument 插入条目并在同一事务登记首摄事件（outbox 原子）。
 	CreateDocument(ctx context.Context, auth Identity, d *KnowledgeDocument) (*KnowledgeDocument, error)
 	UpdateDocument(ctx context.Context, auth Identity, d *KnowledgeDocument) (*KnowledgeDocument, error)
-	MarkDocumentIndexed(ctx context.Context, auth Identity, id int64, embedder string) (*KnowledgeDocument, error)
+	// UpdateDocumentAndQueueIndex 覆盖条目并在同一事务登记重摄事件
+	// （正文变更路径）。
+	UpdateDocumentAndQueueIndex(ctx context.Context, auth Identity, d *KnowledgeDocument) (*KnowledgeDocument, error)
+	// RequestDocumentReindex 登记重建事件并置同步中状态（复合事务）。
+	RequestDocumentReindex(ctx context.Context, auth Identity, id int64) (*KnowledgeDocument, error)
+	// BeginDocumentIndex 消费侧幂等登记：条目仍存在且未被更新事件占位时
+	// 命中返回 true；旧事件（已被更新事件占位）与已删除条目返回 false，
+	// 调用方静默放弃。
+	BeginDocumentIndex(ctx context.Context, auth Identity, id int64, eventID string, requestedAt time.Time) (bool, error)
+	// MarkDocumentIndexed 回写最近一次成功摄取事实并置已索引；CAS 不命中
+	// （已被更新事件占位）返回 ErrDocumentIndexStale。
+	MarkDocumentIndexed(ctx context.Context, auth Identity, id int64, embedder string, eventID string) (*KnowledgeDocument, error)
+	// MarkDocumentIndexFailed 回写索引失败状态与原因（按事件 ID CAS）；
+	// CAS 不命中静默返回（新事件接管终态回写）。
+	MarkDocumentIndexFailed(ctx context.Context, auth Identity, id int64, eventID string, message string) error
 	SoftDeleteDocument(ctx context.Context, auth Identity, id int64) error
 }
+
+// ErrDocumentIndexStale 表示索引终态回写的幂等 CAS 未命中（行已被更新的
+// 事件占位或已删除）：迟到的回写静默放弃，不视为错误。
+var ErrDocumentIndexStale = errors.New("biz: document index writeback superseded")
 
 // KnowledgeUsecase 是知识库与条目用例：目录校验、切分/向量化编排、
 // 状态与有效期同步进 chunk metadata、删除清理。files / objects / parser
@@ -493,8 +537,10 @@ func (uc *KnowledgeUsecase) ListDocumentsByLibrary(ctx context.Context, auth Ide
 	return uc.repo.ListDocumentsByLibrary(ctx, auth, libraryID, limit, offset)
 }
 
-// CreateDocument 创建条目并摄取：目录行先落库（获得 id），摄取完成后
-// 回写 indexed_at/indexed_embedder。摄取失败时目录行保留，管理页可重建索引。
+// CreateDocument 创建条目并登记首摄事件：目录行与索引事件在同一事务内
+// 原子落库（outbox），返回的条目处于同步中状态；摄取由事件消费侧完成，
+// 完成后回写 indexed_at/indexed_embedder 与已索引状态，失败回写失败原因
+// （事件重试由事件设施承担）。摄取失败时目录行保留，管理页可重建索引。
 // kind 缺省 text；file 经上传端点摄取（UploadDocument），直填正文的创建
 // 因无原件事实被入参校验拒绝。
 func (uc *KnowledgeUsecase) CreateDocument(ctx context.Context, auth Identity, d *KnowledgeDocument) (*KnowledgeDocument, error) {
@@ -509,14 +555,11 @@ func (uc *KnowledgeUsecase) CreateDocument(ctx context.Context, auth Identity, d
 	if d.Kind == "" {
 		d.Kind = DocumentKindText
 	}
-	lib, created, err := uc.createDocumentRow(ctx, auth, d)
+	_, created, err := uc.createDocumentRow(ctx, auth, d)
 	if err != nil {
 		return nil, err
 	}
-	if d.Kind == DocumentKindFile {
-		return uc.reparseDocument(ctx, auth, lib, created)
-	}
-	return uc.reindex(ctx, auth, lib, created)
+	return created, nil
 }
 
 // createDocumentRow 落目录行：入参校验、库可见性判定、状态缺省、正文
@@ -603,11 +646,10 @@ func (uc *KnowledgeUsecase) UpdateDocument(ctx context.Context, auth Identity, d
 	d.ContentHash = newHash
 
 	if contentChanged {
-		updated, err := uc.repo.UpdateDocument(ctx, auth, d)
-		if err != nil {
-			return nil, err
-		}
-		return uc.reindex(ctx, auth, lib, updated)
+		// 正文变更即重新摄取（异步）：覆盖目录行并在同一事务登记重摄事件，
+		// 摄取由事件消费侧完成。kind=file 的重摄走重解析（消费侧按 kind
+		// 分派），与原同步链路的 reindex 分派一致。
+		return uc.repo.UpdateDocumentAndQueueIndex(ctx, auth, d)
 	}
 
 	// 仅状态/有效期变更：先把新值同步进 chunk metadata，再写目录行；
@@ -654,7 +696,10 @@ func (uc *KnowledgeUsecase) DeleteDocument(ctx context.Context, auth Identity, i
 	return nil
 }
 
-// ReindexDocument 重建条目向量：按当前正文与库配置重新摄取。
+// ReindexDocument 重建条目向量（异步）：校验可见性与正文事实后登记重建
+// 事件并置同步中状态，摄取由事件消费侧按当前正文与库配置完成。校验保留
+// 同步语义：条目不存在或所属库不可见统一 ErrDocumentNotFound，text/markdown
+// 空正文按入参非法拒绝——发布现场即拒绝，不让坏请求流到消费侧重试。
 func (uc *KnowledgeUsecase) ReindexDocument(ctx context.Context, auth Identity, id int64) (*KnowledgeDocument, error) {
 	if id <= 0 {
 		return nil, ErrDocumentInvalidArgument
@@ -663,31 +708,110 @@ func (uc *KnowledgeUsecase) ReindexDocument(ctx context.Context, auth Identity, 
 	if err != nil {
 		return nil, err
 	}
-	lib, err := uc.documentLibrary(ctx, auth, doc.LibraryID)
-	if err != nil {
+	if _, err := uc.documentLibrary(ctx, auth, doc.LibraryID); err != nil {
 		return nil, err
 	}
-	return uc.reindex(ctx, auth, lib, doc)
-}
-
-// reindex 执行摄取并回写索引事实。库级 embedding_model_key 与切分参数在
-// 本次摄取现场生效。file 条目不直接摄取正文：重取原件重解析重切分
-// （管理页可重解析的落点），解析失败留痕可重试。
-func (uc *KnowledgeUsecase) reindex(ctx context.Context, auth Identity, lib *KnowledgeLibrary, doc *KnowledgeDocument) (*KnowledgeDocument, error) {
-	if doc.Kind == DocumentKindFile {
-		return uc.reparseDocument(ctx, auth, lib, doc)
-	}
-	if doc.Content == nil || strings.TrimSpace(*doc.Content) == "" {
+	if doc.Kind != DocumentKindFile && (doc.Content == nil || strings.TrimSpace(*doc.Content) == "") {
 		return nil, ErrDocumentInvalidArgument
 	}
-	return uc.ingestDocument(ctx, auth, lib, doc, doc.Kind)
+	return uc.repo.RequestDocumentReindex(ctx, auth, id)
 }
 
+// HandleDocumentIndex 消费知识条目索引请求（DocumentIndexHandler）：以事件
+// 载荷重建操作者身份，幂等登记后执行摄取管线并回写终态。旧事件（已被更新
+// 事件占位）与已删除条目静默放弃；失败回写 index_error 后返回错误，由事件
+// 设施按订阅重试策略重投。kind=file 的摄取走重解析（原件现场解析产正文
+// 后摄取，上传与重建共用该语义），text/markdown 直接摄取现行正文。
+func (uc *KnowledgeUsecase) HandleDocumentIndex(ctx context.Context, req DocumentIndexRequest) error {
+	auth := Identity{TenantID: req.TenantID, UserID: req.UserID}
+	// 载荷身份注入 ctx：摄取管线（Ingest fail-closed 读 ctx 身份）与模型
+	// 调用留痕观察面都从 ctx 取操作者——事件消费循环的 ctx 不经认证中间件，
+	// 身份只能来自事件载荷。仓储方法以参数形式携带身份，不受此注入影响。
+	ctx = WithIdentity(ctx, auth)
+	begun, err := uc.repo.BeginDocumentIndex(ctx, auth, req.DocumentID, req.EventID, req.RequestedAt)
+	if err != nil {
+		return fmt.Errorf("biz: begin document index %d: %w", req.DocumentID, err)
+	}
+	if !begun {
+		slog.InfoContext(ctx, "knowledge document index request skipped as stale",
+			slog.String("event_id", req.EventID),
+			slog.Int64("document_id", req.DocumentID))
+		return nil
+	}
+	doc, err := uc.repo.GetDocument(ctx, auth, req.DocumentID)
+	if err != nil {
+		if errors.Is(err, ErrDocumentNotFound) {
+			// 幂等登记与取行之间条目被删除：摄取未开始，删除路径已清 chunk。
+			slog.InfoContext(ctx, "knowledge document index request skipped; document deleted",
+				slog.String("event_id", req.EventID),
+				slog.Int64("document_id", req.DocumentID))
+			return nil
+		}
+		return fmt.Errorf("biz: load document %d for index: %w", req.DocumentID, err)
+	}
+	// 消费侧直读库配置：可见性判定在请求现场已完成，消费重判会让失去
+	// 可见性的历史请求永久重试。
+	lib, err := uc.repo.GetLibraryByID(ctx, auth, doc.LibraryID)
+	if err != nil {
+		return uc.failDocumentIndex(ctx, auth, req, err)
+	}
+	if doc.Kind == DocumentKindFile {
+		_, err = uc.reparseDocument(ctx, auth, lib, doc, req.EventID)
+	} else {
+		_, err = uc.ingestDocument(ctx, auth, lib, doc, doc.Kind, req.EventID)
+	}
+	if err != nil {
+		return uc.failDocumentIndex(ctx, auth, req, err)
+	}
+	// 删除竞态守卫：摄取期间条目被删除时，删除路径的 chunk 清理已被本次
+	// 摄取的部分写入绕过，须再次清理（目录行已不在，按成功结束——回写
+	// 终态的 CAS 亦不会命中）。
+	if _, err := uc.repo.GetDocument(ctx, auth, doc.ID); err != nil {
+		if errors.Is(err, ErrDocumentNotFound) {
+			if _, cerr := uc.store.DeleteByFilter(ctx, &VectorFilter{Conditions: []MetadataCondition{
+				{Key: "document_id", Op: VectorMetadataEq, Values: []any{idString(doc.ID)}},
+			}}); cerr != nil {
+				return fmt.Errorf("biz: clear chunks of deleted document %d: %w", doc.ID, cerr)
+			}
+			return nil
+		}
+		return fmt.Errorf("biz: verify document %d after index: %w", doc.ID, err)
+	}
+	return nil
+}
+
+// failDocumentIndex 回写索引失败原因（尽力而为）并返回包装后的原始错误
+// 触发事件重试：回写 CAS 不命中（已被更新事件占位）静默跳过，新事件的
+// 处理会覆盖本事件的终态。
+func (uc *KnowledgeUsecase) failDocumentIndex(ctx context.Context, auth Identity, req DocumentIndexRequest, cause error) error {
+	if err := uc.repo.MarkDocumentIndexFailed(ctx, auth, req.DocumentID, req.EventID, indexErrorSummary(cause)); err != nil {
+		slog.WarnContext(ctx, "knowledge document index failure writeback failed",
+			slog.String("event_id", req.EventID),
+			slog.Int64("document_id", req.DocumentID),
+			slog.Any("error", err))
+	}
+	return fmt.Errorf("%w: document %d: %v", ErrDocumentIndexFailed, req.DocumentID, cause)
+}
+
+// indexErrorSummary 截断失败原因到 512 rune（index_error 列上限）。
+func indexErrorSummary(cause error) string {
+	msg := cause.Error()
+	if utf8.RuneCountInString(msg) <= indexErrorMaxRunes {
+		return msg
+	}
+	return string([]rune(msg)[:indexErrorMaxRunes])
+}
+
+// indexErrorMaxRunes 与 kb_document.index_error 的 varchar(512) 对齐：
+// Postgres varchar 计字符数，超限写入会直接报错，须在应用侧截断。
+const indexErrorMaxRunes = 512
+
 // ingestDocument 摄取条目正文并回写索引事实：组装 chunk metadata 与来源
-// 名、按给定切分 kind 调摄取管线、回写 indexed_at/indexed_embedder。
-// 客户端只收到统一的 DOCUMENT_INDEX_FAILED；底层原因（解析/嵌入端点
-// 不可用、维度漂移、向量设施未启用等）落服务日志，供管理页排障。
-func (uc *KnowledgeUsecase) ingestDocument(ctx context.Context, auth Identity, lib *KnowledgeLibrary, doc *KnowledgeDocument, kind string) (*KnowledgeDocument, error) {
+// 名、按给定切分 kind 调摄取管线、回写 indexed_at/indexed_embedder 与已
+// 索引状态（按事件 ID CAS，迟到完成静默放弃）。底层原因（解析/嵌入端点
+// 不可用、维度漂移、向量设施未启用等）落服务日志；错误原样上抛，由
+// HandleDocumentIndex 统一包装并回写失败原因。
+func (uc *KnowledgeUsecase) ingestDocument(ctx context.Context, auth Identity, lib *KnowledgeLibrary, doc *KnowledgeDocument, kind string, eventID string) (*KnowledgeDocument, error) {
 	metadata := effectiveChunkMetadata(lib, doc)
 	sourceName := doc.Title
 	if doc.SourceName != nil && strings.TrimSpace(*doc.SourceName) != "" {
@@ -715,10 +839,16 @@ func (uc *KnowledgeUsecase) ingestDocument(ctx context.Context, auth Identity, l
 			slog.Int64("library_id", doc.LibraryID),
 			slog.String("embedder", stringOrEmpty(lib.EmbeddingModelKey)),
 			slog.Any("error", err))
-		return nil, fmt.Errorf("%w: document %d: %v", ErrDocumentIndexFailed, doc.ID, err)
+		return nil, fmt.Errorf("ingest document %d: %w", doc.ID, err)
 	}
-	indexed, err := uc.repo.MarkDocumentIndexed(ctx, auth, doc.ID, result.Embedder)
+	indexed, err := uc.repo.MarkDocumentIndexed(ctx, auth, doc.ID, result.Embedder, eventID)
 	if err != nil {
+		if errors.Is(err, ErrDocumentIndexStale) {
+			slog.InfoContext(ctx, "knowledge document index completion superseded by newer request",
+				slog.String("event_id", eventID),
+				slog.Int64("document_id", doc.ID))
+			return nil, nil
+		}
 		return nil, err
 	}
 	return indexed, nil

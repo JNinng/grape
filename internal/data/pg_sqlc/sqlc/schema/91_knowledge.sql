@@ -93,6 +93,10 @@ CREATE TABLE public.kb_document
     valid_to         timestamp(0) DEFAULT NULL::timestamp without time zone NULL,
     indexed_at       timestamp(0) DEFAULT NULL::timestamp without time zone NULL,
     indexed_embedder varchar(128)                                           NULL,
+    index_state      int2         DEFAULT 0                                 NOT NULL,
+    index_event_id   varchar(64)                                            NULL,
+    index_requested_at timestamp(0) DEFAULT NULL::timestamp without time zone NULL,
+    index_error      varchar(512)                                           NULL,
     created_by       int8                                                   NOT NULL,
     created_at       timestamp(0) DEFAULT CURRENT_TIMESTAMP                 NOT NULL,
     updated_by       int8                                                   NOT NULL,
@@ -104,6 +108,7 @@ CREATE TABLE public.kb_document
     CONSTRAINT kb_document_text_chk CHECK (kind = 'file' OR (content IS NOT NULL AND btrim(content) <> '')),
     CONSTRAINT kb_document_file_chk CHECK (kind <> 'file' OR (file_name IS NOT NULL AND mime_type IS NOT NULL)),
     CONSTRAINT kb_document_status_chk CHECK (status IN (0, 1)),
+    CONSTRAINT kb_document_index_state_chk CHECK (index_state IN (0, 1, 2, 3)),
     CONSTRAINT kb_document_valid_chk CHECK (valid_to IS NULL OR valid_from IS NULL OR valid_to > valid_from)
 );
 CREATE INDEX kb_document_tenant_library_idx ON public.kb_document USING btree (tenant_id, library_id, deleted_at);
@@ -126,6 +131,10 @@ COMMENT ON COLUMN public.kb_document.valid_from IS '生效时间，NULL 表示�
 COMMENT ON COLUMN public.kb_document.valid_to IS '失效时间，NULL 表示长期有效 [@dynamic: exact, range, sort @updatable: set]';
 COMMENT ON COLUMN public.kb_document.indexed_at IS '最近一次成功摄取时间（管理页展示与重嵌判断） [@dynamic: exact, range, sort]';
 COMMENT ON COLUMN public.kb_document.indexed_embedder IS '最近一次成功摄取的空间键 [@dynamic: exact]';
+COMMENT ON COLUMN public.kb_document.index_state IS '索引状态，0：未索引、1：同步中（事件已登记待消费或消费中）、2：已索引、3：索引失败；摄取已异步化，请求侧只置同步中，消费侧回写终态 [@internal]';
+COMMENT ON COLUMN public.kb_document.index_event_id IS '当前/最近一次消费的索引事件 ID（go_event 事件主键）：消费侧幂等与防迟到 CAS 依据，成功/失败回写均按本列条件更新 [@internal]';
+COMMENT ON COLUMN public.kb_document.index_requested_at IS '最近一次重建/摄取请求时间（事件 occurred_at）：新旧事件判定与前端展示的时间字段 [@internal]';
+COMMENT ON COLUMN public.kb_document.index_error IS '最近一次索引失败原因（消费侧回写，成功摄取后清空；管理页展示） [@internal]';
 COMMENT ON COLUMN public.kb_document.created_by IS '创建人 [@dynamic: exact, membership]';
 COMMENT ON COLUMN public.kb_document.created_at IS '创建时间 [@dynamic: exact, membership, range, sort]';
 COMMENT ON COLUMN public.kb_document.updated_by IS '更新人 [@dynamic: exact, membership]';

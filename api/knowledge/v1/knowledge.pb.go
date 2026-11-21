@@ -320,7 +320,14 @@ type Document struct {
 	// 原件 MIME（内容嗅探结果，不信任客户端声明）。仅 kind=file 非空，只读。
 	MimeType *string `protobuf:"bytes,18,opt,name=mime_type,json=mimeType,proto3,oneof" json:"mime_type,omitempty"`
 	// 原件字节数。仅 kind=file 非空，只读。
-	FileSize      *int64 `protobuf:"varint,19,opt,name=file_size,json=fileSize,proto3,oneof" json:"file_size,omitempty"`
+	FileSize *int64 `protobuf:"varint,19,opt,name=file_size,json=fileSize,proto3,oneof" json:"file_size,omitempty"`
+	// 索引状态：0 未索引、1 同步中（索引事件已登记，摄取由后台完成）、
+	// 2 已索引、3 索引失败（原因见 index_error）。只读。
+	IndexState int32 `protobuf:"varint,20,opt,name=index_state,json=indexState,proto3" json:"index_state,omitempty"`
+	// 最近一次重建/摄取请求时间（同步中/失败状态的起点）。只读。
+	IndexRequestedAt *timestamppb.Timestamp `protobuf:"bytes,21,opt,name=index_requested_at,json=indexRequestedAt,proto3" json:"index_requested_at,omitempty"`
+	// 最近一次索引失败原因（消费侧回写，成功摄取后清空）。只读。
+	IndexError    *string `protobuf:"bytes,22,opt,name=index_error,json=indexError,proto3,oneof" json:"index_error,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -486,6 +493,27 @@ func (x *Document) GetFileSize() int64 {
 		return *x.FileSize
 	}
 	return 0
+}
+
+func (x *Document) GetIndexState() int32 {
+	if x != nil {
+		return x.IndexState
+	}
+	return 0
+}
+
+func (x *Document) GetIndexRequestedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.IndexRequestedAt
+	}
+	return nil
+}
+
+func (x *Document) GetIndexError() string {
+	if x != nil && x.IndexError != nil {
+		return *x.IndexError
+	}
+	return ""
 }
 
 // DocumentSet 是条目列表的分页集合。
@@ -1846,7 +1874,7 @@ const file_knowledge_v1_knowledge_proto_rawDesc = "" +
 	"\vnext_cursor\x18\x04 \x01(\tR\n" +
 	"nextCursor\x12\x12\n" +
 	"\x04page\x18\x05 \x01(\x05R\x04pageB\b\n" +
-	"\x06_total\"\xdd\x06\n" +
+	"\x06_total\"\xfe\a\n" +
 	"\bDocument\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1d\n" +
 	"\n" +
@@ -1876,7 +1904,12 @@ const file_knowledge_v1_knowledge_proto_rawDesc = "" +
 	"deleted_at\x18\x10 \x01(\v2\x1a.google.protobuf.TimestampR\tdeletedAt\x12 \n" +
 	"\tfile_name\x18\x11 \x01(\tH\x04R\bfileName\x88\x01\x01\x12 \n" +
 	"\tmime_type\x18\x12 \x01(\tH\x05R\bmimeType\x88\x01\x01\x12 \n" +
-	"\tfile_size\x18\x13 \x01(\x03H\x06R\bfileSize\x88\x01\x01B\n" +
+	"\tfile_size\x18\x13 \x01(\x03H\x06R\bfileSize\x88\x01\x01\x12\x1f\n" +
+	"\vindex_state\x18\x14 \x01(\x05R\n" +
+	"indexState\x12H\n" +
+	"\x12index_requested_at\x18\x15 \x01(\v2\x1a.google.protobuf.TimestampR\x10indexRequestedAt\x12$\n" +
+	"\vindex_error\x18\x16 \x01(\tH\aR\n" +
+	"indexError\x88\x01\x01B\n" +
 	"\n" +
 	"\b_contentB\x0e\n" +
 	"\f_source_nameB\t\n" +
@@ -1887,7 +1920,8 @@ const file_knowledge_v1_knowledge_proto_rawDesc = "" +
 	"\n" +
 	"_mime_typeB\f\n" +
 	"\n" +
-	"_file_size\"\xb0\x01\n" +
+	"_file_sizeB\x0e\n" +
+	"\f_index_error\"\xb0\x01\n" +
 	"\vDocumentSet\x12,\n" +
 	"\x05items\x18\x01 \x03(\v2\x16.knowledge.v1.DocumentR\x05items\x12\x19\n" +
 	"\x05total\x18\x02 \x01(\x03H\x00R\x05total\x88\x01\x01\x12\x19\n" +
@@ -2047,55 +2081,56 @@ var file_knowledge_v1_knowledge_proto_depIdxs = []int32{
 	27, // 9: knowledge.v1.Document.created_at:type_name -> google.protobuf.Timestamp
 	27, // 10: knowledge.v1.Document.updated_at:type_name -> google.protobuf.Timestamp
 	27, // 11: knowledge.v1.Document.deleted_at:type_name -> google.protobuf.Timestamp
-	2,  // 12: knowledge.v1.DocumentSet.items:type_name -> knowledge.v1.Document
-	4,  // 13: knowledge.v1.ModelOptionSet.items:type_name -> knowledge.v1.ModelOption
-	0,  // 14: knowledge.v1.CreateLibraryRequest.library:type_name -> knowledge.v1.Library
-	28, // 15: knowledge.v1.ListLibrariesRequest.query:type_name -> query.v1.Query
-	0,  // 16: knowledge.v1.UpdateLibraryRequest.library:type_name -> knowledge.v1.Library
-	2,  // 17: knowledge.v1.CreateDocumentRequest.document:type_name -> knowledge.v1.Document
-	14, // 18: knowledge.v1.DocumentChunkSet.items:type_name -> knowledge.v1.DocumentChunk
-	14, // 19: knowledge.v1.DocumentChunkDetail.chunk:type_name -> knowledge.v1.DocumentChunk
-	2,  // 20: knowledge.v1.DocumentChunkDetail.document:type_name -> knowledge.v1.Document
-	28, // 21: knowledge.v1.ListDocumentsRequest.query:type_name -> query.v1.Query
-	2,  // 22: knowledge.v1.UpdateDocumentRequest.document:type_name -> knowledge.v1.Document
-	25, // 23: knowledge.v1.SearchDocumentsReply.items:type_name -> knowledge.v1.SearchHit
-	6,  // 24: knowledge.v1.LibraryService.CreateLibrary:input_type -> knowledge.v1.CreateLibraryRequest
-	7,  // 25: knowledge.v1.LibraryService.GetLibrary:input_type -> knowledge.v1.GetLibraryRequest
-	8,  // 26: knowledge.v1.LibraryService.ListLibraries:input_type -> knowledge.v1.ListLibrariesRequest
-	9,  // 27: knowledge.v1.LibraryService.UpdateLibrary:input_type -> knowledge.v1.UpdateLibraryRequest
-	10, // 28: knowledge.v1.LibraryService.DeleteLibrary:input_type -> knowledge.v1.DeleteLibraryRequest
-	11, // 29: knowledge.v1.LibraryService.ListModelOptions:input_type -> knowledge.v1.ListModelOptionsRequest
-	12, // 30: knowledge.v1.DocumentService.CreateDocument:input_type -> knowledge.v1.CreateDocumentRequest
-	13, // 31: knowledge.v1.DocumentService.ListDocumentChunks:input_type -> knowledge.v1.ListDocumentChunksRequest
-	16, // 32: knowledge.v1.DocumentService.GetDocumentChunk:input_type -> knowledge.v1.GetDocumentChunkRequest
-	18, // 33: knowledge.v1.DocumentService.GetDocument:input_type -> knowledge.v1.GetDocumentRequest
-	19, // 34: knowledge.v1.DocumentService.ListDocuments:input_type -> knowledge.v1.ListDocumentsRequest
-	20, // 35: knowledge.v1.DocumentService.ListLibraryDocuments:input_type -> knowledge.v1.ListLibraryDocumentsRequest
-	21, // 36: knowledge.v1.DocumentService.UpdateDocument:input_type -> knowledge.v1.UpdateDocumentRequest
-	22, // 37: knowledge.v1.DocumentService.DeleteDocument:input_type -> knowledge.v1.DeleteDocumentRequest
-	23, // 38: knowledge.v1.DocumentService.ReindexDocument:input_type -> knowledge.v1.ReindexDocumentRequest
-	24, // 39: knowledge.v1.DocumentService.SearchDocuments:input_type -> knowledge.v1.SearchDocumentsRequest
-	0,  // 40: knowledge.v1.LibraryService.CreateLibrary:output_type -> knowledge.v1.Library
-	0,  // 41: knowledge.v1.LibraryService.GetLibrary:output_type -> knowledge.v1.Library
-	1,  // 42: knowledge.v1.LibraryService.ListLibraries:output_type -> knowledge.v1.LibrarySet
-	0,  // 43: knowledge.v1.LibraryService.UpdateLibrary:output_type -> knowledge.v1.Library
-	29, // 44: knowledge.v1.LibraryService.DeleteLibrary:output_type -> google.protobuf.Empty
-	5,  // 45: knowledge.v1.LibraryService.ListModelOptions:output_type -> knowledge.v1.ModelOptionSet
-	2,  // 46: knowledge.v1.DocumentService.CreateDocument:output_type -> knowledge.v1.Document
-	15, // 47: knowledge.v1.DocumentService.ListDocumentChunks:output_type -> knowledge.v1.DocumentChunkSet
-	17, // 48: knowledge.v1.DocumentService.GetDocumentChunk:output_type -> knowledge.v1.DocumentChunkDetail
-	2,  // 49: knowledge.v1.DocumentService.GetDocument:output_type -> knowledge.v1.Document
-	3,  // 50: knowledge.v1.DocumentService.ListDocuments:output_type -> knowledge.v1.DocumentSet
-	3,  // 51: knowledge.v1.DocumentService.ListLibraryDocuments:output_type -> knowledge.v1.DocumentSet
-	2,  // 52: knowledge.v1.DocumentService.UpdateDocument:output_type -> knowledge.v1.Document
-	29, // 53: knowledge.v1.DocumentService.DeleteDocument:output_type -> google.protobuf.Empty
-	2,  // 54: knowledge.v1.DocumentService.ReindexDocument:output_type -> knowledge.v1.Document
-	26, // 55: knowledge.v1.DocumentService.SearchDocuments:output_type -> knowledge.v1.SearchDocumentsReply
-	40, // [40:56] is the sub-list for method output_type
-	24, // [24:40] is the sub-list for method input_type
-	24, // [24:24] is the sub-list for extension type_name
-	24, // [24:24] is the sub-list for extension extendee
-	0,  // [0:24] is the sub-list for field type_name
+	27, // 12: knowledge.v1.Document.index_requested_at:type_name -> google.protobuf.Timestamp
+	2,  // 13: knowledge.v1.DocumentSet.items:type_name -> knowledge.v1.Document
+	4,  // 14: knowledge.v1.ModelOptionSet.items:type_name -> knowledge.v1.ModelOption
+	0,  // 15: knowledge.v1.CreateLibraryRequest.library:type_name -> knowledge.v1.Library
+	28, // 16: knowledge.v1.ListLibrariesRequest.query:type_name -> query.v1.Query
+	0,  // 17: knowledge.v1.UpdateLibraryRequest.library:type_name -> knowledge.v1.Library
+	2,  // 18: knowledge.v1.CreateDocumentRequest.document:type_name -> knowledge.v1.Document
+	14, // 19: knowledge.v1.DocumentChunkSet.items:type_name -> knowledge.v1.DocumentChunk
+	14, // 20: knowledge.v1.DocumentChunkDetail.chunk:type_name -> knowledge.v1.DocumentChunk
+	2,  // 21: knowledge.v1.DocumentChunkDetail.document:type_name -> knowledge.v1.Document
+	28, // 22: knowledge.v1.ListDocumentsRequest.query:type_name -> query.v1.Query
+	2,  // 23: knowledge.v1.UpdateDocumentRequest.document:type_name -> knowledge.v1.Document
+	25, // 24: knowledge.v1.SearchDocumentsReply.items:type_name -> knowledge.v1.SearchHit
+	6,  // 25: knowledge.v1.LibraryService.CreateLibrary:input_type -> knowledge.v1.CreateLibraryRequest
+	7,  // 26: knowledge.v1.LibraryService.GetLibrary:input_type -> knowledge.v1.GetLibraryRequest
+	8,  // 27: knowledge.v1.LibraryService.ListLibraries:input_type -> knowledge.v1.ListLibrariesRequest
+	9,  // 28: knowledge.v1.LibraryService.UpdateLibrary:input_type -> knowledge.v1.UpdateLibraryRequest
+	10, // 29: knowledge.v1.LibraryService.DeleteLibrary:input_type -> knowledge.v1.DeleteLibraryRequest
+	11, // 30: knowledge.v1.LibraryService.ListModelOptions:input_type -> knowledge.v1.ListModelOptionsRequest
+	12, // 31: knowledge.v1.DocumentService.CreateDocument:input_type -> knowledge.v1.CreateDocumentRequest
+	13, // 32: knowledge.v1.DocumentService.ListDocumentChunks:input_type -> knowledge.v1.ListDocumentChunksRequest
+	16, // 33: knowledge.v1.DocumentService.GetDocumentChunk:input_type -> knowledge.v1.GetDocumentChunkRequest
+	18, // 34: knowledge.v1.DocumentService.GetDocument:input_type -> knowledge.v1.GetDocumentRequest
+	19, // 35: knowledge.v1.DocumentService.ListDocuments:input_type -> knowledge.v1.ListDocumentsRequest
+	20, // 36: knowledge.v1.DocumentService.ListLibraryDocuments:input_type -> knowledge.v1.ListLibraryDocumentsRequest
+	21, // 37: knowledge.v1.DocumentService.UpdateDocument:input_type -> knowledge.v1.UpdateDocumentRequest
+	22, // 38: knowledge.v1.DocumentService.DeleteDocument:input_type -> knowledge.v1.DeleteDocumentRequest
+	23, // 39: knowledge.v1.DocumentService.ReindexDocument:input_type -> knowledge.v1.ReindexDocumentRequest
+	24, // 40: knowledge.v1.DocumentService.SearchDocuments:input_type -> knowledge.v1.SearchDocumentsRequest
+	0,  // 41: knowledge.v1.LibraryService.CreateLibrary:output_type -> knowledge.v1.Library
+	0,  // 42: knowledge.v1.LibraryService.GetLibrary:output_type -> knowledge.v1.Library
+	1,  // 43: knowledge.v1.LibraryService.ListLibraries:output_type -> knowledge.v1.LibrarySet
+	0,  // 44: knowledge.v1.LibraryService.UpdateLibrary:output_type -> knowledge.v1.Library
+	29, // 45: knowledge.v1.LibraryService.DeleteLibrary:output_type -> google.protobuf.Empty
+	5,  // 46: knowledge.v1.LibraryService.ListModelOptions:output_type -> knowledge.v1.ModelOptionSet
+	2,  // 47: knowledge.v1.DocumentService.CreateDocument:output_type -> knowledge.v1.Document
+	15, // 48: knowledge.v1.DocumentService.ListDocumentChunks:output_type -> knowledge.v1.DocumentChunkSet
+	17, // 49: knowledge.v1.DocumentService.GetDocumentChunk:output_type -> knowledge.v1.DocumentChunkDetail
+	2,  // 50: knowledge.v1.DocumentService.GetDocument:output_type -> knowledge.v1.Document
+	3,  // 51: knowledge.v1.DocumentService.ListDocuments:output_type -> knowledge.v1.DocumentSet
+	3,  // 52: knowledge.v1.DocumentService.ListLibraryDocuments:output_type -> knowledge.v1.DocumentSet
+	2,  // 53: knowledge.v1.DocumentService.UpdateDocument:output_type -> knowledge.v1.Document
+	29, // 54: knowledge.v1.DocumentService.DeleteDocument:output_type -> google.protobuf.Empty
+	2,  // 55: knowledge.v1.DocumentService.ReindexDocument:output_type -> knowledge.v1.Document
+	26, // 56: knowledge.v1.DocumentService.SearchDocuments:output_type -> knowledge.v1.SearchDocumentsReply
+	41, // [41:57] is the sub-list for method output_type
+	25, // [25:41] is the sub-list for method input_type
+	25, // [25:25] is the sub-list for extension type_name
+	25, // [25:25] is the sub-list for extension extendee
+	0,  // [0:25] is the sub-list for field type_name
 }
 
 func init() { file_knowledge_v1_knowledge_proto_init() }

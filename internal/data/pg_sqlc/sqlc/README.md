@@ -28,7 +28,7 @@ doc）与本索引。再生成：本目录 `sqlc generate -f sqlc.yaml` 或项�
 | 7 | schema/70_audit.sql | 登录日志与操作日志（append-only） |
 | 8 | schema/80_session.sql | 会话/令牌表（仅存哈希）与过期清理函数 |
 | 9 | schema/90_config.sql | 全局/租户配置、功能开关与翻译 |
-| 10 | schema/91_knowledge.sql | kb_library 知识库（归属三元组 + `@scope`，含上下文检索开关）、kb_document 条目（kind：text / markdown / file，file 元数据列 file_id/file_name/mime_type/file_size）与 kb_file 文件介质表（原件介质元数据，对象字节落内嵌 OSS；租户表，RLS 在 rls.sql） |
+| 10 | schema/91_knowledge.sql | kb_library 知识库（归属三元组 + `@scope`，含上下文检索开关）、kb_document 条目（kind：text / markdown / file，file 元数据列 file_id/file_name/mime_type/file_size，异步摄取事实列 index_state/index_event_id/index_requested_at/index_error）与 kb_file 文件介质表（原件介质元数据，对象字节落内嵌 OSS；租户表，RLS 在 rls.sql） |
 | 11 | schema/92_model.sql | sys_model 模型目录（tenant_id='' 平台行 / 租户行双态） |
 | 12 | schema/93_oss.sql | oss_object 对象表（内嵌 gofakes3 数据介质；设施面无 RLS，bucket 即命名空间） |
 | 13 | schema/95_agent_audit.sql | Agent 工具调用与授权确认审计（append-only，含租户 RLS） |
@@ -39,16 +39,18 @@ doc）与本索引。再生成：本目录 `sqlc generate -f sqlc.yaml` 或项�
 | 18 | 96_agent_dialogue.sql | Agent 对话树节点表（Q/A 交替、分叉与主线选择）、会话名表（thread 级元数据）、回答部分唯一约束与租户 RLS |
 | 19 | schema/97_agent_retrieval_log.sql | Agent 检索留痕表（append-only，`hits` 最终命中 + `stages` 阶段时间线 jsonb）与租户 RLS |
 | 20 | schema/99_model_call_log.sql | Agent 模型调用留痕表（append-only，动态查询能力由列注释 DSL 声明）与租户 RLS |
-| 21 | queries/ | 写侧判定、固定 CRUD、权限查询与 Agent 审计/授权/对话树/留痕/模型调用/知识库/介质/模型/对象读写（24 个文件、205 条查询） |
+| 21 | queries/ | 写侧判定、固定 CRUD、权限查询与 Agent 审计/授权/对话树/留痕/模型调用/知识库/介质/模型/对象读写（24 个文件、210 条查询） |
 | 22 | 98_menu_write.sql | sys_menu 四个 SECURITY DEFINER 受控写函数 |
 | 23 | 98_config_write.sql | sys_config 三个 SECURITY DEFINER 受控写函数 |
 | 24 | 98_model_write.sql | sys_model 平台行建/改/软删三个 SECURITY DEFINER 受控写函数 |
 | 25 | 98_tenant_guard.sql | 租户删除前置受控计数函数 |
+| 26 | 98_kb_index_sweep.sql | 知识条目索引状态扫尾函数（事件终态对账 + 超时兜底，SECURITY DEFINER） |
 | — | role.sql | grape_u / test_u 角色、schema 使用权、DML 授权与 RLS 会话变量写入权 |
 | — | [seed/](seed/) | 生产默认种子：根租户自举数据，12 个 SQL 文件，顺序由 [seed.go](seed/seed.go) 声明 |
 | — | test_seed.sql | 集成测试种子（`t-test-*` 租户），仅由 `TestDeployFiles` 在生产清单后追加 |
 | — | agent_session.sql | 框架 session/postgres 的六张 `agent_*` 表（不入 catalog） |
 | — | agent_vector.sql | pgvector 扩展与 `agent_document` 多空间向量表（不入 catalog） |
+| — | 99_goevent.sql | go_event 事件设施（schema grape_event：event / event_claim 两表与索引 + 运行角色 DML 授权；不入 catalog，语句自 go_event pgxc.Statements 导出固化，升级随库重导出） |
 
 ## schema DSL 与装载
 
@@ -68,9 +70,10 @@ doc）与本索引。再生成：本目录 `sqlc generate -f sqlc.yaml` 或项�
 `rls.sql` / `operate.sql` / `expose.sql` + `96_agent_grant.sql` +
 `96_agent_dialogue.sql` +
 `98_menu_write.sql` + `98_config_write.sql` + `98_model_write.sql` +
-`98_tenant_guard.sql`；queries 列表 = `queries/` 二十四个文件。函数声明文件
-只提供 queries 调用所需签名（受控写、删除前置计数、权限判定），函数体是否
-存在由部署顺序保证。
+`98_tenant_guard.sql` + `98_kb_index_sweep.sql`；queries 列表 = `queries/`
+二十四个文件。函数声明文件只提供 queries 调用所需签名（受控写、删除前置
+计数、权限判定、索引扫尾），函数体是否存在由部署顺序保证；`99_goevent.sql`
+的事件表（grape_event schema）不入 catalog，仅供部署执行。
 
 - **向量 SQL 不进 catalog**：`agent_document` 的存取 SQL 是手写参数化常量
   （[../vector/vector_repo.go](../vector/vector_repo.go)），pgvector 的类型与
@@ -212,16 +215,17 @@ sys_model 单表双态：`tenant_id=''` 为平台行（所有租户可读，RLS 
 
 挂载清单 = 判定函数的输入表清单，两处必须同步改。
 
-### 维护函数（schema/80_session.sql）
+### 维护函数（schema/80_session.sql 与 98_kb_index_sweep.sql）
 
-由介质维护任务以池直连调用（不经租户/令牌事务门面），删除条件收在函数内，
-调用方只传宽限期。sys_session 启用 ENABLE+FORCE RLS，应用角色直删恒 0 行；
-本函数以属主身份绕过 RLS，是全仓唯一的跨租户写路径，EXECUTE 沿用默认授权
-PUBLIC。
+由介质维护任务以池直连调用（不经租户/令牌事务门面），判定条件收在函数内。
+sys_session / kb_document 均启用 ENABLE+FORCE RLS，应用角色直改恒 0 行；函数
+以属主身份绕过 RLS（kb 索引扫尾另需关联 grape_event 事件表的终态事实），
+EXECUTE 沿用默认授权 PUBLIC。
 
 | 函数 | 签名 | 作用 |
 | --- | --- | --- |
 | fn_cleanup_expired_sessions | (宽限期秒数) → bigint | 清理已撤销或过期超过宽限期的会话，返回删除行数 |
+| fn_sweep_stale_kb_indexing | () → bigint | 知识条目索引状态扫尾：事件认领行已终态 failed 的按 last_error 回写失败原因；同步中超 2 小时无终态的写固定超时摘要，返回复位行数 |
 
 ## 命名查询索引（queries/）
 
@@ -435,6 +439,7 @@ status 校验收在 biz 用例。
 | 查询 | 类型 | 参数 → 返回 | 作用 |
 | --- | --- | --- | --- |
 | GetKbLibraryPermitted | :one | 操作者 + id → KbLibrary | 读数据范围内可见的未软删知识库（`fn_check_visible` 掩码 7）；不可见与不存在统一无行 |
+| GetKbLibraryByID | :one | id → KbLibrary | 按 id 直读未软删知识库（无库级可见性判定，事件消费侧取库配置专用） |
 | LockKbLibraryPermitted | :one | 操作者 + id → KbLibrary | 锁定数据范围内可操作的知识库（`fn_can_operate_row` + FOR UPDATE） |
 | ListVisibleKbLibraries | :many | 操作者 → 行集 | 枚举数据范围内可见的未软删知识库（检索可见集合与列库工具共用） |
 | InsertKbLibrary | :one | 字段 + 归属 + 操作者 → KbLibrary | 插入（含切分区分串与上下文检索开关，创建人缺省为归属人）；租户取会话，名称冲突映射 AlreadyExists |
@@ -454,7 +459,11 @@ status 校验收在 biz 用例。
 | ListKbDocumentsByLibrary | :many | library_id/limit/offset → 行集 | 库内条目固定分页（updated_at 倒序） |
 | CountKbDocumentsByLibraryList | :one | library_id → 行数 | 与 List 同条件计数 |
 | SoftDeleteKbDocument | :execrows | 操作者 + id → 行数 | 软删条目 |
-| MarkKbDocumentIndexed | :one | indexed_embedder + 操作者 + id → KbDocument | 回写最近一次成功摄取时间与空间键 |
+| MarkKbDocumentIndexed | :one | indexed_embedder + 事件 ID（CAS）+ 操作者 + id → KbDocument | 回写最近一次成功摄取时间与空间键并置已索引；事件 ID 不命中无行（迟到完成放弃） |
+| QueueKbDocumentIndex | :one | 事件 ID + 请求时间 + 操作者 + id → KbDocument | 发布侧登记索引事件：置同步中并写入幂等/时间字段（outbox 复合事务内调用） |
+| BeginKbDocumentIndexing | :one | 事件 ID + 请求时间 + 操作者 + id → 行 ID | 消费侧幂等登记：条目在且未被更新事件占位才命中（旧事件静默放弃） |
+| MarkKbDocumentIndexFailed | :execrows | 失败原因 + 事件 ID（CAS）+ 操作者 + id → 行数 | 回写索引失败状态与原因 |
+| SweepStaleKbDocumentIndexing | :one | （无参）→ 行数 | 索引状态扫尾（池直连调 `fn_sweep_stale_kb_indexing`，见函数索引） |
 
 条目动态 List（`ParseKbDocumentQuery` 生成物）在仓储解析后把 `libraryId in`
 与可见库集合求交（List/Count 同条件），条目读面随所属库可见性收窄——

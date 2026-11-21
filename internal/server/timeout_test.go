@@ -145,12 +145,12 @@ func remainingDeadline(t *testing.T, mw middleware.Middleware, operation string)
 	return remaining, ok
 }
 
+// 条目新建/更新/重建的向量化已异步化（事件消费侧），白名单只剩同步
+// 向量化查询文本的知识检索。
+
 func TestRouteTimeout_embedding_operations_use_embedding_timeout(t *testing.T) {
 	mw := newEmbeddingRouteTimeoutForTest(time.Second, time.Minute)
 	for _, op := range []string{
-		knowledgev1.OperationDocumentServiceCreateDocument,
-		knowledgev1.OperationDocumentServiceUpdateDocument,
-		knowledgev1.OperationDocumentServiceReindexDocument,
 		knowledgev1.OperationDocumentServiceSearchDocuments,
 	} {
 		t.Run(op, func(t *testing.T) {
@@ -164,17 +164,25 @@ func TestRouteTimeout_embedding_operations_use_embedding_timeout(t *testing.T) {
 
 func TestRouteTimeout_non_embedding_knowledge_operation_keeps_request_timeout(t *testing.T) {
 	mw := newEmbeddingRouteTimeoutForTest(time.Second, time.Minute)
-
-	remaining, ok := remainingDeadline(t, mw, knowledgev1.OperationDocumentServiceGetDocument)
-	if !ok || remaining <= 0 || remaining > time.Second {
-		t.Fatalf("deadline = (%v, %v), want within (0, 1s]", remaining, ok)
+	for _, op := range []string{
+		knowledgev1.OperationDocumentServiceGetDocument,
+		knowledgev1.OperationDocumentServiceCreateDocument,
+		knowledgev1.OperationDocumentServiceUpdateDocument,
+		knowledgev1.OperationDocumentServiceReindexDocument,
+	} {
+		t.Run(op, func(t *testing.T) {
+			remaining, ok := remainingDeadline(t, mw, op)
+			if !ok || remaining <= 0 || remaining > time.Second {
+				t.Fatalf("deadline = (%v, %v), want within (0, 1s]", remaining, ok)
+			}
+		})
 	}
 }
 
 func TestRouteTimeout_embedding_timeout_unset_falls_back_to_request_timeout(t *testing.T) {
 	mw := newEmbeddingRouteTimeoutForTest(time.Second, 0)
 
-	remaining, ok := remainingDeadline(t, mw, knowledgev1.OperationDocumentServiceCreateDocument)
+	remaining, ok := remainingDeadline(t, mw, knowledgev1.OperationDocumentServiceSearchDocuments)
 	if !ok || remaining <= 0 || remaining > time.Second {
 		t.Fatalf("deadline = (%v, %v), want within (0, 1s]", remaining, ok)
 	}
@@ -183,24 +191,24 @@ func TestRouteTimeout_embedding_timeout_unset_falls_back_to_request_timeout(t *t
 func TestRouteTimeout_request_timeout_unset_passes_embedding_operation_through(t *testing.T) {
 	mw := newEmbeddingRouteTimeoutForTest(0, time.Minute)
 
-	if remaining, ok := remainingDeadline(t, mw, knowledgev1.OperationDocumentServiceCreateDocument); ok {
+	if remaining, ok := remainingDeadline(t, mw, knowledgev1.OperationDocumentServiceSearchDocuments); ok {
 		t.Fatalf("deadline remaining = %v, want none (route timeout disabled)", remaining)
 	}
 }
 
 // TestRouteTimeout_embedding_operation_exceeding_request_timeout_completes
 // 回归守卫：嵌入端点耗时超过 request_timeout（本地模型冷启动）但在
-// embedding_request_timeout 内时，条目摄取不再被截断。
+// embedding_request_timeout 内时，知识检索的查询向量化不再被截断。
 func TestRouteTimeout_embedding_operation_exceeding_request_timeout_completes(t *testing.T) {
 	const requestTimeout = 40 * time.Millisecond
 	mw := newEmbeddingRouteTimeoutForTest(requestTimeout, time.Minute)
 
-	slowIngest := mw(func(ctx context.Context, _ any) (any, error) {
+	slowSearch := mw(func(ctx context.Context, _ any) (any, error) {
 		time.Sleep(3 * requestTimeout)
 		return nil, ctx.Err()
 	})
-	_, err := slowIngest(transport.NewServerContext(context.Background(),
-		&timeoutFakeTransporter{operation: knowledgev1.OperationDocumentServiceCreateDocument}), nil)
+	_, err := slowSearch(transport.NewServerContext(context.Background(),
+		&timeoutFakeTransporter{operation: knowledgev1.OperationDocumentServiceSearchDocuments}), nil)
 	if err != nil {
 		t.Fatalf("slow embedding operation = %v, want completed within embedding timeout", err)
 	}

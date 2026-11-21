@@ -37,7 +37,7 @@ func knowledgeTestDocument(libraryID int64, title string) *biz.KnowledgeDocument
 func TestKnowledgeRepo_library_and_document_crud(t *testing.T) {
 	t.Parallel()
 	d := setupTestDB(t)
-	repo := NewKnowledgeRepo(d)
+	repo := newTestKnowledgeRepo(t, d)
 	auth := biz.Identity{TenantID: "t-test-01", UserID: 11}
 	ctx := context.Background()
 
@@ -104,7 +104,7 @@ func TestKnowledgeRepo_library_and_document_crud(t *testing.T) {
 func TestKnowledgeRepo_tenant_isolation(t *testing.T) {
 	t.Parallel()
 	d := setupTestDB(t)
-	repo := NewKnowledgeRepo(d)
+	repo := newTestKnowledgeRepo(t, d)
 	authA := biz.Identity{TenantID: "t-test-01", UserID: 11}
 	authB := biz.Identity{TenantID: "t-test-02", UserID: 5}
 	ctx := context.Background()
@@ -141,7 +141,7 @@ func TestKnowledgeRepo_tenant_isolation(t *testing.T) {
 func TestKnowledgeRepo_mark_indexed(t *testing.T) {
 	t.Parallel()
 	d := setupTestDB(t)
-	repo := NewKnowledgeRepo(d)
+	repo := newTestKnowledgeRepo(t, d)
 	auth := biz.Identity{TenantID: "t-test-01", UserID: 11}
 	ctx := context.Background()
 
@@ -156,20 +156,27 @@ func TestKnowledgeRepo_mark_indexed(t *testing.T) {
 	if doc.IndexedAt != nil || doc.IndexedEmbedder != nil {
 		t.Fatalf("fresh document already indexed: %+v", doc)
 	}
+	if doc.IndexState != biz.DocumentIndexSyncing || doc.IndexRequestedAt == nil {
+		t.Fatalf("fresh document lacks queued index facts: %+v", doc)
+	}
+	eventID, _ := kbIndexFacts(t, d, auth, doc.ID)
 
-	indexed, err := repo.MarkDocumentIndexed(ctx, auth, doc.ID, "bge-m3@v1")
+	indexed, err := repo.MarkDocumentIndexed(ctx, auth, doc.ID, "bge-m3@v1", eventID)
 	if err != nil {
 		t.Fatalf("mark indexed: %v", err)
 	}
 	if indexed.IndexedAt == nil || indexed.IndexedEmbedder == nil || *indexed.IndexedEmbedder != "bge-m3@v1" {
 		t.Fatalf("indexed document = %+v, want indexed_at and embedder", indexed)
 	}
+	if indexed.IndexState != biz.DocumentIndexIndexed || indexed.IndexError != nil {
+		t.Fatalf("indexed document state = %+v, want indexed with error cleared", indexed)
+	}
 }
 
 func TestKnowledgeRepo_library_chunk_delimiter_round_trips(t *testing.T) {
 	t.Parallel()
 	d := setupTestDB(t)
-	repo := NewKnowledgeRepo(d)
+	repo := newTestKnowledgeRepo(t, d)
 	auth := biz.Identity{TenantID: "t-test-01", UserID: 11}
 	ctx := context.Background()
 
@@ -196,7 +203,7 @@ func TestKnowledgeRepo_library_chunk_delimiter_round_trips(t *testing.T) {
 func TestKnowledgeRepo_library_custom_chunk_delimiter_round_trips(t *testing.T) {
 	t.Parallel()
 	d := setupTestDB(t)
-	repo := NewKnowledgeRepo(d)
+	repo := newTestKnowledgeRepo(t, d)
 	auth := biz.Identity{TenantID: "t-test-01", UserID: 11}
 	ctx := context.Background()
 
@@ -216,7 +223,7 @@ func TestKnowledgeRepo_library_custom_chunk_delimiter_round_trips(t *testing.T) 
 func TestKnowledgeRepo_library_oversize_chunk_delimiter_rejected_by_check(t *testing.T) {
 	t.Parallel()
 	d := setupTestDB(t)
-	repo := NewKnowledgeRepo(d)
+	repo := newTestKnowledgeRepo(t, d)
 	auth := biz.Identity{TenantID: "t-test-01", UserID: 11}
 
 	lib := knowledgeTestLibrary("超长区分串")
@@ -230,7 +237,7 @@ func TestKnowledgeRepo_library_oversize_chunk_delimiter_rejected_by_check(t *tes
 func TestKnowledgeRepo_library_inserted_without_delimiter_defaults_to_blank_line(t *testing.T) {
 	t.Parallel()
 	d := setupTestDB(t)
-	repo := NewKnowledgeRepo(d)
+	repo := newTestKnowledgeRepo(t, d)
 	auth := biz.Identity{TenantID: "t-test-01", UserID: 11}
 	ctx := context.Background()
 
@@ -255,7 +262,7 @@ func TestKnowledgeRepo_library_inserted_without_delimiter_defaults_to_blank_line
 func TestKnowledgeRepo_library_visibility_scope(t *testing.T) {
 	t.Parallel()
 	d := setupTestDB(t)
-	repo := NewKnowledgeRepo(d)
+	repo := newTestKnowledgeRepo(t, d)
 	ctx := context.Background()
 	admin := biz.Identity{TenantID: "t-test-01", UserID: 11} // 全租户数据范围
 	scoped := biz.Identity{TenantID: "t-test-01", UserID: 2} // 仅本人

@@ -26,6 +26,43 @@ func (q *Queries) CountKbDocumentsByLibrary(ctx context.Context, libraryID int64
 	return count, err
 }
 
+const getKbLibraryByID = `-- name: GetKbLibraryByID :one
+SELECT id, status, name, remark, embedding_model_key, chunk_size, chunk_overlap, chunk_delimiter, contextual_chunking, valid_from, valid_to, created_by, created_at, updated_by, updated_at, deleted_at, tenant_id, owner_user_id, owner_dept_id, owner_user_group_id FROM public.kb_library
+WHERE id = $1
+  AND deleted_at IS NULL
+`
+
+// 按 id 直读未软删知识库（租户边界由 RLS 承担，无库级可见性判定）：事件
+// 消费侧取库配置专用——可见性判定在请求现场已完成，消费重判会让失去
+// 可见性的历史请求永久重试
+func (q *Queries) GetKbLibraryByID(ctx context.Context, id int64) (KbLibrary, error) {
+	row := q.db.QueryRow(ctx, getKbLibraryByID, id)
+	var i KbLibrary
+	err := row.Scan(
+		&i.ID,
+		&i.Status,
+		&i.Name,
+		&i.Remark,
+		&i.EmbeddingModelKey,
+		&i.ChunkSize,
+		&i.ChunkOverlap,
+		&i.ChunkDelimiter,
+		&i.ContextualChunking,
+		&i.ValidFrom,
+		&i.ValidTo,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.UpdatedBy,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.TenantID,
+		&i.OwnerUserID,
+		&i.OwnerDeptID,
+		&i.OwnerUserGroupID,
+	)
+	return i, err
+}
+
 const getKbLibraryPermitted = `-- name: GetKbLibraryPermitted :one
 
 SELECT id, status, name, remark, embedding_model_key, chunk_size, chunk_overlap, chunk_delimiter, contextual_chunking, valid_from, valid_to, created_by, created_at, updated_by, updated_at, deleted_at, tenant_id, owner_user_id, owner_dept_id, owner_user_group_id FROM public.kb_library

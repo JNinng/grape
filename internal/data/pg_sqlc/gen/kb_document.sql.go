@@ -11,6 +11,41 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const beginKbDocumentIndexing = `-- name: BeginKbDocumentIndexing :one
+UPDATE public.kb_document
+SET index_state = 1,
+    updated_by  = $1
+WHERE id = $2
+  AND deleted_at IS NULL
+  AND (index_event_id = $3
+       OR index_requested_at IS NULL
+       OR index_requested_at < $4)
+RETURNING id
+`
+
+type BeginKbDocumentIndexingParams struct {
+	UpdatedBy        int64            `db:"updated_by" json:"updated_by"`
+	ID               int64            `db:"id" json:"id"`
+	IndexEventID     *string          `db:"index_event_id" json:"index_event_id"`
+	IndexRequestedAt pgtype.Timestamp `db:"index_requested_at" json:"index_requested_at"`
+}
+
+// 消费侧开始处理索引事件（幂等 CAS）：仅当行未被更新的事件占位时命中——
+// 同事件重试/首消费（publish 已写入同一事件 ID）命中；已被更新事件占位
+// （index_event_id 不同且请求时间不更早）不命中返回零行，旧事件静默放弃。
+// 同秒发布的排序盲区由事件 ID 相等分支兜底（同事件重试恒命中）。
+func (q *Queries) BeginKbDocumentIndexing(ctx context.Context, arg BeginKbDocumentIndexingParams) (int64, error) {
+	row := q.db.QueryRow(ctx, beginKbDocumentIndexing,
+		arg.UpdatedBy,
+		arg.ID,
+		arg.IndexEventID,
+		arg.IndexRequestedAt,
+	)
+	var id int64
+	err := row.Scan(&id)
+	return id, err
+}
+
 const countKbDocumentsByLibraryList = `-- name: CountKbDocumentsByLibraryList :one
 SELECT count(*)
 FROM public.kb_document
@@ -28,7 +63,7 @@ func (q *Queries) CountKbDocumentsByLibraryList(ctx context.Context, libraryID i
 
 const getKbDocumentByID = `-- name: GetKbDocumentByID :one
 
-SELECT id, library_id, kind, title, content, source_name, content_hash, file_id, file_name, mime_type, file_size, status, valid_from, valid_to, indexed_at, indexed_embedder, created_by, created_at, updated_by, updated_at, deleted_at, tenant_id FROM public.kb_document
+SELECT id, library_id, kind, title, content, source_name, content_hash, file_id, file_name, mime_type, file_size, status, valid_from, valid_to, indexed_at, indexed_embedder, index_state, index_event_id, index_requested_at, index_error, created_by, created_at, updated_by, updated_at, deleted_at, tenant_id FROM public.kb_document
 WHERE id = $1
   AND deleted_at IS NULL
 `
@@ -58,6 +93,10 @@ func (q *Queries) GetKbDocumentByID(ctx context.Context, id int64) (KbDocument, 
 		&i.ValidTo,
 		&i.IndexedAt,
 		&i.IndexedEmbedder,
+		&i.IndexState,
+		&i.IndexEventID,
+		&i.IndexRequestedAt,
+		&i.IndexError,
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedBy,
@@ -80,7 +119,7 @@ VALUES ($1, current_setting('app.tenant_id'), $2, $3,
         $12, $13, $14,
         $15, $16,
         $17, $18)
-RETURNING id, library_id, kind, title, content, source_name, content_hash, file_id, file_name, mime_type, file_size, status, valid_from, valid_to, indexed_at, indexed_embedder, created_by, created_at, updated_by, updated_at, deleted_at, tenant_id
+RETURNING id, library_id, kind, title, content, source_name, content_hash, file_id, file_name, mime_type, file_size, status, valid_from, valid_to, indexed_at, indexed_embedder, index_state, index_event_id, index_requested_at, index_error, created_by, created_at, updated_by, updated_at, deleted_at, tenant_id
 `
 
 type InsertKbDocumentParams struct {
@@ -146,6 +185,10 @@ func (q *Queries) InsertKbDocument(ctx context.Context, arg InsertKbDocumentPara
 		&i.ValidTo,
 		&i.IndexedAt,
 		&i.IndexedEmbedder,
+		&i.IndexState,
+		&i.IndexEventID,
+		&i.IndexRequestedAt,
+		&i.IndexError,
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedBy,
@@ -157,7 +200,7 @@ func (q *Queries) InsertKbDocument(ctx context.Context, arg InsertKbDocumentPara
 }
 
 const listKbDocumentsByLibrary = `-- name: ListKbDocumentsByLibrary :many
-SELECT id, library_id, kind, title, content, source_name, content_hash, file_id, file_name, mime_type, file_size, status, valid_from, valid_to, indexed_at, indexed_embedder, created_by, created_at, updated_by, updated_at, deleted_at, tenant_id FROM public.kb_document
+SELECT id, library_id, kind, title, content, source_name, content_hash, file_id, file_name, mime_type, file_size, status, valid_from, valid_to, indexed_at, indexed_embedder, index_state, index_event_id, index_requested_at, index_error, created_by, created_at, updated_by, updated_at, deleted_at, tenant_id FROM public.kb_document
 WHERE library_id = $1
   AND deleted_at IS NULL
 ORDER BY updated_at DESC, id DESC
@@ -198,6 +241,10 @@ func (q *Queries) ListKbDocumentsByLibrary(ctx context.Context, arg ListKbDocume
 			&i.ValidTo,
 			&i.IndexedAt,
 			&i.IndexedEmbedder,
+			&i.IndexState,
+			&i.IndexEventID,
+			&i.IndexRequestedAt,
+			&i.IndexError,
 			&i.CreatedBy,
 			&i.CreatedAt,
 			&i.UpdatedBy,
@@ -216,7 +263,7 @@ func (q *Queries) ListKbDocumentsByLibrary(ctx context.Context, arg ListKbDocume
 }
 
 const lockKbDocumentByID = `-- name: LockKbDocumentByID :one
-SELECT id, library_id, kind, title, content, source_name, content_hash, file_id, file_name, mime_type, file_size, status, valid_from, valid_to, indexed_at, indexed_embedder, created_by, created_at, updated_by, updated_at, deleted_at, tenant_id FROM public.kb_document
+SELECT id, library_id, kind, title, content, source_name, content_hash, file_id, file_name, mime_type, file_size, status, valid_from, valid_to, indexed_at, indexed_embedder, index_state, index_event_id, index_requested_at, index_error, created_by, created_at, updated_by, updated_at, deleted_at, tenant_id FROM public.kb_document
 WHERE id = $1
   AND deleted_at IS NULL
 FOR UPDATE
@@ -243,6 +290,10 @@ func (q *Queries) LockKbDocumentByID(ctx context.Context, id int64) (KbDocument,
 		&i.ValidTo,
 		&i.IndexedAt,
 		&i.IndexedEmbedder,
+		&i.IndexState,
+		&i.IndexEventID,
+		&i.IndexRequestedAt,
+		&i.IndexError,
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedBy,
@@ -253,26 +304,69 @@ func (q *Queries) LockKbDocumentByID(ctx context.Context, id int64) (KbDocument,
 	return i, err
 }
 
+const markKbDocumentIndexFailed = `-- name: MarkKbDocumentIndexFailed :execrows
+UPDATE public.kb_document
+SET index_state = 3,
+    index_error = $1,
+    updated_by  = $2
+WHERE id = $3
+  AND index_event_id = $4
+  AND deleted_at IS NULL
+`
+
+type MarkKbDocumentIndexFailedParams struct {
+	IndexError   *string `db:"index_error" json:"index_error"`
+	UpdatedBy    int64   `db:"updated_by" json:"updated_by"`
+	ID           int64   `db:"id" json:"id"`
+	IndexEventID *string `db:"index_event_id" json:"index_event_id"`
+}
+
+// 消费侧回写索引失败：置失败状态与原因（按事件 ID CAS，迟到的失败不
+// 覆盖新事件占位）。返回受影响行数供日志留痕。
+func (q *Queries) MarkKbDocumentIndexFailed(ctx context.Context, arg MarkKbDocumentIndexFailedParams) (int64, error) {
+	result, err := q.db.Exec(ctx, markKbDocumentIndexFailed,
+		arg.IndexError,
+		arg.UpdatedBy,
+		arg.ID,
+		arg.IndexEventID,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const markKbDocumentIndexed = `-- name: MarkKbDocumentIndexed :one
 UPDATE public.kb_document
 SET indexed_at       = CURRENT_TIMESTAMP,
     indexed_embedder = $1,
+    index_state      = 2,
+    index_error      = NULL,
     updated_by       = $2
 WHERE id = $3
   AND deleted_at IS NULL
-RETURNING id, library_id, kind, title, content, source_name, content_hash, file_id, file_name, mime_type, file_size, status, valid_from, valid_to, indexed_at, indexed_embedder, created_by, created_at, updated_by, updated_at, deleted_at, tenant_id
+  AND ($4::varchar IS NULL OR index_event_id = $4::varchar)
+RETURNING id, library_id, kind, title, content, source_name, content_hash, file_id, file_name, mime_type, file_size, status, valid_from, valid_to, indexed_at, indexed_embedder, index_state, index_event_id, index_requested_at, index_error, created_by, created_at, updated_by, updated_at, deleted_at, tenant_id
 `
 
 type MarkKbDocumentIndexedParams struct {
 	IndexedEmbedder *string `db:"indexed_embedder" json:"indexed_embedder"`
 	UpdatedBy       int64   `db:"updated_by" json:"updated_by"`
 	ID              int64   `db:"id" json:"id"`
+	IndexEventID    *string `db:"index_event_id" json:"index_event_id"`
 }
 
-// 记录最近一次成功摄取的时间与空间键（摄取完成后回写；不触发触发器之外的
-// 副作用）
+// 记录最近一次成功摄取的时间与空间键（摄取完成后回写）：同时置索引状态
+// 为已索引并清空失败原因。index_event_id 为幂等 CAS：事件 ID 匹配才生效，
+// 迟到的完成回写不覆盖已被更新事件占位的行（narg 为空时不做 CAS，供无
+// 事件事实的调用方复用）；CAS 不命中返回零行（ErrNoRows）。
 func (q *Queries) MarkKbDocumentIndexed(ctx context.Context, arg MarkKbDocumentIndexedParams) (KbDocument, error) {
-	row := q.db.QueryRow(ctx, markKbDocumentIndexed, arg.IndexedEmbedder, arg.UpdatedBy, arg.ID)
+	row := q.db.QueryRow(ctx, markKbDocumentIndexed,
+		arg.IndexedEmbedder,
+		arg.UpdatedBy,
+		arg.ID,
+		arg.IndexEventID,
+	)
 	var i KbDocument
 	err := row.Scan(
 		&i.ID,
@@ -291,6 +385,70 @@ func (q *Queries) MarkKbDocumentIndexed(ctx context.Context, arg MarkKbDocumentI
 		&i.ValidTo,
 		&i.IndexedAt,
 		&i.IndexedEmbedder,
+		&i.IndexState,
+		&i.IndexEventID,
+		&i.IndexRequestedAt,
+		&i.IndexError,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.UpdatedBy,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.TenantID,
+	)
+	return i, err
+}
+
+const queueKbDocumentIndex = `-- name: QueueKbDocumentIndex :one
+UPDATE public.kb_document
+SET index_state       = 1,
+    index_event_id    = $1,
+    index_requested_at = $2,
+    updated_by        = $3
+WHERE id = $4
+  AND deleted_at IS NULL
+RETURNING id, library_id, kind, title, content, source_name, content_hash, file_id, file_name, mime_type, file_size, status, valid_from, valid_to, indexed_at, indexed_embedder, index_state, index_event_id, index_requested_at, index_error, created_by, created_at, updated_by, updated_at, deleted_at, tenant_id
+`
+
+type QueueKbDocumentIndexParams struct {
+	IndexEventID     *string          `db:"index_event_id" json:"index_event_id"`
+	IndexRequestedAt pgtype.Timestamp `db:"index_requested_at" json:"index_requested_at"`
+	UpdatedBy        int64            `db:"updated_by" json:"updated_by"`
+	ID               int64            `db:"id" json:"id"`
+}
+
+// 发布侧登记索引事件（outbox 复合事务内调用）：置同步中并写入幂等/时间
+// 字段。发布是权威事实，不做新旧 CAS——新事件必须赢；deleted_at 守卫
+// 防已删行被登记。
+func (q *Queries) QueueKbDocumentIndex(ctx context.Context, arg QueueKbDocumentIndexParams) (KbDocument, error) {
+	row := q.db.QueryRow(ctx, queueKbDocumentIndex,
+		arg.IndexEventID,
+		arg.IndexRequestedAt,
+		arg.UpdatedBy,
+		arg.ID,
+	)
+	var i KbDocument
+	err := row.Scan(
+		&i.ID,
+		&i.LibraryID,
+		&i.Kind,
+		&i.Title,
+		&i.Content,
+		&i.SourceName,
+		&i.ContentHash,
+		&i.FileID,
+		&i.FileName,
+		&i.MimeType,
+		&i.FileSize,
+		&i.Status,
+		&i.ValidFrom,
+		&i.ValidTo,
+		&i.IndexedAt,
+		&i.IndexedEmbedder,
+		&i.IndexState,
+		&i.IndexEventID,
+		&i.IndexRequestedAt,
+		&i.IndexError,
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedBy,
@@ -322,6 +480,19 @@ func (q *Queries) SoftDeleteKbDocument(ctx context.Context, arg SoftDeleteKbDocu
 	return result.RowsAffected(), nil
 }
 
+const sweepStaleKbDocumentIndexing = `-- name: SweepStaleKbDocumentIndexing :one
+SELECT public.fn_sweep_stale_kb_indexing() AS swept
+`
+
+// 索引状态扫尾（介质维护面）：池直连调用 SECURITY DEFINER 函数，不经
+// 租户事务门面（函数语义见 98_kb_index_sweep.sql）
+func (q *Queries) SweepStaleKbDocumentIndexing(ctx context.Context) (int64, error) {
+	row := q.db.QueryRow(ctx, sweepStaleKbDocumentIndexing)
+	var swept int64
+	err := row.Scan(&swept)
+	return swept, err
+}
+
 const updateKbDocument = `-- name: UpdateKbDocument :one
 UPDATE public.kb_document
 SET title            = $1,
@@ -336,7 +507,7 @@ SET title            = $1,
     updated_by       = $10
 WHERE id = $11
   AND deleted_at IS NULL
-RETURNING id, library_id, kind, title, content, source_name, content_hash, file_id, file_name, mime_type, file_size, status, valid_from, valid_to, indexed_at, indexed_embedder, created_by, created_at, updated_by, updated_at, deleted_at, tenant_id
+RETURNING id, library_id, kind, title, content, source_name, content_hash, file_id, file_name, mime_type, file_size, status, valid_from, valid_to, indexed_at, indexed_embedder, index_state, index_event_id, index_requested_at, index_error, created_by, created_at, updated_by, updated_at, deleted_at, tenant_id
 `
 
 type UpdateKbDocumentParams struct {
@@ -388,6 +559,10 @@ func (q *Queries) UpdateKbDocument(ctx context.Context, arg UpdateKbDocumentPara
 		&i.ValidTo,
 		&i.IndexedAt,
 		&i.IndexedEmbedder,
+		&i.IndexState,
+		&i.IndexEventID,
+		&i.IndexRequestedAt,
+		&i.IndexError,
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedBy,
@@ -406,7 +581,7 @@ SET status     = $1,
     updated_by = $4
 WHERE id = $5
   AND deleted_at IS NULL
-RETURNING id, library_id, kind, title, content, source_name, content_hash, file_id, file_name, mime_type, file_size, status, valid_from, valid_to, indexed_at, indexed_embedder, created_by, created_at, updated_by, updated_at, deleted_at, tenant_id
+RETURNING id, library_id, kind, title, content, source_name, content_hash, file_id, file_name, mime_type, file_size, status, valid_from, valid_to, indexed_at, indexed_embedder, index_state, index_event_id, index_requested_at, index_error, created_by, created_at, updated_by, updated_at, deleted_at, tenant_id
 `
 
 type UpdateKbDocumentStatusParams struct {
@@ -444,6 +619,10 @@ func (q *Queries) UpdateKbDocumentStatus(ctx context.Context, arg UpdateKbDocume
 		&i.ValidTo,
 		&i.IndexedAt,
 		&i.IndexedEmbedder,
+		&i.IndexState,
+		&i.IndexEventID,
+		&i.IndexRequestedAt,
+		&i.IndexError,
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedBy,

@@ -1,7 +1,7 @@
 # 数据库部署
 
 grape 关系存储（PostgreSQL）的部署：按序执行
-`internal/data/pg_sqlc/sqlc/` 部署清单的 39 个 SQL 文件（不含测试种子
+`internal/data/pg_sqlc/sqlc/` 部署清单的 41 个 SQL 文件（不含测试种子
 `test_seed.sql`），最后补一次连接授权。
 执行顺序的单一事实源是
 [deploy.go](internal/data/pg_sqlc/deploy/deploy.go) 的 `DeployFiles` 清单
@@ -30,7 +30,7 @@ dbdeploy 执行前在内存中一次性替换，仓库与日志不落明文。
 
 ## 执行顺序
 
-按序执行 28 个步骤、39 个文件，顺序不能变（步骤 16 的种子包按
+按序执行 30 个步骤、41 个文件，顺序不能变（步骤 16 的种子包按
 `seed.Files` 逐文件执行）。`queries/` 是 sqlc 的 Go 生成输入，不执行。
 
 | 步骤 | 文件 | 作用 | 关键约束 |
@@ -63,6 +63,8 @@ dbdeploy 执行前在内存中一次性替换，仓库与日志不落明文。
 | 26 | 98_model_write.sql | 平台模型建/改/软删三个受控写函数 | 尾部；依赖 11；EXECUTE 默认 PUBLIC |
 | 27 | 98_tenant_guard.sql | 租户删除前置计数函数 | 尾部；依赖 2；`CREATE OR REPLACE` 可重复 |
 | 28 | schema/99_model_call_log.sql | 模型调用留痕表、索引与租户 RLS | 同 20 追加口径 |
+| 29 | 99_goevent.sql | go_event 事件设施（schema grape_event：event / event_claim 两表与索引）+ grape_u/test_u DML 授权 | 尾部；依赖 12 的角色；语句自 go_event pgxc.Statements 导出固化（幂等可重放），升级随库重导出 |
+| 30 | 98_kb_index_sweep.sql | 知识条目索引状态扫尾函数（事件终态对账 + 超时兜底） | 尾部；依赖 10 与 29；`CREATE OR REPLACE` 可重复 |
 
 手工执行按上表顺序；`role.sql` 的口令占位符需先替换，最后补
 `GRANT CONNECT`（见下节）。

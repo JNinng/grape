@@ -14,14 +14,17 @@ import (
 // （RLS ENABLE + FORCE）：租户边界由会话变量承担；kb_library 带归属三元组
 // 与 @scope 守卫，租户内的库级可见性由单行读 fn_check_visible、写前
 // fn_can_operate_row 与动态 List 的 Scope 三处同一口径（fn_accessible_*）
-// 强制。动态 List 消费 dynq 协议，固定分页用于库内条目子列表。
+// 强制。动态 List 消费 dynq 协议，固定分页用于库内条目子列表。index 是
+// 索引事件的 outbox 追加面（IndexEventAppender，见 knowledge_index.go）。
 type knowledgeRepo struct {
-	data *Data
+	data  *Data
+	index IndexEventAppender
 }
 
-// NewKnowledgeRepo 构造知识库仓储。
-func NewKnowledgeRepo(data *Data) biz.KnowledgeRepo {
-	return &knowledgeRepo{data: data}
+// NewKnowledgeRepo 构造知识库仓储；appender 为索引事件的 outbox 追加面
+// （internal/data/eventbus 实现）。
+func NewKnowledgeRepo(data *Data, appender IndexEventAppender) biz.KnowledgeRepo {
+	return &knowledgeRepo{data: data, index: appender}
 }
 
 func toBizLibrary(po *gen.KbLibrary) *biz.KnowledgeLibrary {
@@ -54,27 +57,30 @@ func toBizDocument(po *gen.KbDocument) *biz.KnowledgeDocument {
 		return nil
 	}
 	return &biz.KnowledgeDocument{
-		ID:              po.ID,
-		LibraryID:       po.LibraryID,
-		Kind:            po.Kind,
-		Title:           po.Title,
-		Content:         po.Content,
-		SourceName:      po.SourceName,
-		ContentHash:     po.ContentHash,
-		FileID:          po.FileID,
-		FileName:        po.FileName,
-		MimeType:        po.MimeType,
-		FileSize:        po.FileSize,
-		Status:          int32(po.Status),
-		ValidFrom:       tsToTimePtr(po.ValidFrom),
-		ValidTo:         tsToTimePtr(po.ValidTo),
-		IndexedAt:       tsToTimePtr(po.IndexedAt),
-		IndexedEmbedder: po.IndexedEmbedder,
-		CreatedBy:       po.CreatedBy,
-		UpdatedBy:       po.UpdatedBy,
-		CreatedAt:       tsToTime(po.CreatedAt),
-		UpdatedAt:       tsToTimePtr(po.UpdatedAt),
-		DeletedAt:       tsToTimePtr(po.DeletedAt),
+		ID:               po.ID,
+		LibraryID:        po.LibraryID,
+		Kind:             po.Kind,
+		Title:            po.Title,
+		Content:          po.Content,
+		SourceName:       po.SourceName,
+		ContentHash:      po.ContentHash,
+		FileID:           po.FileID,
+		FileName:         po.FileName,
+		MimeType:         po.MimeType,
+		FileSize:         po.FileSize,
+		Status:           int32(po.Status),
+		ValidFrom:        tsToTimePtr(po.ValidFrom),
+		ValidTo:          tsToTimePtr(po.ValidTo),
+		IndexedAt:        tsToTimePtr(po.IndexedAt),
+		IndexedEmbedder:  po.IndexedEmbedder,
+		IndexState:       int32(po.IndexState),
+		IndexRequestedAt: tsToTimePtr(po.IndexRequestedAt),
+		IndexError:       po.IndexError,
+		CreatedBy:        po.CreatedBy,
+		UpdatedBy:        po.UpdatedBy,
+		CreatedAt:        tsToTime(po.CreatedAt),
+		UpdatedAt:        tsToTimePtr(po.UpdatedAt),
+		DeletedAt:        tsToTimePtr(po.DeletedAt),
 	}
 }
 
@@ -389,44 +395,9 @@ func (r *knowledgeRepo) ListDocumentsByLibrary(ctx context.Context, auth biz.Ide
 	return out, nil
 }
 
-// CreateDocument 创建条目；租户取会话。file 条目的原件事实（file_id /
-// file_name / mime_type / file_size）随目录行一次落库，创建后不变——重解析
-// 只经 UpdateDocument 更新解析产物 content 与 content_hash。
-func (r *knowledgeRepo) CreateDocument(ctx context.Context, auth biz.Identity, d *biz.KnowledgeDocument) (*biz.KnowledgeDocument, error) {
-	var out *biz.KnowledgeDocument
-	err := r.data.IdentityTx(ctx, pgAuth(auth), func(s *IdentityTx) error {
-		row, err := s.Q().InsertKbDocument(ctx, gen.InsertKbDocumentParams{
-			ID:          newID(),
-			LibraryID:   d.LibraryID,
-			Kind:        d.Kind,
-			Title:       d.Title,
-			Content:     d.Content,
-			SourceName:  d.SourceName,
-			ContentHash: d.ContentHash,
-			FileID:      d.FileID,
-			FileName:    d.FileName,
-			MimeType:    d.MimeType,
-			FileSize:    d.FileSize,
-			Status:      int16(d.Status),
-			ValidFrom:   timeToTS(d.ValidFrom),
-			ValidTo:     timeToTS(d.ValidTo),
-			CreatedBy:   auth.UserID,
-			UpdatedBy:   auth.UserID,
-		})
-		if err != nil {
-			return err
-		}
-		out = toBizDocument(&row)
-		return nil
-	})
-	if err != nil {
-		return nil, mapStorageError(err, biz.ErrDocumentNotFound, biz.ErrDocumentInvalidArgument, biz.ErrDocumentInvalidArgument)
-	}
-	return out, nil
-}
-
 // UpdateDocument 覆盖可变字段：先锁目标行，沿用其索引事实（indexed_at/
 // indexed_embedder 不经本路径变更，由 MarkDocumentIndexed 单独回写）。
+// 携带事件登记的复合变体见 UpdateDocumentAndQueueIndex。
 func (r *knowledgeRepo) UpdateDocument(ctx context.Context, auth biz.Identity, d *biz.KnowledgeDocument) (*biz.KnowledgeDocument, error) {
 	var out *biz.KnowledgeDocument
 	err := r.data.IdentityTx(ctx, pgAuth(auth), func(s *IdentityTx) error {
@@ -446,27 +417,6 @@ func (r *knowledgeRepo) UpdateDocument(ctx context.Context, auth biz.Identity, d
 			IndexedEmbedder: current.IndexedEmbedder,
 			UpdatedBy:       auth.UserID,
 			ID:              d.ID,
-		})
-		if err != nil {
-			return err
-		}
-		out = toBizDocument(&row)
-		return nil
-	})
-	if err != nil {
-		return nil, mapStorageError(err, biz.ErrDocumentNotFound, biz.ErrDocumentInvalidArgument, biz.ErrDocumentInvalidArgument)
-	}
-	return out, nil
-}
-
-// MarkDocumentIndexed 回写最近一次成功摄取的时间与空间键。
-func (r *knowledgeRepo) MarkDocumentIndexed(ctx context.Context, auth biz.Identity, id int64, embedder string) (*biz.KnowledgeDocument, error) {
-	var out *biz.KnowledgeDocument
-	err := r.data.IdentityTx(ctx, pgAuth(auth), func(s *IdentityTx) error {
-		row, err := s.Q().MarkKbDocumentIndexed(ctx, gen.MarkKbDocumentIndexedParams{
-			IndexedEmbedder: &embedder,
-			UpdatedBy:       auth.UserID,
-			ID:              id,
 		})
 		if err != nil {
 			return err

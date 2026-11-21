@@ -6,6 +6,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 )
 
 // 知识库切分区分串的用例测试：库级字段的缺省、显式空串、更新保持与长度
@@ -143,7 +144,8 @@ func TestDeleteDocument_when_library_invisible_rejects_before_chunk_clear(t *tes
 }
 
 // libraryFakeRepo 是知识库用例单测的仓储替身：记录写入的库与条目，读取返回
-// 预置的库与条目；未覆盖的方法沿用嵌入接口零值（触达即 panic）。
+// 预置的库与条目；未覆盖的方法沿用嵌入接口零值（触达即 panic）。消费侧
+// 幂等登记恒命中（成功路径），失败回写记录消息。
 type libraryFakeRepo struct {
 	KnowledgeRepo
 	existing   *KnowledgeLibrary
@@ -151,9 +153,20 @@ type libraryFakeRepo struct {
 	created    *KnowledgeLibrary
 	updated    *KnowledgeLibrary
 	createdDoc *KnowledgeDocument
+	// 异步摄取事实：重建请求与队列写入的记录、失败回写的原因。
+	reindexRequested []int64
+	queuedDocs       []*KnowledgeDocument
+	failedMessages   []string
 }
 
 func (r *libraryFakeRepo) GetLibrary(context.Context, Identity, int64) (*KnowledgeLibrary, error) {
+	if r.existing == nil {
+		return nil, ErrLibraryNotFound
+	}
+	return r.existing, nil
+}
+
+func (r *libraryFakeRepo) GetLibraryByID(context.Context, Identity, int64) (*KnowledgeLibrary, error) {
 	if r.existing == nil {
 		return nil, ErrLibraryNotFound
 	}
@@ -175,10 +188,13 @@ func (r *libraryFakeRepo) ListDocumentsByLibrary(context.Context, Identity, int6
 }
 
 func (r *libraryFakeRepo) GetDocument(context.Context, Identity, int64) (*KnowledgeDocument, error) {
-	if r.doc == nil {
-		return nil, ErrDocumentNotFound
+	if r.doc != nil {
+		return r.doc, nil
 	}
-	return r.doc, nil
+	if r.createdDoc != nil {
+		return r.createdDoc, nil
+	}
+	return nil, ErrDocumentNotFound
 }
 
 func (r *libraryFakeRepo) CreateDocument(_ context.Context, _ Identity, d *KnowledgeDocument) (*KnowledgeDocument, error) {
@@ -186,17 +202,49 @@ func (r *libraryFakeRepo) CreateDocument(_ context.Context, _ Identity, d *Knowl
 	if d.ID == 0 {
 		d.ID = 2
 	}
+	r.queuedDocs = append(r.queuedDocs, d)
 	return d, nil
 }
 
-func (r *libraryFakeRepo) MarkDocumentIndexed(context.Context, Identity, int64, string) (*KnowledgeDocument, error) {
+func (r *libraryFakeRepo) UpdateDocumentAndQueueIndex(_ context.Context, _ Identity, d *KnowledgeDocument) (*KnowledgeDocument, error) {
+	r.queuedDocs = append(r.queuedDocs, d)
+	return d, nil
+}
+
+func (r *libraryFakeRepo) RequestDocumentReindex(_ context.Context, _ Identity, id int64) (*KnowledgeDocument, error) {
+	r.reindexRequested = append(r.reindexRequested, id)
+	// 复合事务的回填事实（真实仓储登记事件后置同步中并回读行）。
+	return &KnowledgeDocument{ID: id, IndexState: DocumentIndexSyncing}, nil
+}
+
+func (r *libraryFakeRepo) BeginDocumentIndex(context.Context, Identity, int64, string, time.Time) (bool, error) {
+	return true, nil
+}
+
+func (r *libraryFakeRepo) MarkDocumentIndexed(_ context.Context, _ Identity, _ int64, _ string, _ string) (*KnowledgeDocument, error) {
 	if r.createdDoc != nil {
 		return r.createdDoc, nil
 	}
 	return r.doc, nil
 }
 
+func (r *libraryFakeRepo) MarkDocumentIndexFailed(_ context.Context, _ Identity, _ int64, _ string, message string) error {
+	r.failedMessages = append(r.failedMessages, message)
+	return nil
+}
+
 func strPtr(s string) *string { return &s }
+
+// indexRequest 构造消费侧索引请求（操作者身份与 libraryAuth 对齐）。
+func indexRequest(id int64) DocumentIndexRequest {
+	return DocumentIndexRequest{
+		TenantID:    libraryAuth().TenantID,
+		UserID:      libraryAuth().UserID,
+		DocumentID:  id,
+		EventID:     "evt-1",
+		RequestedAt: time.Now(),
+	}
+}
 
 func newLibraryUsecaseForTest(t *testing.T, repo KnowledgeRepo, store *mockVectorStore) *KnowledgeUsecase {
 	t.Helper()
@@ -310,7 +358,48 @@ func TestUpdateLibrary_without_delimiter_for_missing_library_returns_not_found(t
 	}
 }
 
-func TestReindexDocument_uses_library_delimiter_value_for_chunking(t *testing.T) {
+func TestReindexDocument_queues_index_request_without_ingesting(t *testing.T) {
+	content := "甲\n\n乙|丙"
+	store := &mockVectorStore{}
+	repo := &libraryFakeRepo{
+		existing: &KnowledgeLibrary{ID: 1, Status: KnowledgeStatusEnabled, ChunkSize: 800, ChunkOverlap: 100, ChunkDelimiter: strPtr("\n\n")},
+		doc:      &KnowledgeDocument{ID: 2, LibraryID: 1, Title: "t", Content: &content, Status: KnowledgeStatusEnabled},
+	}
+	uc := newLibraryUsecaseForTest(t, repo, store)
+
+	out, err := uc.ReindexDocument(ingestCtx(), libraryAuth(), 2)
+	if err != nil {
+		t.Fatalf("ReindexDocument: %v", err)
+	}
+	if len(repo.reindexRequested) != 1 || repo.reindexRequested[0] != 2 {
+		t.Fatalf("reindex requests = %v, want [2]", repo.reindexRequested)
+	}
+	if out.IndexState != DocumentIndexSyncing {
+		t.Fatalf("returned index state = %d, want syncing", out.IndexState)
+	}
+	// 摄取不在请求内发生：向量存储零写入。
+	if len(store.added) != 0 {
+		t.Fatalf("chunks ingested synchronously: %+v", store.added)
+	}
+
+	// 空正文的 text 条目在发布现场拒绝，不流到消费侧重试。
+	emptyRepo := &libraryFakeRepo{
+		existing: repo.existing,
+		doc:      &KnowledgeDocument{ID: 3, LibraryID: 1, Kind: DocumentKindText, Title: "empty"},
+	}
+	emptyUC := newLibraryUsecaseForTest(t, emptyRepo, &mockVectorStore{})
+	if _, err := emptyUC.ReindexDocument(ingestCtx(), libraryAuth(), 3); !errors.Is(err, ErrDocumentInvalidArgument) {
+		t.Fatalf("ReindexDocument(empty content) = %v, want ErrDocumentInvalidArgument", err)
+	}
+	if len(emptyRepo.reindexRequested) != 0 {
+		t.Fatalf("reindex request queued despite invalid content: %v", emptyRepo.reindexRequested)
+	}
+}
+
+// HandleDocumentIndex 是异步摄取的消费入口：库级切分参数与上下文开关在
+// 消费现场生效（与原同步链路同一管线），以下三个用例沿消费路径验证。
+
+func TestHandleDocumentIndex_uses_library_delimiter_value_for_chunking(t *testing.T) {
 	for name, tc := range map[string]struct {
 		delimiter string
 		want      []string
@@ -328,8 +417,10 @@ func TestReindexDocument_uses_library_delimiter_value_for_chunking(t *testing.T)
 			}
 			uc := newLibraryUsecaseForTest(t, repo, store)
 
-			if _, err := uc.ReindexDocument(ingestCtx(), libraryAuth(), 2); err != nil {
-				t.Fatalf("ReindexDocument: %v", err)
+			// 裸 ctx（不带认证身份）：消费链路的操作者身份只能来自事件载荷
+			// 注入——回归守卫，防「摄取管线读不到身份」静默回退为重试失败。
+			if err := uc.HandleDocumentIndex(context.Background(), indexRequest(2)); err != nil {
+				t.Fatalf("HandleDocumentIndex: %v", err)
 			}
 			got := make([]string, 0, len(store.added))
 			for _, d := range store.added {
@@ -374,7 +465,19 @@ func TestCreateDocument_accepts_text_markdown_and_defaults_text(t *testing.T) {
 			if repo.createdDoc.Kind != tc.wantKind {
 				t.Fatalf("persisted kind = %q, want %q", repo.createdDoc.Kind, tc.wantKind)
 			}
-			// markdown 条目切片带 heading_path，text 条目保持既有 metadata 形状。
+			// 首摄事件随创建登记（outbox 复合事务），摄取不在请求内发生。
+			if len(repo.queuedDocs) != 1 || repo.queuedDocs[0].ID != created.ID {
+				t.Fatalf("queued index requests = %d, want 1 for created doc", len(repo.queuedDocs))
+			}
+			if len(store.added) != 0 {
+				t.Fatalf("chunks ingested synchronously: %+v", store.added)
+			}
+
+			// 消费侧摄取：markdown 条目切片带 heading_path，text 条目保持
+			// 既有 metadata 形状。
+			if err := uc.HandleDocumentIndex(ingestCtx(), indexRequest(created.ID)); err != nil {
+				t.Fatalf("HandleDocumentIndex(kind=%q): %v", tc.kind, err)
+			}
 			_, hasPath := store.added[0].Metadata["heading_path"]
 			if tc.wantKind == DocumentKindMarkdown && !hasPath {
 				t.Fatalf("markdown chunk metadata = %v, want heading_path", store.added[0].Metadata)
@@ -438,7 +541,7 @@ func TestUpdateDocument_with_changed_kind_rejected(t *testing.T) {
 	}
 }
 
-func TestReindexDocument_markdown_doc_chunks_carry_heading_path(t *testing.T) {
+func TestHandleDocumentIndex_markdown_doc_chunks_carry_heading_path(t *testing.T) {
 	content := "# 部署\n\n数据库正文"
 	store := &mockVectorStore{}
 	repo := &libraryFakeRepo{
@@ -449,18 +552,18 @@ func TestReindexDocument_markdown_doc_chunks_carry_heading_path(t *testing.T) {
 	}
 	uc := newLibraryUsecaseForTest(t, repo, store)
 
-	if _, err := uc.ReindexDocument(ingestCtx(), libraryAuth(), 2); err != nil {
-		t.Fatalf("ReindexDocument: %v", err)
+	if err := uc.HandleDocumentIndex(ingestCtx(), indexRequest(2)); err != nil {
+		t.Fatalf("HandleDocumentIndex: %v", err)
 	}
 	if len(store.added) != 1 || store.added[0].Metadata["heading_path"] != "部署" {
 		t.Fatalf("chunks = %+v, want one chunk with heading_path 部署", store.added)
 	}
 }
 
-// TestReindexDocument_contextual_flag_drives_prefix_generation 验证库级
-// 上下文检索开关透传到摄取管线：开启时重建索引触发文档摘要与块级前缀
+// TestHandleDocumentIndex_contextual_flag_drives_prefix_generation 验证库级
+// 上下文检索开关透传到摄取管线：开启时消费摄取触发文档摘要与块级前缀
 // 调用（前缀生效的必要条件），关闭时零调用。
-func TestReindexDocument_contextual_flag_drives_prefix_generation(t *testing.T) {
+func TestHandleDocumentIndex_contextual_flag_drives_prefix_generation(t *testing.T) {
 	content := "甲\n\n乙|丙"
 	for name, tc := range map[string]struct {
 		contextual bool
@@ -482,8 +585,8 @@ func TestReindexDocument_contextual_flag_drives_prefix_generation(t *testing.T) 
 			}
 			uc := NewKnowledgeUsecase(repo, nil, store, ingest, nil, nil, nil)
 
-			if _, err := uc.ReindexDocument(ingestCtx(), libraryAuth(), 2); err != nil {
-				t.Fatalf("ReindexDocument: %v", err)
+			if err := uc.HandleDocumentIndex(ingestCtx(), indexRequest(2)); err != nil {
+				t.Fatalf("HandleDocumentIndex: %v", err)
 			}
 			// 内容切 2 块：一次摘要 + 两次块级前缀；开关关闭时零调用。
 			if len(completer.prompts) != tc.wantCalls {

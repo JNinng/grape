@@ -153,7 +153,7 @@ func runServe(args []string) int {
 	)
 	log.SetDefault(logger)
 
-	app, cleanup, err := wireApp(bc.Server, bc.Data, bc.Auth, bc.Agent, bc.Vector, bc.Telemetry, bc.Oss, bc.DocParse, secretRegistry, logger)
+	app, cleanup, err := wireApp(bc.Server, bc.Data, bc.Auth, bc.Agent, bc.Vector, bc.Telemetry, bc.Oss, bc.DocParse, bc.Event, secretRegistry, logger)
 	if err != nil {
 		panic(err)
 	}
@@ -165,9 +165,9 @@ func runServe(args []string) int {
 	return 0
 }
 
-// newApp 组装 Kratos 应用。task 是后台维护任务，以 transport.Server
-// 的身份随应用启停。
-func newApp(logger *slog.Logger, gs *grpc.Server, hs *http.Server, mt *task.MaintenanceTask) *kratos.App {
+// newApp 组装 Kratos 应用。mt 是后台维护任务、kt 是知识条目索引事件
+// 消费任务，均以 transport.Server 的身份随应用启停。
+func newApp(logger *slog.Logger, gs *grpc.Server, hs *http.Server, mt *task.MaintenanceTask, kt *task.KnowledgeIndexTask) *kratos.App {
 	return kratos.New(
 		kratos.ID(id),
 		kratos.Name(Name),
@@ -178,6 +178,7 @@ func newApp(logger *slog.Logger, gs *grpc.Server, hs *http.Server, mt *task.Main
 			gs,
 			hs,
 			mt,
+			kt,
 		),
 	)
 }

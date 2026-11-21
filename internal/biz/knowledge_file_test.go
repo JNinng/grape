@@ -196,14 +196,26 @@ func TestUploadDocument_text_file_ingests_direct_route_with_sniffed_facts(t *tes
 	if f.objects.putKey != "kb-file/9" || string(f.objects.putBody) != uploadText || f.objects.putType != *out.MimeType {
 		t.Fatalf("object put facts wrong: key=%s type=%s", f.objects.putKey, f.objects.putType)
 	}
-	// 解析器不参与纯文本档位；正文经内容识别处理后落目录行。
+	// 解析与摄取不在请求内发生：解析器零调用、目录行未回写正文、无 chunk。
+	if f.parser.calls != 0 || len(f.repo.updated) != 0 || len(f.store.added) != 0 {
+		t.Fatalf("ingest ran synchronously: parser=%d updated=%d chunks=%d",
+			f.parser.calls, len(f.repo.updated), len(f.store.added))
+	}
+	if len(f.repo.queuedDocs) != 1 {
+		t.Fatalf("index requests queued = %d, want 1", len(f.repo.queuedDocs))
+	}
+
+	// 消费侧：直出档免解析器，正文经内容识别处理后落目录行并按 text
+	// 切分（heading_path 不入 metadata）。
+	if err := f.uc.HandleDocumentIndex(ingestCtx(), indexRequest(out.ID)); err != nil {
+		t.Fatalf("HandleDocumentIndex: %v", err)
+	}
 	if f.parser.calls != 0 {
 		t.Fatalf("parser calls = %d, want 0 for direct route", f.parser.calls)
 	}
 	if len(f.repo.updated) != 1 || f.repo.updated[0].Content == nil || !strings.Contains(*f.repo.updated[0].Content, "纯文本正文") {
 		t.Fatalf("parse product not written: %+v", f.repo.updated)
 	}
-	// 摄取按 text 切分（heading_path 不入 metadata）。
 	if len(f.store.added) == 0 || f.store.added[0].Metadata["heading_path"] != nil {
 		t.Fatalf("chunks not ingested as text kind: %+v", f.store.added)
 	}
@@ -227,51 +239,67 @@ func TestUploadDocument_unsupported_extension_rejected_without_side_effects(t *t
 	}
 }
 
-func TestUploadDocument_external_parse_unavailable_keeps_row_for_retry(t *testing.T) {
+func TestUploadDocument_external_parse_unavailable_fails_at_consume_with_writeback(t *testing.T) {
 	f := newUploadFixture(t)
 	f.parser.err = fileParseUnavailableError()
 
+	// 上传识别只做三层校验（无外部解析调用）：请求成功返回同步中条目。
 	out, err := f.uc.UploadDocument(ingestCtx(), libraryAuth(), &KnowledgeFileUpload{
 		LibraryID: 1,
 		Title:     "paper",
 		FileName:  "paper.pdf",
 		Body:      []byte("%PDF-1.7\n%%EOF\n\n" + strings.Repeat("payload ", 20)),
 	})
-	if !errors.Is(err, ErrDocumentIndexFailed) {
-		t.Fatalf("err = %v, want ErrDocumentIndexFailed", err)
+	if err != nil {
+		t.Fatalf("err = %v, want nil (parse deferred to consumer)", err)
 	}
-	if out != nil {
-		t.Fatalf("out = %+v, want nil on failure", out)
+	if f.repo.createdDoc == nil || len(f.repo.queuedDocs) != 1 {
+		t.Fatalf("directory row not retained or event not queued: created=%v queued=%d",
+			f.repo.createdDoc, len(f.repo.queuedDocs))
+	}
+
+	// 消费侧解析失败：错误包装 ErrDocumentIndexFailed，失败原因回写目录行
+	// （事件设施按重试策略重投）。
+	err = f.uc.HandleDocumentIndex(ingestCtx(), indexRequest(out.ID))
+	if !errors.Is(err, ErrDocumentIndexFailed) {
+		t.Fatalf("consume err = %v, want ErrDocumentIndexFailed", err)
+	}
+	if len(f.repo.failedMessages) != 1 || f.repo.failedMessages[0] == "" {
+		t.Fatalf("index failure writeback = %v, want one non-empty message", f.repo.failedMessages)
 	}
 	// 目录行与介质行保留（可重解析），解析产物未回写。
-	if f.repo.createdDoc == nil || len(f.repo.updated) != 0 {
-		t.Fatalf("directory row not retained: created=%v updated=%d", f.repo.createdDoc, len(f.repo.updated))
+	if len(f.repo.updated) != 0 {
+		t.Fatalf("parse product written on failure: %+v", f.repo.updated)
 	}
 	if f.files.created == nil || len(f.files.deleted) != 0 {
 		t.Fatalf("media row not retained: created=%v deleted=%v", f.files.created, f.files.deleted)
 	}
 }
 
-func TestUploadDocument_garbled_text_keeps_row_and_fails_indexing(t *testing.T) {
+func TestUploadDocument_garbled_text_fails_indexing_at_consume(t *testing.T) {
 	f := newUploadFixture(t)
 	// 乱码字节：UTF-16LE BOM + 未配对代理项（内容识别判定乱码）。
 	garbled := []byte{0xFF, 0xFE, 0x00, 0xD8, 0x00, 0xD8, 0x00, 0xD8}
 
-	_, err := f.uc.UploadDocument(ingestCtx(), libraryAuth(), &KnowledgeFileUpload{
+	out, err := f.uc.UploadDocument(ingestCtx(), libraryAuth(), &KnowledgeFileUpload{
 		LibraryID: 1,
 		Title:     "broken",
 		FileName:  "broken.txt",
 		Body:      garbled,
 	})
-	if !errors.Is(err, ErrDocumentIndexFailed) {
-		t.Fatalf("err = %v, want ErrDocumentIndexFailed", err)
+	if err != nil {
+		t.Fatalf("err = %v, want nil (content check deferred to consumer)", err)
 	}
-	if f.repo.createdDoc == nil || len(f.repo.updated) != 0 {
-		t.Fatalf("failure not retained as directory row: created=%v updated=%d", f.repo.createdDoc, len(f.repo.updated))
+	if err := f.uc.HandleDocumentIndex(ingestCtx(), indexRequest(out.ID)); !errors.Is(err, ErrDocumentIndexFailed) {
+		t.Fatalf("consume err = %v, want ErrDocumentIndexFailed", err)
+	}
+	if f.repo.createdDoc == nil || len(f.repo.failedMessages) != 1 {
+		t.Fatalf("failure not retained as directory row with writeback: created=%v failed=%d",
+			f.repo.createdDoc, len(f.repo.failedMessages))
 	}
 }
 
-func TestReindexDocument_file_rereparses_from_media_as_markdown(t *testing.T) {
+func TestHandleDocumentIndex_file_rereparses_from_media_as_markdown(t *testing.T) {
 	f := newUploadFixture(t)
 	html := "<html><body><h1>Parsed Title</h1><p>" + strings.Repeat("段落文本，满足阈值。", 6) + "</p></body></html>"
 	f.objects.objects = map[string][]byte{"kb-file/9": []byte(html)}
@@ -286,8 +314,9 @@ func TestReindexDocument_file_rereparses_from_media_as_markdown(t *testing.T) {
 		FileID: &fileID, FileName: &fileName, MimeType: &mimeType, FileSize: &size,
 	}
 
-	out, err := f.uc.ReindexDocument(ingestCtx(), libraryAuth(), 2)
-	if err != nil {
+	// 裸 ctx（不带认证身份）：消费链路的操作者身份只能来自事件载荷注入
+	// （重解析与摄取管线同此口径）。
+	if err := f.uc.HandleDocumentIndex(context.Background(), indexRequest(2)); err != nil {
 		t.Fatalf("err = %v", err)
 	}
 	if f.parser.calls != 1 || !strings.Contains(f.parser.markdownInput(), "text/html") {
@@ -305,15 +334,17 @@ func TestReindexDocument_file_rereparses_from_media_as_markdown(t *testing.T) {
 	if _, hasHeading := f.store.added[0].Metadata["heading_path"]; !hasHeading {
 		t.Fatalf("markdown chunks lack heading_path: %+v", f.store.added[0].Metadata)
 	}
-	_ = out
 }
 
-func TestReindexDocument_file_without_media_reference_fails(t *testing.T) {
+func TestHandleDocumentIndex_file_without_media_reference_fails(t *testing.T) {
 	f := newUploadFixture(t)
 	f.repo.doc = &KnowledgeDocument{ID: 2, LibraryID: 1, Kind: DocumentKindFile, Title: "broken"}
 
-	if _, err := f.uc.ReindexDocument(ingestCtx(), libraryAuth(), 2); !errors.Is(err, ErrDocumentIndexFailed) {
+	if err := f.uc.HandleDocumentIndex(ingestCtx(), indexRequest(2)); !errors.Is(err, ErrDocumentIndexFailed) {
 		t.Fatalf("err = %v, want ErrDocumentIndexFailed", err)
+	}
+	if len(f.repo.failedMessages) != 1 {
+		t.Fatalf("index failure writeback calls = %d, want 1", len(f.repo.failedMessages))
 	}
 }
 

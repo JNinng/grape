@@ -34,7 +34,7 @@ import (
 // Injectors from wire.go:
 
 // wireApp 装配 Kratos 应用。
-func wireApp(confServer *conf.Server, confData *conf.Data, auth *conf.Auth, confAgent *conf.Agent, confVector *conf.Vector, confTelemetry *conf.Telemetry, confOSS *conf.OSS, docParse *conf.DocParse, registry *secret.Registry, logger *slog.Logger) (*kratos.App, func(), error) {
+func wireApp(confServer *conf.Server, confData *conf.Data, auth *conf.Auth, confAgent *conf.Agent, confVector *conf.Vector, confTelemetry *conf.Telemetry, confOSS *conf.OSS, docParse *conf.DocParse, event *conf.Event, registry *secret.Registry, logger *slog.Logger) (*kratos.App, func(), error) {
 	setup, cleanup, err := telemetry.NewSetup(confTelemetry, logger)
 	if err != nil {
 		return nil, nil, err
@@ -108,23 +108,22 @@ func wireApp(confServer *conf.Server, confData *conf.Data, auth *conf.Auth, conf
 	redactRegistry := biz.NewRedactRegistry()
 	modelCallLogUsecase := biz.NewModelCallLogUsecase(modelCallLogRepo, redactRegistry)
 	agentModelCallService := service.NewAgentModelCallService(modelCallLogUsecase)
-	knowledgeRepo := pg_sqlc.NewKnowledgeRepo(pg_sqlcData)
-	modelRepo := pg_sqlc.NewModelRepo(pg_sqlcData)
-	tokenizer, cleanup3, err := gsetokenizer.New()
+	bus, cleanup3, err := data.NewEventBus(pg_sqlcData, event, logger)
 	if err != nil {
 		cleanup2()
 		cleanup()
 		return nil, nil, err
 	}
-	vectorStoreSupply, cleanup4, err := vector.NewVectorStoreSupply(confVector, pg_sqlcData, tokenizer)
+	knowledgeRepo := pg_sqlc.NewKnowledgeRepo(pg_sqlcData, bus)
+	modelRepo := pg_sqlc.NewModelRepo(pg_sqlcData)
+	tokenizer, cleanup4, err := gsetokenizer.New()
 	if err != nil {
 		cleanup3()
 		cleanup2()
 		cleanup()
 		return nil, nil, err
 	}
-	retrievalLogRepo := pg_sqlc.NewRetrievalLogRepo(pg_sqlcData)
-	vectorStore, cleanup5, err := vector.NewLoggedVectorStore(vectorStoreSupply, retrievalLogRepo, redactRegistry)
+	vectorStoreSupply, cleanup5, err := vector.NewVectorStoreSupply(confVector, pg_sqlcData, tokenizer)
 	if err != nil {
 		cleanup4()
 		cleanup3()
@@ -132,8 +131,8 @@ func wireApp(confServer *conf.Server, confData *conf.Data, auth *conf.Auth, conf
 		cleanup()
 		return nil, nil, err
 	}
-	secretCipher := pg_sqlc.NewSecretCipher(registry)
-	modelResolver, cleanup6, err := pg_sqlc.NewModelCatalog(confAgent, confVector, pg_sqlcData, secretCipher)
+	retrievalLogRepo := pg_sqlc.NewRetrievalLogRepo(pg_sqlcData)
+	vectorStore, cleanup6, err := vector.NewLoggedVectorStore(vectorStoreSupply, retrievalLogRepo, redactRegistry)
 	if err != nil {
 		cleanup5()
 		cleanup4()
@@ -142,7 +141,8 @@ func wireApp(confServer *conf.Server, confData *conf.Data, auth *conf.Auth, conf
 		cleanup()
 		return nil, nil, err
 	}
-	embedder, cleanup7, err := openaiembedder.New(modelResolver, confVector, modelCallLogUsecase)
+	secretCipher := pg_sqlc.NewSecretCipher(registry)
+	modelResolver, cleanup7, err := pg_sqlc.NewModelCatalog(confAgent, confVector, pg_sqlcData, secretCipher)
 	if err != nil {
 		cleanup6()
 		cleanup5()
@@ -152,8 +152,20 @@ func wireApp(confServer *conf.Server, confData *conf.Data, auth *conf.Auth, conf
 		cleanup()
 		return nil, nil, err
 	}
-	completer, cleanup8, err := openaicompleter.New(modelResolver, modelCallLogUsecase)
+	embedder, cleanup8, err := openaiembedder.New(modelResolver, confVector, modelCallLogUsecase)
 	if err != nil {
+		cleanup7()
+		cleanup6()
+		cleanup5()
+		cleanup4()
+		cleanup3()
+		cleanup2()
+		cleanup()
+		return nil, nil, err
+	}
+	completer, cleanup9, err := openaicompleter.New(modelResolver, modelCallLogUsecase)
+	if err != nil {
+		cleanup8()
 		cleanup7()
 		cleanup6()
 		cleanup5()
@@ -164,31 +176,6 @@ func wireApp(confServer *conf.Server, confData *conf.Data, auth *conf.Auth, conf
 		return nil, nil, err
 	}
 	documentUsecase, err := biz.NewDocumentUsecaseDefault(vectorStore, embedder, modelResolver, completer)
-	if err != nil {
-		cleanup8()
-		cleanup7()
-		cleanup6()
-		cleanup5()
-		cleanup4()
-		cleanup3()
-		cleanup2()
-		cleanup()
-		return nil, nil, err
-	}
-	knowledgeFileRepo := pg_sqlc.NewKnowledgeFileRepo(pg_sqlcData)
-	ossConfigResolver, cleanup9, err := pg_sqlc.NewOSSConfigResolver(pg_sqlcData)
-	if err != nil {
-		cleanup8()
-		cleanup7()
-		cleanup6()
-		cleanup5()
-		cleanup4()
-		cleanup3()
-		cleanup2()
-		cleanup()
-		return nil, nil, err
-	}
-	objectStore, cleanup10, err := ossclient.New(ossConfigResolver)
 	if err != nil {
 		cleanup9()
 		cleanup8()
@@ -201,7 +188,21 @@ func wireApp(confServer *conf.Server, confData *conf.Data, auth *conf.Auth, conf
 		cleanup()
 		return nil, nil, err
 	}
-	fileParser, cleanup11, err := docparse.New(docParse, modelCallLogUsecase)
+	knowledgeFileRepo := pg_sqlc.NewKnowledgeFileRepo(pg_sqlcData)
+	ossConfigResolver, cleanup10, err := pg_sqlc.NewOSSConfigResolver(pg_sqlcData)
+	if err != nil {
+		cleanup9()
+		cleanup8()
+		cleanup7()
+		cleanup6()
+		cleanup5()
+		cleanup4()
+		cleanup3()
+		cleanup2()
+		cleanup()
+		return nil, nil, err
+	}
+	objectStore, cleanup11, err := ossclient.New(ossConfigResolver)
 	if err != nil {
 		cleanup10()
 		cleanup9()
@@ -215,9 +216,25 @@ func wireApp(confServer *conf.Server, confData *conf.Data, auth *conf.Auth, conf
 		cleanup()
 		return nil, nil, err
 	}
-	knowledgeUsecase := biz.NewKnowledgeUsecase(knowledgeRepo, modelRepo, vectorStore, documentUsecase, knowledgeFileRepo, objectStore, fileParser)
-	reranker, cleanup12, err := openaireranker.New(modelResolver, modelCallLogUsecase)
+	fileParser, cleanup12, err := docparse.New(docParse, modelCallLogUsecase)
 	if err != nil {
+		cleanup11()
+		cleanup10()
+		cleanup9()
+		cleanup8()
+		cleanup7()
+		cleanup6()
+		cleanup5()
+		cleanup4()
+		cleanup3()
+		cleanup2()
+		cleanup()
+		return nil, nil, err
+	}
+	knowledgeUsecase := biz.NewKnowledgeUsecase(knowledgeRepo, modelRepo, vectorStore, documentUsecase, knowledgeFileRepo, objectStore, fileParser)
+	reranker, cleanup13, err := openaireranker.New(modelResolver, modelCallLogUsecase)
+	if err != nil {
+		cleanup12()
 		cleanup11()
 		cleanup10()
 		cleanup9()
@@ -233,6 +250,7 @@ func wireApp(confServer *conf.Server, confData *conf.Data, auth *conf.Auth, conf
 	}
 	knowledgeSearchUsecase, err := biz.NewKnowledgeSearchUsecase(vectorStore, embedder, modelResolver, reranker, knowledgeUsecase, retrievalLogRepo, redactRegistry)
 	if err != nil {
+		cleanup13()
 		cleanup12()
 		cleanup11()
 		cleanup10()
@@ -251,8 +269,9 @@ func wireApp(confServer *conf.Server, confData *conf.Data, auth *conf.Auth, conf
 	modelUsecase := biz.NewModelUsecase(modelRepo, secretCipher)
 	modelService := service.NewModelService(modelUsecase)
 	grpcServer := server.NewGRPCServer(confServer, setup, traceMiddleware, middlewareMiddleware, operationAuditMiddleware, permissionMiddleware, userService, deptService, userGroupService, roleService, menuService, dictService, configService, tenantConfigService, featureFlagService, translationService, tenantService, permissionService, sessionService, sessionAdminService, auditService, queryService, agentModelCallService, knowledgeService, modelService)
-	service2, cleanup13, err := agent.NewSessionService(confAgent, confData)
+	service2, cleanup14, err := agent.NewSessionService(confAgent, confData)
 	if err != nil {
+		cleanup13()
 		cleanup12()
 		cleanup11()
 		cleanup10()
@@ -275,8 +294,9 @@ func wireApp(confServer *conf.Server, confData *conf.Data, auth *conf.Auth, conf
 	runtimeMetrics := ops.NewRuntimeMetrics()
 	auditRepo := pg_sqlc.NewAuditRepo(pg_sqlcData)
 	auditUsecase := biz.NewAuditUsecase(auditRepo, redactRegistry)
-	stack, cleanup14, err := agent.NewStack(confAgent, logger, service2, vectorstoreVectorStore, userUsecase, knowledgeSearchUsecase, grantUsecase, dialogueUsecase, modelResolver, runtimeMetrics, auditUsecase)
+	stack, cleanup15, err := agent.NewStack(confAgent, logger, service2, vectorstoreVectorStore, userUsecase, knowledgeSearchUsecase, grantUsecase, dialogueUsecase, modelResolver, runtimeMetrics, auditUsecase)
 	if err != nil {
+		cleanup14()
 		cleanup13()
 		cleanup12()
 		cleanup11()
@@ -302,8 +322,9 @@ func wireApp(confServer *conf.Server, confData *conf.Data, auth *conf.Auth, conf
 	agentAuditService := service.NewAgentAuditService(auditUsecase)
 	retrievalLogUsecase := biz.NewRetrievalLogUsecase(retrievalLogRepo)
 	agentRetrievalService := service.NewAgentRetrievalService(retrievalLogUsecase)
-	s3Handler, cleanup15, err := oss.NewHandler(confOSS, pg_sqlcData)
+	s3Handler, cleanup16, err := oss.NewHandler(confOSS, pg_sqlcData)
 	if err != nil {
+		cleanup15()
 		cleanup14()
 		cleanup13()
 		cleanup12()
@@ -323,6 +344,7 @@ func wireApp(confServer *conf.Server, confData *conf.Data, auth *conf.Auth, conf
 	webHandler := server.NewWebHandler(agentService)
 	httpServer, err := server.NewHTTPServer(confServer, setup, traceMiddleware, routeTimeoutMiddleware, middlewareMiddleware, operationAuditMiddleware, permissionMiddleware, handler, userService, deptService, userGroupService, roleService, menuService, dictService, configService, tenantConfigService, featureFlagService, translationService, tenantService, permissionService, sessionService, sessionAdminService, auditService, queryService, agentService, agentSessionsService, agentEventWindowService, agentAuditService, agentRetrievalService, agentModelCallService, knowledgeService, modelService, s3Handler, webHandler)
 	if err != nil {
+		cleanup16()
 		cleanup15()
 		cleanup14()
 		cleanup13()
@@ -341,10 +363,13 @@ func wireApp(confServer *conf.Server, confData *conf.Data, auth *conf.Auth, conf
 		return nil, nil, err
 	}
 	facilityMaintenance := pg_sqlc.NewSessionMaintenance(pg_sqlcData)
-	v2 := data.NewFacilityMaintenance(facilityMaintenance)
+	knowledgeIndexMaintenance := pg_sqlc.NewKnowledgeIndexMaintenance(pg_sqlcData)
+	v2 := pg_sqlc.NewPgsqlcFacilityMaintenances(facilityMaintenance, knowledgeIndexMaintenance)
 	maintenanceTask := task.NewMaintenanceTask(v2, logger)
-	app := newApp(logger, grpcServer, httpServer, maintenanceTask)
+	knowledgeIndexTask := task.NewKnowledgeIndexTask(bus, knowledgeUsecase, logger)
+	app := newApp(logger, grpcServer, httpServer, maintenanceTask, knowledgeIndexTask)
 	return app, func() {
+		cleanup16()
 		cleanup15()
 		cleanup14()
 		cleanup13()

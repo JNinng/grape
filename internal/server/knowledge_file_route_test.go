@@ -61,6 +61,8 @@ func (r *fileRouteRepo) GetLibrary(context.Context, biz.Identity, int64) (*biz.K
 
 func (r *fileRouteRepo) CreateDocument(_ context.Context, _ biz.Identity, d *biz.KnowledgeDocument) (*biz.KnowledgeDocument, error) {
 	d.ID = 2
+	// 复合事务的目录行回填事实（真实仓储在事件登记后置同步中）。
+	d.IndexState = biz.DocumentIndexSyncing
 	r.created = d
 	return d, nil
 }
@@ -70,7 +72,7 @@ func (r *fileRouteRepo) UpdateDocument(_ context.Context, _ biz.Identity, d *biz
 	return d, nil
 }
 
-func (r *fileRouteRepo) MarkDocumentIndexed(context.Context, biz.Identity, int64, string) (*biz.KnowledgeDocument, error) {
+func (r *fileRouteRepo) MarkDocumentIndexed(context.Context, biz.Identity, int64, string, string) (*biz.KnowledgeDocument, error) {
 	r.indexed = true
 	if r.updated != nil {
 		return r.updated, nil
@@ -245,16 +247,16 @@ func TestFileUploadRoute_without_token_fails_closed(t *testing.T) {
 	}
 }
 
-func TestFileUploadRoute_text_file_ingests_and_renders_document(t *testing.T) {
+func TestFileUploadRoute_text_file_defers_ingest_and_renders_syncing_state(t *testing.T) {
 	store := &fileRouteStore{}
 	srv := newFileRouteTestServer(t, store)
 
 	rec := fileRouteDo(t, srv, "any-token", map[string]string{"libraryId": "1"}, "notes.txt", fileRouteText)
-	if rec.Code != http.StatusOK || store.added != 1 {
-		t.Fatalf("status = %d, chunks = %d; want 200 with one chunk\n%s", rec.Code, store.added, rec.Body.String())
+	if rec.Code != http.StatusOK || store.added != 0 {
+		t.Fatalf("status = %d, chunks = %d; want 200 with no synchronous ingest\n%s", rec.Code, store.added, rec.Body.String())
 	}
 	body := rec.Body.String()
-	for _, want := range []string{`"kind":"file"`, `"fileName":"notes.txt"`, `"mimeType":"text/plain`, `"fileSize"`, `"title":"notes"`} {
+	for _, want := range []string{`"kind":"file"`, `"fileName":"notes.txt"`, `"mimeType":"text/plain`, `"fileSize"`, `"title":"notes"`, `"indexState":1`} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("body missing %s:\n%s", want, body)
 		}

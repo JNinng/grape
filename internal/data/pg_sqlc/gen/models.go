@@ -290,6 +290,14 @@ type KbDocument struct {
 	IndexedAt pgtype.Timestamp `db:"indexed_at" json:"indexed_at"`
 	// 最近一次成功摄取的空间键 [@dynamic: exact]
 	IndexedEmbedder *string `db:"indexed_embedder" json:"indexed_embedder"`
+	// 索引状态，0：未索引、1：同步中（事件已登记待消费或消费中）、2：已索引、3：索引失败；摄取已异步化，请求侧只置同步中，消费侧回写终态 [@internal]
+	IndexState int16 `db:"index_state" json:"index_state"`
+	// 当前/最近一次消费的索引事件 ID（go_event 事件主键）：消费侧幂等与防迟到 CAS 依据，成功/失败回写均按本列条件更新 [@internal]
+	IndexEventID *string `db:"index_event_id" json:"index_event_id"`
+	// 最近一次重建/摄取请求时间（事件 occurred_at）：新旧事件判定与前端展示的时间字段 [@internal]
+	IndexRequestedAt pgtype.Timestamp `db:"index_requested_at" json:"index_requested_at"`
+	// 最近一次索引失败原因（消费侧回写，成功摄取后清空；管理页展示） [@internal]
+	IndexError *string `db:"index_error" json:"index_error"`
 	// 创建人 [@dynamic: exact, membership]
 	CreatedBy int64 `db:"created_by" json:"created_by"`
 	// 创建时间 [@dynamic: exact, membership, range, sort]

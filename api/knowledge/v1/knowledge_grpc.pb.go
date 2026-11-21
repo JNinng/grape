@@ -365,12 +365,14 @@ const (
 // DocumentService 管理知识条目（text / markdown / file）。text / markdown
 // 经本服务直填正文摄取；file 由文件上传端点（POST /v1/knowledge/documents/upload）
 // 摄取：服务端识别（不信任客户端声明）、解析产 markdown、原件落对象存储。
-// 条目正文经切分、向量化后进入 Agent 检索；停用/未生效/已过期条目不出
-// 现在检索结果，向量不被自动删除。条目的读面随所属库的可见性收窄：
-// 库不可见与条目不存在统一 404，不泄露条目存在性。
+// 条目正文经切分、向量化后进入 Agent 检索——摄取已异步化：请求只在同
+// 一事务内落目录行并登记索引事件（条目进入同步中状态），切分与逐块向
+// 量化由后台消费完成，前端经 index_state 感知进展；停用/未生效/已过期
+// 条目不出现在检索结果，向量不被自动删除。条目的读面随所属库的可见性
+// 收窄：库不可见与条目不存在统一 404，不泄露条目存在性。
 type DocumentServiceClient interface {
-	// CreateDocument 创建条目（text / markdown）并摄取到向量存储（所属库必须
-	// 可见）。
+	// CreateDocument 创建条目（text / markdown）并登记首摄事件（所属库必须
+	// 可见）：返回的条目处于同步中状态，向量化由后台完成。
 	CreateDocument(ctx context.Context, in *CreateDocumentRequest, opts ...grpc.CallOption) (*Document, error)
 	// ListDocumentChunks 返回条目在向量存储中的实际分片（按分片序），
 	// 供管理页查看切分结果；分片正文按原文返回，不含向量。
@@ -389,11 +391,13 @@ type DocumentServiceClient interface {
 	// 统一 404）。
 	ListLibraryDocuments(ctx context.Context, in *ListLibraryDocumentsRequest, opts ...grpc.CallOption) (*DocumentSet, error)
 	// UpdateDocument 覆盖条目可变字段（title/content/source_name/status/
-	// 有效期限）；正文变更时重新摄取；所属库不可见与不存在统一 404。
+	// 有效期限）；正文变更时登记重摄事件（返回的条目处于同步中状态，向
+	// 量化由后台完成）；所属库不可见与不存在统一 404。
 	UpdateDocument(ctx context.Context, in *UpdateDocumentRequest, opts ...grpc.CallOption) (*Document, error)
 	// DeleteDocument 软删除条目并清理其 chunk；所属库不可见与不存在统一 404。
 	DeleteDocument(ctx context.Context, in *DeleteDocumentRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
-	// ReindexDocument 重建指定条目的向量（正文与当前配置重新摄取）。
+	// ReindexDocument 重建指定条目的向量（异步）：登记重建事件并返回处于
+	// 同步中状态的条目，正文与当前配置的重新摄取由后台完成。
 	ReindexDocument(ctx context.Context, in *ReindexDocumentRequest, opts ...grpc.CallOption) (*Document, error)
 	// SearchDocuments 在调用方可见的知识库内做向量检索（与 Agent 检索工具
 	// 同一用例：可见库集合现场解析、条目参与、处于有效期内），权限码
@@ -517,12 +521,14 @@ func (c *documentServiceClient) SearchDocuments(ctx context.Context, in *SearchD
 // DocumentService 管理知识条目（text / markdown / file）。text / markdown
 // 经本服务直填正文摄取；file 由文件上传端点（POST /v1/knowledge/documents/upload）
 // 摄取：服务端识别（不信任客户端声明）、解析产 markdown、原件落对象存储。
-// 条目正文经切分、向量化后进入 Agent 检索；停用/未生效/已过期条目不出
-// 现在检索结果，向量不被自动删除。条目的读面随所属库的可见性收窄：
-// 库不可见与条目不存在统一 404，不泄露条目存在性。
+// 条目正文经切分、向量化后进入 Agent 检索——摄取已异步化：请求只在同
+// 一事务内落目录行并登记索引事件（条目进入同步中状态），切分与逐块向
+// 量化由后台消费完成，前端经 index_state 感知进展；停用/未生效/已过期
+// 条目不出现在检索结果，向量不被自动删除。条目的读面随所属库的可见性
+// 收窄：库不可见与条目不存在统一 404，不泄露条目存在性。
 type DocumentServiceServer interface {
-	// CreateDocument 创建条目（text / markdown）并摄取到向量存储（所属库必须
-	// 可见）。
+	// CreateDocument 创建条目（text / markdown）并登记首摄事件（所属库必须
+	// 可见）：返回的条目处于同步中状态，向量化由后台完成。
 	CreateDocument(context.Context, *CreateDocumentRequest) (*Document, error)
 	// ListDocumentChunks 返回条目在向量存储中的实际分片（按分片序），
 	// 供管理页查看切分结果；分片正文按原文返回，不含向量。
@@ -541,11 +547,13 @@ type DocumentServiceServer interface {
 	// 统一 404）。
 	ListLibraryDocuments(context.Context, *ListLibraryDocumentsRequest) (*DocumentSet, error)
 	// UpdateDocument 覆盖条目可变字段（title/content/source_name/status/
-	// 有效期限）；正文变更时重新摄取；所属库不可见与不存在统一 404。
+	// 有效期限）；正文变更时登记重摄事件（返回的条目处于同步中状态，向
+	// 量化由后台完成）；所属库不可见与不存在统一 404。
 	UpdateDocument(context.Context, *UpdateDocumentRequest) (*Document, error)
 	// DeleteDocument 软删除条目并清理其 chunk；所属库不可见与不存在统一 404。
 	DeleteDocument(context.Context, *DeleteDocumentRequest) (*emptypb.Empty, error)
-	// ReindexDocument 重建指定条目的向量（正文与当前配置重新摄取）。
+	// ReindexDocument 重建指定条目的向量（异步）：登记重建事件并返回处于
+	// 同步中状态的条目，正文与当前配置的重新摄取由后台完成。
 	ReindexDocument(context.Context, *ReindexDocumentRequest) (*Document, error)
 	// SearchDocuments 在调用方可见的知识库内做向量检索（与 Agent 检索工具
 	// 同一用例：可见库集合现场解析、条目参与、处于有效期内），权限码

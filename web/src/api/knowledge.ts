@@ -47,6 +47,12 @@ export interface DocumentDTO {
   validTo?: string
   indexedAt?: string
   indexedEmbedder?: string
+  // 索引状态：0 未索引、1 同步中（摄取由后台完成）、2 已索引、3 失败。
+  indexState?: number
+  // 最近一次重建/摄取请求时间（同步中/失败状态的起点）。
+  indexRequestedAt?: string
+  // 最近一次索引失败原因（成功摄取后清空）。
+  indexError?: string
   createdBy: string
   updatedBy: string
   createdAt: string
@@ -358,6 +364,9 @@ function normalizeDocument(partial: Partial<DocumentDTO> | undefined): DocumentD
     validTo: partial?.validTo,
     indexedAt: partial?.indexedAt,
     indexedEmbedder: partial?.indexedEmbedder,
+    indexState: partial?.indexState,
+    indexRequestedAt: partial?.indexRequestedAt,
+    indexError: partial?.indexError,
     createdBy: partial?.createdBy ?? '',
     updatedBy: partial?.updatedBy ?? '',
     createdAt: partial?.createdAt ?? '',

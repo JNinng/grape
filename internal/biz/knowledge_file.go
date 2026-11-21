@@ -18,12 +18,12 @@ import (
 )
 
 // 文件摄取（kind=file）用例：上传识别 → 原件落对象存储与介质行 → 目录行
-// 落库 → 解析与内容识别处理 → 摄取。失败语义分两段：介质成立前（识别 /
-// 校验 / OSS 写入）失败无任何落库副作用，按 FILE_TYPE_UNSUPPORTED /
-// DOCUMENT_INVALID_ARGUMENT 拒绝；介质成立后（解析 / 内容识别 / 摄取）失败
-// 目录行与介质行保留（content 保持空），管理页可重解析，对外统一
-// DOCUMENT_INDEX_FAILED。重解析（reindex 对 kind=file 的扩展）从介质行现场
-// 取回原件字节重走解析与摄取：解析器升级后重解析即修复历史条目。
+// 落库并登记首摄事件（解析与摄取由事件消费侧完成）。失败语义分两段：介质
+// 成立前（识别 / 校验 / OSS 写入）失败无任何落库副作用，按
+// FILE_TYPE_UNSUPPORTED / DOCUMENT_INVALID_ARGUMENT 拒绝；介质成立后（解析 /
+// 摄取）失败目录行与介质行保留（content 保持空），管理页可重解析，失败
+// 原因回写 index_error。重解析从介质行现场取回原件字节重走解析与摄取：
+// 解析器升级后重解析即修复历史条目。
 
 // KnowledgeFile 是文件介质领域模型：kind=file 条目的原件元数据，对象字节
 // 在 ObjectStore（object_key 指向），表与 OSS 都不存解析产物。Sha256 是
@@ -81,7 +81,8 @@ func fileIdentifyError(err error) error {
 
 // UploadDocument 摄取上传文件为 kind=file 条目。识别在介质成立前完成
 // （不在白名单的字节不进对象存储），原件先落介质行与 OSS、目录行后落
-// （content 保持空），解析与摄取失败留痕可重解析。
+// （content 保持空）并登记首摄事件：解析与摄取由事件消费侧完成（重解析
+// 语义），失败留痕可重解析，返回的条目处于同步中状态。
 func (uc *KnowledgeUsecase) UploadDocument(ctx context.Context, auth Identity, in *KnowledgeFileUpload) (*KnowledgeDocument, error) {
 	if in == nil || in.LibraryID <= 0 {
 		return nil, ErrDocumentInvalidArgument
@@ -111,8 +112,7 @@ func (uc *KnowledgeUsecase) UploadDocument(ctx context.Context, auth Identity, i
 	if err := validateDocument(doc, false); err != nil {
 		return nil, err
 	}
-	lib, err := uc.repo.GetLibrary(ctx, auth, in.LibraryID)
-	if err != nil {
+	if _, err := uc.repo.GetLibrary(ctx, auth, in.LibraryID); err != nil {
 		return nil, err
 	}
 	// 介质行先落（发号即得 object_key），对象字节随后写入；写入失败尽力
@@ -131,8 +131,8 @@ func (uc *KnowledgeUsecase) UploadDocument(ctx context.Context, auth Identity, i
 		return nil, fmt.Errorf("biz: put file object %s: %w", file.ObjectKey, err)
 	}
 	doc.FileID = &file.ID
-	// 校验与库判定已在介质成立前完成，目录行经 insertDocumentRow 落库，
-	// 不重复校验。
+	// 校验与库判定已在介质成立前完成，目录行经 insertDocumentRow 落库
+	// （同一事务登记首摄事件），不重复校验。
 	created, err := uc.insertDocumentRow(ctx, auth, doc)
 	if err != nil {
 		// 目录行未落成：介质行与对象已成孤儿，尽力回收。
@@ -140,7 +140,7 @@ func (uc *KnowledgeUsecase) UploadDocument(ctx context.Context, auth Identity, i
 		return nil, err
 	}
 	// 解析与摄取失败留痕：目录行（content 空）与介质行保留，可重解析。
-	return uc.reparseDocument(ctx, auth, lib, created)
+	return created, nil
 }
 
 // fileFacilities 校验文件摄取依赖齐备：仓储/对象存储/解析器任一缺失即
@@ -160,17 +160,17 @@ func (uc *KnowledgeUsecase) fileFacilities() error {
 // reparseDocument 对 kind=file 条目重走解析与摄取：从介质行取回原件字节，
 // 重新识别（路由可能随白名单演进变化）、解析/内容识别、回写解析产物后
 // 摄取。解析产物落目录行（content/content_hash），摄取按路由档位的切分
-// kind（direct 档按原文件形态，解析档按 markdown）。失败统一折叠为
-// ErrDocumentIndexFailed：目录行保留、管理页可重试。上传与重解析共用本
-// 入口（CreateDocument / reindex 的 file 分支同）。
-func (uc *KnowledgeUsecase) reparseDocument(ctx context.Context, auth Identity, lib *KnowledgeLibrary, doc *KnowledgeDocument) (*KnowledgeDocument, error) {
+// kind（direct 档按原文件形态，解析档按 markdown）。错误原样上抛（含
+// 统一包装由 HandleDocumentIndex 完成），目录行保留、管理页可重试。消费
+// 侧的 file 摄取与重解析共用本入口。
+func (uc *KnowledgeUsecase) reparseDocument(ctx context.Context, auth Identity, lib *KnowledgeLibrary, doc *KnowledgeDocument, eventID string) (*KnowledgeDocument, error) {
 	content, ingestKind, err := uc.parseFileContent(ctx, auth, doc)
 	if err != nil {
 		slog.WarnContext(ctx, "knowledge file document parse failed; directory row retained for re-parse",
 			slog.Int64("document_id", doc.ID),
 			slog.Int64("library_id", doc.LibraryID),
 			slog.Any("error", err))
-		return nil, fmt.Errorf("%w: document %d: %v", ErrDocumentIndexFailed, doc.ID, err)
+		return nil, fmt.Errorf("reparse document %d: %w", doc.ID, err)
 	}
 	doc.Content = &content
 	doc.ContentHash = hashContent(doc.Content)
@@ -178,7 +178,7 @@ func (uc *KnowledgeUsecase) reparseDocument(ctx context.Context, auth Identity, 
 	if err != nil {
 		return nil, err
 	}
-	return uc.ingestDocument(ctx, auth, lib, updated, ingestKind)
+	return uc.ingestDocument(ctx, auth, lib, updated, ingestKind, eventID)
 }
 
 // parseFileContent 从介质行取回原件并产出解析正文与摄取切分 kind：direct

@@ -14,6 +14,7 @@ import (
 // 消费）。
 var ProviderSet = wire.NewSet(NewUserUsecase, NewAssignmentUsecase, NewDeptUsecase, NewUserGroupUsecase, NewRoleUsecase, NewMenuUsecase, NewPermissionUsecase, NewDictUsecase, NewConfigUsecase, NewTenantConfigUsecase, NewFeatureFlagUsecase, NewTranslationUsecase, NewTenantUsecase, NewAuditLogUsecase, NewSessionUsecase, NewAuthUsecase, NewAuditUsecase, NewDocumentUsecaseDefault, NewGrantUsecase, NewDialogueUsecase, NewRetrievalLogUsecase, NewModelCallLogUsecase, NewQueryUsecase, NewRedactRegistry, NewKnowledgeUsecase, NewKnowledgeSearchUsecase, NewModelUsecase,
 	wire.Bind(new(KnowledgeLibraryDirectory), new(*KnowledgeUsecase)),
+	wire.Bind(new(DocumentIndexHandler), new(*KnowledgeUsecase)),
 	wire.Bind(new(ModelCallObserver), new(*ModelCallLogUsecase)))
 
 // NewDocumentUsecaseDefault 是 NewDocumentUsecase 的无选项装配形态：缺省

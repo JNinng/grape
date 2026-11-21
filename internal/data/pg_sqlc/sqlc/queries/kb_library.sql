@@ -14,6 +14,14 @@ WHERE id = sqlc.arg('id')
   AND public.fn_check_visible(sqlc.arg('operator'), 7::int2,
                               owner_user_id, owner_dept_id, owner_user_group_id);
 
+-- 按 id 直读未软删知识库（租户边界由 RLS 承担，无库级可见性判定）：事件
+-- 消费侧取库配置专用——可见性判定在请求现场已完成，消费重判会让失去
+-- 可见性的历史请求永久重试
+-- name: GetKbLibraryByID :one
+SELECT * FROM public.kb_library
+WHERE id = sqlc.arg('id')
+  AND deleted_at IS NULL;
+
 -- 按 id 锁定数据范围内可操作的知识库（更新/删除路径先锁后写）；
 -- 不可见与不存在统一无行
 -- name: LockKbLibraryPermitted :one

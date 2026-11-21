@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { BookOpenIcon, PencilIcon, PlusIcon, RefreshCwIcon, SearchIcon, Trash2Icon } from 'lucide-react'
+import { BookOpenIcon, LoaderCircleIcon, PencilIcon, PlusIcon, RefreshCwIcon, SearchIcon, Trash2Icon } from 'lucide-react'
 import {
   createDocument,
   createLibrary,
@@ -68,6 +68,9 @@ import { KnowledgeSearchDialog } from './KnowledgeSearchDialog'
 
 const DOC_PAGE_SIZE = 20
 const LIBRARY_PAGE_SIZE = 200
+// 同步中条目的轮询间隔：摄取由后台完成，存在同步中条目时按此节奏重拉
+// 列表（复用 reloadKey 机制），无同步中条目即停。
+const SYNC_POLL_INTERVAL_MS = 5000
 
 
 function errorHint(err: unknown, fallback: string): string {
@@ -103,6 +106,21 @@ function statusClass(label: string): string {
     default:
       return 'text-muted-foreground'
   }
+}
+
+// indexStateBadge 合成条目的索引进展展示态：摄取已异步化，同步中/失败
+// 是列表需要实时感知的两个瞬态；已索引与未索引复用「最近摄取」列的事实。
+function indexStateBadge(doc: DocumentDTO): { label: string; className: string; title?: string } | null {
+  if (doc.indexState === 1) {
+    return { label: '同步中', className: 'inline-flex items-center gap-1 text-blue-700' }
+  }
+  if (doc.indexState === 3) {
+    return { label: '同步失败', className: 'text-destructive', title: doc.indexError || '索引失败' }
+  }
+  if (doc.indexState === 0 && !doc.indexedAt) {
+    return { label: '未索引', className: 'text-muted-foreground' }
+  }
+  return null
 }
 
 function toLocalInput(iso?: string): string {
@@ -204,16 +222,29 @@ export function KnowledgeManagePage() {
     void loadDocuments()
   }, [loadDocuments, reloadKey])
 
+  // 同步中条目的轮询：存在 indexState=1 的条目时按固定节奏重拉列表，
+  // 全部终态后停止（摄取完成/失败由服务端回写，前端只读感知）。
+  const hasSyncing = documents.some((doc) => doc.indexState === 1)
+  useEffect(() => {
+    if (!hasSyncing) {
+      return
+    }
+    const timer = window.setInterval(() => {
+      setReloadKey((key) => key + 1)
+    }, SYNC_POLL_INTERVAL_MS)
+    return () => window.clearInterval(timer)
+  }, [hasSyncing])
+
   const total = docTotal ? Number(docTotal) : 0
   const hasNext = docPage * DOC_PAGE_SIZE < total
 
   const onReindex = async (doc: DocumentDTO) => {
     try {
       await reindexDocument(doc.id)
-      toast.success(`条目 ${doc.title} 已重建索引`)
+      toast.success(`条目 ${doc.title} 已开始同步，完成后自动更新`)
       setReloadKey((key) => key + 1)
     } catch (err) {
-      toast.error(`重建索引失败：${errorHint(err, 'reindex failed')}`)
+      toast.error(`发起同步失败：${errorHint(err, 'reindex failed')}`)
     }
   }
 
@@ -366,6 +397,7 @@ export function KnowledgeManagePage() {
               ) : null}
               {documents.map((doc) => {
                 const label = statusLabel(doc.status, doc.validFrom, doc.validTo)
+                const badge = indexStateBadge(doc)
                 return (
                   <TableRow key={doc.id}>
                     <TableCell className="max-w-80 truncate font-medium">
@@ -380,7 +412,18 @@ export function KnowledgeManagePage() {
                     </TableCell>
                     <TableCell className={statusClass(label)}>{label}</TableCell>
                     <TableCell className="text-xs text-muted-foreground">
-                      {doc.indexedAt ? new Date(doc.indexedAt).toLocaleString() : '未摄取'}
+                      {badge ? (
+                        <span
+                          className={badge.className}
+                          title={badge.title}
+                        >
+                          {doc.indexState === 1 ? <LoaderCircleIcon aria-hidden className="size-3 animate-spin" /> : null}
+                          {badge.label}
+                        </span>
+                      ) : null}
+                      {badge && doc.indexedAt ? ' · ' : null}
+                      {doc.indexedAt ? new Date(doc.indexedAt).toLocaleString() : ''}
+                      {!badge && !doc.indexedAt ? '未摄取' : ''}
                       {doc.indexedEmbedder ? ` · ${doc.indexedEmbedder}` : ''}
                     </TableCell>
                     <TableCell>
@@ -391,7 +434,12 @@ export function KnowledgeManagePage() {
                               <PencilIcon aria-hidden className="size-3.5" />
                               编辑
                             </Button>
-                            <Button variant="ghost" size="sm" onClick={() => void onReindex(doc)}>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              disabled={doc.indexState === 1}
+                              onClick={() => void onReindex(doc)}
+                            >
                               <RefreshCwIcon aria-hidden className="size-3.5" />
                               重建
                             </Button>

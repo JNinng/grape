@@ -20,6 +20,10 @@
 //	column kb_document.valid_to: [@dynamic: sort, eq, neq, gt, gte, lt, lte, between @updatable: set]
 //	column kb_document.indexed_at: [@dynamic: sort, eq, neq, gt, gte, lt, lte, between]
 //	column kb_document.indexed_embedder: [@dynamic: eq, neq]
+//	column kb_document.index_state: [@internal]
+//	column kb_document.index_event_id: [@internal]
+//	column kb_document.index_requested_at: [@internal]
+//	column kb_document.index_error: [@internal]
 //	column kb_document.created_by: [@dynamic: eq, neq, in, not_in]
 //	column kb_document.created_at: [@dynamic: sort, eq, neq, in, not_in, gt, gte, lt, lte, between]
 //	column kb_document.updated_by: [@dynamic: eq, neq, in, not_in]
@@ -230,6 +234,42 @@ var kb_documentRegistry = dynq.TableMeta{
 			Hidden:     false,
 		},
 		{
+			Key:      "indexState",
+			Column:   "index_state",
+			Label:    "index_state",
+			DataType: dynq.DataTypeInteger,
+			Nullable: false,
+			Sortable: false,
+			Hidden:   true,
+		},
+		{
+			Key:      "indexEventId",
+			Column:   "index_event_id",
+			Label:    "index_event_id",
+			DataType: dynq.DataTypeString,
+			Nullable: true,
+			Sortable: false,
+			Hidden:   true,
+		},
+		{
+			Key:      "indexRequestedAt",
+			Column:   "index_requested_at",
+			Label:    "index_requested_at",
+			DataType: dynq.DataTypeDatetime,
+			Nullable: true,
+			Sortable: false,
+			Hidden:   true,
+		},
+		{
+			Key:      "indexError",
+			Column:   "index_error",
+			Label:    "index_error",
+			DataType: dynq.DataTypeString,
+			Nullable: true,
+			Sortable: false,
+			Hidden:   true,
+		},
+		{
 			Key:        "createdBy",
 			Column:     "created_by",
 			Label:      "创建人",
@@ -302,28 +342,32 @@ var kb_documentRegistry = dynq.TableMeta{
 
 // kb_documentFieldIndex 是逻辑字段名到 registry 字段下标的映射,供白名单校验使用。
 var kb_documentFieldIndex = map[dynq.FieldName]int{
-	"id":              0,
-	"libraryId":       1,
-	"kind":            2,
-	"title":           3,
-	"content":         4,
-	"sourceName":      5,
-	"contentHash":     6,
-	"fileId":          7,
-	"fileName":        8,
-	"mimeType":        9,
-	"fileSize":        10,
-	"status":          11,
-	"validFrom":       12,
-	"validTo":         13,
-	"indexedAt":       14,
-	"indexedEmbedder": 15,
-	"createdBy":       16,
-	"createdAt":       17,
-	"updatedBy":       18,
-	"updatedAt":       19,
-	"deletedAt":       20,
-	"tenantId":        21,
+	"id":               0,
+	"libraryId":        1,
+	"kind":             2,
+	"title":            3,
+	"content":          4,
+	"sourceName":       5,
+	"contentHash":      6,
+	"fileId":           7,
+	"fileName":         8,
+	"mimeType":         9,
+	"fileSize":         10,
+	"status":           11,
+	"validFrom":        12,
+	"validTo":          13,
+	"indexedAt":        14,
+	"indexedEmbedder":  15,
+	"indexState":       16,
+	"indexEventId":     17,
+	"indexRequestedAt": 18,
+	"indexError":       19,
+	"createdBy":        20,
+	"createdAt":        21,
+	"updatedBy":        22,
+	"updatedAt":        23,
+	"deletedAt":        24,
+	"tenantId":         25,
 }
 
 // KbDocumentField 提供逻辑字段常量,供禁用选项、OrderBy 与 SelectFields 引用。
@@ -2227,7 +2271,7 @@ func UpdateKbDocumentReturning(ctx context.Context, db DBTX, opts ...KbDocumentU
 	for _, a := range st.Sets() {
 		b = b.Set(a.Column, sq.Expr("?"+a.Cast, a.Value))
 	}
-	b = b.Suffix("RETURNING id, library_id, kind, title, content, source_name, content_hash, file_id, file_name, mime_type, file_size, status, valid_from, valid_to, indexed_at, indexed_embedder, created_by, created_at, updated_by, updated_at, deleted_at, tenant_id")
+	b = b.Suffix("RETURNING id, library_id, kind, title, content, source_name, content_hash, file_id, file_name, mime_type, file_size, status, valid_from, valid_to, indexed_at, indexed_embedder, index_state, index_event_id, index_requested_at, index_error, created_by, created_at, updated_by, updated_at, deleted_at, tenant_id")
 	query, args, err := b.ToSql()
 	if err != nil {
 		return nil, err
@@ -2284,7 +2328,7 @@ func UpdateKbDocumentReturningByPk(ctx context.Context, db DBTX, pk int64, opts 
 	for _, a := range st.Sets() {
 		b = b.Set(a.Column, sq.Expr("?"+a.Cast, a.Value))
 	}
-	b = b.Suffix("RETURNING id, library_id, kind, title, content, source_name, content_hash, file_id, file_name, mime_type, file_size, status, valid_from, valid_to, indexed_at, indexed_embedder, created_by, created_at, updated_by, updated_at, deleted_at, tenant_id")
+	b = b.Suffix("RETURNING id, library_id, kind, title, content, source_name, content_hash, file_id, file_name, mime_type, file_size, status, valid_from, valid_to, indexed_at, indexed_embedder, index_state, index_event_id, index_requested_at, index_error, created_by, created_at, updated_by, updated_at, deleted_at, tenant_id")
 	query, args, err := b.ToSql()
 	if err != nil {
 		return KbDocument{}, err

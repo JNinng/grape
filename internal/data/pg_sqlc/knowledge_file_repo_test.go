@@ -86,7 +86,7 @@ func TestKnowledgeFileRepo_tenant_isolation(t *testing.T) {
 func TestKnowledgeRepo_file_document_without_facts_rejected_by_check(t *testing.T) {
 	t.Parallel()
 	d := setupTestDB(t)
-	repo := NewKnowledgeRepo(d)
+	repo := newTestKnowledgeRepo(t, d)
 	auth := biz.Identity{TenantID: "t-test-01", UserID: 11}
 	ctx := context.Background()
 
@@ -116,7 +116,7 @@ func TestKnowledgeRepo_file_document_without_facts_rejected_by_check(t *testing.
 func TestKnowledgeRepo_file_document_round_trips_original_facts(t *testing.T) {
 	t.Parallel()
 	d := setupTestDB(t)
-	repo := NewKnowledgeRepo(d)
+	repo := newTestKnowledgeRepo(t, d)
 	auth := biz.Identity{TenantID: "t-test-01", UserID: 11}
 	ctx := context.Background()
 

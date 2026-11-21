@@ -17,11 +17,19 @@ var ProviderSet = wire.NewSet(
 	NewTenantConfigRepo, NewFeatureFlagRepo, NewTranslationRepo, NewTenantRepo,
 	NewPlatformTenantGuard, NewSessionRepo, NewAuditLogRepo, NewRetrievalLogRepo,
 	NewModelCallLogRepo, NewAuditRepo, NewGrantRepo, NewDialogueRepo, NewPermissionRepo,
-	NewQuerySchemaRepo, NewDiagnostics, NewSessionMaintenance, NewModelCatalog,
+	NewQuerySchemaRepo, NewDiagnostics, NewSessionMaintenance, NewKnowledgeIndexMaintenance,
+	NewModelCatalog,
 	NewSecretCipher, NewKnowledgeRepo, NewKnowledgeFileRepo, NewModelRepo,
-	NewOSSConfigResolver,
+	NewOSSConfigResolver, NewPgsqlcFacilityMaintenances,
 	wire.Bind(new(biz.TextModelCatalog), new(*modelResolver)),
 	wire.Bind(new(biz.EmbedderResolver), new(*modelResolver)),
 	wire.Bind(new(biz.RerankModelCatalog), new(*modelResolver)),
 	wire.Bind(new(biz.OSSConfigResolver), new(*ossConfigResolver)),
 )
+
+// NewPgsqlcFacilityMaintenances 聚合本包的设施维护面（会话清理 + 知识条目
+// 索引扫尾）：两个提供者同为 biz.FacilityMaintenance 实现，wire 按类型装配
+// 无法区分同型参数，聚合收在包内、以具体类型区分。
+func NewPgsqlcFacilityMaintenances(session biz.FacilityMaintenance, knowledgeIndex *knowledgeIndexMaintenance) []biz.FacilityMaintenance {
+	return []biz.FacilityMaintenance{session, knowledgeIndex}
+}

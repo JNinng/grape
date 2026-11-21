@@ -328,8 +328,8 @@ const OperationDocumentServiceSearchDocuments = "/knowledge.v1.DocumentService/S
 const OperationDocumentServiceUpdateDocument = "/knowledge.v1.DocumentService/UpdateDocument"
 
 type DocumentServiceHTTPServer interface {
-	// CreateDocument CreateDocument 创建条目（text / markdown）并摄取到向量存储（所属库必须
-	// 可见）。
+	// CreateDocument CreateDocument 创建条目（text / markdown）并登记首摄事件（所属库必须
+	// 可见）：返回的条目处于同步中状态，向量化由后台完成。
 	CreateDocument(context.Context, *CreateDocumentRequest) (*Document, error)
 	// DeleteDocument DeleteDocument 软删除条目并清理其 chunk；所属库不可见与不存在统一 404。
 	DeleteDocument(context.Context, *DeleteDocumentRequest) (*emptypb.Empty, error)
@@ -349,7 +349,8 @@ type DocumentServiceHTTPServer interface {
 	// 在路径参数，规避动态协议整型过滤值的 JSON number 精度限制；库不可见
 	// 统一 404）。
 	ListLibraryDocuments(context.Context, *ListLibraryDocumentsRequest) (*DocumentSet, error)
-	// ReindexDocument ReindexDocument 重建指定条目的向量（正文与当前配置重新摄取）。
+	// ReindexDocument ReindexDocument 重建指定条目的向量（异步）：登记重建事件并返回处于
+	// 同步中状态的条目，正文与当前配置的重新摄取由后台完成。
 	ReindexDocument(context.Context, *ReindexDocumentRequest) (*Document, error)
 	// SearchDocuments SearchDocuments 在调用方可见的知识库内做向量检索（与 Agent 检索工具
 	// 同一用例：可见库集合现场解析、条目参与、处于有效期内），权限码
@@ -357,7 +358,8 @@ type DocumentServiceHTTPServer interface {
 	// SearchHit.score），正文按原文返回，渲染方按普通文本处理。
 	SearchDocuments(context.Context, *SearchDocumentsRequest) (*SearchDocumentsReply, error)
 	// UpdateDocument UpdateDocument 覆盖条目可变字段（title/content/source_name/status/
-	// 有效期限）；正文变更时重新摄取；所属库不可见与不存在统一 404。
+	// 有效期限）；正文变更时登记重摄事件（返回的条目处于同步中状态，向
+	// 量化由后台完成）；所属库不可见与不存在统一 404。
 	UpdateDocument(context.Context, *UpdateDocumentRequest) (*Document, error)
 }
 
@@ -590,8 +592,8 @@ func _DocumentService_SearchDocuments0_HTTP_Handler(srv DocumentServiceHTTPServe
 }
 
 type DocumentServiceHTTPClient interface {
-	// CreateDocument CreateDocument 创建条目（text / markdown）并摄取到向量存储（所属库必须
-	// 可见）。
+	// CreateDocument CreateDocument 创建条目（text / markdown）并登记首摄事件（所属库必须
+	// 可见）：返回的条目处于同步中状态，向量化由后台完成。
 	CreateDocument(ctx context.Context, req *CreateDocumentRequest, opts ...http.CallOption) (rsp *Document, err error)
 	// DeleteDocument DeleteDocument 软删除条目并清理其 chunk；所属库不可见与不存在统一 404。
 	DeleteDocument(ctx context.Context, req *DeleteDocumentRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
@@ -611,7 +613,8 @@ type DocumentServiceHTTPClient interface {
 	// 在路径参数，规避动态协议整型过滤值的 JSON number 精度限制；库不可见
 	// 统一 404）。
 	ListLibraryDocuments(ctx context.Context, req *ListLibraryDocumentsRequest, opts ...http.CallOption) (rsp *DocumentSet, err error)
-	// ReindexDocument ReindexDocument 重建指定条目的向量（正文与当前配置重新摄取）。
+	// ReindexDocument ReindexDocument 重建指定条目的向量（异步）：登记重建事件并返回处于
+	// 同步中状态的条目，正文与当前配置的重新摄取由后台完成。
 	ReindexDocument(ctx context.Context, req *ReindexDocumentRequest, opts ...http.CallOption) (rsp *Document, err error)
 	// SearchDocuments SearchDocuments 在调用方可见的知识库内做向量检索（与 Agent 检索工具
 	// 同一用例：可见库集合现场解析、条目参与、处于有效期内），权限码
@@ -619,7 +622,8 @@ type DocumentServiceHTTPClient interface {
 	// SearchHit.score），正文按原文返回，渲染方按普通文本处理。
 	SearchDocuments(ctx context.Context, req *SearchDocumentsRequest, opts ...http.CallOption) (rsp *SearchDocumentsReply, err error)
 	// UpdateDocument UpdateDocument 覆盖条目可变字段（title/content/source_name/status/
-	// 有效期限）；正文变更时重新摄取；所属库不可见与不存在统一 404。
+	// 有效期限）；正文变更时登记重摄事件（返回的条目处于同步中状态，向
+	// 量化由后台完成）；所属库不可见与不存在统一 404。
 	UpdateDocument(ctx context.Context, req *UpdateDocumentRequest, opts ...http.CallOption) (rsp *Document, err error)
 }
 
@@ -631,8 +635,8 @@ func NewDocumentServiceHTTPClient(client *http.Client) DocumentServiceHTTPClient
 	return &DocumentServiceHTTPClientImpl{client}
 }
 
-// CreateDocument CreateDocument 创建条目（text / markdown）并摄取到向量存储（所属库必须
-// 可见）。
+// CreateDocument CreateDocument 创建条目（text / markdown）并登记首摄事件（所属库必须
+// 可见）：返回的条目处于同步中状态，向量化由后台完成。
 func (c *DocumentServiceHTTPClientImpl) CreateDocument(ctx context.Context, in *CreateDocumentRequest, opts ...http.CallOption) (*Document, error) {
 	var out Document
 	pattern := "/v1/knowledge/documents/create"
@@ -759,7 +763,8 @@ func (c *DocumentServiceHTTPClientImpl) ListLibraryDocuments(ctx context.Context
 	return &out, nil
 }
 
-// ReindexDocument ReindexDocument 重建指定条目的向量（正文与当前配置重新摄取）。
+// ReindexDocument ReindexDocument 重建指定条目的向量（异步）：登记重建事件并返回处于
+// 同步中状态的条目，正文与当前配置的重新摄取由后台完成。
 func (c *DocumentServiceHTTPClientImpl) ReindexDocument(ctx context.Context, in *ReindexDocumentRequest, opts ...http.CallOption) (*Document, error) {
 	var out Document
 	pattern := "/v1/knowledge/documents/{id}/reindex"
@@ -799,7 +804,8 @@ func (c *DocumentServiceHTTPClientImpl) SearchDocuments(ctx context.Context, in 
 }
 
 // UpdateDocument UpdateDocument 覆盖条目可变字段（title/content/source_name/status/
-// 有效期限）；正文变更时重新摄取；所属库不可见与不存在统一 404。
+// 有效期限）；正文变更时登记重摄事件（返回的条目处于同步中状态，向
+// 量化由后台完成）；所属库不可见与不存在统一 404。
 func (c *DocumentServiceHTTPClientImpl) UpdateDocument(ctx context.Context, in *UpdateDocumentRequest, opts ...http.CallOption) (*Document, error) {
 	var out Document
 	pattern := "/v1/knowledge/documents/update"

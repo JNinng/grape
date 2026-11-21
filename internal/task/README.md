@@ -2,7 +2,8 @@
 
 后台异步任务入口，与 [service](../service/) 平级构成第二类业务入口：无 DTO，
 直接以 DO 或设施契约调用 biz 声明的能力。任务只做编排与生命周期管理，
-判定逻辑与业务规则留在 biz 或设施实现；当前只有周期维护任务一种。
+判定逻辑与业务规则留在 biz 或设施实现；当前有周期维护任务与事件消费宿主
+两类。
 
 ## 关键约束
 
@@ -23,7 +24,8 @@
 | 文件 | 职责 |
 | ---- | ---- |
 | [maintenance.go](maintenance.go) | `MaintenanceTask`：生产间隔 1h；`Start` 先立即执行一轮再进 ticker 循环并立即返回，`Stop` 取消循环、等待退出且幂等（尊重传入 ctx）；`runOnce` 单设施失败记 Warn 后继续。 |
-| [provider.go](provider.go) | `ProviderSet` 聚合 `NewMaintenanceTask`，由 cmd 的 Wire 统一装配。 |
+| [knowledge_index.go](knowledge_index.go) | `KnowledgeIndexTask`：知识条目索引事件消费宿主；`Start` 内先向事件设施注册消费 handler 再启动消费循环（订阅必须在启动前，事件库约束），`Stop` 转发优雅停机。 |
+| [provider.go](provider.go) | `ProviderSet` 聚合 `NewMaintenanceTask` 与 `NewKnowledgeIndexTask`，由 cmd 的 Wire 统一装配。 |
 
 ## 测试
 

@@ -19,6 +19,7 @@
 | [openaireranker](openaireranker/) | 检索重排设施（OpenAI 兼容 /rerank，Jina / Cohere 风格） |
 | [gsetokenizer](gsetokenizer/) | 词元切分设施（biz.Tokenizer，go-ego/gse）：中文为第一目标，词典 embed 进二进制，摄取建索引与查询分词共用同一实例 |
 | [docparse](docparse/) | 文件解析设施（biz.FileParser）：Go 内档 xlsx / docx / html 直接产 markdown，外部档（pdf / pptx / 图片）走独立解析服务 HTTP 端点 |
+| [eventbus](eventbus/) | 事件设施（go_event 封装）：领域低频事件的 outbox 投递（业务事务内追加）与认领消费（租约心跳 + 指数退避重试），实现 biz.KnowledgeEventBus 与 pg_sqlc.IndexEventAppender 两张窄面，业务层不感知事件组件类型 |
 
 `data` 是存储后端选择点：[provider.go](provider.go) 聚合各能力
 ProviderSet 与设施诊断面/维护面，当前静态选定 `pg_sqlc` 关系存储。
@@ -42,6 +43,7 @@ SQL 对象的签名、属性与三态返回值见
 | [pg_sqlc/model_manage.go](pg_sqlc/model_manage.go) | 模型目录仓储：租户行普通 DML、平台行经受控函数、密钥密文落库 |
 | [pg_sqlc/secret_cipher.go](pg_sqlc/secret_cipher.go) | 模型密钥加解密：`module_key_encrypt` 组写入按 `write` 指针选版本，读取按自描述密文首段自动选材料（`pkg/secret` Registry 注入） |
 | [pg_sqlc/knowledge.go](pg_sqlc/knowledge.go) | 知识库与条目仓储（动态 List + 库内固定分页）；kb_library 的库级可见性经 `@scope` / `fn_check_visible` / `fn_can_operate_row` 强制，可见库枚举供检索用例与列库工具共用 |
+| [pg_sqlc/knowledge_index.go](pg_sqlc/knowledge_index.go) | 知识条目异步摄取的 outbox 复合事务（业务写 + 事件追加原子同生，`IndexEventAppender` 窄接口由 eventbus 实现）与消费侧幂等 CAS（Begin/Indexed/Failed 按事件 ID 条件更新）；索引状态扫尾维护面（池直连 SECURITY DEFINER 函数） |
 | [pg_sqlc/knowledge_file.go](pg_sqlc/knowledge_file.go) | 文件介质仓储（kb_file 固定 CRUD）：行 ID 派生对象键 `kb-file/<发号 ID>`，跨租户介质行受 RLS 隔离等同不存在 |
 | [pg_sqlc/session_repo.go](pg_sqlc/session_repo.go) | 会话仓储兼介质维护：过期清理与 token_hash 索引 REINDEX 判定 |
 | [pg_sqlc/tenant_admin.go](pg_sqlc/tenant_admin.go) | 租户树管理、平台租户判定与删除前置受控计数 |
@@ -60,15 +62,19 @@ SQL 对象的签名、属性与三态返回值见
 | [openaireranker/openaireranker.go](openaireranker/openaireranker.go) | biz.Reranker 的 /rerank 客户端：按当前身份解析重排模型端点、HTTP 客户端按端点+超时缓存、响应 results 按 index 还原为与输入对齐的分数（不覆盖全部下标按协议错误拒绝）；注入 ModelCallObserver 在端点事实成立后留痕（场景缺省回落 rerank，输出只记分数条数说明） |
 | [gsetokenizer/gsetokenizer.go](gsetokenizer/gsetokenizer.go) | biz.Tokenizer 的纯 Go 分词实现（go-ego/gse）：DAG 无 HMM 确定性切分，词典/停用词 embed 装载，词元小写归一并过滤停用词；词法召回的正确性前提是摄取与查询两侧共用本实例 |
 | [docparse/docparse.go](docparse/docparse.go) | biz.FileParser 两档实现：嗅探 MIME 是唯一路由依据；外部档 POST {endpoint}/parse（嗅探事实走自定义头），未配置端点按组合错误拒绝；注入 ModelCallObserver 只在外部档留痕（无场景回落放弃该行，原件字节不落留痕记 size/sha256） |
+| [eventbus/bus.go](eventbus/bus.go) | go_event 装配仪式收口：Store/Wake/Publisher/Runner 构造、Verify 启动自检、事件信封与领域消息的折叠、outbox 追加（事件 ID 生成 + 合并键）；MaxProcessing 显式 30min 并对齐 handler 超时，防大条目摄取被接管重复处理 |
 
 ## 事务门面
 
 - `IdentityTx`：业务读写常规入口，注入事务级 `app.tenant_id` 并携带
-  操作者，Scope 由此注入；身份缺失或非法直接拒绝。
+  操作者，Scope 由此注入；身份缺失或非法直接拒绝。outbox 事件追加
+  （`eventbus` 经 `IndexEventAppender`）在 `IdentityTx` 事务内执行：
+  事件 INSERT 与业务写共享同一事务、原子提交/回滚。
 - `TokenTx`：身份成立前按令牌哈希放行会话单行，用于校验、刷新与登出。
 - `TenantTx`：只注入租户、不带操作者，仅用于登录点查与登录日志追加。
-- 过期会话清理走池直连 SECURITY DEFINER 函数；受控写/计数函数在函数内
-  复位或校验租户边界。完整例外清单见 [permission.md](../../permission.md)。
+- 过期会话清理与知识条目索引状态扫尾走池直连 SECURITY DEFINER 函数；
+  受控写/计数函数在函数内复位或校验租户边界。完整例外清单见
+  [permission.md](../../permission.md)。
 
 绕过门面即绕过 RLS 会话变量注入，普通连接不得直连数据库。三层权限模型
 （租户边界、行级数据范围、功能权限码）与读写形态见

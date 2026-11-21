@@ -96,6 +96,16 @@ func deployFiles() []string {
 		// （queries/agent_model_call_log.sql），策略随域文件走，
 		// grape_u 的 DML 授权由 role.sql 默认权限覆盖。
 		"schema/99_model_call_log.sql",
+		// go_event 事件设施：schema grape_event + event / event_claim 两表
+		// 与索引 + grape_u/test_u 授权；语句自 go_event v0.3.0 的
+		// pgxc.Statements 导出固化（幂等可重放），超级用户执行面，不入
+		// sqlc catalog，运行账号只授 DML（应用启动为 Verify 自检）。
+		"99_goevent.sql",
+		// 知识条目索引状态扫尾：SECURITY DEFINER 函数把卡死在同步中的行
+		// 复位为索引失败（事件终态对账 + 超时兜底）；入 sqlc catalog
+		// （函数签名 + queries/kb_document.sql 命名查询），依赖
+		// schema/91_knowledge.sql 与 99_goevent.sql 先行执行。
+		"98_kb_index_sweep.sql",
 	)
 }
 

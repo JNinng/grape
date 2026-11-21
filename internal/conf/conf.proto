@@ -32,6 +32,17 @@ message Bootstrap {
   // 非空、write 指针有效、键名白名单、算法标识与密钥字段匹配），任一
   // 不满足即拒绝启动；注册表启动期固化，改配置需重启。
   map<string, SecretGroup> secret = 10;
+  // 事件设施配置（go_event 封装，internal/data/eventbus）。
+  Event event = 11;
+}
+
+// Event 是事件设施（go_event 封装）的配置：领域低频事件（当前为知识
+// 条目索引请求）的 outbox 投递与认领消费。表结构由部署 DDL
+// （sqlc/99_goevent.sql）定，运行账号只授 DML；迁移模式为启动期只读
+// 自检（Verify），结构缺失或漂移即拒绝启动。
+message Event {
+  // 事件表所在 schema；必须与部署 DDL 一致，留空取默认 grape_event。
+  string schema = 1;
 }
 
 // SecretGroup 是一个业务键的密钥版本组：write 声明写入版本指针，
@@ -348,8 +359,9 @@ message Server {
     // 开启时所有链内响应恒带 Access-Control-Expose-Headers:
     // x-trace-id, x-request-id（前端可读链路 ID）。
     CORS cors = 5;
-    // 向量化路由的请求超时：知识条目新建/更新/重建索引与知识检索要逐块
-    // 调用嵌入端点（含本地模型冷启动加载），以本值替代 request_timeout；
+    // 向量化路由的请求超时：知识检索要同步调用嵌入端点向量化查询文本
+    // （含本地模型冷启动加载），以本值替代 request_timeout；条目新建/
+    // 更新/重建的向量化已异步化（事件消费侧），不再走本预算。
     // 非正时回落 request_timeout。
     google.protobuf.Duration embedding_request_timeout = 6;
   }

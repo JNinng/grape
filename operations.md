@@ -211,6 +211,7 @@ ack 的已知限制：**确认决定与运行必须同进程**。live 路径的�
 | 模型调用留痕（`agent_model_call_log`） | 同审计口径（append-only 证据面） | 同审计执行口径；三张留痕表可共用同一 cron 窗口 |
 | 授权吊销行（`agent_tool_grant.revoked_at` 非空） | 吊销是审计语义行，保留供追溯；查询面已过滤 | 同审计口径批量清理；清理后同键重授无历史可查，属预期 |
 | 向量切片（`agent.agent_document`） | 现行切片无独立保留期；重摄淘汰行（`metadata.superseded_at` 非空）保留期 = 检索留痕保留期（由运维按合规要求定，如 180 天；超期后可反查的留痕行已不存在） | 清理退役行按 `superseded_at` 早于保留期分批 `DELETE`（见下 SQL）；条目删除与删库仍物理删除 |
+| 事件设施（`grape_event.event` / `event_claim`） | go_event 保留窗口缺省 7 天（超窗且无活跃租约的行由库内惰性清理删除，被取代行一并收口） | 库内自带清理，无需运维 cron；failed 重放窗口 = 保留窗口（见「事件设施」节） |
 | 对象存储（`oss_object`） | 无独立保留期，随业务写入/删除（`biz.ObjectStore`） | 无清理任务；容量治理归运维（设施面无 RLS，按 bucket/时间的 SQL 清理即可），口径见上「内嵌对象存储」节 |
 
 **向量退役行与孤儿结论**（清理归运维，不设应用内任务）：重摄改为差量
@@ -248,6 +249,35 @@ WHERE (tenant_id, id) IN (
   （应用层孤儿清扫或运维 SQL）。
 - **条目删除**：物理删除切片后不再有复现反查价值，复现页按
   `kb_document.deleted_at` 标注条目下线。
+
+## 事件设施（go_event，知识条目异步摄取）
+
+条目新建/正文更新/重建/上传的向量化走事件：请求侧在业务事务内 outbox 登记
+（`grape_event.event` 行 + kb_document 同步中状态原子同生），消费侧认领执行
+（租约 30s、心跳 lease/3 续租、重试上限 5、指数退避 1s→1h、合并键
+`kb_index:<租户>:<条目>` latest-wins）。运维口径：
+
+- **事件表自清理**：`grape_event.event` / `event_claim` 由 go_event 惰性
+  保留期清理（缺省 7 天，超窗且无活跃租约的行删除，被取代行一并收口），
+  不设运维 cron。窗口边界 = 重试上限 × (最大处理时长 + 最大退避) + 余量：
+  当前口径（5 次 × 29min handler 超时 + 秒级退避）远小于 7 天；调大
+  eventbus 的 MaxProcessing 时须复核保留窗口（`pgxc.WithRetention`）。
+- **失败可见与重放**：事件重试耗尽由认领侧直接置终态 failed（不经业务
+  handler），对应条目的同步中状态由介质维护扫尾复位（`fn_sweep_stale_kb_
+  indexing`，维护任务 1h 一轮：事件终态对账按事件侧 last_error 回写失败
+  原因，超 2 小时无终态的写固定超时摘要）。终态 failed 事件可经 go_event
+  Admin 的 `ReplayFailed` 重放（当前未暴露运维 API，需要时以一次性工具或
+  SQL 口径接入），重放后条目须重新发起重建（事件与目录行的幂等字段以
+  新事件为准）。
+- **消费停机语义**：消费任务随应用启停；停机期间事件积压（轮询 5s 兜底 +
+  LISTEN/NOTIFY 就近唤醒），重启后按认领续作，不丢不重（at-least-once，
+  handler 以事件 ID 幂等）。多实例消费安全：认领经 `FOR UPDATE SKIP
+  LOCKED` 与租约 CAS，同一事件不会被两个实例同时处理（接管场景除外，
+  表现为重复摄取，结果幂等）。
+- **启动自检**：应用以 DML 账号连接，事件表结构缺失或漂移（部署清单的
+  `99_goevent.sql` 未执行或 go_event 升级未重导出）在启动期拒绝（Verify）。
+  升级 go_event 后按其 `pgxc.Statements` 重新导出固化该文件，随部署清单
+  执行。
 
 ## 指标与告警
 

@@ -14,8 +14,9 @@ server:
     timeout: 0s
     # 非 agent 路由的请求超时（覆盖生成代码端点与未来手写端点）。
     request_timeout: 1s
-    # 向量化路由（知识条目新建/更新/重建索引、知识检索）的请求超时，替代
-    # request_timeout：逐块调用嵌入端点，本地模型冷启动加载可超过 1s。
+    # 向量化路由（知识检索）的请求超时，替代 request_timeout：检索要同步
+    # 向量化查询文本，本地模型冷启动加载可超过 1s。条目新建/更新/重建索引
+    # 的向量化已异步化（事件消费侧），不再走本预算。
     embedding_request_timeout: 60s
     # CORS 跨域共享（可选，默认关闭不输出任何 CORS 头）。开启时响应恒带
     # Access-Control-Expose-Headers: x-trace-id, x-request-id；allowed_origins
@@ -208,9 +209,16 @@ doc_parse:
   # 200 且响应体即 markdown 文本，其余状态码按解析失败处理。
   endpoint: ${DOC_PARSE_ENDPOINT:}
   # 单次解析调用超时。解析耗时与页数线性相关，本值是单文件上限而非
-  # 单页预算；文件上传端点的解析与向量化共用 http.embedding_request_
-  # timeout 的路由级预算，本值不应超过该预算。
+  # 单页预算；文件上传端点的解析在本预算内同步完成，解析产物的向量化
+  # 已异步化（事件消费侧）。
   timeout: 50s
+
+event:
+  # 事件设施（go_event 封装，internal/data/eventbus）：知识条目索引等
+  # 低频领域事件的 outbox 投递与认领消费。表结构由部署 DDL
+  # （sqlc/99_goevent.sql）定，运行账号只授 DML；启动期只读自检（Verify），
+  # 结构缺失或漂移即拒绝启动。schema 必须与部署 DDL 一致，留空取默认。
+  schema: grape_event
 
 secret:
   # 密钥登记表：按业务键分组，形态为 secret.<业务键>.write（写入版本

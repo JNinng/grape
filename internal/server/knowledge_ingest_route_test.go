@@ -17,9 +17,9 @@ import (
 	"google.golang.org/protobuf/types/known/durationpb"
 )
 
-// 知识条目摄取的路由超时回归：嵌入端点首次调用慢于 request_timeout（本地
-// 模型冷启动加载）时，新建条目经完整 HTTP 链（真实路由超时 + 认证）仍须
-// 完成摄取，而不是在 chunk 0 的嵌入调用上 context deadline exceeded。
+// 知识条目摄取的异步化回归：条目新建不再同步调用嵌入端点（摄取已移交
+// 事件消费侧），嵌入端点再慢也不占用请求预算——完整 HTTP 链（真实路由
+// 超时 + 认证）内创建立即返回同步中状态，向量存储零写入。
 
 const (
 	ingestRouteRequestTimeout = 40 * time.Millisecond
@@ -83,10 +83,12 @@ func (ingestRouteRepo) GetLibrary(context.Context, biz.Identity, int64) (*biz.Kn
 
 func (ingestRouteRepo) CreateDocument(_ context.Context, _ biz.Identity, d *biz.KnowledgeDocument) (*biz.KnowledgeDocument, error) {
 	d.ID = 2
+	// 复合事务的目录行回填事实（真实仓储在事件登记后置同步中）。
+	d.IndexState = biz.DocumentIndexSyncing
 	return d, nil
 }
 
-func (ingestRouteRepo) MarkDocumentIndexed(_ context.Context, _ biz.Identity, id int64, _ string) (*biz.KnowledgeDocument, error) {
+func (ingestRouteRepo) MarkDocumentIndexed(_ context.Context, _ biz.Identity, id int64, _ string, _ string) (*biz.KnowledgeDocument, error) {
 	content := "refund policy"
 	return &biz.KnowledgeDocument{ID: id, LibraryID: 1, Kind: "text", Title: "refund", Content: &content, Status: biz.KnowledgeStatusEnabled}, nil
 }
@@ -130,22 +132,15 @@ func newIngestRouteTestServer(t *testing.T, embeddingTimeout time.Duration, stor
 
 const ingestRouteCreateBody = `{"document":{"libraryId":"1","kind":"text","title":"refund","content":"refund policy"}}`
 
-func TestCreateDocumentRoute_embedder_slower_than_request_timeout_completes_within_embedding_timeout(t *testing.T) {
+func TestCreateDocumentRoute_returns_syncing_state_without_synchronous_ingest(t *testing.T) {
 	store := &ingestRouteStore{}
 	srv := newIngestRouteTestServer(t, time.Minute, store)
 
 	rec := agentDo(t, srv, http.MethodPost, "/v1/knowledge/documents/create", "any-token", ingestRouteCreateBody)
-	if rec.Code != http.StatusOK || store.added != 1 {
-		t.Fatalf("status = %d, chunks added = %d; want 200 with one chunk\n%s", rec.Code, store.added, rec.Body.String())
+	if rec.Code != http.StatusOK || store.added != 0 {
+		t.Fatalf("status = %d, chunks added = %d; want 200 with no synchronous ingest\n%s", rec.Code, store.added, rec.Body.String())
 	}
-}
-
-func TestCreateDocumentRoute_embedder_slower_without_embedding_timeout_fails_indexing(t *testing.T) {
-	store := &ingestRouteStore{}
-	srv := newIngestRouteTestServer(t, 0, store)
-
-	rec := agentDo(t, srv, http.MethodPost, "/v1/knowledge/documents/create", "any-token", ingestRouteCreateBody)
-	if rec.Code != http.StatusInternalServerError || !strings.Contains(rec.Body.String(), "DOCUMENT_INDEX_FAILED") {
-		t.Fatalf("status = %d, want 500 DOCUMENT_INDEX_FAILED (fallback to request_timeout)\n%s", rec.Code, rec.Body.String())
+	if body := rec.Body.String(); !strings.Contains(body, `"indexState":1`) {
+		t.Fatalf("body missing syncing index state:\n%s", body)
 	}
 }

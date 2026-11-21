@@ -27,6 +27,11 @@ type Querier interface {
 	// role_ids 下标对齐（应用层发号，按 WITH ORDINALITY 序号取位），撤销改
 	// 软删后重复授予插入新行、历史不覆盖
 	AssignUserRoles(ctx context.Context, arg AssignUserRolesParams) (int64, error)
+	// 消费侧开始处理索引事件（幂等 CAS）：仅当行未被更新的事件占位时命中——
+	// 同事件重试/首消费（publish 已写入同一事件 ID）命中；已被更新事件占位
+	// （index_event_id 不同且请求时间不更早）不命中返回零行，旧事件静默放弃。
+	// 同秒发布的排序盲区由事件 ID 相等分支兜底（同事件重试恒命中）。
+	BeginKbDocumentIndexing(ctx context.Context, arg BeginKbDocumentIndexingParams) (int64, error)
 	// 判断操作者能否把指定角色授予目标用户
 	CanAssignRole(ctx context.Context, arg CanAssignRoleParams) (bool, error)
 	// 逐角色判断角色列表能否授予目标用户，每行返回 (role_id, ok)
@@ -157,6 +162,10 @@ type Querier interface {
 	// 按 id 读取未软删介质行（kb_document.file_id 引用的本租户行校验点：
 	// 跨租户行受 RLS 隔离，无行即拒绝）
 	GetKbFileByID(ctx context.Context, id int64) (KbFile, error)
+	// 按 id 直读未软删知识库（租户边界由 RLS 承担，无库级可见性判定）：事件
+	// 消费侧取库配置专用——可见性判定在请求现场已完成，消费重判会让失去
+	// 可见性的历史请求永久重试
+	GetKbLibraryByID(ctx context.Context, id int64) (KbLibrary, error)
 	// 知识库固定 CRUD（kb_library）。知识库是租户表，租户边界由 RLS 承担；
 	// 租户内的库级可见性由归属三元组 + @scope 守护（表注释见
 	// schema/91_knowledge.sql），单行读与写前锁定走 fn_check_visible /
@@ -546,8 +555,13 @@ type Querier interface {
 	LockSysUserGroupByID(ctx context.Context, id int64) (SysUserGroup, error)
 	// 按 id 锁定数据范围内可操作的用户；permission_code 非空时同时校验功能权限，NULL 表示不校验
 	LockSysUserPermitted(ctx context.Context, arg LockSysUserPermittedParams) (SysUser, error)
-	// 记录最近一次成功摄取的时间与空间键（摄取完成后回写；不触发触发器之外的
-	// 副作用）
+	// 消费侧回写索引失败：置失败状态与原因（按事件 ID CAS，迟到的失败不
+	// 覆盖新事件占位）。返回受影响行数供日志留痕。
+	MarkKbDocumentIndexFailed(ctx context.Context, arg MarkKbDocumentIndexFailedParams) (int64, error)
+	// 记录最近一次成功摄取的时间与空间键（摄取完成后回写）：同时置索引状态
+	// 为已索引并清空失败原因。index_event_id 为幂等 CAS：事件 ID 匹配才生效，
+	// 迟到的完成回写不覆盖已被更新事件占位的行（narg 为空时不做 CAS，供无
+	// 事件事实的调用方复用）；CAS 不命中返回零行（ErrNoRows）。
 	MarkKbDocumentIndexed(ctx context.Context, arg MarkKbDocumentIndexedParams) (KbDocument, error)
 	// 移动部门到新父级；parent_id 为 NULL 表示移为根部门。闭包路径由
 	// trg_maintain_dept_closure 在同事务内重写（父级合法性/防环由触发器
@@ -558,6 +572,10 @@ type Querier interface {
 	// 目标未命中函数返回 NULL 复合行，以 id IS NOT NULL 过滤成空集
 	//（映射 NotFound）
 	MoveSysMenu(ctx context.Context, arg MoveSysMenuParams) (SysMenu, error)
+	// 发布侧登记索引事件（outbox 复合事务内调用）：置同步中并写入幂等/时间
+	// 字段。发布是权威事实，不做新旧 CAS——新事件必须赢；deleted_at 守卫
+	// 防已删行被登记。
+	QueueKbDocumentIndex(ctx context.Context, arg QueueKbDocumentIndexParams) (KbDocument, error)
 	// 批量物理删除成员映射；移除非成员更新 0 行（幂等）
 	RemoveSysUserGroupMembers(ctx context.Context, arg RemoveSysUserGroupMembersParams) (int64, error)
 	// 用户显式改名：只更新名称与审计列；行不存在（本功能上线前没有名称行的
@@ -630,6 +648,9 @@ type Querier interface {
 	SoftDeleteSysUser(ctx context.Context, arg SoftDeleteSysUserParams) (int64, error)
 	// 置位 deleted_at 软删除用户组（成员映射行物理残留，消费侧活跃过滤排除）
 	SoftDeleteSysUserGroup(ctx context.Context, arg SoftDeleteSysUserGroupParams) (int64, error)
+	// 索引状态扫尾（介质维护面）：池直连调用 SECURITY DEFINER 函数，不经
+	// 租户事务门面（函数语义见 98_kb_index_sweep.sql）
+	SweepStaleKbDocumentIndexing(ctx context.Context) (int64, error)
 	// 更新 basic 行的归属；归属参数为 NULL 表示清空该归属，
 	// updated_at 由触发器刷新
 	UpdateBasicOwner(ctx context.Context, arg UpdateBasicOwnerParams) error

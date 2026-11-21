@@ -148,7 +148,7 @@ func searchNewFixture(t *testing.T) *searchFixture {
 	if err != nil {
 		t.Fatalf("NewDocumentUsecase: %v", err)
 	}
-	repo := pg_sqlc.NewKnowledgeRepo(data)
+	repo := pg_sqlc.NewKnowledgeRepo(data, nil)
 	libraryA := searchCreateLibrary(t, repo, searchTenantA, "search-a")
 	libraryB := searchCreateLibrary(t, repo, searchTenantB, "search-b")
 	knowledgeUC := biz.NewKnowledgeUsecase(repo, nil, store, nil, nil, nil, nil)
