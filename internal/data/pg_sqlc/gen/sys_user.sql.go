@@ -260,7 +260,7 @@ FOR UPDATE
 `
 
 // 按 id 锁定未软删的用户（FOR UPDATE，不判可见性）：角色分配/撤销路径
-// 按新方案不要求目标可见，按 ID 锁目标串行化并发分配，行锁持有到提交；
+// 不要求目标可见，按 ID 锁目标串行化并发分配，行锁持有到提交；
 // 无行等同不存在（NotFound）
 func (q *Queries) LockSysUserByID(ctx context.Context, id int64) (SysUser, error) {
 	row := q.db.QueryRow(ctx, lockSysUserByID, id)

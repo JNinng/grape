@@ -547,7 +547,7 @@ type Querier interface {
 	// 按 id 锁定未软删的租户（FOR UPDATE，更新/停用/恢复/删除路径先锁后写）
 	LockSysTenantByID(ctx context.Context, id string) (SysTenant, error)
 	// 按 id 锁定未软删的用户（FOR UPDATE，不判可见性）：角色分配/撤销路径
-	// 按新方案不要求目标可见，按 ID 锁目标串行化并发分配，行锁持有到提交；
+	// 不要求目标可见，按 ID 锁目标串行化并发分配，行锁持有到提交；
 	// 无行等同不存在（NotFound）
 	LockSysUserByID(ctx context.Context, id int64) (SysUser, error)
 	// 按 id 锁定未软删的用户组（FOR UPDATE，写路径先锁后写；行级无 @scope，

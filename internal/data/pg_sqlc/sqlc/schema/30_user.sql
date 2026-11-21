@@ -83,7 +83,7 @@ COMMENT ON COLUMN public.sys_user_role_mapping.id IS '主键 ID（应用层发�
 COMMENT ON COLUMN public.sys_user_role_mapping.user_id IS '用户 ID';
 COMMENT ON COLUMN public.sys_user_role_mapping.role_id IS '角色 ID';
 COMMENT ON COLUMN public.sys_user_role_mapping.tenant_id IS '租户 ID';
-COMMENT ON COLUMN public.sys_user_role_mapping.created_by IS '授予人（创建人），由应用层/ORM 写入';
+COMMENT ON COLUMN public.sys_user_role_mapping.created_by IS '授予人（创建人），由应用层写入';
 COMMENT ON COLUMN public.sys_user_role_mapping.created_at IS '授予时间（创建时间）';
 COMMENT ON COLUMN public.sys_user_role_mapping.deleted_by IS '撤销人，由应用层写入';
 COMMENT ON COLUMN public.sys_user_role_mapping.deleted_at IS '撤销时间（软删时间）';
@@ -142,5 +142,5 @@ COMMENT ON TABLE public.sys_user_group_mapping IS '用户组成员映射表。�
 COMMENT ON COLUMN public.sys_user_group_mapping.group_id IS '用户组 ID';
 COMMENT ON COLUMN public.sys_user_group_mapping.user_id IS '用户 ID';
 COMMENT ON COLUMN public.sys_user_group_mapping.tenant_id IS '租户 ID';
-COMMENT ON COLUMN public.sys_user_group_mapping.created_by IS '添加人（创建人），由应用层/ORM 写入';
+COMMENT ON COLUMN public.sys_user_group_mapping.created_by IS '添加人（创建人），由应用层写入';
 COMMENT ON COLUMN public.sys_user_group_mapping.created_at IS '添加时间（创建时间）';

@@ -819,7 +819,7 @@ type SysRoleMenu struct {
 	MenuID int64 `db:"menu_id" json:"menu_id"`
 	// 租户 ID
 	TenantID string `db:"tenant_id" json:"tenant_id"`
-	// 授权人（创建人），由应用层/ORM 写入
+	// 授权人（创建人），由应用层写入
 	CreatedBy int64 `db:"created_by" json:"created_by"`
 	// 授权时间（创建时间）
 	CreatedAt pgtype.Timestamp `db:"created_at" json:"created_at"`
@@ -1041,7 +1041,7 @@ type SysUserGroupMapping struct {
 	UserID int64 `db:"user_id" json:"user_id"`
 	// 租户 ID
 	TenantID string `db:"tenant_id" json:"tenant_id"`
-	// 添加人（创建人），由应用层/ORM 写入
+	// 添加人（创建人），由应用层写入
 	CreatedBy int64 `db:"created_by" json:"created_by"`
 	// 添加时间（创建时间）
 	CreatedAt pgtype.Timestamp `db:"created_at" json:"created_at"`
@@ -1057,7 +1057,7 @@ type SysUserRoleMapping struct {
 	RoleID int64 `db:"role_id" json:"role_id"`
 	// 租户 ID
 	TenantID string `db:"tenant_id" json:"tenant_id"`
-	// 授予人（创建人），由应用层/ORM 写入
+	// 授予人（创建人），由应用层写入
 	CreatedBy int64 `db:"created_by" json:"created_by"`
 	// 授予时间（创建时间）
 	CreatedAt pgtype.Timestamp `db:"created_at" json:"created_at"`

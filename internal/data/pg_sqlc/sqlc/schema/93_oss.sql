@@ -10,7 +10,7 @@
 --   - 无租户列、无 RLS、无 @scope：bucket 即命名空间，S3 请求经 SigV4
 --     签名自证身份（AK/SK 取自 sys_config 的 oss.access_key /
 --     oss.secret_key，明文口径与 jwt.secret 同级，见 permission.md），
---     Backend 以池直连读写，不 经事务门面；
+--     Backend 以池直连读写，不经事务门面；
 --   - 不声明 @dynamic/@updatable 动态协议：读写面由 gofakes3 Backend
 --     独占，走 queries/oss_object.sql 固定命名查询；
 --   - 不用 PG 大对象（lo）：bytea 直存，单对象上限 20MB 由 Backend 的

@@ -174,5 +174,5 @@ COMMENT ON TABLE public.sys_role_menu IS '角色-菜单/权限映射表，多对
 COMMENT ON COLUMN public.sys_role_menu.role_id IS '角色 ID，关联 sys_role.id';
 COMMENT ON COLUMN public.sys_role_menu.menu_id IS '菜单/权限 ID，关联 sys_menu.id';
 COMMENT ON COLUMN public.sys_role_menu.tenant_id IS '租户 ID';
-COMMENT ON COLUMN public.sys_role_menu.created_by IS '授权人（创建人），由应用层/ORM 写入';
+COMMENT ON COLUMN public.sys_role_menu.created_by IS '授权人（创建人），由应用层写入';
 COMMENT ON COLUMN public.sys_role_menu.created_at IS '授权时间（创建时间）';
