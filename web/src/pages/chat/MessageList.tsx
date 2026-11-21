@@ -384,7 +384,7 @@ export function MessageList({
         unit.kind === 'item' ? (
           unit.item.kind === 'tool' ? (
             // 工具卡与助手回合共用同一助手列（85% 收敛）：思考框、回答
-            // 框与工具卡三种框宽度一致，不再各按内容/整行自由伸缩。
+            // 框与工具卡三种框宽度一致，不随内容/整行自由伸缩。
             <div key={unit.item.toolCallId} className="flex w-full max-w-[85%] flex-col items-start">
               <ToolCallEntry item={unit.item} />
             </div>

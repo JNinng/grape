@@ -499,7 +499,7 @@ export function ChatPage() {
         try {
           await submitDialogueAnswer(tid, nodeId, runId)
         } catch {
-          // 静默：A 行落库失败不进错误横幅。
+          // 静默：回答节点落库失败不进错误横幅。
         }
         void refreshDialogueTree(tid)
       }

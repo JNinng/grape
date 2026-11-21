@@ -64,8 +64,8 @@ describe('filterFieldsFromSchema', () => {
     const fields = filterFieldsFromSchema(schema)
     expect(fields.map((field) => field.field)).toEqual(['name', 'status', 'count', 'createdAt', 'kind'])
     expect(fields[0]).toMatchObject({ valueType: 'text', ops: ['contains', 'prefix', 'suffix', 'eq', 'neq'] })
-    // 带 @options 的 integer 列出下拉字典（不再按 dataType 出数字输入框），
-    // 单选/多选形态由 op 决定（in/not_in 多选勾选）。
+    // 带 @options 的 integer 列出下拉字典（options 优先于 dataType 推导，
+    // 恒为 select 编辑器），单选/多选形态由 op 决定（in/not_in 多选勾选）。
     expect(fields[1]).toMatchObject({
       valueType: 'select',
       ops: ['eq', 'in'],

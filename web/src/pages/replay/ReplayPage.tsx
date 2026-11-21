@@ -176,7 +176,7 @@ function turnStarts(items: ChatItem[]): Map<string, number | undefined> {
 // decisionChipClass 按决定方向约定区分确认行配色：approved / auto /
 // `*_auto` 走 success 软色对（放行方向），denied / auto_deny / `*_deny`
 // 走 danger 软色对（拒绝方向）；词表外取值 fail-closed 显 danger（决定
-// 词表由后端 biz 模式校验把门，前端不再枚举白名单）。软色对随主题色系
+// 词表由后端 biz 模式校验把门，前端不枚举白名单）。软色对随主题色系
 // 切换——色盲友好色系下为 青绿/橙，红绿色觉障碍也可分辨方向。
 function decisionChipClass(decision: string): string {
   if (decision === 'approved' || decision === 'auto' || decision.endsWith('_auto')) {
