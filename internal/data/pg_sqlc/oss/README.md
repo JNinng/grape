@@ -23,7 +23,7 @@ bucket 即命名空间，查询走 sqlc 固定命名查询）。业务客户端�
 - **限流与覆盖写**：PutObject 按 Content-Length 限流 ≤ 20MB（未知大小
   读到上限 +1 判定），超限 EntityTooLarge；20MB 上限远低于 PostgreSQL
   TOAST 单字段约 1GB 的承载上限，bytea 数据面无膨胀风险。同键覆盖写
-  幂等，etag 为内容 MD5 十六进制，created_at 保持首次写入。本期只开简单
+  幂等，etag 为内容 MD5 十六进制，created_at 保持首次写入。只支持简单
   上传，不实现 MultipartBackend（multipart 由 gofakes3 内存 uploader
   组装，complete 时整体走 PutObject，同样受限流约束）。
 - **池直连口径**：oss_object 无 RLS、S3 请求经 SigV4 自证身份，Backend

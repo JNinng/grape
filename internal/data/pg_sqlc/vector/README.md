@@ -34,8 +34,9 @@ SQL 手写参数化落在本目录）；空间模型与探针契约见
   `biz.ErrVectorDocNotFound`，不泄露存在性。写读经根包 `IdentityTx` 门面。
 - **重摄差量对账与退役行**：切片 ID 带内容哈希
   （`"<sourceID>#<index>#<hash8>"`，hash 取 sha256(嵌入空间键 + NUL + 切片
-  内容) 前 4 字节），内容或空间变化即出新 ID。重摄不再先删后写：仍在新批
-  的 ID 整行 `Update`（metadata 整列替换即清退役标记，内容改回旧版本即
+  内容) 前 4 字节），内容或空间变化即出新 ID。重摄为差量对账，不先删
+  后写：仍在新批的 ID 整行 `Update`（metadata 整列替换即清退役标记，
+  内容改回旧版本即
   复活）、消失的现行行 `MarkSuperseded`、新 ID `Add`。退役行的
   `metadata.superseded_at` 为 RFC3339 文本，检索固定条件、管理页分片枚举
   与 `Count` 以 `VectorMetadataIsNull` 排除，`Get`（复现反查）不过滤；

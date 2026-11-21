@@ -123,7 +123,7 @@ kind 在摄取时显式拒绝，不静默回落。
 ## 幂等差量对账
 
 同来源重摄按新批 ID 对账本来源现存切片（biz
-[reconcileChunks](../../../biz/document.go)），**不再先删后写**——旧切片
+[reconcileChunks](../../../biz/document.go)），**不先删后写**——旧切片
 保留为退役行，留痕行在保留期内仍可反查命中当时的原文：
 
 - **仍在新批的 ID**：`Update` 整行刷新（content / embedding / metadata）。

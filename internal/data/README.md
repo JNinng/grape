@@ -217,7 +217,7 @@ go-ego/gse，中文为第一目标）：词典与停用词表 embed 进二进制
 
 ## 文本向量化设施
 
-[openaiembedder](openaiembedder/) 不再在装配期固化空间端点：每次 Embed 经
+[openaiembedder](openaiembedder/) 不在装配期固化空间端点：每次 Embed 经
 `biz.EmbedderResolver.ResolveEmbeddingSpace` 按空间键动态解析（模型目录
 租户/平台行优先，conf.VectorSpaces 兼容条目兜底），HTTP 客户端按
 `base_url + timeout` 缓存；启用时仍逐空间要求 conf 条目 base_url 存在，
@@ -255,7 +255,7 @@ POST OpenAI 兼容 /rerank（Jina / Cohere 风格），响应 results 按 index
   server 层 `/s3/` 链外直挂（SigV4 自证身份，不走 JWT 中间件链）；外层
   以含前缀的原始路径校验签名后剥前缀交给 gofakes3 路由。数据落
   `oss_object`（设施面无 RLS，bucket 即命名空间），单对象 ≤ 20MB，
-  本期只开简单上传。专题见 [pg_sqlc/oss/README.md](pg_sqlc/oss/README.md)。
+  只支持简单上传。专题见 [pg_sqlc/oss/README.md](pg_sqlc/oss/README.md)。
 - **客户端**（[ossclient](ossclient/)）：`biz.ObjectStore` 的
   aws-sdk-go-v2 实现（Put/Get/Delete/PresignGet/PresignPut），每次调用经
   `biz.OSSConfigResolver` 现场解析 sys_config 的 `oss.*` 六键（无行值

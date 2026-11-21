@@ -72,7 +72,7 @@ go build -o grape ./cmd/server
 
 - 执行顺序的单一事实源是
   [deploy.go](internal/data/pg_sqlc/deploy/deploy.go) 的 `DeployFiles`
-  清单（39 个文件），一键部署 `make dbdeploy`（单事务、失败整体回滚）；
+  清单（41 个文件），一键部署 `make dbdeploy`（单事务、失败整体回滚）；
   手工顺序见 [deploy_db.md](deploy_db.md)。
 - 角色拆分（[role.sql](internal/data/pg_sqlc/sqlc/role.sql)）：`grape_u`
   供应用运行连接（非超级用户，真实承受 RLS），`test_u` 供演示/验收。口令
@@ -214,8 +214,8 @@ ack 的已知限制：**确认决定与运行必须同进程**。live 路径的�
 | 事件设施（`grape_event.event` / `event_claim`） | go_event 保留窗口缺省 7 天（超窗且无活跃租约的行由库内惰性清理删除，被取代行一并收口） | 库内自带清理，无需运维 cron；failed 重放窗口 = 保留窗口（见「事件设施」节） |
 | 对象存储（`oss_object`） | 无独立保留期，随业务写入/删除（`biz.ObjectStore`） | 无清理任务；容量治理归运维（设施面无 RLS，按 bucket/时间的 SQL 清理即可），口径见上「内嵌对象存储」节 |
 
-**向量退役行与孤儿结论**（清理归运维，不设应用内任务）：重摄改为差量
-对账后，旧切片不再物理删除，而是标记 `superseded_at`（RFC3339）退役——
+**向量退役行与孤儿结论**（清理归运维，不设应用内任务）：重摄是差量
+对账，旧切片不物理删除，标记 `superseded_at`（RFC3339）退役——
 这是复现反查「留痕行候选 ID → 命中当时原文」的前提，退役行与现行行在
 保留期内共存，读面（检索固定条件、管理页分片枚举、`Count`）以
 `superseded_at IS NULL` 排除，`Get` 反查不过滤。清理 SQL（super/属主连接
@@ -288,9 +288,9 @@ WHERE (tenant_id, id) IN (
 - agent 运行面：`grape_agent_sse_active_connections`（活跃 SSE 运行数
   gauge）、`grape_agent_run_limit_rejections_total`（限流拒绝 counter）、
   `grape_agent_tool_calls_total`（工具终态 counter，tool/status 分列）、
-  `grape_agent_tool_call_duration_seconds`（工具耗时 histogram）。扩展点
-  （检索耗时、LLM 计数与 token 用量、压缩指标）的接线落点见
-  [runtime_metrics.go](internal/ops/runtime_metrics.go) 头注。
+  `grape_agent_tool_call_duration_seconds`（工具耗时 histogram）。新指标
+  族的扩展与接线口径见
+  [internal/ops/README.md](internal/ops/README.md)「接入要点」。
 
 告警规则建议归监控配置层：拒绝计数突增（限流过低或客户端失控）、活跃连接
 长时高位（运行悬挂）、工具 error 占比突增（下游故障）、设施采集失败
