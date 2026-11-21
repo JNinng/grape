@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"grape/internal/conf"
+	"grape/internal/data/pg_sqlc/deploy"
 	"grape/pkg/redact"
 
 	"github.com/jackc/pgx/v5"
@@ -97,8 +98,9 @@ func newData(slot *conf.Data_Database_Slot) (*Data, func(), error) {
 }
 
 // parseSlot 把单一槽位解析为连接池配置：source 必填（空串会被 pgx 视为
-// 未设置而回落默认连接目标，须显式拒绝）、DSN 非法即报错；debug 开启时
-// 挂 queryTracer（脱敏注册表随 tracer 注入）。不触库、不建池，装配期
+// 未设置而回落默认连接目标，须显式拒绝）、DSN 非法即报错；会话时区强制
+// UTC（存储时间口径，见 deploy.ForceSessionUTC）；debug 开启时挂
+// queryTracer（脱敏注册表随 tracer 注入）。不触库、不建池，装配期
 // 校验与建池共用，可独立单测。
 func parseSlot(slot *conf.Data_Database_Slot) (*pgxpool.Config, error) {
 	if slot.GetSource() == "" {
@@ -108,6 +110,7 @@ func parseSlot(slot *conf.Data_Database_Slot) (*pgxpool.Config, error) {
 	if err != nil {
 		return nil, err
 	}
+	deploy.ForceSessionUTC(cfg.ConnConfig)
 	if slot.GetDebug() {
 		cfg.ConnConfig.Tracer = &queryTracer{logger: slog.Default(), registry: redact.NewStandardRegistry()}
 	}

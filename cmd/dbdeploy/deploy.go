@@ -39,6 +39,8 @@ func ensureDatabase(ctx context.Context, opts *Options, logf func(format string,
 	if err != nil {
 		return fmt.Errorf("parse admin dsn: %w", err)
 	}
+	// 会话时区 UTC：部署期 SQL 的时间口径与存储约定一致
+	deploy.ForceSessionUTC(cfg)
 	// 建库阶段固定连 postgres 库：DSN 中的库名部分被忽略
 	cfg.Database = "postgres"
 	admin, err := pgx.ConnectConfig(ctx, cfg)
@@ -70,6 +72,8 @@ func deployInTransaction(ctx context.Context, opts *Options, dir string, logf fu
 	if err != nil {
 		return fmt.Errorf("parse admin dsn: %w", err)
 	}
+	// 会话时区 UTC：部署期 SQL 的时间口径与存储约定一致
+	deploy.ForceSessionUTC(cfg)
 	cfg.Database = opts.Database
 	// 部署文件含多语句与函数体，必须走 simple protocol
 	cfg.DefaultQueryExecMode = pgx.QueryExecModeSimpleProtocol

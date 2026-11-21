@@ -166,6 +166,23 @@ func RewriteDSNDatabase(dsn, dbName string) (string, error) {
 	return dsn + " dbname=" + dbName, nil
 }
 
+// ForceSessionUTC 强制连接会话时区为 UTC：全库无时区 timestamp 列承载
+// UTC 墙钟（Go 侧经 pgx 按时刻编码写入，读回按 UTC 解释，protojson 以 Z
+// 形态下发、前端转本地展示），SQL 侧 CURRENT_TIMESTAMP 与列内墙钟的
+// 同口径比较（索引扫尾超时判定、动态查询时间范围过滤）依赖会话时区为
+// UTC——会话落本地墙钟即被误标 UTC，展示与判定整体偏移。显式清除 DSN
+// 自带的时区参数（键大小写形态不一，启动参数重复时取值不确定）后以规范
+// 键写入。应用连接池（pg_sqlc.parseSlot）、dbdeploy 与本包管理面连接
+// 共用本约定。
+func ForceSessionUTC(cfg *pgx.ConnConfig) {
+	for k := range cfg.RuntimeParams {
+		if strings.EqualFold(k, "timezone") {
+			delete(cfg.RuntimeParams, k)
+		}
+	}
+	cfg.RuntimeParams["timezone"] = "UTC"
+}
+
 // connectAdmin 以管理员 DSN 连接指定库：模板维护与克隆均在 postgres 库
 // 发起，模板装载连接目标模板库。
 func connectAdmin(ctx context.Context, adminDSN, database string) (*pgx.Conn, error) {
@@ -173,6 +190,7 @@ func connectAdmin(ctx context.Context, adminDSN, database string) (*pgx.Conn, er
 	if err != nil {
 		return nil, fmt.Errorf("deploy: parse admin dsn: %w", err)
 	}
+	ForceSessionUTC(cfg)
 	cfg.Database = database
 	conn, err := pgx.ConnectConfig(ctx, cfg)
 	if err != nil {

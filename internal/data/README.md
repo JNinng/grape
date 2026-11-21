@@ -85,6 +85,15 @@ SQL 对象的签名、属性与三态返回值见
 会话与审计、租户。各仓储
 构造函数统一注册在 [pg_sqlc/provider.go](pg_sqlc/provider.go)。
 
+## 时间口径
+
+全库无时区 `timestamp` 列承载 **UTC 墙钟**：Go 侧经 pgx 按时刻编码写入，
+读回按 UTC 解释，protojson 以 `Z` 形态下发、前端转本地展示。所有连接入口
+（应用连接池、dbdeploy、模板维护管理面）在装配期强制会话时区 UTC
+（[deploy.ForceSessionUTC](pg_sqlc/deploy/template.go)，覆盖 DSN 自带的
+时区参数），SQL 侧 `CURRENT_TIMESTAMP` 与列内墙钟同口径——索引扫尾超时
+判定、动态查询时间范围过滤均依赖此约定。
+
 ## 审计与留痕
 
 Agent 审计仓储 [audit_repo.go](pg_sqlc/audit_repo.go)、检索留痕仓储

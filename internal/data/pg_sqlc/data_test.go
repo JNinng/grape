@@ -165,3 +165,23 @@ func TestParseSlot_validDSN_parsesConfig(t *testing.T) {
 		t.Fatalf("debug slot must carry queryTracer, got %T", cfg.ConnConfig.Tracer)
 	}
 }
+
+// TestParseSlot_forcesSessionTimezoneUTC 校验会话时区强制 UTC：无时区
+// timestamp 列全库承载 UTC 墙钟，SQL 侧 CURRENT_TIMESTAMP 的同口径比较
+// 依赖会话时区；DSN 自带的时区参数（含大小写变体）须被覆盖为规范键。
+func TestParseSlot_forcesSessionTimezoneUTC(t *testing.T) {
+	for _, source := range []string{
+		"postgres://grape_u:grape_u_pwd@127.0.0.1:5432/grape",
+		"postgres://grape_u:grape_u_pwd@127.0.0.1:5432/grape?TimeZone=Asia/Shanghai",
+	} {
+		cfg, err := parseSlot(&conf.Data_Database_Slot{Source: source})
+		if err != nil {
+			t.Fatalf("valid DSN must parse: %v", err)
+		}
+		for k, v := range cfg.ConnConfig.RuntimeParams {
+			if strings.EqualFold(k, "timezone") && v != "UTC" {
+				t.Fatalf("session timezone must be forced to UTC, got %s=%s", k, v)
+			}
+		}
+	}
+}
