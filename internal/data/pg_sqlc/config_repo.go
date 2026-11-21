@@ -69,7 +69,7 @@ func NewModelCatalog(c *conf.Agent, v *conf.Vector, d *Data, cipher biz.SecretCi
 	return r, func() {}, nil
 }
 
-// NewEmbedderResolver 是仅嵌入侧的兼容构造器（单测与旧装配面）：用拒绝式
+// NewEmbedderResolver 是仅嵌入侧的兼容构造器（测试装配用）：用拒绝式
 // 密钥注册表构造模型目录后只返回嵌入解析接口——本构造面不涉及模型密钥
 // 密文，读到密文行时按 ErrModelSecretUnavailable 拒绝。生产装配走
 // NewModelCatalog。

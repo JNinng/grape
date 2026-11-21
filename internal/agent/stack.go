@@ -194,7 +194,7 @@ func NewStackWithOptions(c *conf.Agent, logger *slog.Logger, sessions session.Se
 
 	// 业务侧自建发现面：知识库工具只进索引，模型可见工具面恒定在
 	// tool_search（发现并加载）与 call_tool（按名执行）两个 preset 入口。
-	// 首轮上下文因此不含任何 deferred 工具名；框架 toolsearch 插件不再
+	// 首轮上下文因此不含任何 deferred 工具名；框架 toolsearch 插件不
 	// 注册，beforeModel 不会注入 <toolbox-catalog>。被 call_tool 拦下的
 	// 目标工具经观察面补一条 error 终态审计（工具未执行，但调用尝试可见）。
 	var blockedObserver discovery.BlockedObserver

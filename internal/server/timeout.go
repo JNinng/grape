@@ -14,8 +14,8 @@ import (
 
 // embeddingOperations 是同步调用嵌入端点的路由：检索先向量化查询文本。
 // 耗时随嵌入端点（含本地模型冷启动加载）而定，按 embedding_request_timeout
-// 限时。条目新建/更新/重建/上传的向量化已异步化（事件消费侧），不再登记；
-// 新增同步调用 Embedder 的端点须登记。
+// 限时。条目新建/更新/重建/上传的向量化由事件消费侧异步执行，不经本名单
+// 限时；新增同步调用 Embedder 的端点须登记。
 var embeddingOperations = map[string]struct{}{
 	knowledgev1.OperationDocumentServiceSearchDocuments: {},
 }

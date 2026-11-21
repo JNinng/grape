@@ -32,8 +32,8 @@ const (
 	// vectorTablePrefix 是 agent 域对象的统一表名前缀，
 	// conf.vector.table_name 在构造期强制。
 	vectorTablePrefix = "agent_"
-	// vectorDefaultLimit 是 Search 未指定 Limit 时的默认结果数，与框架
-	// pgvector 实现的默认一致（适配层语义不漂移）。
+	// vectorDefaultLimit 是 Search / SearchLexical 未指定 Limit 时的默认
+	// 结果数，与框架 pgvector 实现的默认一致（适配层语义不漂移）。
 	vectorDefaultLimit = 10
 
 	// vectorColumns 是读面列清单：不含 lexical（词法索引列只服务检索

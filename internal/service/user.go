@@ -406,7 +406,7 @@ func normalizeUserStatus(status *int32) int32 {
 	return *status
 }
 
-// optionalString 将空串归一为未设置（存储 NULL）。
+// optionalString 将空串与纯空白归一为未设置（存储 NULL）。
 func optionalString(v *string) *string {
 	if v == nil || strings.TrimSpace(*v) == "" {
 		return nil

@@ -12,8 +12,8 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// IndexEventAppender 在既有业务事务内追加知识条目索引事件（outbox 形态，
-// ADR 0012 语义）：事件 INSERT 与业务写共享调用方事务，随事务原子提交/
+// IndexEventAppender 在既有业务事务内追加知识条目索引事件（outbox 形态）：
+// 事件 INSERT 与业务写共享调用方事务，随事务原子提交/
 // 回滚——提交前事件对外不可见，崩溃即整体消失，不存在「目录行已置同步中
 // 而事件丢失」的中间态。事件 ID 由实现生成并返回（合并投递要求每次发布
 // 新 ID），目录行的幂等/时间字段与事件行同源。实现由 internal/data/eventbus

@@ -22,7 +22,8 @@ var (
 	// 与符号化枚举名。
 	MarshalOptions = protojson.MarshalOptions{}
 	// UnmarshalOptions 同时接受小驼峰与 proto 原名（snake_case），
-	// 未知字段忽略，与旧 codec 的宽松行为保持一致。
+	// 未知字段忽略，与 encoding/json 的宽松口径一致（Kratos 默认 json
+	// codec 即基于 encoding/json）。
 	UnmarshalOptions = protojson.UnmarshalOptions{
 		DiscardUnknown: true,
 	}

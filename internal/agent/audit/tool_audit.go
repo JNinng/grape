@@ -202,7 +202,7 @@ var auditWriteTimeout = 5 * time.Second
 
 // WriteAudit 安全执行一次审计写入：写入走脱离请求生命周期的独立短超时
 // ctx（WithoutCancel 保留身份与链路事实——IdentityTx 取身份、审计行取
-// trace_id 都依赖 ctx 值；超时与取消不再跟随请求），hook 错误与 panic 都
+// trace_id 都依赖 ctx 值；超时与取消不跟随请求），hook 错误与 panic 都
 // 只记日志、不向上传播——审计不得反噬业务主流程。三个写入面（工具终态、
 // 决定路由、授权终态观察）共用这一纪律。
 func WriteAudit(ctx context.Context, logger *slog.Logger, action string, write func(ctx context.Context) error) {

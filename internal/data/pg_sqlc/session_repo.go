@@ -222,8 +222,8 @@ func ttlSeconds(d time.Duration) int32 {
 }
 
 // sessionRepo 实现 biz.FacilityMaintenance：过期会话清理与索引膨胀
-// 维护不进会话存取接口（SessionRepo 注释已预告该设计），由介质侧维护
-// 面承担，判定（宽限期/膨胀阈值）全部下沉在这里。
+// 维护不进会话存取接口（biz.SessionRepo 契约声明由介质侧维护任务承担），
+// 判定（宽限期/膨胀阈值）全部下沉在这里。
 var _ biz.FacilityMaintenance = (*sessionRepo)(nil)
 
 // 会话介质维护判定常量：介质内部知识，维护任务与 biz 会话接口不感知。

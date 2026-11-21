@@ -12,7 +12,7 @@ import (
 )
 
 // modelRepo 是 biz.ModelRepo 的 PostgreSQL 实现。租户行走普通 DML（RLS
-// 只放行本租户行）；平台行（tenant_id=”）经 98_model_write.sql 的
+// 只放行本租户行）；平台行（tenant_id 为空串）经 98_model_write.sql 的
 // SECURITY DEFINER 函数写入。
 type modelRepo struct {
 	data *Data

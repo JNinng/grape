@@ -67,8 +67,8 @@ func NewBus(pool *pgxpool.Pool, conf *conf.Event, logger *slog.Logger) (*Bus, fu
 		opts = append(opts, pgxc.WithSchema(conf.GetSchema()))
 	}
 	store := pgxc.NewStore(pool, opts...)
-	// 就近唤醒（ADR 0003/0013）：同进程发布经 LocalWake 信号唤醒本实例
-	// Runner，跨实例经 LISTEN/NOTIFY（专用长持连接，cleanup 释放）。
+	// 就近唤醒：同进程发布经 LocalWake 信号唤醒本实例 Runner，跨实例经
+	// LISTEN/NOTIFY（专用长持连接，cleanup 释放）。
 	wake := go_event.NewLocalWake()
 	waker := pgxc.NewWake(pool, opts...)
 	waker.Bind(wake)
