@@ -36,9 +36,9 @@ require (
 	google.golang.org/grpc v1.84.0
 	google.golang.org/protobuf v1.36.12
 	gopkg.in/natefinch/lumberjack.v2 v2.2.1
-	trpc.group/trpc-go/trpc-agent-go v1.11.2
-	trpc.group/trpc-go/trpc-agent-go/server/agui v1.11.0
-	trpc.group/trpc-go/trpc-agent-go/session/postgres v1.11.0
+	trpc.group/trpc-go/trpc-agent-go v1.12.0
+	trpc.group/trpc-go/trpc-agent-go/server/agui v1.12.0
+	trpc.group/trpc-go/trpc-agent-go/session/postgres v1.12.0
 )
 
 require (
@@ -109,6 +109,6 @@ require (
 	trpc.group/trpc-go/trpc-agent-go/storage/postgres v0.8.0 // indirect
 )
 
-replace trpc.group/trpc-go/trpc-mcp-go => github.com/JNinng/trpc-mcp-go v0.0.19-3
+replace trpc.group/trpc-go/trpc-mcp-go => github.com/JNinng/trpc-mcp-go v0.0.20-1
 
-replace trpc.group/trpc-go/trpc-agent-go/session/postgres => github.com/JNinng/trpc-agent-go/session/postgres v1.11.0-1
+replace trpc.group/trpc-go/trpc-agent-go/session/postgres => github.com/JNinng/trpc-agent-go/session/postgres v1.12.0-1
