@@ -9,18 +9,18 @@ import (
 )
 
 // KnowledgeIndexTask 是知识条目索引事件消费任务的宿主：订阅（注入消费
-// handler）与启停都转发给事件设施（biz.KnowledgeEventBus，go_event 封装
-// 层实现）。实现 Kratos 的 transport.Server 接口，以普通 server 的身份
-// 注册进 kratos.Server(...)：Start/Stop 即消费循环生命周期，随应用启停。
+// handler）与启停都转发给事件设施（biz.EventBus，go_event 封装层实现）。
+// 实现 Kratos 的 transport.Server 接口，以普通 server 的身份注册进
+// kratos.Server(...)：Start/Stop 即消费循环生命周期，随应用启停。
 // 订阅必须在 Start 内先行完成（事件设施的 Runner 启动后注册会被拒绝）。
 type KnowledgeIndexTask struct {
-	bus     biz.KnowledgeEventBus
+	bus     biz.EventBus
 	handler biz.DocumentIndexHandler
 	logger  *slog.Logger
 }
 
 // NewKnowledgeIndexTask 构造知识条目索引消费任务。
-func NewKnowledgeIndexTask(bus biz.KnowledgeEventBus, handler biz.DocumentIndexHandler, logger *slog.Logger) *KnowledgeIndexTask {
+func NewKnowledgeIndexTask(bus biz.EventBus, handler biz.DocumentIndexHandler, logger *slog.Logger) *KnowledgeIndexTask {
 	return &KnowledgeIndexTask{bus: bus, handler: handler, logger: logger}
 }
 

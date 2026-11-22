@@ -19,7 +19,7 @@
 | [openaireranker](openaireranker/) | 检索重排设施（OpenAI 兼容 /rerank，Jina / Cohere 风格） |
 | [gsetokenizer](gsetokenizer/) | 词元切分设施（biz.Tokenizer，go-ego/gse）：中文为第一目标，词典 embed 进二进制，摄取建索引与查询分词共用同一实例 |
 | [docparse](docparse/) | 文件解析设施（biz.FileParser）：Go 内档 xlsx / docx / html 直接产 markdown，外部档（pdf / pptx / 图片）走独立解析服务 HTTP 端点 |
-| [eventbus](eventbus/) | 事件设施（go_event 封装）：领域低频事件的 outbox 投递（业务事务内追加）与认领消费（租约心跳 + 指数退避重试），实现 biz.KnowledgeEventBus 与 pg_sqlc.IndexEventAppender 两张窄面，业务层不感知事件组件类型 |
+| [eventbus](eventbus/) | 事件设施（go_event 封装）：领域低频事件的 outbox 投递（业务事务内追加）与认领消费（租约心跳 + 指数退避重试），实现 biz.EventBus 与 pg_sqlc.IndexEventAppender 两张窄面，业务层不感知事件组件类型 |
 
 `data` 是存储后端选择点：[provider.go](provider.go) 聚合各能力
 ProviderSet 与设施诊断面/维护面，当前静态选定 `pg_sqlc` 关系存储。

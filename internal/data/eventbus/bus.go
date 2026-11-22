@@ -1,6 +1,6 @@
 // Package eventbus 是 go_event（github.com/jninng/go_event）的框架适配层：
 // 事件库的 Driver / RawEnvelope / Codec / Wake 装配仪式收进单一 Bus，向上
-// 只暴露两张窄面——biz.KnowledgeEventBus（消费订阅与生命周期）与 pg_sqlc
+// 只暴露两张窄面——biz.EventBus（消费订阅与生命周期）与 pg_sqlc
 // 声明的 IndexEventAppender（业务事务内 outbox 追加）。业务层只见 biz
 // 契约与强类型消息，不感知事件组件类型。
 //
@@ -44,8 +44,8 @@ const (
 	busStopGrace = 10 * time.Second
 )
 
-// Bus 是事件设施宿主：持有 go_event 的 Store / Wake / Publisher / Runner
-// 装配，实现 biz.KnowledgeEventBus（订阅/启停）与 pg_sqlc.IndexEventAppender
+// Bus 是事件设施宿主：持有 go_event 的 Store / Wake / Runner 装配，实现
+// biz.EventBus（订阅/启停）与 pg_sqlc.IndexEventAppender
 // （outbox 追加）两张窄面。Subscribe 必须在 Start 前（Runner 启动后注册
 // 被事件库拒绝）。
 type Bus struct {
@@ -81,7 +81,7 @@ func NewBus(pool *pgxpool.Pool, conf *conf.Event, logger *slog.Logger) (*Bus, fu
 	return bus, waker.Close, nil
 }
 
-// SubscribeDocumentIndex 注册知识条目索引请求消费者（biz.KnowledgeEventBus
+// SubscribeDocumentIndex 注册知识条目索引请求消费者（biz.EventBus
 // 契约）：认领消费，处理时长上限与 handler 超时见常量注释。必须在 Start
 // 前调用。
 func (b *Bus) SubscribeDocumentIndex(h biz.DocumentIndexHandler) error {
@@ -106,13 +106,13 @@ func (b *Bus) handleDocumentIndex(h biz.DocumentIndexHandler) go_event.Handler[d
 	}
 }
 
-// Start 启动消费循环（biz.KnowledgeEventBus 契约）：poll 命令与唤醒信号
+// Start 启动消费循环（biz.EventBus 契约）：poll 命令与唤醒信号
 // 驱动认领，后台运行立即返回。
 func (b *Bus) Start(ctx context.Context) error {
 	return b.runner.Start(ctx)
 }
 
-// Stop 优雅停机（biz.KnowledgeEventBus 契约）：等待在途处理完成，ctx 到
+// Stop 优雅停机（biz.EventBus 契约）：等待在途处理完成，ctx 到
 // 期兜底放行（未完成的租约待接管，at-least-once 正常表现）。
 func (b *Bus) Stop(ctx context.Context) error {
 	ctx, cancel := context.WithTimeout(ctx, busStopGrace)

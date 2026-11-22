@@ -27,7 +27,7 @@ import (
 // 窄面经绑定暴露；设施维护面切片由 pg_sqlc 目录内聚合。
 var ProviderSet = wire.NewSet(pgsqlc.ProviderSet, vector.ProviderSet, gsetokenizer.ProviderSet, oss.ProviderSet, openaiembedder.ProviderSet, openaicompleter.ProviderSet, openaireranker.ProviderSet, ossclient.ProviderSet, docparse.ProviderSet, NewFacilityDiagnostics, NewEventBus,
 	wire.Bind(new(pgsqlc.IndexEventAppender), new(*eventbus.Bus)),
-	wire.Bind(new(biz.KnowledgeEventBus), new(*eventbus.Bus)),
+	wire.Bind(new(biz.EventBus), new(*eventbus.Bus)),
 )
 
 // NewEventBus 以业务主库连接池构造事件设施（go_event 封装）：事件表与

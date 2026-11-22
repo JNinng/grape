@@ -38,9 +38,10 @@ type DocumentIndexHandler interface {
 	HandleDocumentIndex(ctx context.Context, req DocumentIndexRequest) error
 }
 
-// KnowledgeEventBus 是知识条目索引事件的消费宿主契约（由事件设施实现）：
-// 生命周期随应用启停（transport.Server 形态注册），订阅必须在启动前完成。
-type KnowledgeEventBus interface {
+// EventBus 是事件消费宿主契约（由事件设施实现）：进程级消费订阅与生命周期
+// 面，事件面跨域生长、不绑定单一领域，故命名不带域前缀。生命周期随应用
+// 启停（transport.Server 形态注册），订阅必须在启动前完成。
+type EventBus interface {
 	// SubscribeDocumentIndex 注册索引请求消费者；必须在 Start 之前调用
 	//（事件设施启动后注册会被拒绝）。
 	SubscribeDocumentIndex(h DocumentIndexHandler) error
