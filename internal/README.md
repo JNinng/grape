@@ -111,7 +111,8 @@ task 入口与之同构，只是没有 DTO 与查询协议转换：task 只调 b
   `agent`（LLM 日志）消费——data 层 debug tracer 自建同默认值实例；
   `pkg/secret` 被 `conf`（登记表装配适配）、`data`（模型密钥 Codec，
   密钥材料由装配层注册表注入）与 `internal/cmd/secretctl`（材料生成）
-  消费；`pkg/utils` 仅被 `middleware` 消费。
+  消费；`pkg/utils` 被 `middleware` 与 `cmd/server`（实例 ID 取值，经
+  装配参数进事件载荷）消费。
 
 ## 手写端点归属
 

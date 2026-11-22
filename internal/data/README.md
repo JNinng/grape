@@ -19,7 +19,7 @@
 | [openaireranker](openaireranker/) | 检索重排设施（OpenAI 兼容 /rerank，Jina / Cohere 风格） |
 | [gsetokenizer](gsetokenizer/) | 词元切分设施（biz.Tokenizer，go-ego/gse）：中文为第一目标，词典 embed 进二进制，摄取建索引与查询分词共用同一实例 |
 | [docparse](docparse/) | 文件解析设施（biz.FileParser）：Go 内档 xlsx / docx / html 直接产 markdown，外部档（pdf / pptx / 图片）走独立解析服务 HTTP 端点 |
-| [eventbus](eventbus/) | 事件设施（go_event 封装）：领域低频事件的 outbox 投递（业务事务内追加）与认领消费（租约心跳 + 指数退避重试），实现 biz.EventBus 与 pg_sqlc.IndexEventAppender 两张窄面，业务层不感知事件组件类型 |
+| [eventbus](eventbus/) | 事件设施（go_event 封装）：领域事件的 outbox 投递（业务事务内追加）与直接发布两形态、广播与认领（租约心跳 + 指数退避重试）两消费模式，实现 biz.EventBus 与 pg_sqlc.IndexEventAppender 两张窄面，业务层不感知事件组件类型 |
 
 `data` 是存储后端选择点：[provider.go](provider.go) 聚合各能力
 ProviderSet 与设施诊断面/维护面，当前静态选定 `pg_sqlc` 关系存储。
@@ -62,7 +62,7 @@ SQL 对象的签名、属性与三态返回值见
 | [openaireranker/openaireranker.go](openaireranker/openaireranker.go) | biz.Reranker 的 /rerank 客户端：按当前身份解析重排模型端点、HTTP 客户端按端点+超时缓存、响应 results 按 index 还原为与输入对齐的分数（不覆盖全部下标按协议错误拒绝）；注入 ModelCallObserver 在端点事实成立后留痕（场景缺省回落 rerank，输出只记分数条数说明） |
 | [gsetokenizer/gsetokenizer.go](gsetokenizer/gsetokenizer.go) | biz.Tokenizer 的纯 Go 分词实现（go-ego/gse）：DAG 无 HMM 确定性切分，词典/停用词 embed 装载，词元小写归一并过滤停用词；词法召回的正确性前提是摄取与查询两侧共用本实例 |
 | [docparse/docparse.go](docparse/docparse.go) | biz.FileParser 两档实现：嗅探 MIME 是唯一路由依据；外部档 POST {endpoint}/parse（嗅探事实走自定义头），未配置端点按组合错误拒绝；注入 ModelCallObserver 只在外部档留痕（无场景回落放弃该行，原件字节不落留痕记 size/sha256） |
-| [eventbus/bus.go](eventbus/bus.go) | go_event 装配仪式收口：Store/Wake/Publisher/Runner 构造、Verify 启动自检、事件信封与领域消息的折叠、outbox 追加（事件 ID 生成 + 合并键）；MaxProcessing 显式 30min 并对齐 handler 超时，防大条目摄取被接管重复处理 |
+| [eventbus/bus.go](eventbus/bus.go) | go_event 装配仪式收口：Store/Wake/Publisher/Runner 构造、Verify 启动自检、事件信封与领域消息的折叠、outbox 追加（事件 ID 生成 + 合并键）与直接发布（进程启动事件，元数据透传身份）；MaxProcessing 显式 30min 并对齐 handler 超时，防大条目摄取被接管重复处理 |
 
 ## 事务门面
 

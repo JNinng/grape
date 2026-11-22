@@ -29,12 +29,15 @@ import (
 	"grape/internal/telemetry"
 	"grape/pkg/secret"
 	"log/slog"
+	"time"
 )
 
 // Injectors from wire.go:
 
-// wireApp 装配 Kratos 应用。
-func wireApp(confServer *conf.Server, confData *conf.Data, auth *conf.Auth, confAgent *conf.Agent, confVector *conf.Vector, confTelemetry *conf.Telemetry, confOSS *conf.OSS, docParse *conf.DocParse, event *conf.Event, registry *secret.Registry, logger *slog.Logger) (*kratos.App, func(), error) {
+// wireApp 装配 Kratos 应用。instanceID 是进程实例 ID（IP-PID 形态）、
+// appID 是 Kratos 应用 ID、startedAt 是进程启动时刻——进程启动事件
+// 载荷的三个同源值。
+func wireApp(confServer *conf.Server, confData *conf.Data, confAuth *conf.Auth, confAgent *conf.Agent, confVector *conf.Vector, confTelemetry *conf.Telemetry, confOss *conf.OSS, confDocParse *conf.DocParse, confEvent *conf.Event, secretRegistry *secret.Registry, logger *slog.Logger, instanceID task.InstanceID, appID task.AppID, startedAt2 time.Time) (*kratos.App, func(), error) {
 	setup, cleanup, err := telemetry.NewSetup(confTelemetry, logger)
 	if err != nil {
 		return nil, nil, err
@@ -96,7 +99,7 @@ func wireApp(confServer *conf.Server, confData *conf.Data, auth *conf.Auth, conf
 	tenantUsecase := biz.NewTenantUsecase(tenantRepo)
 	tenantService := service.NewTenantService(tenantUsecase)
 	permissionService := service.NewPermissionService(permissionUsecase)
-	string2 := defaultTenantID(auth)
+	string2 := defaultTenantID(confAuth)
 	authUsecase := biz.NewAuthUsecase(userRepo, sessionUsecase, auditLogUsecase, string2)
 	sessionService := service.NewSessionService(authUsecase, sessionUsecase)
 	sessionAdminService := service.NewSessionAdminService(sessionUsecase)
@@ -105,10 +108,10 @@ func wireApp(confServer *conf.Server, confData *conf.Data, auth *conf.Auth, conf
 	queryUsecase := biz.NewQueryUsecase(querySchemaProvider)
 	queryService := service.NewQueryService(queryUsecase)
 	modelCallLogRepo := pg_sqlc.NewModelCallLogRepo(pg_sqlcData)
-	redactRegistry := biz.NewRedactRegistry()
-	modelCallLogUsecase := biz.NewModelCallLogUsecase(modelCallLogRepo, redactRegistry)
+	registry := biz.NewRedactRegistry()
+	modelCallLogUsecase := biz.NewModelCallLogUsecase(modelCallLogRepo, registry)
 	agentModelCallService := service.NewAgentModelCallService(modelCallLogUsecase)
-	bus, cleanup3, err := data.NewEventBus(pg_sqlcData, event, logger)
+	bus, cleanup3, err := data.NewEventBus(pg_sqlcData, confEvent, logger)
 	if err != nil {
 		cleanup2()
 		cleanup()
@@ -132,7 +135,7 @@ func wireApp(confServer *conf.Server, confData *conf.Data, auth *conf.Auth, conf
 		return nil, nil, err
 	}
 	retrievalLogRepo := pg_sqlc.NewRetrievalLogRepo(pg_sqlcData)
-	vectorStore, cleanup6, err := vector.NewLoggedVectorStore(vectorStoreSupply, retrievalLogRepo, redactRegistry)
+	vectorStore, cleanup6, err := vector.NewLoggedVectorStore(vectorStoreSupply, retrievalLogRepo, registry)
 	if err != nil {
 		cleanup5()
 		cleanup4()
@@ -141,7 +144,7 @@ func wireApp(confServer *conf.Server, confData *conf.Data, auth *conf.Auth, conf
 		cleanup()
 		return nil, nil, err
 	}
-	secretCipher := pg_sqlc.NewSecretCipher(registry)
+	secretCipher := pg_sqlc.NewSecretCipher(secretRegistry)
 	modelResolver, cleanup7, err := pg_sqlc.NewModelCatalog(confAgent, confVector, pg_sqlcData, secretCipher)
 	if err != nil {
 		cleanup6()
@@ -216,7 +219,7 @@ func wireApp(confServer *conf.Server, confData *conf.Data, auth *conf.Auth, conf
 		cleanup()
 		return nil, nil, err
 	}
-	fileParser, cleanup12, err := docparse.New(docParse, modelCallLogUsecase)
+	fileParser, cleanup12, err := docparse.New(confDocParse, modelCallLogUsecase)
 	if err != nil {
 		cleanup11()
 		cleanup10()
@@ -248,7 +251,7 @@ func wireApp(confServer *conf.Server, confData *conf.Data, auth *conf.Auth, conf
 		cleanup()
 		return nil, nil, err
 	}
-	knowledgeSearchUsecase, err := biz.NewKnowledgeSearchUsecase(vectorStore, embedder, modelResolver, reranker, knowledgeUsecase, retrievalLogRepo, redactRegistry)
+	knowledgeSearchUsecase, err := biz.NewKnowledgeSearchUsecase(vectorStore, embedder, modelResolver, reranker, knowledgeUsecase, retrievalLogRepo, registry)
 	if err != nil {
 		cleanup13()
 		cleanup12()
@@ -293,7 +296,7 @@ func wireApp(confServer *conf.Server, confData *conf.Data, auth *conf.Auth, conf
 	dialogueUsecase := biz.NewDialogueUsecase(dialogueRepo)
 	runtimeMetrics := ops.NewRuntimeMetrics()
 	auditRepo := pg_sqlc.NewAuditRepo(pg_sqlcData)
-	auditUsecase := biz.NewAuditUsecase(auditRepo, redactRegistry)
+	auditUsecase := biz.NewAuditUsecase(auditRepo, registry)
 	stack, cleanup15, err := agent.NewStack(confAgent, logger, service2, vectorstoreVectorStore, userUsecase, knowledgeSearchUsecase, grantUsecase, dialogueUsecase, modelResolver, runtimeMetrics, auditUsecase)
 	if err != nil {
 		cleanup14()
@@ -322,7 +325,7 @@ func wireApp(confServer *conf.Server, confData *conf.Data, auth *conf.Auth, conf
 	agentAuditService := service.NewAgentAuditService(auditUsecase)
 	retrievalLogUsecase := biz.NewRetrievalLogUsecase(retrievalLogRepo)
 	agentRetrievalService := service.NewAgentRetrievalService(retrievalLogUsecase)
-	s3Handler, cleanup16, err := oss.NewHandler(confOSS, pg_sqlcData)
+	s3Handler, cleanup16, err := oss.NewHandler(confOss, pg_sqlcData)
 	if err != nil {
 		cleanup15()
 		cleanup14()
@@ -366,8 +369,47 @@ func wireApp(confServer *conf.Server, confData *conf.Data, auth *conf.Auth, conf
 	knowledgeIndexMaintenance := pg_sqlc.NewKnowledgeIndexMaintenance(pg_sqlcData)
 	v2 := pg_sqlc.NewPgsqlcFacilityMaintenances(facilityMaintenance, knowledgeIndexMaintenance)
 	maintenanceTask := task.NewMaintenanceTask(v2, logger)
-	knowledgeIndexTask := task.NewKnowledgeIndexTask(bus, knowledgeUsecase, logger)
-	app := newApp(logger, grpcServer, httpServer, maintenanceTask, knowledgeIndexTask)
+	knowledgeIndexTask, err := task.NewKnowledgeIndexTask(bus, knowledgeUsecase, logger)
+	if err != nil {
+		cleanup16()
+		cleanup15()
+		cleanup14()
+		cleanup13()
+		cleanup12()
+		cleanup11()
+		cleanup10()
+		cleanup9()
+		cleanup8()
+		cleanup7()
+		cleanup6()
+		cleanup5()
+		cleanup4()
+		cleanup3()
+		cleanup2()
+		cleanup()
+		return nil, nil, err
+	}
+	instanceStartedTask, err := task.NewInstanceStartedTask(bus, instanceID, appID, startedAt2, logger)
+	if err != nil {
+		cleanup16()
+		cleanup15()
+		cleanup14()
+		cleanup13()
+		cleanup12()
+		cleanup11()
+		cleanup10()
+		cleanup9()
+		cleanup8()
+		cleanup7()
+		cleanup6()
+		cleanup5()
+		cleanup4()
+		cleanup3()
+		cleanup2()
+		cleanup()
+		return nil, nil, err
+	}
+	app := newApp(logger, grpcServer, httpServer, maintenanceTask, knowledgeIndexTask, instanceStartedTask)
 	return app, func() {
 		cleanup16()
 		cleanup15()

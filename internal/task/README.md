@@ -24,8 +24,9 @@
 | 文件 | 职责 |
 | ---- | ---- |
 | [maintenance.go](maintenance.go) | `MaintenanceTask`：生产间隔 1h；`Start` 先立即执行一轮再进 ticker 循环并立即返回，`Stop` 取消循环、等待退出且幂等（尊重传入 ctx）；`runOnce` 单设施失败记 Warn 后继续。 |
-| [knowledge_index.go](knowledge_index.go) | `KnowledgeIndexTask`：知识条目索引事件消费宿主；`Start` 内先向事件设施注册消费 handler 再启动消费循环（订阅必须在启动前，事件库约束），`Stop` 转发优雅停机。 |
-| [provider.go](provider.go) | `ProviderSet` 聚合 `NewMaintenanceTask` 与 `NewKnowledgeIndexTask`，由 cmd 的 Wire 统一装配。 |
+| [knowledge_index.go](knowledge_index.go) | `KnowledgeIndexTask`：知识条目索引事件消费宿主；构造期向事件设施注册消费 handler（订阅必须在消费循环启动前完成，构造期注册不受 Kratos servers 并发启动顺序影响），`Start`/`Stop` 为空操作——消费循环启停归 `InstanceStartedTask`。 |
+| [instance_started.go](instance_started.go) | `InstanceStartedTask`：进程启动事件宿主；构造期注册广播与认领两路订阅，`Start` 内先启动事件消费循环再发布本进程启动事件（发布须严格晚于消费循环就绪，广播基线锚定 Start），发布失败记 Warn 不阻断启动；`Stop` 转发优雅停机。`InstanceID` / `AppID` 是 wire 装配的命名类型（string 底型消歧）。 |
+| [provider.go](provider.go) | `ProviderSet` 聚合 `NewMaintenanceTask`、`NewKnowledgeIndexTask` 与 `NewInstanceStartedTask`，由 cmd 的 Wire 统一装配。 |
 
 ## 测试
 

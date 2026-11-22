@@ -78,6 +78,47 @@ func Test_documentIndexCoalesceKey(t *testing.T) {
 	}
 }
 
+// instanceRecordHandler 是启动事件消费 handler 替身：记录最近一次领域消息。
+type instanceRecordHandler struct {
+	fn func(biz.InstanceStarted) error
+}
+
+func (h instanceRecordHandler) HandleInstanceStarted(_ context.Context, started biz.InstanceStarted) error {
+	return h.fn(started)
+}
+
+// Test_handleInstanceStarted_folds_envelope_to_message 验证启动事件信封
+// 折叠：事件 ID 与发生时刻随消息透出，payload 承载实例身份与启动时刻，
+// handler 错误原样上抛。
+func Test_handleInstanceStarted_folds_envelope_to_message(t *testing.T) {
+	var got biz.InstanceStarted
+	bus := &Bus{}
+	handler := bus.handleInstanceStarted(instanceRecordHandler{fn: func(started biz.InstanceStarted) error {
+		got = started
+		return nil
+	}})
+	occurred := time.Now().UTC().Truncate(time.Second)
+	startedAt := occurred.Add(-time.Minute)
+	err := handler(context.Background(), go_event.Envelope[instanceStartedPayload]{
+		ID:         "evt-2",
+		Type:       instanceStartedEventName,
+		Payload:    instanceStartedPayload{InstanceID: "10.0.0.5-12345", AppID: "node-1", StartedAt: startedAt},
+		OccurredAt: occurred,
+	})
+	if err != nil {
+		t.Fatalf("handler: %v", err)
+	}
+	if got.EventID != "evt-2" || got.InstanceID != "10.0.0.5-12345" || got.AppID != "node-1" || !got.StartedAt.Equal(startedAt) || !got.OccurredAt.Equal(occurred) {
+		t.Fatalf("started = %+v, want envelope facts folded in", got)
+	}
+
+	wantErr := errors.New("boom")
+	failing := bus.handleInstanceStarted(instanceRecordHandler{fn: func(biz.InstanceStarted) error { return wantErr }})
+	if err := failing(context.Background(), go_event.Envelope[instanceStartedPayload]{}); !errors.Is(err, wantErr) {
+		t.Fatalf("handler error = %v, want original", err)
+	}
+}
+
 // Test_newEventID_unique 验证事件 ID 随机生成且不重复（合并投递要求每次
 // 发布新 ID）。
 func Test_newEventID_unique(t *testing.T) {

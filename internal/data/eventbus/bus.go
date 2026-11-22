@@ -1,6 +1,6 @@
 // Package eventbus 是 go_event（github.com/jninng/go_event）的框架适配层：
 // 事件库的 Driver / RawEnvelope / Codec / Wake 装配仪式收进单一 Bus，向上
-// 只暴露两张窄面——biz.EventBus（消费订阅与生命周期）与 pg_sqlc
+// 只暴露两张窄面——biz.EventBus（发布、消费订阅与生命周期）与 pg_sqlc
 // 声明的 IndexEventAppender（业务事务内 outbox 追加）。业务层只见 biz
 // 契约与强类型消息，不感知事件组件类型。
 //
@@ -8,7 +8,8 @@
 // 写原子同生）+ 认领消费（at-least-once：租约 30s、心跳 lease/3 续租、
 // 重试上限 5、指数退避；超 MaxProcessing 停止续租，租约到期由其他实例
 // 接管）。发布带合并投递键（同键最新一次发布取代待消费前驱），同一实体
-// 的短期多次发布只消费最新一次。建表归部署清单（sqlc/99_goevent.sql），
+// 的短期多次发布只消费最新一次。进程级通知事件（启动广播）走直接发布 +
+// 广播/认领双订阅，不设合并键。建表归部署清单（sqlc/99_goevent.sql），
 // 启动期只读自检（Verify）——结构缺失或漂移即拒绝启动。
 package eventbus
 
@@ -44,15 +45,16 @@ const (
 	busStopGrace = 10 * time.Second
 )
 
-// Bus 是事件设施宿主：持有 go_event 的 Store / Wake / Runner 装配，实现
-// biz.EventBus（订阅/启停）与 pg_sqlc.IndexEventAppender
+// Bus 是事件设施宿主：持有 go_event 的 Store / Wake / Publisher / Runner
+// 装配，实现 biz.EventBus（发布/订阅/启停）与 pg_sqlc.IndexEventAppender
 // （outbox 追加）两张窄面。Subscribe 必须在 Start 前（Runner 启动后注册
 // 被事件库拒绝）。
 type Bus struct {
-	store  *pgxc.Store
-	wake   *go_event.LocalWake
-	waker  *pgxc.Wake
-	runner *go_event.Runner
+	store     *pgxc.Store
+	wake      *go_event.LocalWake
+	waker     *pgxc.Wake
+	publisher *go_event.Publisher
+	runner    *go_event.Runner
 }
 
 // NewBus 构造事件设施。schema 取 conf（留空用事件库缺省 public；grape
@@ -72,12 +74,15 @@ func NewBus(pool *pgxpool.Pool, conf *conf.Event, logger *slog.Logger) (*Bus, fu
 	wake := go_event.NewLocalWake()
 	waker := pgxc.NewWake(pool, opts...)
 	waker.Bind(wake)
+	// 直接发布面（biz.EventBus.Publish*）：与 Runner 共享 Driver（schema
+	// 与缺省 JSON Codec 同源）与就近唤醒——发布提交即唤醒本实例消费。
+	publisher := go_event.NewPublisher(store.Driver, go_event.WithLocalWake(wake))
 	runner := go_event.NewRunner(store.Driver,
 		go_event.WithIdentity(documentIndexConsumer),
 		go_event.WithLocalWake(wake),
 		go_event.WithLogger(logger),
 	)
-	bus := &Bus{store: store, wake: wake, waker: waker, runner: runner}
+	bus := &Bus{store: store, wake: wake, waker: waker, publisher: publisher, runner: runner}
 	return bus, waker.Close, nil
 }
 
@@ -88,6 +93,54 @@ func (b *Bus) SubscribeDocumentIndex(h biz.DocumentIndexHandler) error {
 	return go_event.Declare[documentIndexPayload](documentIndexEventName).
 		SubscribeClaim(b.runner, b.handleDocumentIndex(h),
 			go_event.WithMaxProcessing(documentIndexMaxProcessing))
+}
+
+// —— 进程启动事件——
+// 直接发布 + 双消费模式：Publish 走库的强类型糖（事件 ID/编码/就近唤醒由
+// 库承办，与 outbox 追加的「显式编码 + 手工 ID + 合并键」对照），广播与
+// 认领各挂一订阅。
+
+// PublishInstanceStarted 直接发布进程启动事件（biz.EventBus 契约）：发布
+// 语句独立提交，不经业务事务；实例身份随载荷走、元数据透传便于运维排查。
+// 必须在消费循环就绪后发布（广播基线锚定 Runner Start，宿主任务在 Start
+// 内紧随消费循环启动发布）。
+func (b *Bus) PublishInstanceStarted(ctx context.Context, instanceID, appID string, startedAt time.Time) error {
+	return instanceStartedEvent.Publish(ctx, b.publisher, instanceStartedPayload{
+		InstanceID: instanceID,
+		AppID:      appID,
+		StartedAt:  startedAt.UTC(),
+	}, go_event.WithMetadata(map[string]string{
+		"instance_id": instanceID,
+		"app_id":      appID,
+	}))
+}
+
+// SubscribeInstanceStartedBroadcast 广播订阅进程启动事件（biz.EventBus
+// 契约）：发完即忘，失败记日志跳过。必须在 Start 前调用。
+func (b *Bus) SubscribeInstanceStartedBroadcast(h biz.InstanceStartedHandler) error {
+	return instanceStartedEvent.SubscribeBroadcast(b.runner, b.handleInstanceStarted(h))
+}
+
+// SubscribeInstanceStartedClaim 认领订阅进程启动事件（biz.EventBus 契约）：
+// at-least-once，消费者身份见 instanceStartedConsumer（认领订阅显式自带
+// 身份，不沿用 Runner 缺省）。必须在 Start 前调用。
+func (b *Bus) SubscribeInstanceStartedClaim(h biz.InstanceStartedHandler) error {
+	return instanceStartedEvent.SubscribeClaim(b.runner, b.handleInstanceStarted(h),
+		go_event.WithConsumerType(instanceStartedConsumer))
+}
+
+// handleInstanceStarted 把事件库信封折叠为强类型领域消息：事件 ID 与发生
+// 时刻随消息透出，payload 承载实例身份与启动时刻。
+func (b *Bus) handleInstanceStarted(h biz.InstanceStartedHandler) go_event.Handler[instanceStartedPayload] {
+	return func(ctx context.Context, e go_event.Envelope[instanceStartedPayload]) error {
+		return h.HandleInstanceStarted(ctx, biz.InstanceStarted{
+			EventID:    e.ID,
+			OccurredAt: e.OccurredAt,
+			InstanceID: e.Payload.InstanceID,
+			AppID:      e.Payload.AppID,
+			StartedAt:  e.Payload.StartedAt,
+		})
+	}
 }
 
 // handleDocumentIndex 把事件库信封折叠为强类型领域消息：事件 ID 与发生

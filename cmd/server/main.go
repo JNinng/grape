@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"os"
 	"strings"
+	"time"
 
 	"grape/internal/cmd/configinit"
 	"grape/internal/cmd/secretctl"
@@ -14,6 +15,7 @@ import (
 	"grape/internal/conf"
 	"grape/internal/encoding/jsoncodec"
 	"grape/internal/task"
+	"grape/pkg/utils"
 	"grape/pkg/version"
 
 	"github.com/go-kratos/kratos/contrib/otel/v3/tracing"
@@ -38,6 +40,9 @@ var (
 	flagconf string
 
 	id, _ = os.Hostname()
+	// startedAt 是进程启动时刻（包初始化捕获）：进程启动事件载荷的
+	// StartedAt 同源值，与发布时刻（事件 occurred_at）区分。
+	startedAt = time.Now()
 )
 
 // usage 输出命令总用法；写 stdout 表示主动求助，写 stderr 表示用法错误。
@@ -153,7 +158,7 @@ func runServe(args []string) int {
 	)
 	log.SetDefault(logger)
 
-	app, cleanup, err := wireApp(bc.Server, bc.Data, bc.Auth, bc.Agent, bc.Vector, bc.Telemetry, bc.Oss, bc.DocParse, bc.Event, secretRegistry, logger)
+	app, cleanup, err := wireApp(bc.Server, bc.Data, bc.Auth, bc.Agent, bc.Vector, bc.Telemetry, bc.Oss, bc.DocParse, bc.Event, secretRegistry, logger, task.InstanceID(utils.InstanceId()), task.AppID(id), startedAt)
 	if err != nil {
 		panic(err)
 	}
@@ -166,8 +171,9 @@ func runServe(args []string) int {
 }
 
 // newApp 组装 Kratos 应用。mt 是后台维护任务、kt 是知识条目索引事件
-// 消费任务，均以 transport.Server 的身份随应用启停。
-func newApp(logger *slog.Logger, gs *grpc.Server, hs *http.Server, mt *task.MaintenanceTask, kt *task.KnowledgeIndexTask) *kratos.App {
+// 消费任务、it 是进程启动事件宿主（消费循环启停与启动发布归它），均以
+// transport.Server 的身份随应用启停。
+func newApp(logger *slog.Logger, gs *grpc.Server, hs *http.Server, mt *task.MaintenanceTask, kt *task.KnowledgeIndexTask, it *task.InstanceStartedTask) *kratos.App {
 	return kratos.New(
 		kratos.ID(id),
 		kratos.Name(Name),
@@ -179,6 +185,7 @@ func newApp(logger *slog.Logger, gs *grpc.Server, hs *http.Server, mt *task.Main
 			hs,
 			mt,
 			kt,
+			it,
 		),
 	)
 }

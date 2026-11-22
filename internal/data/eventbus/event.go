@@ -3,6 +3,9 @@ package eventbus
 import (
 	"encoding/json"
 	"fmt"
+	"time"
+
+	go_event "github.com/jninng/go_event"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -42,6 +45,30 @@ func encodePayload(p documentIndexPayload) ([]byte, error) {
 		return nil, fmt.Errorf("eventbus: encode document index payload: %w", err)
 	}
 	return payload, nil
+}
+
+// —— 进程启动事件——
+// 与索引事件的差异面：直接发布（库的强类型 Publish，事件 ID / 编码 / 就近
+// 唤醒全由库承办）且不设合并键（每次启动都是独立事实）；广播与认领两种
+// 消费模式各挂一订阅。
+
+// instanceStartedEventName 是进程启动事件名。
+const instanceStartedEventName = "runtime.instance_started"
+// instanceStartedConsumer 是启动事件认领订阅的消费者身份。认领订阅必须
+// 显式自带身份：Runner 缺省身份是索引消费者的，混用会共享认领状态与重试
+// 水位。
+const instanceStartedConsumer = "grape-instance-watcher"
+
+// instanceStartedEvent 启动事件声明值：包级声明，发布与两路订阅共用同一
+// 值，事件名不散落（事件库推荐形态）。
+var instanceStartedEvent = go_event.Declare[instanceStartedPayload](instanceStartedEventName)
+
+// instanceStartedPayload 是进程启动事件的 JSON 载荷：实例身份（IP-PID 与
+// 应用 ID）与启动时刻。
+type instanceStartedPayload struct {
+	InstanceID string    `json:"instance_id"`
+	AppID      string    `json:"app_id"`
+	StartedAt  time.Time `json:"started_at"`
 }
 
 // pgxTx 显式命名调用方业务事务类型（与 pgxc.TransactionalAppender.AppendTx
