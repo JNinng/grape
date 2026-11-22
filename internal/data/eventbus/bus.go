@@ -47,8 +47,9 @@ const (
 
 // Bus 是事件设施宿主：持有 go_event 的 Store / Wake / Publisher / Runner
 // 装配，实现 biz.EventBus（发布/订阅/启停）与 pg_sqlc.IndexEventAppender
-// （outbox 追加）两张窄面。Subscribe 必须在 Start 前（Runner 启动后注册
-// 被事件库拒绝）。
+// （outbox 追加）两张窄面。订阅注册全生命周期可用（Stop 前）：Start 前注册
+// 随 Start 统一装配，启动后注册即时生效（广播基线在注册调用内锚定）；grape
+// 取装配期注册——全部消费方在 wire 装配期挂接，注册失败拒绝装配。
 type Bus struct {
 	store     *pgxc.Store
 	wake      *go_event.LocalWake
@@ -87,8 +88,7 @@ func NewBus(pool *pgxpool.Pool, conf *conf.Event, logger *slog.Logger) (*Bus, fu
 }
 
 // SubscribeDocumentIndex 注册知识条目索引请求消费者（biz.EventBus
-// 契约）：认领消费，处理时长上限与 handler 超时见常量注释。必须在 Start
-// 前调用。
+// 契约）：认领消费，处理时长上限与 handler 超时见常量注释。
 func (b *Bus) SubscribeDocumentIndex(h biz.DocumentIndexHandler) error {
 	return go_event.Declare[documentIndexPayload](documentIndexEventName).
 		SubscribeClaim(b.runner, b.handleDocumentIndex(h),
@@ -116,14 +116,14 @@ func (b *Bus) PublishInstanceStarted(ctx context.Context, instanceID, appID stri
 }
 
 // SubscribeInstanceStartedBroadcast 广播订阅进程启动事件（biz.EventBus
-// 契约）：发完即忘，失败记日志跳过。必须在 Start 前调用。
+// 契约）：发完即忘，失败记日志跳过。
 func (b *Bus) SubscribeInstanceStartedBroadcast(h biz.InstanceStartedHandler) error {
 	return instanceStartedEvent.SubscribeBroadcast(b.runner, b.handleInstanceStarted(h))
 }
 
 // SubscribeInstanceStartedClaim 认领订阅进程启动事件（biz.EventBus 契约）：
 // at-least-once，消费者身份见 instanceStartedConsumer（认领订阅显式自带
-// 身份，不沿用 Runner 缺省）。必须在 Start 前调用。
+// 身份，不沿用 Runner 缺省）。
 func (b *Bus) SubscribeInstanceStartedClaim(h biz.InstanceStartedHandler) error {
 	return instanceStartedEvent.SubscribeClaim(b.runner, b.handleInstanceStarted(h),
 		go_event.WithConsumerType(instanceStartedConsumer))

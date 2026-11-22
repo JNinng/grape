@@ -66,25 +66,26 @@ type InstanceStartedHandler interface {
 
 // EventBus 是事件消费宿主契约（由事件设施实现）：进程级消费订阅与生命周期
 // 面，事件面跨域生长、不绑定单一领域，故命名不带域前缀。生命周期随应用
-// 启停（transport.Server 形态注册），订阅必须在启动前完成。发布分两形态：
+// 启停（transport.Server 形态注册），订阅注册在启停全生命周期可用——消费
+// 循环启动前注册随 Start 统一装配，启动后注册即时生效，Stop 后拒绝。发布
+// 分两形态：
 // 直接发布（Publish*，发布即提交，适合可容忍丢失的通知类消息）与 outbox
 // 追加（业务事务内登记，见 pg_sqlc.IndexEventAppender——入参是调用方事务，
 // biz 不感知）。
 type EventBus interface {
-	// SubscribeDocumentIndex 注册索引请求消费者；必须在 Start 之前调用
-	//（事件设施启动后注册会被拒绝）。
+	// SubscribeDocumentIndex 注册索引请求消费者。
 	SubscribeDocumentIndex(h DocumentIndexHandler) error
 	// PublishInstanceStarted 直接发布进程启动事件：发布语句独立提交，不经
 	// 业务事务。必须在消费循环就绪后发布（广播基线锚定 Start 时刻，宿主
 	// 任务在 Start 内紧随消费循环启动发布）。
 	PublishInstanceStarted(ctx context.Context, instanceID, appID string, startedAt time.Time) error
 	// SubscribeInstanceStartedBroadcast 广播订阅进程启动事件：发完即忘——
-	// 每实例投递、失败记日志跳过、不重试，起点锚定 Start（Start 前与停机
-	// 期间发布的不补投）。必须在 Start 之前调用。
+	// 每实例投递、失败记日志跳过、不重试，起点锚定订阅生效时刻（启动前
+	// 注册锚定消费循环 Start，启动后注册锚定注册时刻），生效前与停机期间
+	// 发布的不补投。
 	SubscribeInstanceStartedBroadcast(h InstanceStartedHandler) error
 	// SubscribeInstanceStartedClaim 认领订阅进程启动事件：at-least-once——
-	// 独立消费者身份认领、失败按重试策略重投，停机期间发布的不漏。必须在
-	// Start 之前调用。
+	// 独立消费者身份认领、失败按重试策略重投，停机期间发布的不漏。
 	SubscribeInstanceStartedClaim(h InstanceStartedHandler) error
 	// Start 启动消费循环（后台运行，不阻塞）。
 	Start(ctx context.Context) error
