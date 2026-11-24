@@ -233,7 +233,7 @@ describe('knowledge chunk api', () => {
     expect(String(fetchMock.mock.calls[0][0])).toBe('/v1/knowledge/documents/200/chunks')
     expect(init(fetchMock.mock.calls[0]).method).toBeUndefined()
     expect(set).toEqual({
-      items: [{ index: 0, chunkId: '200#0#a1b2c3d4', anchor: '', content: '正文', embedder: '' }],
+      items: [{ index: 0, chunkId: '200#0#a1b2c3d4', anchor: '', content: '正文', embedder: '', contextPrefix: '' }],
       total: 1,
     })
   })
@@ -266,6 +266,7 @@ describe('knowledge chunk api', () => {
       anchor: 'runes 10-20',
       content: '正文',
       embedder: 'space@v1',
+      contextPrefix: '',
     })
     expect(detail.document.id).toBe('200')
     expect(detail.supersededAt).toBe('2026-02-03T04:05:06Z')
@@ -274,7 +275,7 @@ describe('knowledge chunk api', () => {
   it('get_document_chunk_empty_response_normalizes_missing_fields', async () => {
     fetchMock.mockResolvedValue(jsonResponse(200, {}))
     expect(await getDocumentChunk('200#0#a1b2c3d4')).toEqual({
-      chunk: { index: 0, chunkId: '', anchor: '', content: '', embedder: '' },
+      chunk: { index: 0, chunkId: '', anchor: '', content: '', embedder: '', contextPrefix: '' },
       document: {
         id: '',
         libraryId: '',

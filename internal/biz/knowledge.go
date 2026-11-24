@@ -322,13 +322,16 @@ func (uc *KnowledgeUsecase) DeleteLibrary(ctx context.Context, auth Identity, id
 }
 
 // KnowledgeChunk 是条目在向量存储中的一个实际分片：Index 为原文顺序，
-// Anchor 与 Content 取自切片元数据与正文，Embedder 是落库时的嵌入空间。
+// Anchor 与 Content 取自切片元数据与正文，Embedder 是落库时的嵌入空间，
+// ContextPrefix 是摄取时拼入该块向量输入并随 metadata 落库的上下文前缀
+// （未开启/生成降级/重建前的存量分片为空）。
 type KnowledgeChunk struct {
-	ID       string
-	Index    int
-	Anchor   string
-	Content  string
-	Embedder string
+	ID            string
+	Index         int
+	Anchor        string
+	Content       string
+	Embedder      string
+	ContextPrefix string
 }
 
 // ListDocumentChunks 返回条目的实际分片（按分片序），供管理页核对切分
@@ -358,11 +361,12 @@ func (uc *KnowledgeUsecase) ListDocumentChunks(ctx context.Context, auth Identit
 			continue
 		}
 		chunks = append(chunks, &KnowledgeChunk{
-			ID:       doc.ID,
-			Index:    chunkIndexOf(doc.ID, doc.Metadata),
-			Anchor:   metadataText(doc.Metadata, "anchor"),
-			Content:  doc.Content,
-			Embedder: doc.Embedder,
+			ID:            doc.ID,
+			Index:         chunkIndexOf(doc.ID, doc.Metadata),
+			Anchor:        metadataText(doc.Metadata, "anchor"),
+			Content:       doc.Content,
+			Embedder:      doc.Embedder,
+			ContextPrefix: metadataText(doc.Metadata, "context_prefix"),
 		})
 	}
 	sort.SliceStable(chunks, func(i, j int) bool {
@@ -409,11 +413,12 @@ func (uc *KnowledgeUsecase) GetDocumentChunk(ctx context.Context, auth Identity,
 	}
 	return &KnowledgeDocumentChunkDetail{
 		Chunk: &KnowledgeChunk{
-			ID:       stored.ID,
-			Index:    chunkIndexOf(stored.ID, stored.Metadata),
-			Anchor:   metadataText(stored.Metadata, "anchor"),
-			Content:  stored.Content,
-			Embedder: stored.Embedder,
+			ID:            stored.ID,
+			Index:         chunkIndexOf(stored.ID, stored.Metadata),
+			Anchor:        metadataText(stored.Metadata, "anchor"),
+			Content:       stored.Content,
+			Embedder:      stored.Embedder,
+			ContextPrefix: metadataText(stored.Metadata, "context_prefix"),
 		},
 		Document:     doc,
 		SupersededAt: metadataText(stored.Metadata, VectorMetadataSupersededAt),

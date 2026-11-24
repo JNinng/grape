@@ -205,11 +205,12 @@ func (s *KnowledgeService) ListDocumentChunks(ctx context.Context, req *knowledg
 	items := make([]*knowledgev1.DocumentChunk, 0, len(chunks))
 	for _, c := range chunks {
 		items = append(items, &knowledgev1.DocumentChunk{
-			Index:    int32(c.Index),
-			ChunkId:  c.ID,
-			Anchor:   c.Anchor,
-			Content:  c.Content,
-			Embedder: c.Embedder,
+			Index:         int32(c.Index),
+			ChunkId:       c.ID,
+			Anchor:        c.Anchor,
+			Content:       c.Content,
+			Embedder:      c.Embedder,
+			ContextPrefix: c.ContextPrefix,
 		})
 	}
 	return &knowledgev1.DocumentChunkSet{Items: items, Total: int32(len(items))}, nil
@@ -228,11 +229,12 @@ func (s *KnowledgeService) GetDocumentChunk(ctx context.Context, req *knowledgev
 	}
 	return &knowledgev1.DocumentChunkDetail{
 		Chunk: &knowledgev1.DocumentChunk{
-			Index:    int32(out.Chunk.Index),
-			ChunkId:  out.Chunk.ID,
-			Anchor:   out.Chunk.Anchor,
-			Content:  out.Chunk.Content,
-			Embedder: out.Chunk.Embedder,
+			Index:         int32(out.Chunk.Index),
+			ChunkId:       out.Chunk.ID,
+			Anchor:        out.Chunk.Anchor,
+			Content:       out.Chunk.Content,
+			Embedder:      out.Chunk.Embedder,
+			ContextPrefix: out.Chunk.ContextPrefix,
 		},
 		Document:     toProtoDocumentLite(out.Document),
 		SupersededAt: out.SupersededAt,

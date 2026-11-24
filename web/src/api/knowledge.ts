@@ -328,13 +328,16 @@ export async function searchDocuments(input: SearchDocumentsInput): Promise<Sear
 
 // KnowledgeChunkDTO 是条目的一个实际分片：chunkId 为
 // "<source_id>#<chunk_index>#<hash8>"（hash8 取嵌入空间键 + 切片内容经
-// sha256 的前 8 位十六进制），content 为不可信原文，只按文本渲染。
+// sha256 的前 8 位十六进制），content 与 contextPrefix 为不可信原文，只按
+// 文本渲染；contextPrefix 是摄取时拼入该块向量输入并落库的上下文前缀，
+// 库未开启上下文检索、生成降级或重建前的存量分片为空串。
 export interface KnowledgeChunkDTO {
   index: number
   chunkId: string
   anchor: string
   content: string
   embedder: string
+  contextPrefix: string
 }
 
 export interface KnowledgeChunkSetDTO {
@@ -382,6 +385,7 @@ function normalizeChunk(partial: Partial<KnowledgeChunkDTO> | undefined): Knowle
     anchor: partial?.anchor ?? '',
     content: partial?.content ?? '',
     embedder: partial?.embedder ?? '',
+    contextPrefix: partial?.contextPrefix ?? '',
   }
 }
 
@@ -418,6 +422,7 @@ export async function listDocumentChunks(documentId: string): Promise<KnowledgeC
     anchor: item.anchor ?? '',
     content: item.content ?? '',
     embedder: item.embedder ?? '',
+    contextPrefix: item.contextPrefix ?? '',
   }))
   return { items, total: set.total ?? 0 }
 }

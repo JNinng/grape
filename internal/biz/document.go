@@ -225,10 +225,11 @@ func (u *DocumentUsecase) Ingest(ctx context.Context, doc *Document) (*IngestRes
 	prefixes := u.contextPrefixes(ctx, doc, chunks)
 
 	// 逐块向量化在删除旧行之前完成：embed 失败（端点故障、维度漂移）
-	// 时不破坏存量数据，重摄即可补偿。前缀只拼进 embed 输入，落库的
-	// 切片正文/锚点/metadata 保持切分产物原样。模型调用留痕场景在此
-	// 声明（embed_document）：作用文档 ID 由上游按 kb 行事实经 ctx
-	// 载体注入（WithModelCallDocument），管线直调缺失落 NULL。
+	// 时不破坏存量数据，重摄即可补偿。前缀拼进 embed 输入，并随切片
+	// metadata 落库（context_prefix 键）供管理面核对；切片正文与锚点
+	// 保持切分产物原样。模型调用留痕场景在此声明（embed_document）：
+	// 作用文档 ID 由上游按 kb 行事实经 ctx 载体注入（WithModelCallDocument），
+	// 管线直调缺失落 NULL。
 	embedCtx := WithModelCallScene(ctx, ModelCallScenarioEmbedDocument)
 	docs := make([]*VectorDocument, 0, len(chunks))
 	for i, c := range chunks {
@@ -246,7 +247,7 @@ func (u *DocumentUsecase) Ingest(ctx context.Context, doc *Document) (*IngestRes
 			Name:      doc.Name,
 			Content:   c.content,
 			Embedding: embedding,
-			Metadata:  chunkMetadata(doc, i, len(chunks), c),
+			Metadata:  chunkMetadata(doc, i, len(chunks), c, contextPrefixAt(prefixes, i)),
 		})
 	}
 
@@ -344,11 +345,22 @@ func (u *DocumentUsecase) completerComplete(ctx context.Context, prompt string, 
 	return text
 }
 
+// contextPrefixAt 取第 i 块的上下文前缀：无前缀批次（开关关闭/生成降级
+// 落 nil）或越界返回空串，embed 输入与 metadata 持久化共用同一防越界
+// 口径。
+func contextPrefixAt(prefixes []string, i int) string {
+	if i < len(prefixes) {
+		return prefixes[i]
+	}
+	return ""
+}
+
 // embedInput 组装第 i 块的 embed 输入：有前缀时前缀与块正文以段落空行
-// 相接，无前缀时保持块正文原样。这是前缀唯一的作用点。
+// 相接，无前缀时保持块正文原样。前缀的另一作用点是随切片 metadata 落库
+// （chunkMetadata 的 context_prefix 键）。
 func embedInput(prefixes []string, i int, content string) string {
-	if i < len(prefixes) && prefixes[i] != "" {
-		return prefixes[i] + contextPrefixSeparator + content
+	if prefix := contextPrefixAt(prefixes, i); prefix != "" {
+		return prefix + contextPrefixSeparator + content
 	}
 	return content
 }
@@ -428,10 +440,11 @@ func chunkID(sourceID string, index int, space, content string) string {
 
 // chunkMetadata 组装切片元数据：来源标识（source_id/source_name）与原文
 // 锚点（anchor，rune 区间）保证引用可追溯；结构化切分附 heading_path（标题
-// 链）供按章节过滤与整节聚合。管线保留键以服务端产出覆盖调用方同名键；
-// superseded_at 是服务端保留键，调用方同名键直接剥离（退役标记只经重摄
-// 差量对账写入）。
-func chunkMetadata(doc *Document, index, total int, c chunk) map[string]any {
+// 链）供按章节过滤与整节聚合；开启上下文检索时附 context_prefix（该块
+// 向量化输入实际拼接的前缀）供管理面核对，降级为无前缀时不写该键。管线
+// 保留键以服务端产出覆盖调用方同名键；superseded_at 是服务端保留键，调用
+// 方同名键直接剥离（退役标记只经重摄差量对账写入）。
+func chunkMetadata(doc *Document, index, total int, c chunk, contextPrefix string) map[string]any {
 	metadata := make(map[string]any, len(doc.Metadata)+6)
 	for k, v := range doc.Metadata {
 		metadata[k] = v
@@ -444,6 +457,11 @@ func chunkMetadata(doc *Document, index, total int, c chunk) map[string]any {
 	metadata["chunk_index"] = index
 	metadata["chunk_total"] = total
 	metadata["anchor"] = fmt.Sprintf("runes %d-%d", c.start, c.end)
+	// context_prefix 只在生成出前缀时落库（与 heading_path 同一条件落库
+	// 口径），保持无前缀批次的 metadata 形状不变。
+	if contextPrefix != "" {
+		metadata["context_prefix"] = contextPrefix
+	}
 	// heading_path 只随结构化切分落库，text 切片保持既有 metadata 形状
 	// 不变；首个标题之前的内容为空串。
 	if doc.Kind == DocumentKindMarkdown || doc.Kind == DocumentKindFile {

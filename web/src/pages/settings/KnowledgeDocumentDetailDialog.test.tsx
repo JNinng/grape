@@ -35,6 +35,7 @@ function chunk(overrides: Partial<KnowledgeChunkDTO> = {}): KnowledgeChunkDTO {
     anchor: 'runes 0-12',
     content: '30 天内全额退款',
     embedder: 'qwen3-embedding:0.6b',
+    contextPrefix: '',
     ...overrides,
   }
 }
@@ -98,6 +99,38 @@ describe('KnowledgeDocumentDetailDialog', () => {
     const { dialog } = renderDialog()
     await user.click(await within(dialog).findByRole('button', { name: /#0 · runes 0-12/ }))
     expect(within(dialog).getByLabelText('分片 #0 正文')).toHaveTextContent('30 天内全额退款')
+  })
+
+  it('expanded_chunk_shows_persisted_context_prefix', async () => {
+    mockListDocumentChunks.mockResolvedValue({
+      items: [chunk({ contextPrefix: '退款政策第一章的背景说明' })],
+      total: 1,
+    })
+    const user = userEvent.setup()
+    const { dialog } = renderDialog()
+    await user.click(await within(dialog).findByRole('button', { name: /#0/ }))
+    expect(within(dialog).getByLabelText('分片 #0 上下文前缀')).toHaveTextContent('退款政策第一章的背景说明')
+  })
+
+  it('chunk_without_context_prefix_renders_no_prefix_block', async () => {
+    const user = userEvent.setup()
+    const { dialog } = renderDialog()
+    await user.click(await within(dialog).findByRole('button', { name: /#0/ }))
+    expect(within(dialog).getByLabelText('分片 #0 正文')).toBeInTheDocument()
+    expect(within(dialog).queryByLabelText('分片 #0 上下文前缀')).toBeNull()
+  })
+
+  it('markup_in_context_prefix_renders_as_text', async () => {
+    mockListDocumentChunks.mockResolvedValue({
+      items: [chunk({ contextPrefix: '<img src=x onerror=alert(1)>' })],
+      total: 1,
+    })
+    const user = userEvent.setup()
+    const { dialog } = renderDialog()
+    await user.click(await within(dialog).findByRole('button', { name: /#0/ }))
+    const prefix = within(dialog).getByLabelText('分片 #0 上下文前缀')
+    expect(prefix).toHaveTextContent('<img src=x onerror=alert(1)>')
+    expect(prefix.querySelector('img')).toBeNull()
   })
 
   it('clicking_expanded_chunk_collapses_it', async () => {

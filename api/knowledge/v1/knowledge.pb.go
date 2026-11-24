@@ -56,9 +56,9 @@ type Library struct {
 	// 取缺省区分串 "\n\n"（段落空行），更新时省略保持原值；至多 32 字符。
 	ChunkDelimiter *string `protobuf:"bytes,15,opt,name=chunk_delimiter,json=chunkDelimiter,proto3,oneof" json:"chunk_delimiter,omitempty"`
 	// 上下文检索开关：开启后摄取在切分之后、向量化之前为每块生成上下文
-	// 前缀（本文出处 + 本块要旨），前缀只拼入向量输入，不改变切片正文与
-	// 锚点。创建可省略（缺省关闭）；更新按请求值覆盖。开启后对条目执行
-	// 重建索引生效。
+	// 前缀（本文出处 + 本块要旨），前缀拼入向量输入并随切片 metadata 落库
+	// （context_prefix 键），不改变切片正文与锚点。创建可省略（缺省关闭）；
+	// 更新按请求值覆盖。开启后对条目执行重建索引生效。
 	ContextualChunking bool `protobuf:"varint,16,opt,name=contextual_chunking,json=contextualChunking,proto3" json:"contextual_chunking,omitempty"`
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
@@ -1091,7 +1091,11 @@ type DocumentChunk struct {
 	// 分片正文原文。
 	Content string `protobuf:"bytes,4,opt,name=content,proto3" json:"content,omitempty"`
 	// 该分片所属嵌入空间键（只读）。
-	Embedder      string `protobuf:"bytes,5,opt,name=embedder,proto3" json:"embedder,omitempty"`
+	Embedder string `protobuf:"bytes,5,opt,name=embedder,proto3" json:"embedder,omitempty"`
+	// 上下文前缀：该分片向量化时真实拼入输入的「出处 + 要旨」文本（≤400
+	// rune）。库未开启上下文检索、生成降级或重建索引前的存量分片为空
+	// （protojson 省略）。
+	ContextPrefix string `protobuf:"bytes,6,opt,name=context_prefix,json=contextPrefix,proto3" json:"context_prefix,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1157,6 +1161,13 @@ func (x *DocumentChunk) GetContent() string {
 func (x *DocumentChunk) GetEmbedder() string {
 	if x != nil {
 		return x.Embedder
+	}
+	return ""
+}
+
+func (x *DocumentChunk) GetContextPrefix() string {
+	if x != nil {
+		return x.ContextPrefix
 	}
 	return ""
 }
@@ -1954,13 +1965,14 @@ const file_knowledge_v1_knowledge_proto_rawDesc = "" +
 	"\x15CreateDocumentRequest\x127\n" +
 	"\bdocument\x18\x01 \x01(\v2\x16.knowledge.v1.DocumentB\x03\xe0A\x02R\bdocument\"0\n" +
 	"\x19ListDocumentChunksRequest\x12\x13\n" +
-	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\"\x8e\x01\n" +
+	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\"\xb5\x01\n" +
 	"\rDocumentChunk\x12\x14\n" +
 	"\x05index\x18\x01 \x01(\x05R\x05index\x12\x19\n" +
 	"\bchunk_id\x18\x02 \x01(\tR\achunkId\x12\x16\n" +
 	"\x06anchor\x18\x03 \x01(\tR\x06anchor\x12\x18\n" +
 	"\acontent\x18\x04 \x01(\tR\acontent\x12\x1a\n" +
-	"\bembedder\x18\x05 \x01(\tR\bembedder\"[\n" +
+	"\bembedder\x18\x05 \x01(\tR\bembedder\x12%\n" +
+	"\x0econtext_prefix\x18\x06 \x01(\tR\rcontextPrefix\"[\n" +
 	"\x10DocumentChunkSet\x121\n" +
 	"\x05items\x18\x01 \x03(\v2\x1b.knowledge.v1.DocumentChunkR\x05items\x12\x14\n" +
 	"\x05total\x18\x02 \x01(\x05R\x05total\"9\n" +

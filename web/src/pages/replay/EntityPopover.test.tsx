@@ -16,9 +16,16 @@ vi.mock('./detailCache', () => ({
 const mockLoadChunkDetail = vi.mocked(loadChunkDetail)
 const mockForgetChunkDetail = vi.mocked(forgetChunkDetail)
 
-function chunkDetail() {
+function chunkDetail(overrides: Partial<{ contextPrefix: string }> = {}) {
   return {
-    chunk: { index: 0, chunkId: 'doc-1', anchor: 'runes 0-10', content: '切片正文ABC', embedder: 'space@v1' },
+    chunk: {
+      index: 0,
+      chunkId: 'doc-1',
+      anchor: 'runes 0-10',
+      content: '切片正文ABC',
+      embedder: 'space@v1',
+      contextPrefix: overrides.contextPrefix ?? '',
+    },
     document: {
       id: '2',
       libraryId: '1',
@@ -52,6 +59,24 @@ describe('EntityPopover', () => {
     await user.click(screen.getByRole('button', { name: '分片 doc-1' }))
     expect(await screen.findByText('切片正文ABC')).toBeInTheDocument()
     expect(screen.getByText('员工手册')).toBeInTheDocument()
+  })
+
+  it('chunk_with_context_prefix_shows_it_above_the_content', async () => {
+    mockLoadChunkDetail.mockResolvedValue(chunkDetail({ contextPrefix: '员工手册第一节的背景说明' }))
+    const user = userEvent.setup()
+    render(<ChunkIdPopover chunkId="doc-1" />)
+    await user.click(screen.getByRole('button', { name: '分片 doc-1' }))
+    expect(await screen.findByText('员工手册第一节的背景说明')).toBeInTheDocument()
+    expect(screen.getByText('上下文前缀')).toBeInTheDocument()
+    expect(screen.getByText('切片正文ABC')).toBeInTheDocument()
+  })
+
+  it('chunk_without_context_prefix_renders_no_prefix_section', async () => {
+    const user = userEvent.setup()
+    render(<ChunkIdPopover chunkId="doc-1" />)
+    await user.click(screen.getByRole('button', { name: '分片 doc-1' }))
+    expect(await screen.findByText('切片正文ABC')).toBeInTheDocument()
+    expect(screen.queryByText('上下文前缀')).toBeNull()
   })
 
   it('maps_the_backend_perm_access_denied_reason_to_a_friendly_message', async () => {

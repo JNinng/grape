@@ -1133,13 +1133,17 @@ func TestDocumentUsecase_when_contextual_enabled_embeds_prefixed_input_only(t *t
 	if !strings.Contains(completer.prompts[1], "部署手册章节") {
 		t.Fatalf("chunk prompt = %q, want shared document summary", completer.prompts[1])
 	}
-	// 前缀只拼进 embed 输入：向量化输入带前缀，落库正文/锚点保持切分原样。
+	// 前缀拼进 embed 输入并随 metadata 落库：向量化输入带前缀，落库
+	// 正文/锚点保持切分原样，前缀存入 context_prefix 键供管理面展示。
 	for i, doc := range store.added {
 		if !strings.HasPrefix(embedder.calls[i], "部署手册章节\n\n") || !strings.HasSuffix(embedder.calls[i], doc.Content) {
 			t.Fatalf("embed input %d = %q, want prefix + raw chunk %q", i, embedder.calls[i], doc.Content)
 		}
 		if doc.Content == embedder.calls[i] || strings.Contains(doc.Content, "部署手册章节") {
 			t.Fatalf("stored content %d = %q, want raw chunk without prefix", i, doc.Content)
+		}
+		if doc.Metadata["context_prefix"] != "部署手册章节" {
+			t.Fatalf("chunk %d context_prefix = %v, want generated prefix persisted", i, doc.Metadata["context_prefix"])
 		}
 		anchor, _ := doc.Metadata["anchor"].(string)
 		if !strings.HasPrefix(anchor, "runes ") {
@@ -1171,6 +1175,9 @@ func TestDocumentUsecase_when_completer_fails_ingest_degrades_without_prefix(t *
 		if doc.Content != embedder.calls[i] {
 			t.Fatalf("chunk %d embed input %q != stored content %q, want raw content without prefix", i, embedder.calls[i], doc.Content)
 		}
+		if _, ok := doc.Metadata["context_prefix"]; ok {
+			t.Fatalf("chunk %d metadata has context_prefix, want absent on degraded ingest", i)
+		}
 	}
 }
 
@@ -1198,6 +1205,9 @@ func TestDocumentUsecase_when_chunk_prefix_call_fails_whole_document_degrades_wi
 		if doc.Content != embedder.calls[i] {
 			t.Fatalf("chunk %d embed input %q != stored content %q, want raw content without prefix", i, embedder.calls[i], doc.Content)
 		}
+		if _, ok := doc.Metadata["context_prefix"]; ok {
+			t.Fatalf("chunk %d metadata has context_prefix, want absent on degraded ingest", i)
+		}
 	}
 }
 
@@ -1219,6 +1229,11 @@ func TestDocumentUsecase_when_contextual_disabled_completer_not_called(t *testin
 	if len(embedder.calls) != 3 {
 		t.Fatalf("embeds = %d, want 3", len(embedder.calls))
 	}
+	for i, doc := range store.added {
+		if _, ok := doc.Metadata["context_prefix"]; ok {
+			t.Fatalf("chunk %d metadata has context_prefix, want absent when switch is off", i)
+		}
+	}
 }
 
 func TestDocumentUsecase_when_completer_missing_degrades_silently(t *testing.T) {
@@ -1238,6 +1253,9 @@ func TestDocumentUsecase_when_completer_missing_degrades_silently(t *testing.T) 
 	for i, doc := range store.added {
 		if doc.Content != embedder.calls[i] {
 			t.Fatalf("chunk %d embed input carries prefix, want raw content", i)
+		}
+		if _, ok := doc.Metadata["context_prefix"]; ok {
+			t.Fatalf("chunk %d metadata has context_prefix, want absent without completer", i)
 		}
 	}
 }
@@ -1260,6 +1278,9 @@ func TestDocumentUsecase_when_completer_returns_blank_degrades_without_prefix(t 
 	for i, doc := range store.added {
 		if doc.Content != embedder.calls[i] {
 			t.Fatalf("chunk %d embed input %q != raw content %q", i, embedder.calls[i], doc.Content)
+		}
+		if _, ok := doc.Metadata["context_prefix"]; ok {
+			t.Fatalf("chunk %d metadata has context_prefix, want absent on blank completion", i)
 		}
 	}
 }

@@ -12,8 +12,9 @@ import {
 
 // KnowledgeDocumentDetailDialog 是条目详情：目录事实 + 向量存储中的实际
 // 分片列表（分片正文点击展开，开合动画与对话流工具组件同款）。分片来自检索同源的向量表，不是回放切分
-// 算法的结果——改过切分参数而未重建时，两者可能不一致。分片正文是不可信
-// 文本，一律以 React 文本节点渲染。
+// 算法的结果——改过切分参数而未重建时，两者可能不一致。开启上下文检索的
+// 库，分片展开时展示摄取时拼入向量输入的上下文前缀（重建前的存量分片无
+// 此值，不渲染）。分片正文与前缀是不可信文本，一律以 React 文本节点渲染。
 
 function errorHint(err: unknown, fallback: string): string {
   if (err instanceof Error && err.message) {
@@ -148,6 +149,15 @@ export function KnowledgeDocumentDetailDialog({
                             </span>
                           </CollapsibleTrigger>
                           <CollapsibleContent>
+                            {chunk.contextPrefix ? (
+                              <div
+                                aria-label={`分片 #${chunk.index} 上下文前缀`}
+                                className="border-t border-border bg-soft px-3 py-2 text-xs text-muted-foreground"
+                              >
+                                <span className="mr-1.5 font-medium text-foreground">上下文前缀</span>
+                                {chunk.contextPrefix}
+                              </div>
+                            ) : null}
                             <pre
                               aria-label={`分片 #${chunk.index} 正文`}
                               className="max-h-64 overflow-auto whitespace-pre-wrap border-t border-border p-3 text-sm"

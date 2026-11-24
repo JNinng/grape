@@ -160,8 +160,8 @@ function DocumentFacts({ document }: { document: DocumentDTO }) {
   )
 }
 
-// ChunkIdPopover 点开分片 ID：展示分片原文、序号、锚点、嵌入空间与退役
-// 状态，以及所属条目摘要。
+// ChunkIdPopover 点开分片 ID：展示分片原文、序号、锚点、嵌入空间、上下文
+// 前缀（摄取落库时有值）与退役状态，以及所属条目摘要。
 export function ChunkIdPopover({ chunkId }: { chunkId: string }) {
   const [open, setOpen] = useState(false)
   const { state, retry } = useDetail(open, chunkId, loadChunkDetail, forgetChunkDetail)
@@ -202,6 +202,15 @@ function ChunkDetailView({ detail }: { detail: DocumentChunkDetailDTO }) {
         <dt className="text-muted-foreground">嵌入空间</dt>
         <dd className="break-all text-foreground">{chunk.embedder || '—'}</dd>
       </dl>
+      {chunk.contextPrefix !== '' && (
+        <div className="space-y-1">
+          <h4 className="font-medium text-muted-foreground">上下文前缀</h4>
+          {/* 前缀是模型产出（不可信文本），按文本节点渲染。 */}
+          <p className="rounded bg-soft p-2 break-words whitespace-pre-wrap text-muted-foreground">
+            {chunk.contextPrefix}
+          </p>
+        </div>
+      )}
       <div className="space-y-1">
         <h4 className="font-medium text-muted-foreground">分片原文</h4>
         <pre className="max-h-40 overflow-y-auto rounded bg-soft p-2 font-mono text-[11px] break-words whitespace-pre-wrap text-foreground">

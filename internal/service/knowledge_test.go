@@ -369,7 +369,10 @@ func newChunksTestService(store biz.VectorStore) *KnowledgeService {
 func TestListDocumentChunks_maps_chunks_in_order(t *testing.T) {
 	store := &chunkListStore{docs: []*biz.VectorDocument{
 		{ID: "2#1", Embedder: "space@v1", Content: "second", Metadata: map[string]any{"anchor": "runes 10-16"}},
-		{ID: "2#0", Embedder: "space@v1", Content: "first", Metadata: map[string]any{"anchor": "runes 0-6"}},
+		{ID: "2#0", Embedder: "space@v1", Content: "first", Metadata: map[string]any{
+			"anchor":         "runes 0-6",
+			"context_prefix": "部署手册的背景说明",
+		}},
 	}}
 	svc := newChunksTestService(store)
 
@@ -382,11 +385,12 @@ func TestListDocumentChunks_maps_chunks_in_order(t *testing.T) {
 	}
 	first := reply.GetItems()[0]
 	if first.GetIndex() != 0 || first.GetChunkId() != "2#0" || first.GetAnchor() != "runes 0-6" ||
-		first.GetContent() != "first" || first.GetEmbedder() != "space@v1" {
+		first.GetContent() != "first" || first.GetEmbedder() != "space@v1" ||
+		first.GetContextPrefix() != "部署手册的背景说明" {
 		t.Fatalf("first chunk = %+v, want mapped fields", first)
 	}
-	if reply.GetItems()[1].GetIndex() != 1 {
-		t.Fatalf("second index = %d, want 1", reply.GetItems()[1].GetIndex())
+	if reply.GetItems()[1].GetIndex() != 1 || reply.GetItems()[1].GetContextPrefix() != "" {
+		t.Fatalf("second chunk = %+v, want index 1 without prefix", reply.GetItems()[1])
 	}
 }
 
@@ -441,10 +445,11 @@ func TestGetDocumentChunk_passes_chunk_id_and_maps_detail(t *testing.T) {
 		Embedder: "space@v1",
 		Content:  "chunk body",
 		Metadata: map[string]any{
-			"document_id":   "2",
-			"anchor":        "runes 10-20",
-			"chunk_index":   float64(1),
-			"superseded_at": "2026-02-03T04:05:06Z",
+			"document_id":    "2",
+			"anchor":         "runes 10-20",
+			"chunk_index":    float64(1),
+			"superseded_at":  "2026-02-03T04:05:06Z",
+			"context_prefix": "部署手册的背景说明",
 		},
 	}}
 	svc := newChunksTestService(store)
@@ -458,7 +463,8 @@ func TestGetDocumentChunk_passes_chunk_id_and_maps_detail(t *testing.T) {
 	}
 	chunk := reply.GetChunk()
 	if chunk.GetIndex() != 1 || chunk.GetChunkId() != "2#1#a1b2c3d4" || chunk.GetAnchor() != "runes 10-20" ||
-		chunk.GetContent() != "chunk body" || chunk.GetEmbedder() != "space@v1" {
+		chunk.GetContent() != "chunk body" || chunk.GetEmbedder() != "space@v1" ||
+		chunk.GetContextPrefix() != "部署手册的背景说明" {
 		t.Fatalf("chunk = %+v, want mapped detail", chunk)
 	}
 	if reply.GetDocument().GetId() != 2 || reply.GetDocument().GetTitle() != "t" {

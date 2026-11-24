@@ -84,7 +84,7 @@ COMMENT ON COLUMN agent.agent_document.name IS '文档名/标题（可空）';
 COMMENT ON COLUMN agent.agent_document.content IS '文档正文（检索命中后回传给模型的原文）';
 COMMENT ON COLUMN agent.agent_document.embedding IS '文档向量（pgvector，float4）：裸 vector 无固定维度，维度随行（embed_dim），余弦距离只在同空间内可比';
 COMMENT ON COLUMN agent.agent_document.lexical IS '词法索引（tsvector）：应用侧由分词器对切片正文产出（词元按出现序带位置），Add/Update 同批填充；可空——分词为空（无有效词元）或历史库存量行（重摄回填）落 NULL，词法检索经部分 GIN 索引只扫非空行';
-COMMENT ON COLUMN agent.agent_document.metadata IS '文档元数据（jsonb）：含仓储注入的 tenant_id/user_id/embedder/embed_dim 与调用方自定义键值，过滤经容器运算符整值下发；superseded_at（RFC3339）为重摄差量对账写入的退役标记，键存在且非 JSON null 即非现行切片（检索/管理枚举/Count 以 is_null 排除，Get 复现反查不过滤），整行 Update 替换 metadata 即清除（复活）';
+COMMENT ON COLUMN agent.agent_document.metadata IS '文档元数据（jsonb）：含仓储注入的 tenant_id/user_id/embedder/embed_dim 与调用方自定义键值，过滤经容器运算符整值下发；superseded_at（RFC3339）为重摄差量对账写入的退役标记，键存在且非 JSON null 即非现行切片（检索/管理枚举/Count 以 is_null 排除，Get 复现反查不过滤），整行 Update 替换 metadata 即清除（复活）；context_prefix 为摄取开启上下文检索时写入的块级前缀（该块向量输入实际拼接文本），重摄整行替换时随 metadata 重新生成';
 COMMENT ON COLUMN agent.agent_document.created_by IS '创建人（认证 ctx 的用户 ID）';
 COMMENT ON COLUMN agent.agent_document.created_at IS '创建时间';
 COMMENT ON COLUMN agent.agent_document.updated_by IS '更新人（认证 ctx 的用户 ID）';

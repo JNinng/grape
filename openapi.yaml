@@ -3549,6 +3549,12 @@ components:
                 embedder:
                     type: string
                     description: 该分片所属嵌入空间键（只读）。
+                contextPrefix:
+                    type: string
+                    description: |-
+                        上下文前缀：该分片向量化时真实拼入输入的「出处 + 要旨」文本（≤400
+                         rune）。库未开启上下文检索、生成降级或重建索引前的存量分片为空
+                         （protojson 省略）。
             description: DocumentChunk 是条目的一个实际分片（向量表中的一行）。
         knowledge.v1.DocumentChunkDetail:
             type: object
@@ -3654,9 +3660,9 @@ components:
                     type: boolean
                     description: |-
                         上下文检索开关：开启后摄取在切分之后、向量化之前为每块生成上下文
-                         前缀（本文出处 + 本块要旨），前缀只拼入向量输入，不改变切片正文与
-                         锚点。创建可省略（缺省关闭）；更新按请求值覆盖。开启后对条目执行
-                         重建索引生效。
+                         前缀（本文出处 + 本块要旨），前缀拼入向量输入并随切片 metadata 落库
+                         （context_prefix 键），不改变切片正文与锚点。创建可省略（缺省关闭）；
+                         更新按请求值覆盖。开启后对条目执行重建索引生效。
             description: Library 是知识库的规范表示。审计列与时间戳只读。
         knowledge.v1.LibrarySet:
             type: object
