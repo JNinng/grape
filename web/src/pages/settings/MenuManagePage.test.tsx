@@ -287,7 +287,7 @@ describe('MenuManagePage create', () => {
     await user2.click(screen.getByRole('button', { name: '新建菜单' }))
     await user2.click(within(screen.getByRole('dialog')).getByRole('button', { name: '创建' }))
 
-    expect(screen.getByRole('alert')).toHaveTextContent('name and permission code are required')
+    expect(screen.getByRole('alert')).toHaveTextContent('名称与权限码必填')
     expect(mockCreateMenu).not.toHaveBeenCalled()
   })
 
@@ -304,7 +304,7 @@ describe('MenuManagePage create', () => {
     await user2.type(within(dialog).getByLabelText('排序号'), 'x1')
     await user2.click(within(dialog).getByRole('button', { name: '创建' }))
 
-    expect(within(dialog).getByRole('alert')).toHaveTextContent('sort order must be an integer')
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('排序须为整数')
     expect(mockCreateMenu).not.toHaveBeenCalled()
   })
 
@@ -321,7 +321,7 @@ describe('MenuManagePage create', () => {
     await user2.click(within(dialog).getByRole('button', { name: '创建' }))
 
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(
-      'a menu with the same permission code already exists in the tenant',
+      '租户内已存在同权限码的菜单',
     )
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(mockFetchTree).toHaveBeenCalledTimes(1)
@@ -368,7 +368,7 @@ describe('MenuManagePage edit', () => {
     await user2.click(within(screen.getByRole('dialog')).getByRole('button', { name: '保存' }))
 
     expect(await within(screen.getByRole('dialog')).findByRole('alert')).toHaveTextContent(
-      'invalid argument; the parent may be missing or the move would create a cycle',
+      '参数无效，上级菜单可能缺失或移动会形成环',
     )
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(mockFetchTree).toHaveBeenCalledTimes(1)
@@ -456,7 +456,7 @@ describe('MenuManagePage move', () => {
     await user2.click(within(dialog).getByRole('button', { name: '移动' }))
 
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(
-      'invalid argument; the parent may be missing or the move would create a cycle',
+      '参数无效，上级菜单可能缺失或移动会形成环',
     )
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(mockFetchTree).toHaveBeenCalledTimes(1)
@@ -488,7 +488,7 @@ describe('MenuManagePage delete', () => {
     await waitFor(() => expect(mockFetchTree).toHaveBeenCalledTimes(2))
   })
 
-  it('hints_to_delete_children_first_when_the_backend_rejects_with_has_children', async () => {
+  it('keeps_the_delete_dialog_open_and_hints_to_delete_children_first_when_the_backend_rejects', async () => {
     const user2 = userEvent.setup()
     mockDeleteMenu.mockRejectedValue(new Error('menu has active children'))
     renderPage()
@@ -497,8 +497,10 @@ describe('MenuManagePage delete', () => {
     await user2.click(actions.getByRole('menuitem', { name: '删除' }))
     await user2.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: '删除' }))
 
-    expect(await screen.findByRole('alert', { hidden: true })).toHaveTextContent(
-      '删除失败：menu has active children; delete its child menus first',
+    const confirmDialog = screen.getByRole('alertdialog')
+    expect(within(confirmDialog).getByRole('alert')).toHaveTextContent(
+      '删除失败：菜单下存在子菜单，请先删除子菜单',
     )
+    expect(confirmDialog).toBeInTheDocument()
   })
 })

@@ -252,6 +252,7 @@ export function OptionSelect({
           role="combobox"
           aria-label={ariaLabel}
           aria-expanded={open}
+          aria-haspopup="listbox"
           disabled={disabled}
           className="w-full justify-between font-normal"
         >
@@ -268,14 +269,34 @@ export function OptionSelect({
           />
           <CommandList onScroll={handleScroll} className="max-h-64">
             {error !== null ? (
-              <p role="alert" className="px-2 py-3 text-sm text-destructive">
-                {error}
-              </p>
+              <div className="px-2 py-3">
+                <p role="alert" className="text-sm text-destructive">
+                  {error}
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="mt-2 w-full"
+                  onClick={() => void loadPage(1, loadedKeywordRef.current)}
+                >
+                  重试
+                </Button>
+              </div>
             ) : null}
             {loading && displayItems.length === 0 && error === null ? (
-              <div className="flex items-center justify-center py-6" aria-label="选项加载中">
+              // role=status：generic div 上的 aria-label 不被读屏识别。
+              <div role="status" className="flex items-center justify-center py-6">
                 <Spinner aria-hidden className="size-5" />
+                <span className="sr-only">选项加载中</span>
               </div>
+            ) : null}
+            {loading && displayItems.length > 0 && keyword !== loadedKeywordRef.current ? (
+              // 防抖搜索进行中：旧列表继续可用但给出弱化提示，避免对着
+              // 过期结果操作。
+              <p role="status" className="px-2 py-1 text-xs text-muted-foreground">
+                搜索中…
+              </p>
             ) : null}
             {!loading && displayItems.length === 0 && error === null ? (
               <p className="py-6 text-center text-sm text-muted-foreground">没有匹配的选项</p>

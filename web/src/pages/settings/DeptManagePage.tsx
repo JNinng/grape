@@ -62,12 +62,12 @@ type DeptDialogState =
   | { kind: 'delete'; dept: DeptDTO }
 
 // DEPT_ERROR_HINTS 把后端部门错误（org/v1/error_reason.proto 各 reason 的
-// 消息文案）映射为可读英文提示；词表外原样透传，不吞掉未知错误。
+// 消息文案）映射为可读中文提示；词表外原样透传，不吞掉未知错误。
 const DEPT_ERROR_HINTS: Record<string, string> = {
-  'dept not found': 'dept not found; it may have been deleted',
-  'invalid dept argument': 'invalid argument; the parent may be missing or the move would create a cycle',
-  'dept already exists': 'a dept with the same name already exists in the tenant',
-  'dept has active children': 'dept has active children; delete its child depts first',
+  'dept not found': '部门不存在，可能已被删除',
+  'invalid dept argument': '参数无效，上级部门可能缺失或移动会形成环',
+  'dept already exists': '租户内已存在同名部门',
+  'dept has active children': '部门下存在子部门，请先删除子部门',
 }
 
 // deptErrorHint 归一动作失败的展示文案：按错误 message 命中词表给可读
@@ -230,7 +230,7 @@ function DeptCreateDialog({
     const trimmedName = name.trim()
     const owner = ownerUserId[0]
     if (trimmedName === '' || owner === undefined) {
-      setError('name and dept admin are required')
+      setError('名称与部门负责人必填')
       return
     }
     setPending(true)
@@ -245,7 +245,7 @@ function DeptCreateDialog({
       onCreated()
       onClose()
     } catch (err) {
-      setError(deptErrorHint(err, 'create dept failed'))
+      setError(deptErrorHint(err, '创建部门失败'))
     } finally {
       setPending(false)
     }
@@ -324,7 +324,7 @@ function DeptEditDialog({
     event.preventDefault()
     const owner = ownerUserId[0]
     if (name.trim() === '' || owner === undefined) {
-      setError('name and dept admin are required')
+      setError('名称与部门负责人必填')
       return
     }
     setPending(true)
@@ -343,7 +343,7 @@ function DeptEditDialog({
       onSaved()
       onClose()
     } catch (err) {
-      setError(deptErrorHint(err, 'update dept failed'))
+      setError(deptErrorHint(err, '更新部门失败'))
     } finally {
       setPending(false)
     }
@@ -438,7 +438,7 @@ function DeptMoveDialog({
       onMoved()
       onClose()
     } catch (err) {
-      setError(deptErrorHint(err, 'move dept failed'))
+      setError(deptErrorHint(err, '移动部门失败'))
     } finally {
       setPending(false)
     }
@@ -483,18 +483,22 @@ function DeptDeleteDialog({
   onDeleted: () => void
 }) {
   const [pending, setPending] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   const confirm = async () => {
     setPending(true)
+    setError(null)
     try {
       await deleteDept(dept.id)
       toast.success(`部门 ${dept.name} 已删除`)
       onDeleted()
       onClose()
     } catch (err) {
-      // 有未删除子部门（DEPT_HAS_CHILDREN）时提示先删子级。
-      toast.error(`删除失败：${deptErrorHint(err, 'delete dept failed')}`)
-      onClose()
+      // 失败保留确认弹窗（有未删除子部门 DEPT_HAS_CHILDREN 时提示先删子级）；
+      // 错误在弹窗内联播报并同时 toast。
+      const hint = deptErrorHint(err, '删除部门失败')
+      setError(`删除失败：${hint}`)
+      toast.error(`删除失败：${hint}`)
     } finally {
       setPending(false)
     }
@@ -509,10 +513,16 @@ function DeptDeleteDialog({
             软删除后该部门不再可见；存在未删除子部门时不可删除，需自叶向根逐层删除。
           </AlertDialogDescription>
         </AlertDialogHeader>
+        {error !== null && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>取消</AlertDialogCancel>
           <AlertDialogAction variant="destructive" disabled={pending} onClick={(e) => { e.preventDefault(); void confirm() }}>
-            删除
+            {pending && <Spinner aria-hidden className="size-3.5" />}
+            {pending ? '提交中…' : '删除'}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

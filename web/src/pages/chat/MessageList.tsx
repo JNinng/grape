@@ -82,7 +82,7 @@ function MessageTurn({
         <MessageBubble item={item} />
       )}
       {isUser && !editing && (item.content !== '' || userTools !== undefined) && (
-        <div className="mt-1 flex items-center gap-1.5 px-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover/user:opacity-100">
+        <div className="hover-reveal pointer-events-none mt-1 flex items-center gap-1.5 px-1 opacity-0 transition-opacity focus-within:pointer-events-auto focus-within:opacity-100 group-hover/user:pointer-events-auto group-hover/user:opacity-100">
           {userTools}
           {item.content !== '' && <CopyTextButton text={item.content} label="复制提问" />}
         </div>
@@ -127,7 +127,7 @@ function AssistantTurn({
               )}
             </div>
             {message.content !== '' && (
-              <div role="toolbar" aria-label="回答工具" className="flex items-center gap-1 px-1">
+              <div className="flex items-center gap-1 px-1">
                 <AnswerCopyMenu
                   whole={() => renderedPlainTextOf(answerRef.current)}
                   source={() => message.content}
@@ -168,7 +168,7 @@ function ReasoningEntry({ item }: { item: ReasoningItem }) {
           {item.streaming ? '正在思考…' : '思考内容'}
         </CollapsibleTrigger>
         {item.content !== '' && (
-          <span className="opacity-0 transition-opacity focus-within:opacity-100 group-hover/reasoning:opacity-100">
+          <span className="hover-reveal pointer-events-none opacity-0 transition-opacity focus-within:pointer-events-auto focus-within:opacity-100 group-hover/reasoning:pointer-events-auto group-hover/reasoning:opacity-100">
             <CopyTextButton text={item.content} />
           </span>
         )}
@@ -315,12 +315,12 @@ function ToolCallEntry({ item }: { item: ToolCallItem }) {
       <CollapsibleTrigger className="group flex w-full cursor-pointer items-center gap-2 px-3.5 py-2.5 text-left text-sm text-muted-foreground transition-colors select-none hover:bg-soft">
         <span
           aria-hidden
-          className={`size-1.5 shrink-0 rounded-full ${settled ? 'bg-emerald-500' : 'animate-pulse bg-amber-500'}`}
+          className={`size-1.5 shrink-0 rounded-full ${settled ? 'bg-success-text' : 'animate-pulse bg-warning-text'}`}
         />
         {`工具 ${item.name || '(未知)'} · ${state}`}
         <ChevronDownIcon
           aria-hidden
-          className="ml-auto size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180"
+          className="ml-auto size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-data-[state=open]:[transform:rotate(180deg)]"
         />
       </CollapsibleTrigger>
       <CollapsibleContent>

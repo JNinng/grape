@@ -57,9 +57,11 @@ function SessionRevokeDialog({
   onRevoked: () => void
 }) {
   const [pending, setPending] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   const confirm = async () => {
     setPending(true)
+    setError(null)
     try {
       // 撤销幂等：目标不存在/已撤销/已被清理均成功返回，不泄露存在性。
       await revokeSession(session.id)
@@ -67,8 +69,10 @@ function SessionRevokeDialog({
       onRevoked()
       onClose()
     } catch (err) {
-      toast.error(`撤销失败：${sessionErrorHint(err, 'revoke session failed')}`)
-      onClose()
+      // 失败保留确认弹窗，便于用户直接重试；错误在弹窗内联播报并同时 toast。
+      const hint = sessionErrorHint(err, 'revoke session failed')
+      setError(`撤销失败：${hint}`)
+      toast.error(`撤销失败：${hint}`)
     } finally {
       setPending(false)
     }
@@ -84,10 +88,16 @@ function SessionRevokeDialog({
             目标已撤销或不存在时同样按成功处理。
           </AlertDialogDescription>
         </AlertDialogHeader>
+        {error !== null && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>取消</AlertDialogCancel>
           <AlertDialogAction variant="destructive" disabled={pending} onClick={(e) => { e.preventDefault(); void confirm() }}>
-            撤销
+            {pending && <Spinner aria-hidden className="size-3.5" />}
+            {pending ? '撤销中…' : '撤销'}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

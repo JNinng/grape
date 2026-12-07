@@ -108,7 +108,7 @@ export function ProfilePage() {
       })
       .catch((err) => {
         if (active) {
-          setLoadError(err instanceof Error ? err.message : 'load profile failed')
+          setLoadError(err instanceof Error ? err.message : '加载个人资料失败')
         }
       })
       .finally(() => {
@@ -124,7 +124,7 @@ export function ProfilePage() {
   const saveProfile = async (event: FormEvent) => {
     event.preventDefault()
     if (form.nickname.trim() === '') {
-      setSaveError('nickname is required')
+      setSaveError('昵称必填')
       return
     }
     setSaving(true)
@@ -141,7 +141,7 @@ export function ProfilePage() {
       setForm(formOf(updated))
       toast.success('个人资料已更新')
     } catch (err) {
-      setSaveError(err instanceof Error ? err.message : 'update profile failed')
+      setSaveError(err instanceof Error ? err.message : '保存个人资料失败')
     } finally {
       setSaving(false)
     }
@@ -150,11 +150,11 @@ export function ProfilePage() {
   const submitPassword = async (event: FormEvent) => {
     event.preventDefault()
     if (currentPassword === '' || newPassword === '') {
-      setPasswordError('current password and new password are required')
+      setPasswordError('当前密码与新密码必填')
       return
     }
     if (newPassword !== confirmPassword) {
-      setPasswordError('new passwords do not match')
+      setPasswordError('两次输入的新密码不一致')
       return
     }
     setChanging(true)
@@ -168,10 +168,10 @@ export function ProfilePage() {
     } catch (err) {
       setPasswordError(
         err instanceof ApiError && err.reason === 'USER_PASSWORD_MISMATCH'
-          ? 'current password is incorrect'
+          ? '当前密码不正确'
           : err instanceof Error
             ? err.message
-            : 'change password failed',
+            : '修改密码失败',
       )
     } finally {
       setChanging(false)
@@ -194,7 +194,7 @@ export function ProfilePage() {
         <div className="mx-auto w-full max-w-5xl">
           <Alert variant="destructive">
             <AlertDescription className="flex items-center justify-between gap-3">
-              <span>个人资料加载失败：{loadError ?? 'unknown error'}</span>
+              <span>个人资料加载失败：{loadError ?? '未知错误'}</span>
               <Button type="button" variant="outline" size="sm" onClick={() => setReloadKey((key) => key + 1)}>
                 重试
               </Button>

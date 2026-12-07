@@ -168,7 +168,7 @@ describe('SessionManagePage revoke', () => {
     await waitFor(() => expect(mockListSessions).toHaveBeenCalledTimes(2))
   })
 
-  it('surfaces_the_revoke_failure_toast_and_keeps_the_page_usable', async () => {
+  it('keeps_the_revoke_dialog_open_with_an_inline_error_when_the_backend_rejects', async () => {
     const user2 = userEvent.setup()
     mockRevokeSession.mockRejectedValue(new Error('invalid session argument'))
     renderPage()
@@ -177,7 +177,8 @@ describe('SessionManagePage revoke', () => {
     await user2.click(menu.getByRole('menuitem', { name: '撤销' }))
     await user2.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: '撤销' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('撤销失败：invalid session argument')
-    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    const confirmDialog = screen.getByRole('alertdialog')
+    expect(within(confirmDialog).getByRole('alert')).toHaveTextContent('撤销失败：invalid session argument')
+    expect(confirmDialog).toBeInTheDocument()
   })
 })

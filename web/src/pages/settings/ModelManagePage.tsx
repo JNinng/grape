@@ -25,6 +25,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
+import { Spinner } from '@/components/ui/spinner'
 import {
   Dialog,
   DialogContent,
@@ -109,10 +110,15 @@ export function ModelManagePage() {
     void load()
   }, [load, reloadKey])
 
+  // 删除进行中禁用确认/取消；失败保留弹窗并内联展示可读错误。
+  const [deletePending, setDeletePending] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
   const performDelete = async () => {
-    if (!confirmDelete) {
+    if (!confirmDelete || deletePending) {
       return
     }
+    setDeletePending(true)
+    setDeleteError(null)
     try {
       if (confirmDelete.platform) {
         await deleteModelSuper(confirmDelete.id)
@@ -121,10 +127,11 @@ export function ModelManagePage() {
       }
       toast.success(`模型 ${confirmDelete.name} 已删除`)
       setReloadKey((key) => key + 1)
-    } catch (err) {
-      toast.error(`删除失败：${errorHint(err, 'delete failed')}`)
-    } finally {
       setConfirmDelete(null)
+    } catch (err) {
+      setDeleteError(errorHint(err, 'delete failed'))
+    } finally {
+      setDeletePending(false)
     }
   }
 
@@ -169,7 +176,14 @@ export function ModelManagePage() {
         </div>
       </div>
 
-      {error ? <p className="text-sm text-destructive">{error}</p> : null}
+      {error ? (
+        <div role="alert" className="flex items-center justify-between gap-3 rounded-lg border border-destructive-soft bg-danger-soft px-3 py-2">
+          <span className="text-sm text-danger-text">{error}</span>
+          <Button variant="outline" size="sm" onClick={() => void load()}>
+            重试
+          </Button>
+        </div>
+      ) : null}
 
       <div className="min-h-0 flex-1 overflow-auto rounded-xl border border-border bg-card p-4">
         <Table>
@@ -220,7 +234,7 @@ export function ModelManagePage() {
                   <TableCell className="font-mono text-xs">
                     {model.contextWindow ?? '—'} / {model.maxOutputTokens ?? '—'}
                   </TableCell>
-                  <TableCell className={model.status === 1 ? 'text-emerald-700' : 'text-muted-foreground'}>
+                  <TableCell className={model.status === 1 ? 'text-success-text' : 'text-muted-foreground'}>
                     {model.status === 1 ? '启用' : '停用'}
                   </TableCell>
                   <TableCell className="text-xs text-muted-foreground">
@@ -270,10 +284,20 @@ export function ModelManagePage() {
                 删除后引用该模型键的租户配置会解析失败（fail-closed），需重新选择模型。
               </AlertDialogDescription>
             </AlertDialogHeader>
+            {deleteError !== null && (
+              <p role="alert" className="text-sm text-destructive">
+                删除失败：{deleteError}
+              </p>
+            )}
             <AlertDialogFooter>
-              <AlertDialogCancel>取消</AlertDialogCancel>
-              <AlertDialogAction variant="destructive" onClick={(e) => { e.preventDefault(); void performDelete() }}>
-                删除
+              <AlertDialogCancel disabled={deletePending}>取消</AlertDialogCancel>
+              <AlertDialogAction
+                variant="destructive"
+                disabled={deletePending}
+                onClick={(e) => { e.preventDefault(); void performDelete() }}
+              >
+                {deletePending && <Spinner aria-hidden className="size-3.5" />}
+                {deletePending ? '删除中…' : '删除'}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
@@ -397,7 +421,7 @@ function ModelDialog({
           </DialogDescription>
         </DialogHeader>
         <div className="grid max-h-[70vh] gap-3 overflow-y-auto pr-1">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="grid gap-1.5">
               <Label htmlFor="model-kind">类别</Label>
               <Select value={kind} onValueChange={setKind} disabled={model !== undefined}>
@@ -452,7 +476,7 @@ function ModelDialog({
               placeholder="如 http://127.0.0.1:11434/v1"
             />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="grid gap-1.5">
               <Label htmlFor="model-model">Provider 模型名</Label>
               <Input id="model-model" value={modelName} onChange={(e) => setModelName(e.target.value)} />
@@ -463,7 +487,7 @@ function ModelDialog({
             </div>
           </div>
           {kind === 'text' ? (
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="grid gap-1.5">
                 <Label htmlFor="model-context-window">上下文窗口（token）</Label>
                 <Input
@@ -512,7 +536,7 @@ function ModelDialog({
             <Switch id="model-status" checked={status} onCheckedChange={setStatus} />
             <Label htmlFor="model-status">启用</Label>
           </div>
-          {error ? <p className="text-sm text-destructive">{error}</p> : null}
+          {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
         </div>
         <DialogFooter>
           <Button variant="outline" disabled={pending} onClick={onClose}>

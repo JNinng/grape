@@ -193,7 +193,7 @@ describe('UserManagePage list & filters', () => {
   // openFilter 走渐进式筛选入口：点筛选框 → 在 Popover 内选字段进入值
   // 编辑步（字段按钮须在 dialog 内定位——表头排序按钮与字段同名）。
   async function openFilter(user2: ReturnType<typeof userEvent.setup>, fieldLabel: string) {
-    await user2.click(screen.getByRole('button', { name: '用户筛选' }))
+    await user2.click(screen.getByRole('group', { name: '用户筛选' }))
     const dialog = await screen.findByRole('dialog')
     await user2.click(within(dialog).getByRole('button', { name: fieldLabel }))
   }
@@ -372,7 +372,7 @@ describe('UserManagePage create', () => {
     await user2.click(screen.getByRole('button', { name: '新建用户' }))
     await user2.click(within(screen.getByRole('dialog')).getByRole('button', { name: '创建' }))
 
-    expect(screen.getByRole('alert')).toHaveTextContent('username, nickname and password are required')
+    expect(screen.getByRole('alert')).toHaveTextContent('用户名、昵称与密码必填')
     expect(mockCreateUser).not.toHaveBeenCalled()
     expect(screen.getByRole('dialog')).toBeInTheDocument()
   })
@@ -453,7 +453,7 @@ describe('UserManagePage password', () => {
     await user2.click(within(dialog).getByRole('button', { name: '更新密码' }))
 
     expect(within(dialog).getByRole('alert')).toHaveTextContent(
-      'passwords must match and be non-empty',
+      '两次输入的密码须一致且非空',
     )
     expect(mockSetPassword).not.toHaveBeenCalled()
   })
@@ -707,7 +707,7 @@ describe('UserManagePage delete', () => {
     await waitFor(() => expect(mockListUsers).toHaveBeenCalledTimes(2))
   })
 
-  it('surfaces_the_delete_failure_as_a_toast', async () => {
+  it('keeps_the_delete_dialog_open_with_an_inline_error_when_the_backend_rejects', async () => {
     const user2 = userEvent.setup()
     mockDeleteUser.mockRejectedValue(new Error('user not found'))
     renderPage()
@@ -716,7 +716,9 @@ describe('UserManagePage delete', () => {
     await user2.click(menu.getByRole('menuitem', { name: '删除' }))
     await user2.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: '删除' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('删除失败：user not found')
+    const confirmDialog = screen.getByRole('alertdialog')
+    expect(within(confirmDialog).getByRole('alert')).toHaveTextContent('删除失败：user not found')
+    expect(confirmDialog).toBeInTheDocument()
   })
 })
 

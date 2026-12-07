@@ -30,6 +30,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
+import { Spinner } from '@/components/ui/spinner'
 import {
   Dialog,
   DialogContent,
@@ -98,11 +99,11 @@ function statusLabel(status: number | undefined, validFrom?: string, validTo?: s
 function statusClass(label: string): string {
   switch (label) {
     case '启用':
-      return 'text-emerald-700'
+      return 'text-success-text'
     case '未生效':
-      return 'text-amber-700'
+      return 'text-warning-text'
     case '已过期':
-      return 'text-orange-700'
+      return 'text-danger-text'
     default:
       return 'text-muted-foreground'
   }
@@ -112,7 +113,7 @@ function statusClass(label: string): string {
 // 是列表需要实时感知的两个瞬态；已索引与未索引复用「最近摄取」列的事实。
 function indexStateBadge(doc: DocumentDTO): { label: string; className: string; title?: string } | null {
   if (doc.indexState === 1) {
-    return { label: '同步中', className: 'inline-flex items-center gap-1 text-blue-700' }
+    return { label: '同步中', className: 'inline-flex items-center gap-1 text-brand-text' }
   }
   if (doc.indexState === 3) {
     return { label: '同步失败', className: 'text-destructive', title: doc.indexError || '索引失败' }
@@ -248,25 +249,33 @@ export function KnowledgeManagePage() {
     }
   }
 
+  // 删除进行中禁用确认/取消；失败保留弹窗并内联展示可读错误（错误指引
+  // 如「先删除子级」不能只活在 4 秒 toast 里）。
+  const [deletePending, setDeletePending] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
   const performDelete = async () => {
-    if (!confirmDelete) {
+    if (!confirmDelete || deletePending) {
       return
     }
+    setDeletePending(true)
+    setDeleteError(null)
     try {
       if (confirmDelete.kind === 'library') {
         await deleteLibrary(confirmDelete.library.id)
         toast.success(`知识库 ${confirmDelete.library.name} 已删除`)
         setSelectedId(null)
         await loadLibraries()
+        setConfirmDelete(null)
       } else {
         await deleteDocument(confirmDelete.document.id)
         toast.success(`条目 ${confirmDelete.document.title} 已删除`)
         setReloadKey((key) => key + 1)
+        setConfirmDelete(null)
       }
     } catch (err) {
-      toast.error(`删除失败：${errorHint(err, 'delete failed')}`)
+      setDeleteError(errorHint(err, 'delete failed'))
     } finally {
-      setConfirmDelete(null)
+      setDeletePending(false)
     }
   }
 
@@ -292,8 +301,20 @@ export function KnowledgeManagePage() {
           </div>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto p-2">
-          {librariesLoading ? <p className="p-3 text-sm text-muted-foreground">加载中…</p> : null}
-          {libraryError ? <p className="p-3 text-sm text-destructive">{libraryError}</p> : null}
+          {librariesLoading ? (
+            <p role="status" className="flex items-center gap-2 p-3 text-sm text-muted-foreground">
+              <Spinner aria-hidden className="size-4" />
+              加载中…
+            </p>
+          ) : null}
+          {libraryError ? (
+            <div className="p-3">
+              <p role="alert" className="text-sm text-destructive">{libraryError}</p>
+              <Button variant="outline" size="sm" className="mt-2 w-full" onClick={() => void loadLibraries()}>
+                重试
+              </Button>
+            </div>
+          ) : null}
           {!librariesLoading && libraries.length === 0 ? (
             <p className="p-3 text-sm text-muted-foreground">暂无知识库</p>
           ) : null}
@@ -370,7 +391,14 @@ export function KnowledgeManagePage() {
           ) : null}
         </div>
         <div className="min-h-0 flex-1 overflow-auto p-4">
-          {documentError ? <p className="mb-3 text-sm text-destructive">{documentError}</p> : null}
+          {documentError ? (
+            <div role="alert" className="mb-3 flex items-center justify-between gap-3 rounded-lg border border-destructive-soft bg-danger-soft px-3 py-2">
+              <span className="text-sm text-danger-text">{documentError}</span>
+              <Button variant="outline" size="sm" onClick={() => void loadDocuments()}>
+                重试
+              </Button>
+            </div>
+          ) : null}
           <Table>
             <TableHeader>
               <TableRow>
@@ -534,10 +562,20 @@ export function KnowledgeManagePage() {
                   : '删除条目会同时清理其 chunk（软删除目录行）。'}
               </AlertDialogDescription>
             </AlertDialogHeader>
+            {deleteError !== null && (
+              <p role="alert" className="text-sm text-destructive">
+                删除失败：{deleteError}
+              </p>
+            )}
             <AlertDialogFooter>
-              <AlertDialogCancel>取消</AlertDialogCancel>
-              <AlertDialogAction variant="destructive" onClick={(e) => { e.preventDefault(); void performDelete() }}>
-                删除
+              <AlertDialogCancel disabled={deletePending}>取消</AlertDialogCancel>
+              <AlertDialogAction
+                variant="destructive"
+                disabled={deletePending}
+                onClick={(e) => { e.preventDefault(); void performDelete() }}
+              >
+                {deletePending && <Spinner aria-hidden className="size-3.5" />}
+                {deletePending ? '删除中…' : '删除'}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
@@ -661,7 +699,7 @@ function LibraryDialog({
               </SelectContent>
             </Select>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="grid gap-1.5">
               <Label htmlFor="kb-chunk">切分大小（rune）</Label>
               <Input id="kb-chunk" value={chunkSize} onChange={(e) => setChunkSize(e.target.value)} />
@@ -693,7 +731,7 @@ function LibraryDialog({
               </p>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="grid gap-1.5">
               <Label htmlFor="kb-from">生效时间</Label>
               <Input id="kb-from" type="datetime-local" value={validFrom} onChange={(e) => setValidFrom(e.target.value)} />
@@ -757,25 +795,30 @@ function DocumentDialog({
       return
     }
     let cancelled = false
-    void getDocument(documentId)
-      .then((detail) => {
-        if (cancelled) {
-          return
-        }
-        setTitle(detail.title)
-        setContent(detail.content ?? '')
-        setSourceName(detail.sourceName ?? '')
-        setStatus(detail.status === 1)
-        setValidFrom(toLocalInput(detail.validFrom))
-        setValidTo(toLocalInput(detail.validTo))
-        setDetailLoading(false)
-      })
-      .catch((err: unknown) => {
-        if (!cancelled) {
-          setDetailError(`加载条目正文失败：${errorHint(err, 'load document failed')}`)
+    const loadDetail = () => {
+      setDetailLoading(true)
+      setDetailError(null)
+      void getDocument(documentId)
+        .then((detail) => {
+          if (cancelled) {
+            return
+          }
+          setTitle(detail.title)
+          setContent(detail.content ?? '')
+          setSourceName(detail.sourceName ?? '')
+          setStatus(detail.status === 1)
+          setValidFrom(toLocalInput(detail.validFrom))
+          setValidTo(toLocalInput(detail.validTo))
           setDetailLoading(false)
-        }
-      })
+        })
+        .catch((err: unknown) => {
+          if (!cancelled) {
+            setDetailError(`加载条目正文失败：${errorHint(err, 'load document failed')}`)
+            setDetailLoading(false)
+          }
+        })
+    }
+    loadDetail()
     return () => {
       cancelled = true
     }
@@ -868,7 +911,7 @@ function DocumentDialog({
             <Label htmlFor="doc-source">来源名</Label>
             <Input id="doc-source" value={sourceName} onChange={(e) => setSourceName(e.target.value)} />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="grid gap-1.5">
               <Label htmlFor="doc-from">生效时间</Label>
               <Input id="doc-from" type="datetime-local" value={validFrom} onChange={(e) => setValidFrom(e.target.value)} />
@@ -882,7 +925,23 @@ function DocumentDialog({
             <Switch id="doc-status" checked={status} onCheckedChange={setStatus} />
             <Label htmlFor="doc-status">启用</Label>
           </div>
-          {detailError ? <p className="text-sm text-destructive">{detailError}</p> : null}
+          {detailError !== null && documentId !== undefined ? (
+            <div role="alert" className="flex items-center justify-between gap-3">
+              <p className="text-sm text-destructive">{detailError}</p>
+              <Button variant="outline" size="sm" onClick={() => void getDocument(documentId).then((detail) => {
+                setTitle(detail.title)
+                setContent(detail.content ?? '')
+                setSourceName(detail.sourceName ?? '')
+                setStatus(detail.status === 1)
+                setValidFrom(toLocalInput(detail.validFrom))
+                setValidTo(toLocalInput(detail.validTo))
+                setDetailError(null)
+                setDetailLoading(false)
+              }).catch(() => undefined)}>
+                重试
+              </Button>
+            </div>
+          ) : null}
           {error ? <p className="text-sm text-destructive">{error}</p> : null}
         </div>
         <DialogFooter>

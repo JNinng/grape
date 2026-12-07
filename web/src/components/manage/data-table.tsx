@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { ArrowDownIcon, ArrowUpIcon, ArrowUpDownIcon, Columns3Icon, InfoIcon, XIcon } from 'lucide-react'
+import { ArrowDownIcon, ArrowUpIcon, ArrowUpDownIcon, Columns3Icon, InboxIcon, InfoIcon, XIcon } from 'lucide-react'
 import type { DynamicQuery, QueryCondition, QuerySet, QuerySort } from '@/api/query'
 import type { ListSchemaDTO } from '@/api/querySchema'
 import { cn } from 'cn'
@@ -9,6 +9,7 @@ import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
@@ -99,7 +100,8 @@ function formatSchemaDateTime(iso: string): string {
 }
 
 // renderSchemaValue 是 schema 列的缺省渲染：可空字段空值出破折号占位，
-// datetime/date 格式化本地时间，boolean 出是/否，其余按字符串展示。
+// datetime/date 格式化本地时间，boolean 出是/否，其余按字符串展示（长
+// 文本截断并以 title 提供全文，避免单行字段把表格横向撑爆）。
 function renderSchemaValue<T>(field: ListSchemaDTO['fields'][number], item: T): ReactNode {
   const raw = (item as unknown as Record<string, unknown>)[field.field]
   if (raw === undefined || raw === null || raw === '') {
@@ -111,7 +113,12 @@ function renderSchemaValue<T>(field: ListSchemaDTO['fields'][number], item: T): 
   if (field.dataType === 'boolean') {
     return raw === true || raw === 'true' ? '是' : '否'
   }
-  return String(raw)
+  const text = String(raw)
+  return (
+    <span className="block max-w-52 truncate" title={text}>
+      {text}
+    </span>
+  )
 }
 
 // schemaColumns 由 ListSchema 生成列定义：列集/顺序/表头/排序/显隐全部
@@ -336,14 +343,44 @@ export function DataTable<T>({
       : `第 ${page} 页`
   // sortActive 表示用户已施加排序（偏离默认排序）：出「清除排序」入口。
   const sortActive = JSON.stringify(sort) !== JSON.stringify(defaultSort ?? [])
-  const stickyClass = (column: DataTableColumn<T>): string | undefined =>
-    column.sticky === 'right' ? 'sticky right-0 bg-card' : undefined
+  // 右侧吸附列（行操作列惯例）：表体单元格以卡片底遮住滚过的列并随行
+  // hover 同步弱化面；左缘细边框在横向滚动时划出边界。表头整体吸附
+  // （z-20）高于表体吸附列（z-10），角落交叠由表头覆盖。
+  const stickyBodyClass = (column: DataTableColumn<T>): string | undefined =>
+    column.sticky === 'right' ? 'sticky right-0 z-10 border-l border-border bg-card group-hover/row:bg-soft' : undefined
+  const stickyHeadClass = (column: DataTableColumn<T>): string | undefined =>
+    column.sticky === 'right' ? 'sticky right-0 border-l border-border' : undefined
+
+  // paginationWindow 是总量已知时的页码窗口：当前页 ±2 加首尾页与省略号。
+  const totalPages = totalNum !== undefined ? Math.max(1, Math.ceil(totalNum / effectivePageSize)) : undefined
+  const paginationWindow = useMemo(() => {
+    if (totalPages === undefined) {
+      return []
+    }
+    const windowStart = Math.max(2, Math.min(page - 2, totalPages - 3))
+    const windowEnd = Math.min(totalPages - 1, Math.max(page + 2, 4))
+    const entries: (number | 'ellipsis-l' | 'ellipsis-r')[] = [1]
+    if (windowStart > 2) {
+      entries.push('ellipsis-l')
+    }
+    for (let p = windowStart; p <= windowEnd; p += 1) {
+      entries.push(p)
+    }
+    if (windowEnd < totalPages - 1) {
+      entries.push('ellipsis-r')
+    }
+    if (totalPages > 1) {
+      entries.push(totalPages)
+    }
+    return entries
+  }, [totalPages, page])
 
   return (
     <TooltipProvider>
       <div className="flex min-h-0 flex-1 flex-col gap-3" aria-busy={loading}>
         {(title !== undefined || filters !== undefined || toolbar !== undefined || toggleableColumns.length > 0 || sortActive) && (
-          <div className="flex items-center justify-between gap-2">
+          // flex-wrap：窄视口下筛选与工具按钮换行而不是互相挤压溢出。
+          <div className="flex flex-wrap items-center justify-between gap-2">
             {title !== undefined ? (
               <div className="flex items-center gap-1">
                 <h2 className="text-lg font-semibold text-foreground">{title}</h2>
@@ -411,6 +448,14 @@ export function DataTable<T>({
                         {column.header}
                       </DropdownMenuCheckboxItem>
                     ))}
+                    {visibilityOverrides.size > 0 && (
+                      <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem onSelect={() => setVisibilityOverrides(new Map())}>
+                          恢复默认列显隐
+                        </DropdownMenuItem>
+                      </>
+                    )}
                   </DropdownMenuContent>
                 </DropdownMenu>
               )}
@@ -431,20 +476,22 @@ export function DataTable<T>({
       ) : (
         <div className="min-h-0 flex-1 overflow-auto rounded-lg border">
           <Table>
-            <TableHeader>
+            {/* 表头吸附：纵向滚动时列名恒可见（旧内核不支持 thead sticky 时
+             * 自然降级为现状）。 */}
+            <TableHeader className="sticky top-0 z-20 bg-card">
               <TableRow>
                 {visibleColumns.map((column) => {
                   const sortable = canSortColumn(column)
                   const sorted = sort.length === 1 ? sort[0] : undefined
                   const isSorted = sorted !== undefined && column.sortable !== undefined && sorted.field === column.sortable
                   return (
-                    <TableHead key={column.key} className={cn(column.className, stickyClass(column))} aria-sort={isSorted ? (sorted?.order === 'asc' ? 'ascending' : 'descending') : undefined}>
+                    <TableHead key={column.key} className={cn(column.className, stickyHeadClass(column))} aria-sort={isSorted ? (sorted?.order === 'asc' ? 'ascending' : 'descending') : undefined}>
                       {!sortable ? (
                         column.header
                       ) : (
                         <button
                           type="button"
-                          className="flex cursor-pointer items-center gap-1 hover:text-foreground"
+                          className="flex cursor-pointer items-center gap-1 rounded-sm hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                           onClick={() => toggleSort(column.sortable as string)}
                         >
                           {column.header}
@@ -466,16 +513,35 @@ export function DataTable<T>({
             </TableHeader>
             <TableBody>
               {rows.length === 0 && !loading ? (
-                <TableRow>
-                  <TableCell colSpan={visibleColumns.length} className="h-32 text-center text-muted-foreground">
-                    {emptyText}
+                <TableRow className="hover:bg-transparent">
+                  <TableCell colSpan={visibleColumns.length} className="h-40 text-center">
+                    <div className="flex flex-col items-center gap-2 text-muted-foreground">
+                      <span className="flex size-10 items-center justify-center rounded-lg bg-muted">
+                        <InboxIcon aria-hidden className="size-5" />
+                      </span>
+                      <p className="text-sm">{emptyText}</p>
+                    </div>
                   </TableCell>
                 </TableRow>
+              ) : loading && rows.length === 0 ? (
+                // 首载骨架行：与真实行同构的脉冲条，避免表体空白等待。
+                Array.from({ length: 6 }, (_, index) => (
+                  <TableRow key={`skeleton-${index}`} className="hover:bg-transparent">
+                    {visibleColumns.map((column) => (
+                      <TableCell key={column.key} className={cn(column.className, stickyBodyClass(column))}>
+                        <div
+                          className="h-4 animate-pulse rounded bg-soft"
+                          style={{ width: `${48 + ((index * 13) % 40)}%` }}
+                        />
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                ))
               ) : (
                 rows.map((item) => (
-                  <TableRow key={rowKey(item)}>
+                  <TableRow key={rowKey(item)} className="group/row">
                     {visibleColumns.map((column) => (
-                      <TableCell key={column.key} className={cn(column.className, stickyClass(column))}>
+                      <TableCell key={column.key} className={cn(column.className, stickyBodyClass(column))}>
                         {column.render(item)}
                       </TableCell>
                     ))}
@@ -488,9 +554,11 @@ export function DataTable<T>({
       )}
 
       <div className="flex items-center justify-between gap-2">
-        <span className="flex items-center gap-2 text-sm text-muted-foreground" aria-label="列表统计">
+        {/* 无 role 的纯文案：toast 也占 role=status，这里再声明会与全局
+         * toast 播报撞语义；加载反馈由容器 aria-busy 与可见文案承担。 */}
+        <span className="flex items-center gap-2 text-sm text-muted-foreground">
           {loading && <Spinner aria-hidden className="size-4" />}
-          <span>{summary}</span>
+          <span>{loading && rows.length === 0 ? '加载中…' : summary}</span>
         </span>
         <div className="flex items-center gap-2">
           <span className="text-sm text-muted-foreground">{pageLabel}</span>
@@ -515,6 +583,28 @@ export function DataTable<T>({
                   onClick={() => setView({ page: Math.max(1, page - 1), controlsKey })}
                 />
               </PaginationItem>
+              {/* 总量已知时给页码窗口（当前 ±2 + 首尾），大数据量免逐页点。 */}
+              {paginationWindow.map((entry) => (
+                <PaginationItem key={String(entry)}>
+                  {typeof entry === 'number' ? (
+                    <Button
+                      type="button"
+                      variant={entry === page ? 'default' : 'ghost'}
+                      size="icon-sm"
+                      aria-label={`第 ${entry} 页`}
+                      aria-current={entry === page ? 'page' : undefined}
+                      disabled={loading}
+                      onClick={() => setView({ page: entry, controlsKey })}
+                    >
+                      {entry}
+                    </Button>
+                  ) : (
+                    <span aria-hidden className="px-1 text-sm text-muted-foreground">
+                      …
+                    </span>
+                  )}
+                </PaginationItem>
+              ))}
               <PaginationItem>
                 <PaginationNext
                   aria-label="下一页"

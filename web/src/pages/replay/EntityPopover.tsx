@@ -170,7 +170,7 @@ export function ChunkIdPopover({ chunkId }: { chunkId: string }) {
       <PopoverTrigger asChild>
         <EntityTrigger id={chunkId} label="分片" expanded={open} />
       </PopoverTrigger>
-      <PopoverContent align="start" className="max-h-96 w-96 overflow-y-auto">
+      <PopoverContent align="start" className="max-h-96 w-96 max-w-[calc(100vw-2rem)] overflow-y-auto">
         <div className="space-y-2.5">
           <h3 className="text-sm font-medium text-foreground">分片详情</h3>
           <p className="break-all font-mono text-[11px] text-muted-foreground">{chunkId}</p>
@@ -234,7 +234,7 @@ export function DocumentIdPopover({ documentId }: { documentId: string }) {
       <PopoverTrigger asChild>
         <EntityTrigger id={documentId} label="文档" expanded={open} />
       </PopoverTrigger>
-      <PopoverContent align="start" className="max-h-96 w-80 overflow-y-auto">
+      <PopoverContent align="start" className="max-h-96 w-80 max-w-[calc(100vw-2rem)] overflow-y-auto">
         <div className="space-y-2.5">
           <h3 className="text-sm font-medium text-foreground">文档详情</h3>
           <p className="break-all font-mono text-[11px] text-muted-foreground">{documentId}</p>

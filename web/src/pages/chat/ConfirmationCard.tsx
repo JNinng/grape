@@ -10,6 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { Spinner } from '@/components/ui/spinner'
 
 // ConfirmationCardProps 把决定结果交还页面：decided 移除卡片（服务端
 // 待确认列表随后由页面兜底查询对账），failed 展示可读错误。
@@ -42,13 +43,15 @@ function argumentsText(args: unknown): string {
 // 不作为错误打断用户。
 export function ConfirmationCard({ confirmation, threadId, onDecided, onFailed }: ConfirmationCardProps) {
   const [remember, setRemember] = useState<RememberOption>('none')
-  const [deciding, setDeciding] = useState(false)
+  // deciding 记录进行中的决定方向：提交中按钮出 spinner 与「提交中…」，
+  // 双按钮同时禁用避免并发提交。
+  const [deciding, setDeciding] = useState<'approve' | 'deny' | null>(null)
 
-  const handle = async (approved: boolean) => {
-    if (deciding) {
+  const handle = async (approved: boolean, direction: 'approve' | 'deny') => {
+    if (deciding !== null) {
       return
     }
-    setDeciding(true)
+    setDeciding(direction)
     try {
       await decideConfirmation({
         threadId,
@@ -64,7 +67,7 @@ export function ConfirmationCard({ confirmation, threadId, onDecided, onFailed }
         onFailed(confirmation.confirmationId, err instanceof Error ? err.message : '确认提交失败')
       }
     } finally {
-      setDeciding(false)
+      setDeciding(null)
     }
   }
 
@@ -108,18 +111,20 @@ export function ConfirmationCard({ confirmation, threadId, onDecided, onFailed }
             </Select>
           </div>
           <div className="ml-auto flex items-center gap-2">
-            <Button type="button" size="sm" onClick={() => void handle(true)} disabled={deciding}>
-              批准
+            <Button type="button" size="sm" onClick={() => void handle(true, 'approve')} disabled={deciding !== null}>
+              {deciding === 'approve' && <Spinner aria-hidden className="size-3.5" />}
+              {deciding === 'approve' ? '提交中…' : '批准'}
             </Button>
             <Button
               type="button"
               variant="outline"
               size="sm"
-              onClick={() => void handle(false)}
-              disabled={deciding}
+              onClick={() => void handle(false, 'deny')}
+              disabled={deciding !== null}
               className="text-destructive hover:bg-destructive-soft hover:text-destructive"
             >
-              拒绝
+              {deciding === 'deny' && <Spinner aria-hidden className="size-3.5" />}
+              {deciding === 'deny' ? '提交中…' : '拒绝'}
             </Button>
           </div>
         </div>

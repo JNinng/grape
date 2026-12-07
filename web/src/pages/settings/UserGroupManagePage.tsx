@@ -65,11 +65,11 @@ type DialogState =
   | { kind: 'delete'; group: UserGroupDTO }
 
 // USER_GROUP_ERROR_HINTS 把后端用户组错误（org/v1/error_reason.proto 各
-// reason 的消息文案）映射为可读英文提示；词表外原样透传，不吞掉未知错误。
+// reason 的消息文案）映射为可读中文提示；词表外原样透传，不吞掉未知错误。
 const USER_GROUP_ERROR_HINTS: Record<string, string> = {
-  'user group not found': 'user group not found; it may have been deleted',
-  'invalid user group argument': 'invalid argument; every user id must refer to an existing active user in the tenant',
-  'user group already exists': 'a group with the same code or name already exists in the tenant',
+  'user group not found': '用户组不存在，可能已被删除',
+  'invalid user group argument': '参数无效，用户 ID 须指向租户内存在且启用的用户',
+  'user group already exists': '租户内已存在同编码或同名称的用户组',
 }
 
 // userGroupErrorHint 归一动作失败的展示文案：按错误 message 命中词表给可读
@@ -194,12 +194,12 @@ function UserGroupCreateDialog({ onClose, onCreated }: { onClose: () => void; on
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (code.trim() === '' || name.trim() === '') {
-      setError('code and name are required')
+      setError('编码与名称必填')
       return
     }
     const owner = ownerUserId.trim()
     if (owner !== '' && !/^[1-9]\d*$/.test(owner)) {
-      setError('owner user must be a positive id')
+      setError('归属用户须为正整数 ID')
       return
     }
     setPending(true)
@@ -215,7 +215,7 @@ function UserGroupCreateDialog({ onClose, onCreated }: { onClose: () => void; on
       onCreated()
       onClose()
     } catch (err) {
-      setError(userGroupErrorHint(err, 'create user group failed'))
+      setError(userGroupErrorHint(err, '创建用户组失败'))
     } finally {
       setPending(false)
     }
@@ -272,7 +272,7 @@ function UserGroupEditDialog({
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (name.trim() === '') {
-      setError('name is required')
+      setError('名称必填')
       return
     }
     setPending(true)
@@ -289,7 +289,7 @@ function UserGroupEditDialog({
       onSaved()
       onClose()
     } catch (err) {
-      setError(userGroupErrorHint(err, 'update user group failed'))
+      setError(userGroupErrorHint(err, '更新用户组失败'))
     } finally {
       setPending(false)
     }
@@ -349,6 +349,10 @@ function UserGroupMembersDialog({
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
+  // removing 是待移除成员（确认弹窗的宿主）；移除 pending 与错误独立于添加表单。
+  const [removing, setRemoving] = useState<UserGroupMemberDTO | null>(null)
+  const [removePending, setRemovePending] = useState(false)
+  const [removeError, setRemoveError] = useState<string | null>(null)
   const { can } = usePermissions()
   const canAssignMember = can(PERM.UserGroupAssignMember)
 
@@ -387,7 +391,7 @@ function UserGroupMembersDialog({
     event.preventDefault()
     const userIds = parseUserIds(raw)
     if (userIds === null) {
-      setError('enter at least one positive user id')
+      setError('请至少输入一个正整数用户 ID')
       return
     }
     setPending(true)
@@ -398,147 +402,185 @@ function UserGroupMembersDialog({
       setError(null)
       reload()
     } catch (err) {
-      setError(userGroupErrorHint(err, 'add members failed'))
+      setError(userGroupErrorHint(err, '添加成员失败'))
     } finally {
       setPending(false)
     }
   }
 
-  const remove = async (member: UserGroupMemberDTO) => {
-    setError(null)
+  const confirmRemove = async () => {
+    if (removing === null) {
+      return
+    }
+    setRemovePending(true)
+    setRemoveError(null)
     try {
-      const reply = await removeMembers(group.id, [member.userId])
+      const reply = await removeMembers(group.id, [removing.userId])
       toast.success(`已从组 ${group.name} 移除 ${Number(reply.removed)} 个成员`)
+      setRemoving(null)
       reload()
     } catch (err) {
-      setError(userGroupErrorHint(err, 'remove member failed'))
+      // 失败保留确认弹窗，便于用户直接重试；错误在弹窗内联播报并同时 toast。
+      const hint = userGroupErrorHint(err, '移除成员失败')
+      setRemoveError(`移除失败：${hint}`)
+      toast.error(`移除失败：${hint}`)
+    } finally {
+      setRemovePending(false)
     }
   }
 
   const totalNum = total !== undefined ? Number(total) : undefined
 
   return (
-    <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
-      <DialogContent size="lg">
-        <DialogHeader>
-          <DialogTitle>成员管理</DialogTitle>
-          <DialogDescription>
-            维护用户组 {group.name}（#{group.id}）的成员；重复添加自动跳过，移除非成员不算错误。
-          </DialogDescription>
-        </DialogHeader>
+    <>
+      <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
+        <DialogContent size="lg">
+          <DialogHeader>
+            <DialogTitle>成员管理</DialogTitle>
+            <DialogDescription>
+              维护用户组 {group.name}（#{group.id}）的成员；重复添加自动跳过，移除非成员不算错误。
+            </DialogDescription>
+          </DialogHeader>
 
-        {canAssignMember && (
-          <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { void submit(e) }} aria-label="添加成员">
-            <div className="grid min-w-0 flex-1 gap-1.5">
-              <Label htmlFor="members-add-input">用户 ID</Label>
-              <Input
-                id="members-add-input"
-                value={raw}
-                onChange={(e) => setRaw(e.target.value)}
-                placeholder="如：11, 12"
-                autoComplete="off"
-              />
+          {canAssignMember && (
+            <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { void submit(e) }} aria-label="添加成员">
+              <div className="grid min-w-0 flex-1 gap-1.5">
+                <Label htmlFor="members-add-input">用户 ID</Label>
+                <Input
+                  id="members-add-input"
+                  value={raw}
+                  onChange={(e) => setRaw(e.target.value)}
+                  placeholder="如：11, 12"
+                  autoComplete="off"
+                />
+              </div>
+              <Button type="submit" variant="outline" disabled={pending}>
+                <PlusIcon aria-hidden className="size-4" />
+                添加成员
+              </Button>
+            </form>
+          )}
+          <FormError message={error} />
+
+          {loadError !== null ? (
+            <div role="alert" className="flex items-center justify-between gap-3 rounded-lg border border-destructive-soft p-3 text-sm text-destructive">
+              <span>成员列表加载失败：{loadError}</span>
+              <Button type="button" variant="outline" size="sm" onClick={reload}>
+                重试
+              </Button>
             </div>
-            <Button type="submit" variant="outline" disabled={pending}>
-              <PlusIcon aria-hidden className="size-4" />
-              添加成员
-            </Button>
-          </form>
-        )}
-        <FormError message={error} />
-
-        {loadError !== null ? (
-          <div role="alert" className="flex items-center justify-between gap-3 rounded-lg border border-destructive-soft p-3 text-sm text-destructive">
-            <span>成员列表加载失败：{loadError}</span>
-            <Button type="button" variant="outline" size="sm" onClick={reload}>
-              重试
-            </Button>
-          </div>
-        ) : (
-          <div aria-busy={loading} className="overflow-hidden rounded-lg border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-20">用户 ID</TableHead>
-                  <TableHead>用户名</TableHead>
-                  <TableHead>昵称</TableHead>
-                  <TableHead>状态</TableHead>
-                  <TableHead>添加时间</TableHead>
-                  {canAssignMember && <TableHead className="w-16 text-right">操作</TableHead>}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {members.length === 0 && !loading ? (
+          ) : (
+            <div aria-busy={loading} className="overflow-hidden rounded-lg border">
+              <Table>
+                <TableHeader>
                   <TableRow>
-                    <TableCell colSpan={canAssignMember ? 6 : 5} className="h-24 text-center text-muted-foreground">
-                      暂无成员
-                    </TableCell>
+                    <TableHead className="w-20">用户 ID</TableHead>
+                    <TableHead>用户名</TableHead>
+                    <TableHead>昵称</TableHead>
+                    <TableHead>状态</TableHead>
+                    <TableHead>添加时间</TableHead>
+                    {canAssignMember && <TableHead className="w-16 text-right">操作</TableHead>}
                   </TableRow>
-                ) : (
-                  members.map((member) => (
-                    <TableRow key={member.userId}>
-                      <TableCell>{member.userId}</TableCell>
-                      <TableCell>{member.name}</TableCell>
-                      <TableCell>{member.nickname}</TableCell>
-                      <TableCell>{statusBadge(member.status)}</TableCell>
-                      <TableCell>{formatDateTime(member.addedAt)}</TableCell>
-                      {canAssignMember && (
-                        <TableCell className="text-right">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            aria-label={`移除 ${member.name}`}
-                            disabled={loading}
-                            onClick={() => { void remove(member) }}
-                          >
-                            移除
-                          </Button>
-                        </TableCell>
-                      )}
+                </TableHeader>
+                <TableBody>
+                  {members.length === 0 && !loading ? (
+                    <TableRow>
+                      <TableCell colSpan={canAssignMember ? 6 : 5} className="h-24 text-center text-muted-foreground">
+                        暂无成员
+                      </TableCell>
                     </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-          </div>
-        )}
+                  ) : (
+                    members.map((member) => (
+                      <TableRow key={member.userId}>
+                        <TableCell>{member.userId}</TableCell>
+                        <TableCell>{member.name}</TableCell>
+                        <TableCell>{member.nickname}</TableCell>
+                        <TableCell>{statusBadge(member.status)}</TableCell>
+                        <TableCell>{formatDateTime(member.addedAt)}</TableCell>
+                        {canAssignMember && (
+                          <TableCell className="text-right">
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              aria-label={`移除 ${member.name}`}
+                              disabled={loading}
+                              onClick={() => { setError(null); setRemoving(member) }}
+                            >
+                              移除
+                            </Button>
+                          </TableCell>
+                        )}
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+          )}
 
-        <DialogFooter className="items-center sm:justify-between">
-          <span className="flex items-center gap-2 text-sm text-muted-foreground">
-            {loading && <Spinner aria-hidden className="size-4" />}
-            <span aria-label="成员统计">
-              {totalNum !== undefined ? `共 ${totalNum} 个成员 · 第 ${page} 页` : ''}
+          <DialogFooter className="items-center sm:justify-between">
+            <span className="flex items-center gap-2 text-sm text-muted-foreground">
+              {loading && <Spinner aria-hidden className="size-4" />}
+              <span aria-label="成员统计">
+                {totalNum !== undefined ? `共 ${totalNum} 个成员 · 第 ${page} 页` : ''}
+              </span>
             </span>
-          </span>
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              aria-label="成员上一页"
-              disabled={loading || page <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-            >
-              上一页
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              aria-label="成员下一页"
-              disabled={loading || !hasMore}
-              onClick={() => setPage((p) => p + 1)}
-            >
-              下一页
-            </Button>
-            <DialogClose asChild>
-              <Button type="button">关闭</Button>
-            </DialogClose>
-          </div>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                aria-label="成员上一页"
+                disabled={loading || page <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+              >
+                上一页
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                aria-label="成员下一页"
+                disabled={loading || !hasMore}
+                onClick={() => setPage((p) => p + 1)}
+              >
+                下一页
+              </Button>
+              <DialogClose asChild>
+                <Button type="button">关闭</Button>
+              </DialogClose>
+            </div>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* 移除成员的二次确认：失败保留弹窗内联报错，成功才关闭并重查当前页。 */}
+      {removing !== null && (
+        <AlertDialog open onOpenChange={(open) => { if (!open) setRemoving(null) }}>
+          <AlertDialogContent size="sm">
+            <AlertDialogHeader>
+              <AlertDialogTitle>确认移除成员 {removing.name}？</AlertDialogTitle>
+              <AlertDialogDescription>
+                移除即时生效，该用户随即失去本组成员身份；如需要可随时重新添加。
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            {removeError !== null && (
+              <p role="alert" className="text-sm text-destructive">
+                {removeError}
+              </p>
+            )}
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={removePending}>取消</AlertDialogCancel>
+              <AlertDialogAction variant="destructive" disabled={removePending} onClick={(e) => { e.preventDefault(); void confirmRemove() }}>
+                {removePending && <Spinner aria-hidden className="size-3.5" />}
+                {removePending ? '提交中…' : '移除'}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
+    </>
   )
 }
 
@@ -554,17 +596,21 @@ function UserGroupDeleteDialog({
   onDeleted: () => void
 }) {
   const [pending, setPending] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   const confirm = async () => {
     setPending(true)
+    setError(null)
     try {
       await deleteUserGroup(group.id)
       toast.success(`用户组 ${group.name} 已删除`)
       onDeleted()
       onClose()
     } catch (err) {
-      toast.error(`删除失败：${userGroupErrorHint(err, 'delete user group failed')}`)
-      onClose()
+      // 失败保留确认弹窗，便于用户直接重试；错误在弹窗内联播报并同时 toast。
+      const hint = userGroupErrorHint(err, '删除用户组失败')
+      setError(`删除失败：${hint}`)
+      toast.error(`删除失败：${hint}`)
     } finally {
       setPending(false)
     }
@@ -579,10 +625,16 @@ function UserGroupDeleteDialog({
             软删除后该组不再生效，其编码与组名在租户内可被新组复用。
           </AlertDialogDescription>
         </AlertDialogHeader>
+        {error !== null && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>取消</AlertDialogCancel>
           <AlertDialogAction variant="destructive" disabled={pending} onClick={(e) => { e.preventDefault(); void confirm() }}>
-            删除
+            {pending && <Spinner aria-hidden className="size-3.5" />}
+            {pending ? '提交中…' : '删除'}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

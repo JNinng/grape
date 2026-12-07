@@ -27,7 +27,7 @@ export function ForkNavigator({
         aria-label="上一分支"
         disabled={disabled || index <= 0}
         onClick={onPrev}
-        className="flex size-5 cursor-pointer items-center justify-center rounded text-muted-foreground transition-colors hover:bg-soft hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
+        className="flex size-6 cursor-pointer items-center justify-center rounded text-muted-foreground transition-colors hover:bg-soft hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
       >
         <ChevronLeftIcon aria-hidden className="size-3.5" />
       </button>
@@ -39,7 +39,7 @@ export function ForkNavigator({
         aria-label="下一分支"
         disabled={disabled || index >= count - 1}
         onClick={onNext}
-        className="flex size-5 cursor-pointer items-center justify-center rounded text-muted-foreground transition-colors hover:bg-soft hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
+        className="flex size-6 cursor-pointer items-center justify-center rounded text-muted-foreground transition-colors hover:bg-soft hover:text-foreground disabled:pointer-events-none disabled:opacity-40"
       >
         <ChevronRightIcon aria-hidden className="size-3.5" />
       </button>

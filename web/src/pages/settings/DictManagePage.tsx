@@ -71,15 +71,15 @@ type DialogState =
   | { kind: 'data-manage'; dictType: DictTypeDTO }
 
 // DICT_ERROR_HINTS 把后端字典错误（dict/v1/error_reason.proto 各 reason 的
-// 消息文案）映射为可读英文提示；词表外原样透传，不吞掉未知错误。
+// 消息文案）映射为可读中文提示；词表外原样透传，不吞掉未知错误。
 const DICT_ERROR_HINTS: Record<string, string> = {
-  'dict type not found': 'dict type not found; it may have been deleted',
-  'invalid dict type argument': 'invalid dict type argument',
-  'dict type already exists': 'a dict type with the same code already exists in the tenant',
-  'dict type has active data': 'the dict type still has active data; clear its data first',
-  'dict data not found': 'dict data not found; it may have been deleted',
-  'invalid dict data argument': 'invalid dict data; the host type must exist and value_type must be one of string/integer/boolean/float/json',
-  'dict data already exists': 'a dict data with the same value already exists under this type',
+  'dict type not found': '字典类型不存在，可能已被删除',
+  'invalid dict type argument': '字典类型参数无效',
+  'dict type already exists': '租户内已存在同编码的字典类型',
+  'dict type has active data': '字典类型下仍有启用数据，请先清除其数据',
+  'dict data not found': '字典数据不存在，可能已被删除',
+  'invalid dict data argument': '字典数据参数无效，宿主类型须存在且 value_type 须为 string/integer/boolean/float/json 之一',
+  'dict data already exists': '该类型下已存在同取值的字典数据',
 }
 
 // dictErrorHint 归一动作失败的展示文案：按错误 message 命中词表给可读
@@ -171,7 +171,7 @@ function DictTypeCreateDialog({ onClose, onCreated }: { onClose: () => void; onC
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (code.trim() === '' || name.trim() === '') {
-      setError('code and name are required')
+      setError('编码与名称必填')
       return
     }
     setPending(true)
@@ -186,7 +186,7 @@ function DictTypeCreateDialog({ onClose, onCreated }: { onClose: () => void; onC
       onCreated()
       onClose()
     } catch (err) {
-      setError(dictErrorHint(err, 'create dict type failed'))
+      setError(dictErrorHint(err, '创建字典类型失败'))
     } finally {
       setPending(false)
     }
@@ -240,7 +240,7 @@ function DictTypeEditDialog({
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (name.trim() === '') {
-      setError('name is required')
+      setError('名称必填')
       return
     }
     setPending(true)
@@ -256,7 +256,7 @@ function DictTypeEditDialog({
       onSaved()
       onClose()
     } catch (err) {
-      setError(dictErrorHint(err, 'update dict type failed'))
+      setError(dictErrorHint(err, '更新字典类型失败'))
     } finally {
       setPending(false)
     }
@@ -302,17 +302,22 @@ function DictTypeDeleteDialog({
   onDeleted: () => void
 }) {
   const [pending, setPending] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   const confirm = async () => {
     setPending(true)
+    setError(null)
     try {
       await deleteDictType(dictType.id)
       toast.success(`字典类型 ${dictType.name} 已删除`)
       onDeleted()
       onClose()
     } catch (err) {
-      toast.error(`删除失败：${dictErrorHint(err, 'delete dict type failed')}`)
-      onClose()
+      // 失败保留确认弹窗（类型下仍有启用数据时拒绝）；错误在弹窗内联播报并
+      // 同时 toast。
+      const hint = dictErrorHint(err, '删除字典类型失败')
+      setError(`删除失败：${hint}`)
+      toast.error(`删除失败：${hint}`)
     } finally {
       setPending(false)
     }
@@ -327,10 +332,16 @@ function DictTypeDeleteDialog({
             存在未删除字典数据时删除会被拒绝（先清空该类型下的数据）；软删后编码可被新类型复用。
           </AlertDialogDescription>
         </AlertDialogHeader>
+        {error !== null && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>取消</AlertDialogCancel>
           <AlertDialogAction variant="destructive" disabled={pending} onClick={(e) => { e.preventDefault(); void confirm() }}>
-            删除
+            {pending && <Spinner aria-hidden className="size-3.5" />}
+            {pending ? '提交中…' : '删除'}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
@@ -382,6 +393,10 @@ function DictDataManageDialog({
   const [addPending, setAddPending] = useState(false)
 
   const [editing, setEditing] = useState<DictDataDTO | null>(null)
+  // removingData 是待删除数据项（确认弹窗的宿主）；删除 pending 与错误独立于添加表单。
+  const [removingData, setRemovingData] = useState<DictDataDTO | null>(null)
+  const [removePending, setRemovePending] = useState(false)
+  const [removeError, setRemoveError] = useState<string | null>(null)
   const { can } = usePermissions()
   const canCreate = can(PERM.DictCreate)
   const canUpdate = can(PERM.DictUpdate)
@@ -422,12 +437,12 @@ function DictDataManageDialog({
   const submitAdd = async (event: FormEvent) => {
     event.preventDefault()
     if (label.trim() === '' || value.trim() === '') {
-      setAddError('label and value are required')
+      setAddError('标签与取值必填')
       return
     }
     const order = Number(sortOrder)
     if (!Number.isInteger(order) || order < 0) {
-      setAddError('sort order must be a non-negative integer')
+      setAddError('排序须为非负整数')
       return
     }
     setAddPending(true)
@@ -447,186 +462,225 @@ function DictDataManageDialog({
       setAddError(null)
       reload()
     } catch (err) {
-      setAddError(dictErrorHint(err, 'create dict data failed'))
+      setAddError(dictErrorHint(err, '创建字典数据失败'))
     } finally {
       setAddPending(false)
     }
   }
 
-  const removeData = async (data: DictDataDTO) => {
+  const confirmRemoveData = async () => {
+    if (removingData === null) {
+      return
+    }
+    setRemovePending(true)
+    setRemoveError(null)
     try {
-      await deleteDictData(data.id)
-      toast.success(`字典数据 ${data.label} 已删除`)
+      await deleteDictData(removingData.id)
+      toast.success(`字典数据 ${removingData.label} 已删除`)
+      setRemovingData(null)
       reload()
     } catch (err) {
-      toast.error(`删除失败：${dictErrorHint(err, 'delete dict data failed')}`)
+      // 失败保留确认弹窗，便于用户直接重试；错误在弹窗内联播报并同时 toast。
+      const hint = dictErrorHint(err, '删除字典数据失败')
+      setRemoveError(`删除失败：${hint}`)
+      toast.error(`删除失败：${hint}`)
+    } finally {
+      setRemovePending(false)
     }
   }
 
   const totalNum = total !== undefined ? Number(total) : undefined
 
   return (
-    <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
-      <DialogContent size="lg">
-        <DialogHeader>
-          <DialogTitle>
-            <DatabaseIcon aria-hidden className="mr-1 inline size-4" />
-            字典数据维护
-          </DialogTitle>
-          <DialogDescription>
-            维护类型 {dictType.name}（{dictType.code}）下的数据项；字典值同类型下唯一（未删除数据间）。
-          </DialogDescription>
-        </DialogHeader>
+    <>
+      <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
+        <DialogContent size="lg">
+          <DialogHeader>
+            <DialogTitle>
+              <DatabaseIcon aria-hidden className="mr-1 inline size-4" />
+              字典数据维护
+            </DialogTitle>
+            <DialogDescription>
+              维护类型 {dictType.name}（{dictType.code}）下的数据项；字典值同类型下唯一（未删除数据间）。
+            </DialogDescription>
+          </DialogHeader>
 
-        {canCreate && (
-          <form className="grid gap-3" onSubmit={(e) => { void submitAdd(e) }} aria-label="添加字典数据">
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-              <Field id="data-add-label" label="标签">
-                <Input id="data-add-label" value={label} onChange={(e) => setLabel(e.target.value)} autoComplete="off" />
-              </Field>
-              <Field id="data-add-value" label="字典值">
-                <Input id="data-add-value" value={value} onChange={(e) => setValue(e.target.value)} autoComplete="off" />
-              </Field>
-              <Field id="data-add-value-type" label="值类型">
-                <Select value={valueType} onValueChange={setValueType}>
-                  <SelectTrigger id="data-add-value-type" aria-label="值类型">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {DICT_VALUE_TYPES.map((vt) => (
-                      <SelectItem key={vt} value={vt}>{vt}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-              <Field id="data-add-sort" label="排序号">
-                <Input id="data-add-sort" value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} inputMode="numeric" />
-              </Field>
-            </div>
-            <div>
-              <Button type="submit" variant="outline" disabled={addPending}>
-                <PlusIcon aria-hidden className="size-4" />
-                添加数据
+          {canCreate && (
+            <form className="grid gap-3" onSubmit={(e) => { void submitAdd(e) }} aria-label="添加字典数据">
+              <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                <Field id="data-add-label" label="标签">
+                  <Input id="data-add-label" value={label} onChange={(e) => setLabel(e.target.value)} autoComplete="off" />
+                </Field>
+                <Field id="data-add-value" label="字典值">
+                  <Input id="data-add-value" value={value} onChange={(e) => setValue(e.target.value)} autoComplete="off" />
+                </Field>
+                <Field id="data-add-value-type" label="值类型">
+                  <Select value={valueType} onValueChange={setValueType}>
+                    <SelectTrigger id="data-add-value-type" aria-label="值类型">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {DICT_VALUE_TYPES.map((vt) => (
+                        <SelectItem key={vt} value={vt}>{vt}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </Field>
+                <Field id="data-add-sort" label="排序号">
+                  <Input id="data-add-sort" value={sortOrder} onChange={(e) => setSortOrder(e.target.value)} inputMode="numeric" />
+                </Field>
+              </div>
+              <div>
+                <Button type="submit" variant="outline" disabled={addPending}>
+                  <PlusIcon aria-hidden className="size-4" />
+                  添加数据
+                </Button>
+              </div>
+              <FormError message={addError} />
+            </form>
+          )}
+
+          {loadError !== null ? (
+            <div role="alert" className="flex items-center justify-between gap-3 rounded-lg border border-destructive-soft p-3 text-sm text-destructive">
+              <span>数据列表加载失败：{loadError}</span>
+              <Button type="button" variant="outline" size="sm" onClick={reload}>
+                重试
               </Button>
             </div>
-            <FormError message={addError} />
-          </form>
-        )}
-
-        {loadError !== null ? (
-          <div role="alert" className="flex items-center justify-between gap-3 rounded-lg border border-destructive-soft p-3 text-sm text-destructive">
-            <span>数据列表加载失败：{loadError}</span>
-            <Button type="button" variant="outline" size="sm" onClick={reload}>
-              重试
-            </Button>
-          </div>
-        ) : (
-          <div aria-busy={loading} className="overflow-hidden rounded-lg border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>标签</TableHead>
-                  <TableHead>字典值</TableHead>
-                  <TableHead>值类型</TableHead>
-                  <TableHead className="w-20">排序</TableHead>
-                  <TableHead className="w-20">状态</TableHead>
-                  {canOperate && <TableHead className="w-28 text-right">操作</TableHead>}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {items.length === 0 && !loading ? (
+          ) : (
+            <div aria-busy={loading} className="overflow-hidden rounded-lg border">
+              <Table>
+                <TableHeader>
                   <TableRow>
-                    <TableCell colSpan={canOperate ? 6 : 5} className="h-24 text-center text-muted-foreground">
-                      暂无数据项
-                    </TableCell>
+                    <TableHead>标签</TableHead>
+                    <TableHead>字典值</TableHead>
+                    <TableHead>值类型</TableHead>
+                    <TableHead className="w-20">排序</TableHead>
+                    <TableHead className="w-20">状态</TableHead>
+                    {canOperate && <TableHead className="w-28 text-right">操作</TableHead>}
                   </TableRow>
-                ) : (
-                  items.map((data) =>
-                    editing !== null && editing.id === data.id ? (
-                      <DictDataRowEditor
-                        key={data.id}
-                        data={data}
-                        onClose={() => setEditing(null)}
-                        onSaved={() => { setEditing(null); reload() }}
-                      />
-                    ) : (
-                      <TableRow key={data.id}>
-                        <TableCell>{data.label}</TableCell>
-                        <TableCell className="font-mono">{data.value}</TableCell>
-                        <TableCell>{data.valueType}</TableCell>
-                        <TableCell>{data.sortOrder}</TableCell>
-                        <TableCell>{statusBadge(data.status)}</TableCell>
-                        {canOperate && (
-                          <TableCell className="text-right">
-                            {canUpdate && (
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                aria-label={`编辑 ${data.label}`}
-                                onClick={() => setEditing(data)}
-                              >
-                                编辑
-                              </Button>
-                            )}
-                            {canDelete && (
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                aria-label={`删除 ${data.label}`}
-                                disabled={loading}
-                                onClick={() => { void removeData(data) }}
-                              >
-                                删除
-                              </Button>
-                            )}
-                          </TableCell>
-                        )}
-                      </TableRow>
-                    ),
-                  )
-                )}
-              </TableBody>
-            </Table>
-          </div>
-        )}
+                </TableHeader>
+                <TableBody>
+                  {items.length === 0 && !loading ? (
+                    <TableRow>
+                      <TableCell colSpan={canOperate ? 6 : 5} className="h-24 text-center text-muted-foreground">
+                        暂无数据项
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    items.map((data) =>
+                      editing !== null && editing.id === data.id ? (
+                        <DictDataRowEditor
+                          key={data.id}
+                          data={data}
+                          onClose={() => setEditing(null)}
+                          onSaved={() => { setEditing(null); reload() }}
+                        />
+                      ) : (
+                        <TableRow key={data.id}>
+                          <TableCell>{data.label}</TableCell>
+                          <TableCell className="font-mono">{data.value}</TableCell>
+                          <TableCell>{data.valueType}</TableCell>
+                          <TableCell>{data.sortOrder}</TableCell>
+                          <TableCell>{statusBadge(data.status)}</TableCell>
+                          {canOperate && (
+                            <TableCell className="text-right">
+                              {canUpdate && (
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  aria-label={`编辑 ${data.label}`}
+                                  onClick={() => setEditing(data)}
+                                >
+                                  编辑
+                                </Button>
+                              )}
+                              {canDelete && (
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  aria-label={`删除 ${data.label}`}
+                                  disabled={loading}
+                                  onClick={() => setRemovingData(data)}
+                                >
+                                  删除
+                                </Button>
+                              )}
+                            </TableCell>
+                          )}
+                        </TableRow>
+                      ),
+                    )
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+          )}
 
-        <DialogFooter className="items-center sm:justify-between">
-          <span className="flex items-center gap-2 text-sm text-muted-foreground">
-            {loading && <Spinner aria-hidden className="size-4" />}
-            <span aria-label="数据统计">
-              {totalNum !== undefined ? `共 ${totalNum} 个数据项 · 第 ${page} 页` : ''}
+          <DialogFooter className="items-center sm:justify-between">
+            <span className="flex items-center gap-2 text-sm text-muted-foreground">
+              {loading && <Spinner aria-hidden className="size-4" />}
+              <span aria-label="数据统计">
+                {totalNum !== undefined ? `共 ${totalNum} 个数据项 · 第 ${page} 页` : ''}
+              </span>
             </span>
-          </span>
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              aria-label="数据上一页"
-              disabled={loading || page <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-            >
-              上一页
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              aria-label="数据下一页"
-              disabled={loading || !hasMore}
-              onClick={() => setPage((p) => p + 1)}
-            >
-              下一页
-            </Button>
-            <DialogClose asChild>
-              <Button type="button">关闭</Button>
-            </DialogClose>
-          </div>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                aria-label="数据上一页"
+                disabled={loading || page <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+              >
+                上一页
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                aria-label="数据下一页"
+                disabled={loading || !hasMore}
+                onClick={() => setPage((p) => p + 1)}
+              >
+                下一页
+              </Button>
+              <DialogClose asChild>
+                <Button type="button">关闭</Button>
+              </DialogClose>
+            </div>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* 删除数据项的二次确认：失败保留弹窗内联报错，成功才关闭并重查当前页。 */}
+      {removingData !== null && (
+        <AlertDialog open onOpenChange={(open) => { if (!open) setRemovingData(null) }}>
+          <AlertDialogContent size="sm">
+            <AlertDialogHeader>
+              <AlertDialogTitle>确认删除字典数据 {removingData.label}？</AlertDialogTitle>
+              <AlertDialogDescription>
+                删除即生效，该取值随即从类型下移除；类型仍存在时可随时重建同取值的数据项。
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            {removeError !== null && (
+              <p role="alert" className="text-sm text-destructive">
+                {removeError}
+              </p>
+            )}
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={removePending}>取消</AlertDialogCancel>
+              <AlertDialogAction variant="destructive" disabled={removePending} onClick={(e) => { e.preventDefault(); void confirmRemoveData() }}>
+                {removePending && <Spinner aria-hidden className="size-3.5" />}
+                {removePending ? '提交中…' : '删除'}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
+    </>
   )
 }
 
@@ -650,12 +704,12 @@ function DictDataRowEditor({
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (label.trim() === '') {
-      setError('label is required')
+      setError('标签必填')
       return
     }
     const order = Number(sortOrder)
     if (!Number.isInteger(order) || order < 0) {
-      setError('sort order must be a non-negative integer')
+      setError('排序须为非负整数')
       return
     }
     setPending(true)
@@ -664,7 +718,7 @@ function DictDataRowEditor({
       toast.success(`字典数据 ${label.trim()} 已更新`)
       onSaved()
     } catch (err) {
-      setError(dictErrorHint(err, 'update dict data failed'))
+      setError(dictErrorHint(err, '更新字典数据失败'))
     } finally {
       setPending(false)
     }

@@ -113,12 +113,12 @@ type RoleDialogState =
   | { kind: 'delete'; role: RoleDTO }
 
 // ROLE_ERROR_HINTS 把后端角色错误（perm/v1/error_reason.proto 各 reason 的
-// 消息文案）映射为可读英文提示；词表外原样透传，不吞掉未知错误。
+// 消息文案）映射为可读中文提示；词表外原样透传，不吞掉未知错误。
 const ROLE_ERROR_HINTS: Record<string, string> = {
-  'role not found': 'role not found; it may have been deleted',
-  'invalid role argument': 'invalid argument; referenced users, depts or groups must exist and be enabled',
-  'role already exists': 'a role with the same code or name already exists in the tenant',
-  'preset role cannot be deleted': 'preset role cannot be deleted',
+  'role not found': '角色不存在，可能已被删除',
+  'invalid role argument': '参数无效，引用的用户、部门或用户组须存在且启用',
+  'role already exists': '租户内已存在同编码或同名称的角色',
+  'preset role cannot be deleted': '内置角色不可删除',
 }
 
 // roleErrorHint 归一动作失败的展示文案：按错误 message 命中词表给可读
@@ -236,7 +236,7 @@ function RoleCreateDialog({ onClose, onCreated }: { onClose: () => void; onCreat
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (name.trim() === '' || code.trim() === '') {
-      setError('name and code are required')
+      setError('名称与编码必填')
       return
     }
     setPending(true)
@@ -250,7 +250,7 @@ function RoleCreateDialog({ onClose, onCreated }: { onClose: () => void; onCreat
       onCreated()
       onClose()
     } catch (err) {
-      setError(roleErrorHint(err, 'create role failed'))
+      setError(roleErrorHint(err, '创建角色失败'))
     } finally {
       setPending(false)
     }
@@ -303,7 +303,7 @@ function RoleEditDialog({
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (name.trim() === '') {
-      setError('name is required')
+      setError('名称必填')
       return
     }
     setPending(true)
@@ -320,7 +320,7 @@ function RoleEditDialog({
       onSaved()
       onClose()
     } catch (err) {
-      setError(roleErrorHint(err, 'update role failed'))
+      setError(roleErrorHint(err, '更新角色失败'))
     } finally {
       setPending(false)
     }
@@ -394,21 +394,21 @@ function RoleDataScopeForm({
     event.preventDefault()
     const scopeDeptId = parsePositiveId(scopeDeptIdRaw)
     if (scopeDeptId === null) {
-      setError('scope dept must be a positive id')
+      setError('数据范围部门须为正整数 ID')
       return
     }
     let scopeIds: string[] = []
     if (faceType !== undefined) {
       const parsed = parseIdList(scopeIdsRaw)
       if (parsed === null) {
-        setError('scope ids must be positive ids')
+        setError('数据范围 ID 须为正整数')
         return
       }
       scopeIds = parsed
     }
     const allowed = parseIdList(allowedRaw)
     if (allowed === null) {
-      setError('allowed dept ids must be positive ids')
+      setError('可见部门 ID 须为正整数')
       return
     }
     // 明细整组差量同步：非当前类型的惰性条目原样保留，当前类型按输入替换。
@@ -428,7 +428,7 @@ function RoleDataScopeForm({
       onSaved()
       onClose()
     } catch (err) {
-      setError(roleErrorHint(err, 'set data scope failed'))
+      setError(roleErrorHint(err, '设置数据范围失败'))
     } finally {
       setPending(false)
     }
@@ -705,7 +705,7 @@ function RoleMenusDialog({
       onSaved()
       onClose()
     } catch (err) {
-      setError(roleErrorHint(err, 'set role menus failed'))
+      setError(roleErrorHint(err, '设置角色菜单失败'))
     } finally {
       setPending(false)
     }
@@ -776,18 +776,22 @@ function RoleDeleteDialog({
   onDeleted: () => void
 }) {
   const [pending, setPending] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   const confirm = async () => {
     setPending(true)
+    setError(null)
     try {
       await deleteRole(role.id)
       toast.success(`角色 ${role.name} 已删除`)
       onDeleted()
       onClose()
     } catch (err) {
-      // 系统预置角色（ROLE_PRESET_UNDELETABLE）等拒绝给映射文案。
-      toast.error(`删除失败：${roleErrorHint(err, 'delete role failed')}`)
-      onClose()
+      // 失败保留确认弹窗（系统预置角色 ROLE_PRESET_UNDELETABLE 等拒绝给映射
+      // 文案）；错误在弹窗内联播报并同时 toast。
+      const hint = roleErrorHint(err, '删除角色失败')
+      setError(`删除失败：${hint}`)
+      toast.error(`删除失败：${hint}`)
     } finally {
       setPending(false)
     }
@@ -802,10 +806,16 @@ function RoleDeleteDialog({
             软删除后该角色立即失去分配资格与数据范围效力；编码 {role.code} 可被新角色复用。
           </AlertDialogDescription>
         </AlertDialogHeader>
+        {error !== null && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>取消</AlertDialogCancel>
           <AlertDialogAction variant="destructive" disabled={pending} onClick={(e) => { e.preventDefault(); void confirm() }}>
-            删除
+            {pending && <Spinner aria-hidden className="size-3.5" />}
+            {pending ? '提交中…' : '删除'}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

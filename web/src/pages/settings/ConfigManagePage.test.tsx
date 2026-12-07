@@ -274,7 +274,7 @@ async function openRowActions(user2: ReturnType<typeof userEvent.setup>, name: s
 // applyNameFilter 走渐进式筛选入口落一条「配置名称 包含 smtp」并等待重查：
 // 字段按钮须在 Popover（role=dialog）内定位——表头排序按钮同名。
 async function applyNameFilter(user2: ReturnType<typeof userEvent.setup>) {
-  await user2.click(screen.getByRole('button', { name: '全局配置筛选' }))
+  await user2.click(screen.getByRole('group', { name: '全局配置筛选' }))
   const popover = await screen.findByRole('dialog')
   await user2.click(within(popover).getByRole('button', { name: '配置名称' }))
   await user2.type(screen.getByLabelText('筛选值'), 'smtp')
@@ -455,7 +455,7 @@ describe('ConfigManagePage global config tab', () => {
     await user2.click(screen.getByRole('button', { name: '新建全局配置' }))
     await user2.click(within(screen.getByRole('dialog')).getByRole('button', { name: '创建' }))
 
-    expect(within(screen.getByRole('dialog')).getByRole('alert')).toHaveTextContent('name and config key are required')
+    expect(within(screen.getByRole('dialog')).getByRole('alert')).toHaveTextContent('名称与配置键必填')
     expect(mockCreateConfig).not.toHaveBeenCalled()
   })
 
@@ -472,7 +472,7 @@ describe('ConfigManagePage global config tab', () => {
     await user2.click(within(dialog).getByRole('button', { name: '创建' }))
 
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(
-      'a global config with the same key already exists',
+      '已存在同配置键的全局配置',
     )
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(mockListConfigs).toHaveBeenCalledTimes(1)
@@ -493,7 +493,7 @@ describe('ConfigManagePage global config tab', () => {
     await user2.click(within(dialog).getByRole('button', { name: '创建' }))
 
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(
-      'a global config with the same key already exists',
+      '已存在同配置键的全局配置',
     )
     expect(mockCreateConfig).toHaveBeenCalledTimes(1)
   })
@@ -514,7 +514,7 @@ describe('ConfigManagePage global config tab', () => {
     await user2.click(within(dialog).getByRole('button', { name: '创建' }))
 
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(
-      'only the platform (root) tenant can modify global configs',
+      '仅平台（根）租户可修改全局配置',
     )
     expect(mockCreateConfig).toHaveBeenCalledTimes(1)
   })
@@ -775,10 +775,11 @@ describe('ConfigManagePage tenant config tab', () => {
     await user2.click(menu.getByRole('menuitem', { name: '删除' }))
     await user2.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: '删除' }))
 
-    expect(await screen.findByRole('alert', { hidden: true })).toHaveTextContent(
-      '删除失败：tenant config not found; it may have been deleted or belong to another tenant',
+    const confirmDialog = screen.getByRole('alertdialog')
+    expect(within(confirmDialog).getByRole('alert')).toHaveTextContent(
+      '删除失败：租户配置不存在，可能已被删除或属于其他租户',
     )
-    expect(screen.getByRole('alertdialog')).toBeInTheDocument()
+    expect(confirmDialog).toBeInTheDocument()
     expect(mockListTenantConfigs).toHaveBeenCalledTimes(1)
   })
 })
@@ -882,7 +883,7 @@ describe('ConfigManagePage feature flag tab', () => {
     await user2.click(screen.getByRole('button', { name: '新建功能开关' }))
     await user2.click(within(screen.getByRole('dialog')).getByRole('button', { name: '创建' }))
 
-    expect(within(screen.getByRole('dialog')).getByRole('alert')).toHaveTextContent('name and flag key are required')
+    expect(within(screen.getByRole('dialog')).getByRole('alert')).toHaveTextContent('名称与开关键必填')
     expect(mockCreateFeatureFlag).not.toHaveBeenCalled()
   })
 
@@ -900,7 +901,7 @@ describe('ConfigManagePage feature flag tab', () => {
     await user2.click(within(dialog).getByRole('button', { name: '创建' }))
 
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(
-      'a feature flag with the same key already exists in this tenant',
+      '本租户内已存在同开关键的功能开关',
     )
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(mockListFeatureFlags).toHaveBeenCalledTimes(1)
@@ -936,10 +937,11 @@ describe('ConfigManagePage feature flag tab', () => {
     await user2.click(menu.getByRole('menuitem', { name: '删除' }))
     await user2.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: '删除' }))
 
-    expect(await screen.findByRole('alert', { hidden: true })).toHaveTextContent(
-      '删除失败：feature flag not found; it may have been deleted or belong to another tenant',
+    const confirmDialog = screen.getByRole('alertdialog')
+    expect(within(confirmDialog).getByRole('alert')).toHaveTextContent(
+      '删除失败：功能开关不存在，可能已被删除或属于其他租户',
     )
-    expect(screen.getByRole('alertdialog')).toBeInTheDocument()
+    expect(confirmDialog).toBeInTheDocument()
     expect(mockListFeatureFlags).toHaveBeenCalledTimes(1)
   })
 })
@@ -960,7 +962,7 @@ describe('ConfigManagePage translation tab', () => {
     await user2.type(within(dialog).getByLabelText('翻译文本'), '系统设置')
     await user2.click(within(dialog).getByRole('button', { name: '创建' }))
 
-    expect(within(dialog).getByRole('alert')).toHaveTextContent('row id must be a positive integer')
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('行 ID 须为正整数')
     expect(mockCreateTranslation).not.toHaveBeenCalled()
   })
 
@@ -979,7 +981,7 @@ describe('ConfigManagePage translation tab', () => {
     await user2.type(within(dialog).getByLabelText('翻译文本'), '系统设置')
     await user2.click(within(dialog).getByRole('button', { name: '创建' }))
 
-    expect(within(dialog).getByRole('alert')).toHaveTextContent('locale must be a BCP-47 tag such as zh-CN')
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('语言须为 BCP-47 标签（如 zh-CN）')
     expect(mockCreateTranslation).not.toHaveBeenCalled()
   })
 
@@ -1056,7 +1058,7 @@ describe('ConfigManagePage translation tab', () => {
     await user2.type(within(dialog).getByLabelText('翻译文本'), '系统设置')
     await user2.click(within(dialog).getByRole('button', { name: '创建' }))
 
-    expect(within(dialog).getByRole('alert')).toHaveTextContent('row id exceeds the int64 range')
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('行 ID 超出 int64 范围')
     expect(mockCreateTranslation).not.toHaveBeenCalled()
   })
 
@@ -1092,10 +1094,11 @@ describe('ConfigManagePage translation tab', () => {
     await user2.click(menu.getByRole('menuitem', { name: '删除' }))
     await user2.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: '删除' }))
 
-    expect(await screen.findByRole('alert', { hidden: true })).toHaveTextContent(
-      '删除失败：translation not found; it may have been deleted or belong to another tenant',
+    const confirmDialog = screen.getByRole('alertdialog')
+    expect(within(confirmDialog).getByRole('alert')).toHaveTextContent(
+      '删除失败：翻译不存在，可能已被删除或属于其他租户',
     )
-    expect(screen.getByRole('alertdialog')).toBeInTheDocument()
+    expect(confirmDialog).toBeInTheDocument()
     expect(mockListTranslations).toHaveBeenCalledTimes(1)
   })
 })

@@ -203,7 +203,7 @@ function UserCreateDialog({ onClose, onCreated }: { onClose: () => void; onCreat
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (name.trim() === '' || nickname.trim() === '' || password === '') {
-      setError('username, nickname and password are required')
+      setError('用户名、昵称与密码必填')
       return
     }
     setPending(true)
@@ -231,7 +231,7 @@ function UserCreateDialog({ onClose, onCreated }: { onClose: () => void; onCreat
       onCreated()
       onClose()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'create user failed')
+      setError(err instanceof Error ? err.message : '创建用户失败')
     } finally {
       setPending(false)
     }
@@ -307,7 +307,7 @@ function UserEditDialog({
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (name.trim() === '' || nickname.trim() === '') {
-      setError('username and nickname are required')
+      setError('用户名与昵称必填')
       return
     }
     setPending(true)
@@ -326,7 +326,7 @@ function UserEditDialog({
       onSaved()
       onClose()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'update user failed')
+      setError(err instanceof Error ? err.message : '更新用户失败')
     } finally {
       setPending(false)
     }
@@ -385,7 +385,7 @@ function UserPasswordDialog({ user, onClose }: { user: UserDTO; onClose: () => v
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (password === '' || password !== confirm) {
-      setError('passwords must match and be non-empty')
+      setError('两次输入的密码须一致且非空')
       return
     }
     setPending(true)
@@ -394,7 +394,7 @@ function UserPasswordDialog({ user, onClose }: { user: UserDTO; onClose: () => v
       toast.success(`用户 ${user.name} 的密码已更新`)
       onClose()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'set password failed')
+      setError(err instanceof Error ? err.message : '设置密码失败')
     } finally {
       setPending(false)
     }
@@ -465,7 +465,7 @@ function UserRolesDialog({ user, onClose }: { user: UserDTO; onClose: () => void
         setInitialPage({ items: page.items, hasMore: page.hasMore, page: page.page > 0 ? page.page : 1 })
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'load user roles failed')
+          setError(err instanceof Error ? err.message : '加载用户角色失败')
         }
       } finally {
         if (!cancelled) {
@@ -501,11 +501,11 @@ function UserRolesDialog({ user, onClose }: { user: UserDTO; onClose: () => void
         try {
           await reloadCurrent()
         } catch (reloadErr) {
-          setError(reloadErr instanceof Error ? reloadErr.message : 'reload user roles failed')
+          setError(reloadErr instanceof Error ? reloadErr.message : '重新加载用户角色失败')
         }
         return
       }
-      setError(err instanceof Error ? err.message : 'set user roles failed')
+      setError(err instanceof Error ? err.message : '设置用户角色失败')
     } finally {
       setPending(false)
     }
@@ -528,7 +528,7 @@ function UserRolesDialog({ user, onClose }: { user: UserDTO; onClose: () => void
           </div>
         ) : current === null ? (
           <div className="grid gap-4">
-            <FormError message={error ?? 'load user roles failed'} />
+            <FormError message={error ?? '加载用户角色失败'} />
             <DialogFooter>
               <DialogClose asChild>
                 <Button type="button" variant="outline">
@@ -607,7 +607,7 @@ function UserOwnerDialog({
       onSaved()
       onClose()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'transfer owner failed')
+      setError(err instanceof Error ? err.message : '转移归属失败')
     } finally {
       setPending(false)
     }
@@ -644,17 +644,21 @@ function UserDeleteDialog({
   onDeleted: () => void
 }) {
   const [pending, setPending] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   const confirm = async () => {
     setPending(true)
+    setError(null)
     try {
       await deleteUser(user.id)
       toast.success(`用户 ${user.name} 已删除`)
       onDeleted()
       onClose()
     } catch (err) {
-      toast.error(`删除失败：${err instanceof Error ? err.message : 'delete user failed'}`)
-      onClose()
+      // 失败保留确认弹窗，便于用户直接重试；错误在弹窗内联播报并同时 toast。
+      const hint = err instanceof Error ? err.message : '删除用户失败'
+      setError(`删除失败：${hint}`)
+      toast.error(`删除失败：${hint}`)
     } finally {
       setPending(false)
     }
@@ -669,10 +673,16 @@ function UserDeleteDialog({
             软删除后该用户不再可见，其用户名在租户内可被新用户复用。
           </AlertDialogDescription>
         </AlertDialogHeader>
+        {error !== null && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>取消</AlertDialogCancel>
           <AlertDialogAction variant="destructive" disabled={pending} onClick={(e) => { e.preventDefault(); void confirm() }}>
-            删除
+            {pending && <Spinner aria-hidden className="size-3.5" />}
+            {pending ? '提交中…' : '删除'}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

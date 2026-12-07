@@ -17,7 +17,7 @@ export function AnswerCopyMenu({
   whole: () => string
   source: () => string
 }) {
-  const { open, setOpen, cancelClose, scheduleClose } = useHoverPopover()
+  const { open, setOpen, cancelClose, scheduleClose, handleTriggerFocus, handleContentAutoFocus } = useHoverPopover()
 
   const closeAfterCopy = () => {
     cancelClose()
@@ -38,6 +38,7 @@ export function AnswerCopyMenu({
             setOpen(true)
           }}
           onMouseLeave={scheduleClose}
+          onFocus={handleTriggerFocus}
           onClick={() => {
             cancelClose()
             setOpen(true)
@@ -55,7 +56,7 @@ export function AnswerCopyMenu({
         className="w-max p-1.5"
         onMouseEnter={cancelClose}
         onMouseLeave={scheduleClose}
-        onOpenAutoFocus={(event) => event.preventDefault()}
+        onOpenAutoFocus={handleContentAutoFocus}
       >
         <div className="space-y-0.5">
           <CopyTextButton

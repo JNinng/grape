@@ -55,15 +55,18 @@ function AlertDialogContent({
       <AlertDialogOverlay />
       {/* 居中用 fixed 全屏 grid 容器而非「50% 定位 + translate(-50%,-50%)」：
           Tailwind v4 的 translate 工具类编译为独立 CSS translate 属性
-          （Chrome 104+），旧内核整条丢弃会使弹框偏右下半个宽高；grid 居中
-          全内核可用，也不与 tw-animate 的 transform 关键帧互扰。容器
-          pointer-events-none 让点击穿透到遮罩，内容自身恢复接收。 */}
-      <div className="pointer-events-none fixed inset-0 z-50 grid place-items-center p-4">
+          （Chrome 104+），旧内核整条丢弃会使弹框偏右下半个宽高；grid 全内
+          核可用，也不与 tw-animate 的 transform 关键帧互扰。安全居中：
+          items-start + 内容 my-auto——内容高于视口时顶对齐随容器滚动
+          （overflow-y-auto），顶部永远可达；grid-cols-1 显式撑满轨道 +
+          mx-auto 水平居中（隐式 auto 轨道按内容取宽会左对齐）；容器不设
+          pointer-events-none，点空白处经 Radix outside 判定照常关闭。 */}
+      <div className="fixed inset-0 z-50 grid grid-cols-1 items-start overflow-y-auto p-4">
         <AlertDialogPrimitive.Content
           data-slot="alert-dialog-content"
           data-size={size}
           className={cn(
-            'group/alert-dialog-content pointer-events-auto relative grid w-full max-w-[calc(100%-2rem)] gap-4 rounded-lg border bg-background p-6 shadow-lg duration-200 data-[size=sm]:max-w-xs data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[size=default]:sm:max-w-lg',
+            'group/alert-dialog-content pointer-events-auto relative mx-auto my-auto grid w-full max-w-[calc(100%-2rem)] gap-4 rounded-lg border bg-background p-6 shadow-lg duration-200 data-[size=sm]:max-w-xs data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[size=default]:sm:max-w-lg',
             className
           )}
           {...props}

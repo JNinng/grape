@@ -119,7 +119,7 @@ describe('ProfilePage save', () => {
     await user2.clear(screen.getByLabelText('昵称'))
     await user2.click(screen.getByRole('button', { name: '保存资料' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('nickname is required')
+    expect(await screen.findByRole('alert')).toHaveTextContent('昵称必填')
     expect(mockUpdateMyProfile).not.toHaveBeenCalled()
   })
 })
@@ -135,7 +135,7 @@ describe('ProfilePage password', () => {
     await user2.type(screen.getByLabelText('确认新密码'), 'other-pass')
     await user2.click(screen.getByRole('button', { name: '修改密码' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('new passwords do not match')
+    expect(await screen.findByRole('alert')).toHaveTextContent('两次输入的新密码不一致')
     expect(mockChangeMyPassword).not.toHaveBeenCalled()
   })
 
@@ -150,7 +150,7 @@ describe('ProfilePage password', () => {
     await user2.type(screen.getByLabelText('确认新密码'), 'new-pass')
     await user2.click(screen.getByRole('button', { name: '修改密码' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('current password is incorrect')
+    expect(await screen.findByRole('alert')).toHaveTextContent('当前密码不正确')
     expect(mockChangeMyPassword).toHaveBeenCalledWith('wrong-pass', 'new-pass')
   })
 

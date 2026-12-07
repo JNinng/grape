@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
+import { cn } from 'cn'
 import { groupChatUnits, type ChatItem, type MessageItem, type ReasoningItem, type ToolCallItem } from '../../agui/events'
 import { fetchHistorySnapshot } from '../../agui/history'
 import { fetchAgentSessions, type AgentSessionMeta } from '../../api/agentSessions'
@@ -22,14 +23,12 @@ import {
 import { detectCompactionRefs } from './compaction'
 import {
   collectTraceIds,
-  confirmationsForToolCall,
   matchesTraceId,
   parseRetrievalHits,
   parseRetrievalStages,
   relatedChatItemIds,
   relatedToolCallIds,
   retrievalScoreSource,
-  toolCallAuditsFor,
   type RetrievalStage,
   type RetrievalStageUnit,
   type TraceFacets,
@@ -48,7 +47,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@/components/ui/collapsible'
-import { Command, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
+import { Input } from '@/components/ui/input'
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
 import { Spinner } from '@/components/ui/spinner'
 import {
@@ -193,8 +192,12 @@ function statusChipClass(status: string): string {
 }
 
 // hitRowClass 命中链路的行高亮 / 未命中行灰显（品牌软色底随主题色切换）。
+// 命中行 hover 保持品牌底（TableRow 基类的 hover:bg-soft 同特异性按样式
+// 表顺序会盖掉品牌底，用 important 修饰符保证指针停留在关键证据上时
+// 高亮不丢）；未命中行弱化到 55% —— 40% 会让 12px 正文跌到 ~2:1，
+// 「灰显但仍可查证」的意图不可读。
 function hitRowClass(hit: boolean, dimMisses: boolean): string {
-  return `${hit ? 'bg-brand-soft' : ''} ${dimMisses ? 'opacity-40' : ''}`
+  return `${hit ? 'bg-brand-soft hover:bg-brand-soft!' : ''} ${dimMisses ? 'opacity-55' : ''}`
 }
 
 // retrievalStageLabel 是阶段取值的展示词（时间线语义：向量召回 / 词法召
@@ -415,7 +418,7 @@ function RetrievalStageTimeline({ stages }: { stages: RetrievalStage[] }) {
                 )}
                 <ChevronDownIcon
                   aria-hidden
-                  className="ml-auto size-3.5 shrink-0 transition-transform duration-200 group-data-[state=open]:rotate-180"
+                  className="ml-auto size-3.5 shrink-0 transition-transform duration-200 group-data-[state=open]:[transform:rotate(180deg)]"
                 />
               </CollapsibleTrigger>
               <CollapsibleContent>
@@ -466,10 +469,11 @@ function TracePickButton({ traceId, onPickTrace }: { traceId: string; onPickTrac
   )
 }
 
-// TraceFilterSelect 是可搜索的 trace 过滤下拉（Popover + Command 组合的
-// Combobox）：输入即时做前端子串过滤（大小写不敏感），选中后关闭并生效，
-// 「全部链路」清除过滤；无匹配时给出占位提示。相较手写 combobox 补齐了
-// 方向键导航与 Enter 选中（cmdk 内建）。
+// TraceFilterSelect 是可搜索的 trace 过滤下拉（手写 Combobox）：输入即时
+// 做前端子串过滤（大小写不敏感），方向键移动高亮、Enter 选中、Esc 关闭，
+// 选中后输入框回显所选链路，「全部链路」清除过滤；无匹配时给出占位提
+// 示。不拆双 cmdk 根——cmdk 的键盘处理挂在 Command 根上，输入框与候选
+// 列表分属两个根时方向键与 Enter 永远到不了列表。
 function TraceFilterSelect({ traceIds, value, onChange }: {
   traceIds: string[]
   value: string | null
@@ -477,6 +481,8 @@ function TraceFilterSelect({ traceIds, value, onChange }: {
 }) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
+  // active 是键盘/悬停高亮的候选项下标（0 恒为「全部链路」）。
+  const [active, setActive] = useState(0)
   // anchorRef 圈定锚点（搜索输入框）范围：锚点上的点击/聚焦对 Popover
   // 而言是「content 外的交互」，不挡掉会让键盘输入期间的隐式点击把弹层
   // 关掉（与 onFocus 的打开竞态）；真实的外部点击仍照常关闭。
@@ -488,70 +494,94 @@ function TraceFilterSelect({ traceIds, value, onChange }: {
   }
   const needle = query.trim().toLowerCase()
   const matches = needle === '' ? traceIds : traceIds.filter((id) => id.toLowerCase().includes(needle))
+  const entries: { id: string | null; label: string }[] = [
+    { id: null, label: '全部链路' },
+    ...matches.map((id) => ({ id, label: id })),
+  ]
   const pick = (traceId: string | null) => {
     onChange(traceId)
     setOpen(false)
   }
+  const handleKeyDown = (e: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      setOpen(true)
+      setActive((i) => Math.min(i + 1, entries.length - 1))
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault()
+      setActive((i) => Math.max(i - 1, 0))
+    } else if (e.key === 'Enter') {
+      if (open) {
+        e.preventDefault()
+        const entry = entries[active]
+        if (entry !== undefined) {
+          pick(entry.id)
+        }
+      }
+    } else if (e.key === 'Escape') {
+      setOpen(false)
+    }
+  }
+  // 关闭且已选中时回显所选链路；打开即清空为搜索态。
+  const inputValue = open ? query : (value ?? '')
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverAnchor asChild ref={anchorRef}>
-        <Command
-          label="trace 过滤"
-          shouldFilter={false}
-          className="w-64 rounded-md border border-input bg-transparent shadow-xs transition-[color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring"
-        >
-          <CommandInput
-            placeholder="全部链路（输入以搜索）"
-            className="h-8 font-mono text-xs"
-            value={query}
-            onFocus={() => {
-              setQuery('')
-              setOpen(true)
-            }}
-            onValueChange={setQuery}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') {
-                setOpen(false)
-              }
-            }}
-          />
-        </Command>
+        <Input
+          role="combobox"
+          aria-label="trace 过滤"
+          aria-expanded={open}
+          aria-controls={open ? 'trace-filter-listbox' : undefined}
+          aria-activedescendant={open ? `trace-opt-${active}` : undefined}
+          aria-autocomplete="list"
+          autoComplete="off"
+          className="h-8 w-64 font-mono text-xs"
+          placeholder={value === null ? '全部链路（输入以搜索）' : ''}
+          value={inputValue}
+          onFocus={() => {
+            setQuery('')
+            setActive(0)
+            setOpen(true)
+          }}
+          onChange={(e) => {
+            setQuery(e.target.value)
+            setActive(0)
+            setOpen(true)
+          }}
+          onKeyDown={handleKeyDown}
+        />
       </PopoverAnchor>
       <PopoverContent
         align="start"
-        className="w-64 p-0"
+        className="w-64 p-1"
         onOpenAutoFocus={(e) => e.preventDefault()}
         onInteractOutside={keepOpenOnAnchor}
         onFocusOutside={keepOpenOnAnchor}
       >
-        <Command shouldFilter={false}>
-          <CommandList label="trace 候选" className="max-h-60">
-            <CommandItem
-              value="__all__"
-              onSelect={() => pick(null)}
-              className={value === null ? 'bg-brand-soft text-brand-text' : 'text-muted-foreground'}
+        <ul id="trace-filter-listbox" role="listbox" aria-label="trace 候选" className="max-h-60 overflow-y-auto">
+          {entries.map((entry, index) => (
+            <li
+              key={entry.label}
+              id={`trace-opt-${index}`}
+              role="option"
+              aria-selected={entry.id === value}
+              onMouseEnter={() => setActive(index)}
+              onClick={() => pick(entry.id)}
+              className={cn(
+                'cursor-pointer truncate rounded-sm px-2 py-1.5 font-mono text-xs',
+                entry.id === null && 'text-muted-foreground',
+                entry.id === value ? 'bg-brand-soft text-brand-text' : active === index ? 'bg-soft' : '',
+              )}
             >
-              全部链路
-            </CommandItem>
-            {matches.map((traceId) => (
-              <CommandItem
-                key={traceId}
-                value={traceId}
-                onSelect={() => pick(traceId)}
-                className={`truncate font-mono text-xs ${
-                  value === traceId ? 'bg-brand-soft text-brand-text' : ''
-                }`}
-              >
-                {traceId}
-              </CommandItem>
-            ))}
-            {matches.length === 0 && (
-              <div aria-live="polite" className="px-3 py-1.5 text-xs text-muted-foreground">
-                无匹配链路
-              </div>
-            )}
-          </CommandList>
-        </Command>
+              {entry.label}
+            </li>
+          ))}
+        </ul>
+        {matches.length === 0 && (
+          <div aria-live="polite" className="px-2 py-1.5 text-xs text-muted-foreground">
+            无匹配链路
+          </div>
+        )}
       </PopoverContent>
     </Popover>
   )
@@ -587,11 +617,11 @@ function ReplayReasoning({ item, turnStart }: { item: ReasoningItem; turnStart?:
           {start.latency && <span className="text-xs tabular-nums">{start.latency}</span>}
           <ChevronDownIcon
             aria-hidden
-            className="ml-auto size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180"
+            className="ml-auto size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-data-[state=open]:[transform:rotate(180deg)]"
           />
         </CollapsibleTrigger>
         {item.content !== '' && (
-          <span className="opacity-0 transition-opacity focus-within:opacity-100 group-hover/reasoning:opacity-100">
+          <span className="hover-reveal pointer-events-none opacity-0 transition-opacity focus-within:pointer-events-auto focus-within:opacity-100 group-hover/reasoning:pointer-events-auto group-hover/reasoning:opacity-100">
             <CopyTextButton text={item.content} label="复制思考" />
           </span>
         )}
@@ -644,14 +674,18 @@ function ReplayToolCall({
     <Collapsible
       data-tool-call-id={item.toolCallId}
       data-highlight={highlighted ? 'true' : undefined}
+      role="group"
       aria-label={highlighted ? `工具调用 ${item.name}（当前链路）` : `工具调用 ${item.name}`}
       className={`group w-full overflow-hidden rounded-xl border bg-card shadow-sm transition-opacity duration-200 ${
         highlighted ? 'border-brand-border bg-brand-soft ring-1 ring-brand-border' : ''
-      } ${dimmed ? 'opacity-40' : ''}`}
+      } ${dimmed ? 'opacity-55' : ''}`}
     >
       <CollapsibleTrigger className="flex w-full cursor-pointer items-center gap-2 px-3.5 py-2.5 text-left text-sm text-muted-foreground transition-colors select-none hover:bg-soft">
         <WrenchIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
         {`工具 ${item.name || '(未知)'}`}
+        {/* 「当前链路」并入触发器内容名：aria-label 挂在根 group 上，不在
+         * 无名 landmark 层丢失。 */}
+        {highlighted && <span className="sr-only">（当前链路）</span>}
         <span className="text-xs tabular-nums">始于 {start.time}</span>
         {start.latency && <span className="text-xs tabular-nums">{start.latency}</span>}
         {highlighted && (
@@ -661,7 +695,7 @@ function ReplayToolCall({
         {confirmations.length > 0 && <Badge variant="secondary">确认 {confirmations.length} 条</Badge>}
         <ChevronDownIcon
           aria-hidden
-          className="ml-auto size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180"
+          className="ml-auto size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-data-[state=open]:[transform:rotate(180deg)]"
         />
       </CollapsibleTrigger>
       {/* 模型与 token 事实放在折叠区之外：收起时也可见，便于快速判断这次
@@ -681,7 +715,7 @@ function ReplayToolCall({
             <>
               <div className="flex items-center justify-between gap-2">
                 <h4 className="text-xs font-medium text-muted-foreground">参数</h4>
-                <span className="opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
+                <span className="hover-reveal pointer-events-none opacity-0 transition-opacity focus-within:pointer-events-auto focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100">
                   <CopyTextButton text={item.argsText} label="复制参数" />
                 </span>
               </div>
@@ -692,7 +726,7 @@ function ReplayToolCall({
             <>
               <div className="flex items-center justify-between gap-2">
                 <h4 className="text-xs font-medium text-muted-foreground">结果</h4>
-                <span className="opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
+                <span className="hover-reveal pointer-events-none opacity-0 transition-opacity focus-within:pointer-events-auto focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100">
                   <CopyTextButton text={item.result} label="复制结果" />
                 </span>
               </div>
@@ -773,14 +807,14 @@ function ReplayMessage({
       data-role={item.role}
       className={`group/message flex flex-col transition-opacity duration-200 ${
         isUser ? 'items-end' : 'items-start'
-      } ${dimmed ? 'opacity-40' : ''}`}
+      } ${dimmed ? 'opacity-55' : ''}`}
     >
       <span className="mb-1 flex items-center gap-2 px-1 text-xs text-muted-foreground">
         {isUser ? '你' : item.role}
         <span className="tabular-nums">始于 {start.time}</span>
         {start.latency && <span className="tabular-nums">{start.latency}</span>}
         {isUser && item.content !== '' && (
-          <span className="opacity-0 transition-opacity focus-within:opacity-100 group-hover/message:opacity-100">
+          <span className="hover-reveal pointer-events-none opacity-0 transition-opacity focus-within:pointer-events-auto focus-within:opacity-100 group-hover/message:pointer-events-auto group-hover/message:opacity-100">
             <CopyTextButton text={item.content} label="复制提问" />
           </span>
         )}
@@ -854,14 +888,14 @@ function ReplayAssistantTurn({
   return (
     <article
       data-role="assistant"
-      className={`group/answer flex flex-col items-start transition-opacity duration-200 ${dimmed ? 'opacity-40' : ''}`}
+      className={`group/answer flex flex-col items-start transition-opacity duration-200 ${dimmed ? 'opacity-55' : ''}`}
     >
       <span className="mb-1 flex items-center gap-2 px-1 text-xs text-muted-foreground">
         assistant
         <span className="tabular-nums">始于 {start.time}</span>
         {start.latency && <span className="tabular-nums">{start.latency}</span>}
         {content !== '' && (
-          <span className="opacity-0 transition-opacity focus-within:opacity-100 group-hover/answer:opacity-100">
+          <span className="hover-reveal pointer-events-none opacity-0 transition-opacity focus-within:pointer-events-auto focus-within:opacity-100 group-hover/answer:pointer-events-auto group-hover/answer:opacity-100">
             <CopyTextButton text={content} label="复制回答" />
           </span>
         )}
@@ -1022,6 +1056,37 @@ export function ReplayPage() {
   )
   // 流程级耗时（首字/思考）只在每次运行的首条模型调用上呈现。
   const runFirstFacts = useMemo(() => runFirstFactIds(usageFacts), [usageFacts])
+  // 回放单元与审计索引一次性预聚合：groupChatUnits 与逐项的审计/确认
+  // 匹配原是每次渲染 O(工具数×审计行数)，trace 输入每敲一字全树重算。
+  const units = useMemo(() => groupChatUnits(items), [items])
+  const auditsByToolCallId = useMemo(() => {
+    const map = new Map<string, ToolCallAudit[]>()
+    for (const row of toolCalls) {
+      const bucket = map.get(row.toolCallId)
+      if (bucket === undefined) {
+        map.set(row.toolCallId, [row])
+      } else {
+        bucket.push(row)
+      }
+    }
+    return map
+  }, [toolCalls])
+  const confirmationsByToolCallId = useMemo(() => {
+    const map = new Map<string, ConfirmationAudit[]>()
+    for (const row of confirmations) {
+      // 无 toolCallId 的确认行无法桥接到工具卡，不入索引。
+      if (row.toolCallId === undefined) {
+        continue
+      }
+      const bucket = map.get(row.toolCallId)
+      if (bucket === undefined) {
+        map.set(row.toolCallId, [row])
+      } else {
+        bucket.push(row)
+      }
+    }
+    return map
+  }, [confirmations])
 
   const pickTrace = (traceId: string | null) => {
     setTraceFilter((current) => (current === traceId ? null : traceId))
@@ -1068,7 +1133,7 @@ export function ReplayPage() {
                     </span>
                     <time
                       dateTime={session.updatedAt}
-                      className={`text-xs ${active ? 'text-brand-text-soft' : 'text-muted-foreground'}`}
+                      className={`text-xs ${active ? 'text-brand-text' : 'text-muted-foreground'}`}
                     >
                       {formatTime(session.updatedAt)}
                     </time>
@@ -1081,11 +1146,17 @@ export function ReplayPage() {
       </aside>
 
       <section aria-label="复现证据区" className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 shrink-0 items-center gap-3 border-b bg-card px-6">
+        {/* flex-wrap：窄视口下过滤/清除/刷新换行而不是被裁掉。h-14 的高度
+         * 在换行时放开为最小高度。 */}
+        <header className="flex min-h-14 shrink-0 flex-wrap items-center gap-3 border-b bg-card px-6 py-1.5">
           <span className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
             trace 过滤
             <TraceFilterSelect traceIds={traceIds} value={traceFilter} onChange={setTraceFilter} />
           </span>
+          {/* 链路选择对读屏的播报：高亮/灰显是纯视觉信号。 */}
+          <p role="status" className="sr-only">
+            {traceFilter === null ? '未按链路过滤' : `已按链路 ${traceFilter} 过滤`}
+          </p>
           {traceFilter !== null && (
             <Button type="button" variant="ghost" size="sm" onClick={() => setTraceFilter(null)}>
               清除过滤
@@ -1107,7 +1178,7 @@ export function ReplayPage() {
               加载中…
             </Badge>
           )}
-          <span aria-hidden className="ml-auto hidden text-xs text-muted-foreground xl:inline">
+          <span className="ml-auto hidden text-xs text-muted-foreground xl:inline">
             四联证据 · 以 trace_id 关联同一次交互
           </span>
         </header>
@@ -1141,7 +1212,7 @@ export function ReplayPage() {
                         ) : (
                           <EmptyNote>该会话暂无快照消息。</EmptyNote>
                         ))}
-                      {groupChatUnits(items).map((unit) => {
+                      {units.map((unit) => {
                         if (unit.kind === 'assistant') {
                           const memberIds = [
                             ...unit.reasoning.map((reasoning) => reasoning.id),
@@ -1196,8 +1267,8 @@ export function ReplayPage() {
                             turnStart={itemTurnStarts.get(item.toolCallId)}
                             fact={fact}
                             showRunTiming={showRunTiming}
-                            audits={toolCallAuditsFor(toolCalls, item.toolCallId)}
-                            confirmations={confirmationsForToolCall(confirmations, item.toolCallId)}
+                            audits={auditsByToolCallId.get(item.toolCallId) ?? []}
+                            confirmations={confirmationsByToolCallId.get(item.toolCallId) ?? []}
                             onPickTrace={pickTrace}
                           />
                         )
@@ -1209,7 +1280,9 @@ export function ReplayPage() {
                 <section aria-label="工具调用审计">
                   <Card>
                     <CardHeader>
-                      <CardTitle className="text-sm font-semibold">工具调用审计</CardTitle>
+                      <CardTitle className="flex items-center gap-2 text-sm font-semibold">工具调用审计
+                        <Badge variant="secondary">{toolCalls.length}</Badge>
+                      </CardTitle>
                     </CardHeader>
                     <CardContent>
                       {toolCalls.length === 0 ? (
@@ -1264,7 +1337,9 @@ export function ReplayPage() {
                 <section aria-label="授权确认记录">
                   <Card>
                     <CardHeader>
-                      <CardTitle className="text-sm font-semibold">授权确认记录</CardTitle>
+                      <CardTitle className="flex items-center gap-2 text-sm font-semibold">授权确认记录
+                        <Badge variant="secondary">{confirmations.length}</Badge>
+                      </CardTitle>
                     </CardHeader>
                     <CardContent>
                       {confirmations.length === 0 ? (
@@ -1315,7 +1390,9 @@ export function ReplayPage() {
                 <section aria-label="检索留痕">
                   <Card>
                     <CardHeader>
-                      <CardTitle className="text-sm font-semibold">检索留痕</CardTitle>
+                      <CardTitle className="flex items-center gap-2 text-sm font-semibold">检索留痕
+                        <Badge variant="secondary">{retrievals.length}</Badge>
+                      </CardTitle>
                     </CardHeader>
                     <CardContent>
                       {retrievals.length === 0 ? (
@@ -1335,11 +1412,11 @@ export function ReplayPage() {
                                   matched
                                     ? 'border-brand-soft-border bg-brand-soft'
                                     : 'border-border bg-soft'
-                                } ${traceFilter !== null && !matched ? 'opacity-40' : ''}`}
+                                } ${traceFilter !== null && !matched ? 'opacity-55' : ''}`}
                               >
                                 <Collapsible className="group">
                                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 p-3.5">
-                                    <CollapsibleTrigger className="flex min-w-0 flex-1 cursor-pointer flex-wrap items-center gap-x-2 gap-y-1.5 text-left select-none">
+                                    <CollapsibleTrigger className="flex min-w-0 flex-1 cursor-pointer flex-wrap items-center gap-x-2 gap-y-1.5 rounded-md text-left select-none hover:bg-soft">
                                       <Badge className={statusChipClass(row.status)}>
                                         {row.source}/{row.status}
                                       </Badge>
@@ -1350,7 +1427,7 @@ export function ReplayPage() {
                                       </span>
                                       <ChevronDownIcon
                                         aria-hidden
-                                        className="size-3.5 shrink-0 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180"
+                                        className="size-3.5 shrink-0 text-muted-foreground transition-transform duration-200 group-data-[state=open]:[transform:rotate(180deg)]"
                                       />
                                     </CollapsibleTrigger>
                                     {/* 追踪按钮与展开触发器平级：点追踪只切链路，

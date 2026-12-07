@@ -36,7 +36,7 @@ function Harness({ onConditions }: { onConditions?: (conditions: QueryCondition[
 
 // openField 点筛选框进入选字段步，再选目标字段进入值编辑步。
 async function openField(user2: ReturnType<typeof userEvent.setup>, fieldLabel: string) {
-  await user2.click(screen.getByRole('button', { name: '筛选条件' }))
+  await user2.click(screen.getByRole('group', { name: '筛选条件' }))
   await user2.click(await screen.findByRole('button', { name: fieldLabel }))
 }
 
@@ -402,7 +402,7 @@ describe('QueryFilter progressive flow', () => {
     await user2.type(screen.getByLabelText('筛选值'), 'ali')
     await user2.click(screen.getByRole('button', { name: '确定' }))
 
-    await user2.click(screen.getByRole('button', { name: '筛选条件' }))
+    await user2.click(screen.getByRole('group', { name: '筛选条件' }))
     expect(await screen.findByText('选择字段')).toBeInTheDocument()
     expect(screen.getByText('用户名 包含 ali')).toBeInTheDocument()
   })

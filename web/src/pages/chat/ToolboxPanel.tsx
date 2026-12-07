@@ -13,12 +13,14 @@ import { useHoverPopover } from './useHoverPopover'
 // 与 api/sessionTools.ts）。乐观更新失败回滚并提示；运行中禁用（启停对
 // 在途运行不即时生效，与思考强度控件同一口径）。
 export function ToolboxPanel({ threadId, disabled = false }: { threadId: string; disabled?: boolean }) {
-  const { open, setOpen, cancelClose, scheduleClose } = useHoverPopover()
+  const { open, setOpen, cancelClose, scheduleClose, handleTriggerFocus, handleContentAutoFocus } = useHoverPopover()
   // userToolboxes 是后端用户级状态投影；overrides 是当前会话的本地覆盖
   // （挂载即读，换会话时重读——上一会话的会话级覆盖不残留到新会话）。
   const [userToolboxes, setUserToolboxes] = useState<ToolboxState[]>([])
   const [overrides, setOverrides] = useState<Record<string, boolean>>(() => loadToolboxOverrides(threadId))
   const [error, setError] = useState<string | null>(null)
+  // loaded 区分「尚未返回」与「确认为空」：打开即拉取，返回前不渲染空态。
+  const [loaded, setLoaded] = useState(false)
   const prevThreadRef = useRef(threadId)
   if (prevThreadRef.current !== threadId) {
     prevThreadRef.current = threadId
@@ -32,15 +34,18 @@ export function ToolboxPanel({ threadId, disabled = false }: { threadId: string;
     }
     let cancelled = false
     setError(null)
+    setLoaded(false)
     fetchToolboxes()
       .then((list) => {
         if (!cancelled) {
           setUserToolboxes(list)
+          setLoaded(true)
         }
       })
       .catch((err: unknown) => {
         if (!cancelled) {
           setError(err instanceof Error ? err.message : '工具箱加载失败')
+          setLoaded(true)
         }
       })
     return () => {
@@ -128,6 +133,7 @@ export function ToolboxPanel({ threadId, disabled = false }: { threadId: string;
             }
           }}
           onMouseLeave={scheduleClose}
+          onFocus={disabled ? undefined : handleTriggerFocus}
           onClick={() => {
             if (!disabled) {
               cancelClose()
@@ -148,7 +154,7 @@ export function ToolboxPanel({ threadId, disabled = false }: { threadId: string;
         className="w-80 p-3"
         onMouseEnter={cancelClose}
         onMouseLeave={scheduleClose}
-        onOpenAutoFocus={(event) => event.preventDefault()}
+        onOpenAutoFocus={handleContentAutoFocus}
       >
         <p className="pb-1 text-xs text-muted-foreground">
           会话工具：用户默认作用于全部新会话，本会话覆盖优先于用户默认；停用后模型不可见也不可调用。
@@ -158,9 +164,14 @@ export function ToolboxPanel({ threadId, disabled = false }: { threadId: string;
             {error}
           </p>
         )}
+        {!loaded && error === null && (
+          <p role="status" className="py-2 text-center text-xs text-muted-foreground">
+            加载中…
+          </p>
+        )}
         <ul className="space-y-2">
           {userToolboxes.map((box) => (
-            <li key={box.name} className="rounded-lg border border-border/60 p-2">
+            <li key={box.name} className="rounded-lg border border-border p-2">
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium text-foreground">{box.name}</p>
@@ -168,7 +179,7 @@ export function ToolboxPanel({ threadId, disabled = false }: { threadId: string;
                 </div>
                 <span
                   className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${
-                    effectiveOf(box) ? 'bg-emerald-500/10 text-emerald-600' : 'bg-muted text-muted-foreground'
+                    effectiveOf(box) ? 'bg-success-soft text-success-text' : 'bg-muted text-muted-foreground'
                   }`}
                 >
                   生效：{effectiveOf(box) ? '启用' : '停用'}
@@ -222,7 +233,7 @@ export function ToolboxPanel({ threadId, disabled = false }: { threadId: string;
               </div>
             </li>
           ))}
-          {userToolboxes.length === 0 && error === null && (
+          {loaded && userToolboxes.length === 0 && error === null && (
             <li className="py-2 text-center text-xs text-muted-foreground">暂无可用工具箱</li>
           )}
         </ul>

@@ -113,27 +113,25 @@ type DialogState =
   | { kind: 'translation-edit'; translation: TranslationDTO }
   | { kind: 'translation-delete'; translation: TranslationDTO }
 
-// CONFIG_HINTS 是配置域错误的可读英文提示文案；CONFIG_ERROR_HINTS 以
+// CONFIG_HINTS 是配置域错误的可读中文提示文案；CONFIG_ERROR_HINTS 以
 // reason 码（config/v1/error_reason.proto）与 biz 错误消息文案两条键指向
 // 同一提示：reason 码稳定优先兜底，消息文案随 Kratos 包装变化时仍可命中；
 // 两表都未命中则原样透传，不吞掉未知错误。
 const CONFIG_HINTS = {
-  configNotFound: 'global config not found; it may have been deleted',
-  configInvalid:
-    'invalid global config; name and config key are required, and value type must be one of string/integer/boolean/float/json',
-  configExists: 'a global config with the same key already exists',
-  configPlatformRequired: 'only the platform (root) tenant can modify global configs',
-  tenantConfigNotFound: 'tenant config not found; it may have been deleted or belong to another tenant',
-  tenantConfigInvalid:
-    'invalid tenant config; name and config key are required, and value type must be one of string/integer/boolean/float/json',
-  tenantConfigExists: 'a tenant config with the same key already exists in this tenant',
-  featureFlagNotFound: 'feature flag not found; it may have been deleted or belong to another tenant',
-  featureFlagInvalid: 'invalid feature flag; name and flag key are required and status must be 0 or 1',
-  featureFlagExists: 'a feature flag with the same key already exists in this tenant',
-  translationNotFound: 'translation not found; it may have been deleted or belong to another tenant',
+  configNotFound: '全局配置不存在，可能已被删除',
+  configInvalid: '全局配置参数无效，名称与配置键必填，值类型须为 string/integer/boolean/float/json 之一',
+  configExists: '已存在同配置键的全局配置',
+  configPlatformRequired: '仅平台（根）租户可修改全局配置',
+  tenantConfigNotFound: '租户配置不存在，可能已被删除或属于其他租户',
+  tenantConfigInvalid: '租户配置参数无效，名称与配置键必填，值类型须为 string/integer/boolean/float/json 之一',
+  tenantConfigExists: '本租户内已存在同配置键的租户配置',
+  featureFlagNotFound: '功能开关不存在，可能已被删除或属于其他租户',
+  featureFlagInvalid: '功能开关参数无效，名称与开关键必填，状态须为 0 或 1',
+  featureFlagExists: '本租户内已存在同开关键的功能开关',
+  translationNotFound: '翻译不存在，可能已被删除或属于其他租户',
   translationInvalid:
-    'invalid translation; table name, column name, locale and value are required, row id must be a positive int64 and locale must be a BCP-47 tag such as zh-CN',
-  translationExists: 'a translation for the same table, row, column and locale already exists in this tenant',
+    '翻译参数无效，表名、列名、语言与取值必填，行 ID 须为正 int64，语言须为 BCP-47 标签（如 zh-CN）',
+  translationExists: '本租户内同表、同行、同列、同语言的翻译已存在',
 }
 
 const CONFIG_ERROR_HINTS: Record<string, string> = {
@@ -294,12 +292,12 @@ function ConfigCreateDialog({
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
   const noun = SCOPE_LABELS[scope]
-  const fallback = scope === 'global' ? 'create global config failed' : 'create tenant config failed'
+  const fallback = scope === 'global' ? '创建全局配置失败' : '创建租户配置失败'
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (name.trim() === '' || configKey.trim() === '') {
-      setError('name and config key are required')
+      setError('名称与配置键必填')
       return
     }
     setPending(true)
@@ -402,12 +400,12 @@ function ConfigEditDialog({
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
   const noun = SCOPE_LABELS[scope]
-  const fallback = scope === 'global' ? 'update global config failed' : 'update tenant config failed'
+  const fallback = scope === 'global' ? '更新全局配置失败' : '更新租户配置失败'
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (name.trim() === '') {
-      setError('name is required')
+      setError('名称必填')
       return
     }
     setPending(true)
@@ -492,11 +490,13 @@ function ConfigDeleteDialog({
   onDeleted: () => void
 }) {
   const [pending, setPending] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const noun = SCOPE_LABELS[scope]
-  const fallback = scope === 'global' ? 'delete global config failed' : 'delete tenant config failed'
+  const fallback = scope === 'global' ? '删除全局配置失败' : '删除租户配置失败'
 
   const confirm = async () => {
     setPending(true)
+    setError(null)
     try {
       if (scope === 'global') {
         await deleteConfig(config.id)
@@ -507,8 +507,10 @@ function ConfigDeleteDialog({
       onDeleted()
       onClose()
     } catch (err) {
-      // 失败保留确认弹窗，便于用户直接重试；错误经 toast 播报。
-      toast.error(`删除失败：${configErrorHint(err, fallback)}`)
+      // 失败保留确认弹窗，便于用户直接重试；错误在弹窗内联播报并同时 toast。
+      const hint = configErrorHint(err, fallback)
+      setError(`删除失败：${hint}`)
+      toast.error(`删除失败：${hint}`)
     } finally {
       setPending(false)
     }
@@ -523,6 +525,11 @@ function ConfigDeleteDialog({
             删除为软删除，删除后配置键可被新配置复用；正在消费该配置的服务可能立即读到缺省值。
           </AlertDialogDescription>
         </AlertDialogHeader>
+        {error !== null && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>取消</AlertDialogCancel>
           <AlertDialogAction variant="destructive" disabled={pending} onClick={(e) => { e.preventDefault(); void confirm() }}>
@@ -549,7 +556,7 @@ function FeatureFlagCreateDialog({ onClose, onCreated }: { onClose: () => void; 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (name.trim() === '' || flagKey.trim() === '') {
-      setError('name and flag key are required')
+      setError('名称与开关键必填')
       return
     }
     setPending(true)
@@ -566,7 +573,7 @@ function FeatureFlagCreateDialog({ onClose, onCreated }: { onClose: () => void; 
       onCreated()
       onClose()
     } catch (err) {
-      setError(configErrorHint(err, 'create feature flag failed'))
+      setError(configErrorHint(err, '创建功能开关失败'))
     } finally {
       setPending(false)
     }
@@ -624,7 +631,7 @@ function FeatureFlagEditDialog({
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (name.trim() === '') {
-      setError('name is required')
+      setError('名称必填')
       return
     }
     setPending(true)
@@ -643,7 +650,7 @@ function FeatureFlagEditDialog({
       onSaved()
       onClose()
     } catch (err) {
-      setError(configErrorHint(err, 'update feature flag failed'))
+      setError(configErrorHint(err, '更新功能开关失败'))
     } finally {
       setPending(false)
     }
@@ -691,17 +698,21 @@ function FeatureFlagDeleteDialog({
   onDeleted: () => void
 }) {
   const [pending, setPending] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   const confirm = async () => {
     setPending(true)
+    setError(null)
     try {
       await deleteFeatureFlag(flag.id)
       toast.success(`功能开关 ${flag.name} 已删除`)
       onDeleted()
       onClose()
     } catch (err) {
-      // 失败保留确认弹窗，便于用户直接重试；错误经 toast 播报。
-      toast.error(`删除失败：${configErrorHint(err, 'delete feature flag failed')}`)
+      // 失败保留确认弹窗，便于用户直接重试；错误在弹窗内联播报并同时 toast。
+      const hint = configErrorHint(err, '删除功能开关失败')
+      setError(`删除失败：${hint}`)
+      toast.error(`删除失败：${hint}`)
     } finally {
       setPending(false)
     }
@@ -716,6 +727,11 @@ function FeatureFlagDeleteDialog({
             删除为软删除，删除后功能键可被新开关复用；依赖该开关的功能将回落到缺省行为。
           </AlertDialogDescription>
         </AlertDialogHeader>
+        {error !== null && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>取消</AlertDialogCancel>
           <AlertDialogAction variant="destructive" disabled={pending} onClick={(e) => { e.preventDefault(); void confirm() }}>
@@ -743,21 +759,21 @@ function TranslationCreateDialog({ onClose, onCreated }: { onClose: () => void; 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (tableName.trim() === '' || columnName.trim() === '' || value.trim() === '') {
-      setError('table name, column name and value are required')
+      setError('表名、列名与取值必填')
       return
     }
     const rowIdTrim = rowId.trim()
     if (!/^[1-9]\d*$/.test(rowIdTrim)) {
-      setError('row id must be a positive integer')
+      setError('行 ID 须为正整数')
       return
     }
     if (BigInt(rowIdTrim) > TRANSLATION_ROW_ID_MAX) {
-      setError('row id exceeds the int64 range')
+      setError('行 ID 超出 int64 范围')
       return
     }
     const localeTrim = locale.trim()
     if (!TRANSLATION_LOCALE_PATTERN.test(localeTrim) || localeTrim.length > TRANSLATION_LOCALE_MAX_LENGTH) {
-      setError('locale must be a BCP-47 tag such as zh-CN')
+      setError('语言须为 BCP-47 标签（如 zh-CN）')
       return
     }
     setPending(true)
@@ -775,7 +791,7 @@ function TranslationCreateDialog({ onClose, onCreated }: { onClose: () => void; 
       onCreated()
       onClose()
     } catch (err) {
-      setError(configErrorHint(err, 'create translation failed'))
+      setError(configErrorHint(err, '创建翻译失败'))
     } finally {
       setPending(false)
     }
@@ -836,7 +852,7 @@ function TranslationEditDialog({
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (value.trim() === '') {
-      setError('value is required')
+      setError('取值必填')
       return
     }
     setPending(true)
@@ -852,7 +868,7 @@ function TranslationEditDialog({
       onSaved()
       onClose()
     } catch (err) {
-      setError(configErrorHint(err, 'update translation failed'))
+      setError(configErrorHint(err, '更新翻译失败'))
     } finally {
       setPending(false)
     }
@@ -905,17 +921,21 @@ function TranslationDeleteDialog({
   onDeleted: () => void
 }) {
   const [pending, setPending] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   const confirm = async () => {
     setPending(true)
+    setError(null)
     try {
       await deleteTranslation(translation.id)
       toast.success(`翻译 ${translation.tableName}/${translation.columnName} (${translation.locale}) 已删除`)
       onDeleted()
       onClose()
     } catch (err) {
-      // 失败保留确认弹窗，便于用户直接重试；错误经 toast 播报。
-      toast.error(`删除失败：${configErrorHint(err, 'delete translation failed')}`)
+      // 失败保留确认弹窗，便于用户直接重试；错误在弹窗内联播报并同时 toast。
+      const hint = configErrorHint(err, '删除翻译失败')
+      setError(`删除失败：${hint}`)
+      toast.error(`删除失败：${hint}`)
     } finally {
       setPending(false)
     }
@@ -930,6 +950,11 @@ function TranslationDeleteDialog({
             删除为软删除，删除后同一来源表、行、列与语言可重新创建；消费方回退原始文本。
           </AlertDialogDescription>
         </AlertDialogHeader>
+        {error !== null && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>取消</AlertDialogCancel>
           <AlertDialogAction variant="destructive" disabled={pending} onClick={(e) => { e.preventDefault(); void confirm() }}>
@@ -1187,7 +1212,7 @@ export function ConfigManagePage() {
         toast.success(`功能开关 ${flag.name} 已${nextEnabled ? '开启' : '关闭'}`)
         reload()
       } catch (err) {
-        toast.error(`切换失败：${configErrorHint(err, 'toggle feature flag failed')}`)
+        toast.error(`切换失败：${configErrorHint(err, '切换功能开关失败')}`)
       }
     },
     [reload],

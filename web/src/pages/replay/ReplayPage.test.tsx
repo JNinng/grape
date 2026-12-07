@@ -370,8 +370,8 @@ describe('ReplayPage four-facet evidence view', () => {
     await expandRetrievalRow(user)
     expect(await within(retrievalRegion).findByText('doc-1')).toBeInTheDocument()
     // 未选中链路：证据行中性呈现，不预高亮也不灰显。
-    expect(within(auditRegion).getByText('echo').closest('tr')).not.toHaveClass('bg-brand-soft', 'opacity-40')
-    expect(retrievalRegion.querySelector('li[data-trace-id="trace-a"]')).not.toHaveClass('bg-brand-soft', 'opacity-40')
+    expect(within(auditRegion).getByText('echo').closest('tr')).not.toHaveClass('bg-brand-soft', 'opacity-55')
+    expect(retrievalRegion.querySelector('li[data-trace-id="trace-a"]')).not.toHaveClass('bg-brand-soft', 'opacity-55')
   })
 
   it('renders_reasoning_content_collapsed_and_reveals_it_on_expand', async () => {
@@ -614,8 +614,8 @@ describe('ReplayPage four-facet evidence view', () => {
     const auditRegion = screen.getByRole('region', { name: '工具调用审计' })
     const echoRow = within(auditRegion).getByText('echo').closest('tr')
     expect(echoRow).toHaveClass('bg-brand-soft')
-    expect(echoRow).not.toHaveClass('opacity-40')
-    expect(within(auditRegion).getByText('search_internal_docs').closest('tr')).toHaveClass('opacity-40')
+    expect(echoRow).not.toHaveClass('opacity-55')
+    expect(within(auditRegion).getByText('search_internal_docs').closest('tr')).toHaveClass('opacity-55')
 
     const confirmRegion = screen.getByRole('region', { name: '授权确认记录' })
     const confirmRows = within(confirmRegion)
@@ -623,11 +623,11 @@ describe('ReplayPage four-facet evidence view', () => {
       .map((el) => el.closest('tr'))
     expect(confirmRows).toHaveLength(7)
     for (const row of confirmRows) {
-      expect(row).toHaveClass('opacity-40')
+      expect(row).toHaveClass('opacity-55')
     }
 
     const retrievalRegion = screen.getByRole('region', { name: '检索留痕' })
-    expect(retrievalRegion.querySelector('li[data-trace-id="trace-a"]')).toHaveClass('opacity-40')
+    expect(retrievalRegion.querySelector('li[data-trace-id="trace-a"]')).toHaveClass('opacity-55')
 
     // 回放工具项按 toolCallId 桥接高亮：trace-b 的审计行（call-2）不在回
     // 放流内 → 无高亮，也不降透明度（无命中项时整流保持原样）。

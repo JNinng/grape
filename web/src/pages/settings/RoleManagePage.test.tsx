@@ -226,7 +226,7 @@ describe('RoleManagePage list', () => {
   // openFilter 走渐进式筛选入口：点筛选框 → 在 Popover 内选字段进入值
   // 编辑步（字段按钮须在 dialog 内定位——表头排序按钮与字段同名）。
   async function openFilter(user2: ReturnType<typeof userEvent.setup>, fieldLabel: string) {
-    await user2.click(screen.getByRole('button', { name: '角色筛选' }))
+    await user2.click(screen.getByRole('group', { name: '角色筛选' }))
     const dialog = await screen.findByRole('dialog')
     await user2.click(within(dialog).getByRole('button', { name: fieldLabel }))
   }
@@ -288,7 +288,7 @@ describe('RoleManagePage create', () => {
     await user2.click(screen.getByRole('button', { name: '新建角色' }))
     await user2.click(within(screen.getByRole('dialog')).getByRole('button', { name: '创建' }))
 
-    expect(screen.getByRole('alert')).toHaveTextContent('name and code are required')
+    expect(screen.getByRole('alert')).toHaveTextContent('名称与编码必填')
     expect(mockCreateRole).not.toHaveBeenCalled()
   })
 
@@ -305,7 +305,7 @@ describe('RoleManagePage create', () => {
     await user2.click(within(dialog).getByRole('button', { name: '创建' }))
 
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(
-      'a role with the same code or name already exists in the tenant',
+      '租户内已存在同编码或同名称的角色',
     )
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(mockListRoles).toHaveBeenCalledTimes(1)
@@ -494,7 +494,7 @@ describe('RoleManagePage data scope', () => {
     await user2.type(within(dialog).getByLabelText('分配层级限定部门 ID（可选，留空=全租户可分配）'), 'x3')
     await user2.click(within(dialog).getByRole('button', { name: '保存' }))
 
-    expect(within(dialog).getByRole('alert')).toHaveTextContent('scope dept must be a positive id')
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('数据范围部门须为正整数 ID')
     expect(mockSetDataScope).not.toHaveBeenCalled()
   })
 
@@ -510,7 +510,7 @@ describe('RoleManagePage data scope', () => {
     await user2.click(within(dialog).getByRole('button', { name: '保存' }))
 
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(
-      'invalid argument; referenced users, depts or groups must exist and be enabled',
+      '参数无效，引用的用户、部门或用户组须存在且启用',
     )
     expect(screen.getByRole('dialog')).toBeInTheDocument()
   })
@@ -711,7 +711,7 @@ describe('RoleManagePage menu grants', () => {
     await user2.click(within(dialog).getByRole('button', { name: '保存授权' }))
 
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(
-      'invalid argument; referenced users, depts or groups must exist and be enabled',
+      '参数无效，引用的用户、部门或用户组须存在且启用',
     )
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(mockListRoles).toHaveBeenCalledTimes(1)
@@ -743,7 +743,7 @@ describe('RoleManagePage delete', () => {
     await waitFor(() => expect(mockListRoles).toHaveBeenCalledTimes(2))
   })
 
-  it('hints_that_preset_roles_cannot_be_deleted_when_the_backend_rejects', async () => {
+  it('keeps_the_delete_dialog_open_and_hints_that_preset_roles_cannot_be_deleted_when_the_backend_rejects', async () => {
     const user2 = userEvent.setup()
     mockDeleteRole.mockRejectedValue(new Error('preset role cannot be deleted'))
     renderPage()
@@ -752,8 +752,10 @@ describe('RoleManagePage delete', () => {
     await user2.click(actions.getByRole('menuitem', { name: '删除' }))
     await user2.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: '删除' }))
 
-    expect(await screen.findByRole('alert', { hidden: true })).toHaveTextContent(
-      '删除失败：preset role cannot be deleted',
+    const confirmDialog = screen.getByRole('alertdialog')
+    expect(within(confirmDialog).getByRole('alert')).toHaveTextContent(
+      '删除失败：内置角色不可删除',
     )
+    expect(confirmDialog).toBeInTheDocument()
   })
 })

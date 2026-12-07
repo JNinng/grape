@@ -97,8 +97,8 @@ describe('MessageList rendering', () => {
       ]
       render(<MessageList items={items} />)
 
-      const toolbar = screen.getByRole('toolbar', { name: '回答工具' })
-      await user.hover(within(toolbar).getByRole('button', { name: '复制回答' }))
+      // 回答底部只有一个复制入口按钮（无 toolbar 语义）。
+      await user.hover(screen.getByRole('button', { name: '复制回答' }))
       await user.click(await screen.findByRole('button', { name: '复制全文' }))
       expect(writeText).toHaveBeenCalledWith('加粗 与 code')
     } finally {

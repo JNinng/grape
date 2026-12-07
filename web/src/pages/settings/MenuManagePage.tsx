@@ -61,12 +61,12 @@ type MenuDialogState =
   | { kind: 'delete'; menu: MenuDTO }
 
 // MENU_ERROR_HINTS 把后端菜单错误（perm/v1/error_reason.proto 各 reason 的
-// 消息文案）映射为可读英文提示；词表外原样透传，不吞掉未知错误。
+// 消息文案）映射为可读中文提示；词表外原样透传，不吞掉未知错误。
 const MENU_ERROR_HINTS: Record<string, string> = {
-  'menu not found': 'menu not found; it may have been deleted',
-  'invalid menu argument': 'invalid argument; the parent may be missing or the move would create a cycle',
-  'menu already exists': 'a menu with the same permission code already exists in the tenant',
-  'menu has active children': 'menu has active children; delete its child menus first',
+  'menu not found': '菜单不存在，可能已被删除',
+  'invalid menu argument': '参数无效，上级菜单可能缺失或移动会形成环',
+  'menu already exists': '租户内已存在同权限码的菜单',
+  'menu has active children': '菜单下存在子菜单，请先删除子菜单',
 }
 
 // menuErrorHint 归一动作失败的展示文案：按错误 message 命中词表给可读
@@ -238,11 +238,11 @@ function MenuCreateDialog({
     event.preventDefault()
     const order = parseSortOrder(sortOrder)
     if (name.trim() === '' || permissionCode.trim() === '') {
-      setError('name and permission code are required')
+      setError('名称与权限码必填')
       return
     }
     if (order === null) {
-      setError('sort order must be an integer')
+      setError('排序须为整数')
       return
     }
     setPending(true)
@@ -263,7 +263,7 @@ function MenuCreateDialog({
       onCreated()
       onClose()
     } catch (err) {
-      setError(menuErrorHint(err, 'create menu failed'))
+      setError(menuErrorHint(err, '创建菜单失败'))
     } finally {
       setPending(false)
     }
@@ -352,11 +352,11 @@ function MenuEditDialog({
     event.preventDefault()
     const order = parseSortOrder(sortOrder)
     if (name.trim() === '') {
-      setError('name is required')
+      setError('名称必填')
       return
     }
     if (order === null) {
-      setError('sort order must be an integer')
+      setError('排序须为整数')
       return
     }
     setPending(true)
@@ -378,7 +378,7 @@ function MenuEditDialog({
       onSaved()
       onClose()
     } catch (err) {
-      setError(menuErrorHint(err, 'update menu failed'))
+      setError(menuErrorHint(err, '更新菜单失败'))
     } finally {
       setPending(false)
     }
@@ -458,7 +458,7 @@ function MenuMoveDialog({
       onMoved()
       onClose()
     } catch (err) {
-      setError(menuErrorHint(err, 'move menu failed'))
+      setError(menuErrorHint(err, '移动菜单失败'))
     } finally {
       setPending(false)
     }
@@ -497,18 +497,22 @@ function MenuDeleteDialog({
   onDeleted: () => void
 }) {
   const [pending, setPending] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   const confirm = async () => {
     setPending(true)
+    setError(null)
     try {
       await deleteMenu(menu.id)
       toast.success(`菜单 ${menu.name} 已删除`)
       onDeleted()
       onClose()
     } catch (err) {
-      // 有未删除子菜单（MENU_HAS_CHILDREN）时提示先删子级。
-      toast.error(`删除失败：${menuErrorHint(err, 'delete menu failed')}`)
-      onClose()
+      // 失败保留确认弹窗（有未删除子菜单 MENU_HAS_CHILDREN 时提示先删子级）；
+      // 错误在弹窗内联播报并同时 toast。
+      const hint = menuErrorHint(err, '删除菜单失败')
+      setError(`删除失败：${hint}`)
+      toast.error(`删除失败：${hint}`)
     } finally {
       setPending(false)
     }
@@ -523,10 +527,16 @@ function MenuDeleteDialog({
             软删除后该菜单及其权限码立即失效；存在未删除子菜单时不可删除，需自叶向根逐层删除。
           </AlertDialogDescription>
         </AlertDialogHeader>
+        {error !== null && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>取消</AlertDialogCancel>
           <AlertDialogAction variant="destructive" disabled={pending} onClick={(e) => { e.preventDefault(); void confirm() }}>
-            删除
+            {pending && <Spinner aria-hidden className="size-3.5" />}
+            {pending ? '提交中…' : '删除'}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

@@ -54,6 +54,10 @@ export function QuestionEditor({
           grow()
         }}
         onKeyDown={(e) => {
+          // IME 组合中的 Enter 是候选确认，不作为提交。
+          if (e.nativeEvent.isComposing || e.keyCode === 229) {
+            return
+          }
           if (e.key === 'Enter' && !e.shiftKey) {
             e.preventDefault()
             onSubmit()

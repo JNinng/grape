@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { EraserIcon, PlusIcon, SearchIcon, XIcon } from 'lucide-react'
 import type { DateRange } from 'react-day-picker'
 import { zhCN } from 'react-day-picker/locale'
@@ -263,6 +263,8 @@ interface Draft {
 export function QueryFilter({ fields, value, onChange, onSearch, ariaLabel = '筛选条件', placeholder = '点击添加筛选条件…' }: QueryFilterProps) {
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState<Draft | null>(null)
+  // addButtonRef 供移除 chip 后转移焦点（移除的按钮随卸载消失）。
+  const addButtonRef = useRef<HTMLButtonElement | null>(null)
   // editIndex 非空表示正在回编辑第几条已落条件：commit 变为按下标替换
   // 而非追加；关闭弹层即归位。
   const [editIndex, setEditIndex] = useState<number | null>(null)
@@ -516,13 +518,6 @@ export function QueryFilter({ fields, value, onChange, onSearch, ariaLabel = '�
     commitTextValue(draft.field.valueType)
   }
 
-  const boxKeydown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault()
-      openDraft()
-    }
-  }
-
   // textReady 控制确定按钮的可用性：多值需逐项合法，between 需双端，
   // 数字单值需有限数值。
   const textReady =
@@ -537,25 +532,24 @@ export function QueryFilter({ fields, value, onChange, onSearch, ariaLabel = '�
 
   return (
     <Popover open={open} onOpenChange={handleOpenChange}>
+      {/* 容器是 group 而非 button：内部含多个真实按钮，button role 嵌套
+       * 交互元素属非法 ARIA。键盘路径由「添加筛选条件」与「执行搜索」
+       * 两个真实按钮承担，点击框体仍打开选字段步。 */}
       <PopoverAnchor asChild>
         <div
-          role="button"
-          tabIndex={0}
+          role="group"
           aria-label={ariaLabel}
-          aria-haspopup="dialog"
-          aria-expanded={open}
           className={cn(
-            'flex min-h-9 min-w-100 max-w-2xl flex-1 cursor-text flex-wrap items-center gap-1.5 rounded-md border border-input bg-transparent px-2.5 py-1 text-sm shadow-xs outline-none',
-            'focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring',
+            'flex min-h-9 min-w-0 max-w-2xl flex-1 cursor-text flex-wrap items-center gap-1.5 rounded-md border border-input bg-transparent px-2.5 py-1 text-sm shadow-xs outline-none',
+            'focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring',
           )}
           onClick={openDraft}
-          onKeyDown={boxKeydown}
         >
-            <span
-              role="button"
-              tabIndex={-1}
+            <button
+              ref={addButtonRef}
+              type="button"
               aria-label="添加筛选条件"
-              className="flex cursor-pointer items-center"
+              className="flex cursor-pointer items-center rounded-sm hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               onClick={(event) => {
                 event.stopPropagation()
                 openDraft()
@@ -563,7 +557,7 @@ export function QueryFilter({ fields, value, onChange, onSearch, ariaLabel = '�
               onKeyDown={(event) => event.stopPropagation()}
             >
               <PlusIcon aria-hidden className="size-3.5" />
-            </span>
+            </button>
           {value.length === 0 ? (
             <span className="py-0.5 text-muted-foreground">{placeholder}</span>
           ) : (
@@ -588,10 +582,12 @@ export function QueryFilter({ fields, value, onChange, onSearch, ariaLabel = '�
                     <button
                       type="button"
                       aria-label={`移除条件：${chip}`}
-                      className="cursor-pointer rounded-sm px-1 py-0.5 text-brand-text-soft hover:text-foreground"
+                      className="cursor-pointer rounded-sm px-1 py-0.5 text-brand-text hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                       onClick={(event) => {
                         event.stopPropagation()
                         removeAt(index)
+                        // 移除后焦点转移到「添加筛选条件」，避免落回 body。
+                        addButtonRef.current?.focus()
                       }}
                       onKeyDown={(event) => event.stopPropagation()}
                     >
@@ -610,7 +606,7 @@ export function QueryFilter({ fields, value, onChange, onSearch, ariaLabel = '�
                     <button
                       type="button"
                       aria-label="清空筛选条件"
-                      className="cursor-pointer rounded-sm hover:text-foreground"
+                      className="cursor-pointer rounded-sm hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                       onClick={(event) => {
                         event.stopPropagation()
                         clearAll()
@@ -624,11 +620,10 @@ export function QueryFilter({ fields, value, onChange, onSearch, ariaLabel = '�
                 </Tooltip>
               </TooltipProvider>
             )}
-            <span
-              role="button"
-              tabIndex={-1}
+            <button
+              type="button"
               aria-label="执行搜索"
-              className="flex cursor-pointer items-center"
+              className="flex cursor-pointer items-center rounded-sm hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               onClick={(event) => {
                 event.stopPropagation()
                 onSearch?.()
@@ -636,14 +631,14 @@ export function QueryFilter({ fields, value, onChange, onSearch, ariaLabel = '�
               onKeyDown={(event) => event.stopPropagation()}
             >
               <SearchIcon aria-hidden className="ml-1 size-4" />
-            </span>
+            </button>
           </span>
         </div>
       </PopoverAnchor>
 
       <PopoverContent align="start" className="w-80 p-3">
         {draft === null ? (
-          <div className="grid gap-1">
+          <div className="grid max-h-64 gap-1 overflow-y-auto">
             <p className="px-1 pb-1 text-xs text-muted-foreground">选择字段</p>
             {fields.map((field) => (
               <Button key={field.field} type="button" variant="ghost" size="sm" className="justify-start" onClick={() => pickField(field)}>

@@ -46,24 +46,27 @@ export function CompactionRefPanel({ compactionRef, threadId }: { compactionRef:
         data-kind={compactionRef.kind}
         className={
           compactionRef.kind === 'truncated'
-            ? 'bg-amber-50 text-amber-600 dark:bg-amber-950 dark:text-amber-400'
-            : 'bg-violet-50 text-violet-600 dark:bg-violet-950 dark:text-violet-400'
+            ? 'bg-warning-soft text-warning-text'
+            : 'bg-brand-soft text-brand-text'
         }
       >
         {label}
       </Badge>
       {recoverable ? (
         <Collapsible
-          className="min-w-0 flex-1 basis-full sm:basis-auto"
+          className="group min-w-0 flex-1 basis-full sm:basis-auto"
           onOpenChange={(open) => {
             if (open) {
               void loadOriginal()
             }
           }}
         >
-          <CollapsibleTrigger className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-violet-600 transition-colors select-none hover:text-violet-500 dark:text-violet-400">
+          <CollapsibleTrigger className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-brand-text select-none hover:underline hover:underline-offset-2">
             对照原文
-            <ChevronDownIcon aria-hidden className="size-3.5" />
+            <ChevronDownIcon
+              aria-hidden
+              className="size-3.5 transition-transform duration-200 group-data-[state=open]:[transform:rotate(180deg)]"
+            />
           </CollapsibleTrigger>
           <CollapsibleContent>
             <div className="mt-2 space-y-2 rounded-xl border bg-soft p-3">
@@ -90,7 +93,7 @@ export function CompactionRefPanel({ compactionRef, threadId }: { compactionRef:
                 <>
                   <h4 className="text-xs font-medium text-muted-foreground">事件原文（event {window.anchorEventId}）</h4>
                   {window.events.map((evt) => (
-                    <pre key={evt.eventId} aria-label="事件原文" className="code-block">
+                    <pre key={evt.eventId} className="code-block">
                       {evt.content ?? '（该事件无文本内容）'}
                     </pre>
                   ))}

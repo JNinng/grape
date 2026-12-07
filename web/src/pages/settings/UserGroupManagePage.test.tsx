@@ -157,7 +157,7 @@ describe('UserGroupManagePage list & filters', () => {
   // openFilter 走渐进式筛选入口：点筛选框 → 在 Popover 内选字段进入值
   // 编辑步（字段按钮须在 dialog 内定位——表头排序按钮与字段同名）。
   async function openFilter(user2: ReturnType<typeof userEvent.setup>, fieldLabel: string) {
-    await user2.click(screen.getByRole('button', { name: '用户组筛选' }))
+    await user2.click(screen.getByRole('group', { name: '用户组筛选' }))
     const dialog = await screen.findByRole('dialog')
     await user2.click(within(dialog).getByRole('button', { name: fieldLabel }))
   }
@@ -241,7 +241,7 @@ describe('UserGroupManagePage create', () => {
     await user2.click(screen.getByRole('button', { name: '新建用户组' }))
     await user2.click(within(screen.getByRole('dialog')).getByRole('button', { name: '创建' }))
 
-    expect(screen.getByRole('alert')).toHaveTextContent('code and name are required')
+    expect(screen.getByRole('alert')).toHaveTextContent('编码与名称必填')
     expect(mockCreateGroup).not.toHaveBeenCalled()
     expect(screen.getByRole('dialog')).toBeInTheDocument()
   })
@@ -259,7 +259,7 @@ describe('UserGroupManagePage create', () => {
     await user2.click(within(dialog).getByRole('button', { name: '创建' }))
 
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(
-      'a group with the same code or name already exists in the tenant',
+      '租户内已存在同编码或同名称的用户组',
     )
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(mockListGroups).toHaveBeenCalledTimes(1)
@@ -337,7 +337,7 @@ describe('UserGroupManagePage delete', () => {
     await waitFor(() => expect(mockListGroups).toHaveBeenCalledTimes(2))
   })
 
-  it('surfaces_the_delete_failure_toast_with_the_reason_hint', async () => {
+  it('keeps_the_delete_dialog_open_with_an_inline_error_when_the_backend_rejects', async () => {
     const user2 = userEvent.setup()
     mockDeleteGroup.mockRejectedValue(new Error('user group not found'))
     renderPage()
@@ -346,9 +346,11 @@ describe('UserGroupManagePage delete', () => {
     await user2.click(menu.getByRole('menuitem', { name: '删除' }))
     await user2.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: '删除' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      '删除失败：user group not found; it may have been deleted',
+    const confirmDialog = screen.getByRole('alertdialog')
+    expect(within(confirmDialog).getByRole('alert')).toHaveTextContent(
+      '删除失败：用户组不存在，可能已被删除',
     )
+    expect(confirmDialog).toBeInTheDocument()
   })
 })
 
@@ -415,7 +417,7 @@ describe('UserGroupManagePage members panel', () => {
     await user2.type(within(dialog).getByLabelText('用户 ID'), 'x9')
     await user2.click(within(dialog).getByRole('button', { name: '添加成员' }))
 
-    expect(within(dialog).getByRole('alert')).toHaveTextContent('enter at least one positive user id')
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('请至少输入一个正整数用户 ID')
     expect(mockAddMembers).not.toHaveBeenCalled()
   })
 
@@ -435,12 +437,12 @@ describe('UserGroupManagePage members panel', () => {
 
     // 整批拒绝：透传 reason 映射后的可读提示，面板保持打开。
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(
-      'invalid argument; every user id must refer to an existing active user in the tenant',
+      '参数无效，用户 ID 须指向租户内存在且启用的用户',
     )
     expect(screen.getByRole('dialog')).toBeInTheDocument()
   })
 
-  it('removes_a_member_and_reloads_the_current_page', async () => {
+  it('removes_a_member_after_confirmation_and_reloads_the_current_page', async () => {
     const user2 = userEvent.setup()
     mockListMembers.mockResolvedValue({
       items: [member(), member({ userId: '12', name: 'bob', nickname: 'Bob', addedAt: '2026-01-04T08:00:00Z' })],
@@ -455,7 +457,13 @@ describe('UserGroupManagePage members panel', () => {
     const dialog = screen.getByRole('dialog')
     await within(dialog).findByText('bob')
 
+    // 点移除先弹确认，不直接执行。
     await user2.click(within(dialog).getByRole('button', { name: '移除 bob' }))
+    const confirmDialog = screen.getByRole('alertdialog')
+    expect(confirmDialog).toHaveTextContent('确认移除成员 bob？')
+    expect(mockRemoveMembers).not.toHaveBeenCalled()
+
+    await user2.click(within(confirmDialog).getByRole('button', { name: '移除' }))
 
     await waitFor(() => expect(mockRemoveMembers).toHaveBeenCalledWith('5', ['12']))
     // 成员面板保持打开，toast 断言需显式包含隐藏节点（见上例）。

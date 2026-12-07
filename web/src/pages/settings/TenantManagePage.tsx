@@ -69,19 +69,18 @@ type DialogState =
   | { kind: 'disable'; tenant: TenantDTO }
   | { kind: 'restore'; tenant: TenantDTO }
 
-// TENANT_HINTS 是租户域错误的可读英文提示文案；TENANT_MESSAGE_HINTS 按
+// TENANT_HINTS 是租户域错误的可读中文提示文案；TENANT_MESSAGE_HINTS 按
 // 后端消息文案匹配（消息专用条目优先），TENANT_REASON_HINTS 按 reason 码
 // （tenant/v1/error_reason.proto）兜底——自身状态变更、caller 租户缺失等
 // 与通用 INVALID_ARGUMENT 同 reason 的专用文案必须先于通用 reason 命中。
 // 两表都未命中则原样透传，不吞掉未知错误。
 const TENANT_HINTS = {
-  notFound: 'tenant not found; it may have been deleted or be outside the current tenant tree',
-  invalid:
-    'invalid tenant; check required fields and column widths, use a BCP-47 locale such as zh-CN, and give a positive max user count',
-  invalidOwnStatus: 'the current tenant status cannot be changed here; use disable or restore',
-  callerMissing: 'the caller tenant is missing or deleted; sign in again and retry',
-  exists: 'a tenant with the same code or name already exists',
-  hasChildren: 'the tenant still has active child tenants; delete them first',
+  notFound: '租户不存在，可能已被删除或不在当前租户树内',
+  invalid: '租户参数无效，请检查必填项与列宽，语言须为 BCP-47 标签（如 zh-CN），最大用户数须为正整数',
+  invalidOwnStatus: '当前租户的状态不能在此变更，请使用停用或恢复',
+  callerMissing: '调用方租户不存在或已删除，请重新登录后重试',
+  exists: '已存在同编码或同名称的租户',
+  hasChildren: '租户下存在启用子租户，请先删除子租户',
 }
 
 const TENANT_MESSAGE_HINTS: Record<string, string> = {
@@ -204,32 +203,32 @@ function validateTenantValues(values: TenantFormValues, requireCode: boolean): s
   const code = values.code.trim()
   if (requireCode) {
     if (code === '' && values.name.trim() === '') {
-      return 'code and name are required'
+      return '编码与名称必填'
     }
     if (code === '') {
-      return 'code is required'
+      return '编码必填'
     }
     if (runeLength(code) > TENANT_CODE_MAX_LENGTH) {
-      return `code must be at most ${TENANT_CODE_MAX_LENGTH} characters`
+      return `编码最长 ${TENANT_CODE_MAX_LENGTH} 个字符`
     }
   }
   const name = values.name.trim()
   if (name === '') {
-    return 'name is required'
+    return '名称必填'
   }
   if (runeLength(name) > TENANT_NAME_MAX_LENGTH) {
-    return `name must be at most ${TENANT_NAME_MAX_LENGTH} characters`
+    return `名称最长 ${TENANT_NAME_MAX_LENGTH} 个字符`
   }
   if (runeLength(values.contactName.trim()) > TENANT_CONTACT_NAME_MAX_LENGTH) {
-    return `contact name must be at most ${TENANT_CONTACT_NAME_MAX_LENGTH} characters`
+    return `联系人最长 ${TENANT_CONTACT_NAME_MAX_LENGTH} 个字符`
   }
   if (runeLength(values.contactPhone.trim()) > TENANT_CONTACT_PHONE_MAX_LENGTH) {
-    return `contact phone must be at most ${TENANT_CONTACT_PHONE_MAX_LENGTH} characters`
+    return `联系电话最长 ${TENANT_CONTACT_PHONE_MAX_LENGTH} 个字符`
   }
   const maxUserCount = values.maxUserCount.trim()
   if (maxUserCount !== '') {
     if (!/^[1-9]\d*$/.test(maxUserCount) || Number(maxUserCount) > TENANT_MAX_USER_COUNT_MAX) {
-      return 'max user count must be a positive integer'
+      return '最大用户数须为正整数'
     }
   }
   const locale = values.defaultLocale.trim()
@@ -237,10 +236,10 @@ function validateTenantValues(values: TenantFormValues, requireCode: boolean): s
     locale !== '' &&
     (runeLength(locale) > TENANT_LOCALE_MAX_LENGTH || !TENANT_LOCALE_PATTERN.test(locale))
   ) {
-    return 'locale must be a BCP-47 tag such as zh-CN'
+    return '语言须为 BCP-47 标签（如 zh-CN）'
   }
   if (!tenantDateRFC3339(values.expiredAt).ok) {
-    return 'expiry date must be a valid date'
+    return '到期日须为合法日期'
   }
   return null
 }
@@ -348,7 +347,7 @@ function TenantCreateDialog({ onClose, onCreated }: { onClose: () => void; onCre
     }
     const expired = tenantDateRFC3339(expiredAt)
     if (!expired.ok) {
-      setError('expiry date must be a valid date')
+      setError('到期日须为合法日期')
       return
     }
     setPending(true)
@@ -369,7 +368,7 @@ function TenantCreateDialog({ onClose, onCreated }: { onClose: () => void; onCre
       onCreated()
       onClose()
     } catch (err) {
-      setError(tenantErrorHint(err, 'create tenant failed'))
+      setError(tenantErrorHint(err, '创建租户失败'))
     } finally {
       setPending(false)
     }
@@ -459,7 +458,7 @@ function TenantEditDialog({
     }
     const expired = tenantDateRFC3339(expiredAt)
     if (!expired.ok) {
-      setError('expiry date must be a valid date')
+      setError('到期日须为合法日期')
       return
     }
     setPending(true)
@@ -482,7 +481,7 @@ function TenantEditDialog({
       onSaved()
       onClose()
     } catch (err) {
-      setError(tenantErrorHint(err, 'update tenant failed'))
+      setError(tenantErrorHint(err, '更新租户失败'))
     } finally {
       setPending(false)
     }
@@ -568,7 +567,7 @@ function TenantStatusDialog({
       onClose()
     } catch (err) {
       // 失败保留确认弹窗，便于用户直接重试；错误在弹窗内联播报并同时 toast。
-      const hint = tenantErrorHint(err, `${mode} tenant failed`)
+      const hint = tenantErrorHint(err, `${actionLabel}租户失败`)
       setError(`${actionLabel}失败：${hint}`)
       toast.error(`${actionLabel}失败：${hint}`)
     } finally {
@@ -628,7 +627,7 @@ function TenantDeleteDialog({
     } catch (err) {
       // 失败保留确认弹窗（尤其存在子租户时需先删子租户）；错误在弹窗内联
       // 播报并同时 toast。
-      const hint = tenantErrorHint(err, 'delete tenant failed')
+      const hint = tenantErrorHint(err, '删除租户失败')
       setError(`删除失败：${hint}`)
       toast.error(`删除失败：${hint}`)
     } finally {

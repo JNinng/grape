@@ -48,13 +48,19 @@ describe('ThinkingPicker', () => {
 
   it('opens_from_the_keyboard', async () => {
     const user = userEvent.setup()
-    renderPicker({ value: 'off' })
+    const { onChange } = renderPicker({ value: 'off' })
 
     await user.tab()
-    expect(screen.getByRole('button', { name: '思考强度：关闭' })).toHaveFocus()
-    await user.keyboard('{Enter}')
 
+    // Tab 聚焦触发器即键盘打开，焦点移入档位列表（portal 内容自动聚焦，
+    // 选中档位为 roving tabindex 的落点）；方向键移动、Enter 选择。
     expect(await screen.findByRole('radiogroup', { name: '思考强度' })).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: '关闭' })).toHaveFocus()
+    expect(screen.getByRole('radio', { name: '关闭' })).toHaveAttribute('aria-checked', 'true')
+
+    await user.keyboard('{ArrowDown}{Enter}')
+    expect(onChange).toHaveBeenCalledWith('low')
+    expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument()
   })
 
   it('does_not_open_while_disabled', async () => {

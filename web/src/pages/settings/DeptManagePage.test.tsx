@@ -288,7 +288,7 @@ describe('DeptManagePage create', () => {
     await user2.click(screen.getByRole('button', { name: '新建部门' }))
     await user2.click(within(screen.getByRole('dialog')).getByRole('button', { name: '创建' }))
 
-    expect(screen.getByRole('alert')).toHaveTextContent('name and dept admin are required')
+    expect(screen.getByRole('alert')).toHaveTextContent('名称与部门负责人必填')
     expect(mockCreateDept).not.toHaveBeenCalled()
     expect(screen.getByRole('dialog')).toBeInTheDocument()
   })
@@ -353,7 +353,7 @@ describe('DeptManagePage create', () => {
     await user2.click(within(dialog).getByRole('button', { name: '创建' }))
 
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(
-      'a dept with the same name already exists in the tenant',
+      '租户内已存在同名部门',
     )
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(mockFetchTree).toHaveBeenCalledTimes(1)
@@ -494,7 +494,7 @@ describe('DeptManagePage move', () => {
     await user2.click(within(dialog).getByRole('button', { name: '移动' }))
 
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(
-      'invalid argument; the parent may be missing or the move would create a cycle',
+      '参数无效，上级部门可能缺失或移动会形成环',
     )
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(mockFetchTree).toHaveBeenCalledTimes(1)
@@ -545,7 +545,7 @@ describe('DeptManagePage delete', () => {
     await waitFor(() => expect(mockFetchTree).toHaveBeenCalledTimes(2))
   })
 
-  it('hints_to_delete_children_first_when_the_backend_rejects_with_has_children', async () => {
+  it('keeps_the_delete_dialog_open_and_hints_to_delete_children_first_when_the_backend_rejects', async () => {
     const user2 = userEvent.setup()
     mockDeleteDept.mockRejectedValue(new Error('dept has active children'))
     renderPage()
@@ -554,8 +554,10 @@ describe('DeptManagePage delete', () => {
     await user2.click(menu.getByRole('menuitem', { name: '删除' }))
     await user2.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: '删除' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      '删除失败：dept has active children; delete its child depts first',
+    const confirmDialog = screen.getByRole('alertdialog')
+    expect(within(confirmDialog).getByRole('alert')).toHaveTextContent(
+      '删除失败：部门下存在子部门，请先删除子部门',
     )
+    expect(confirmDialog).toBeInTheDocument()
   })
 })

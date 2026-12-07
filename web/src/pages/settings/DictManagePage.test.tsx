@@ -203,7 +203,7 @@ describe('DictManagePage create type', () => {
     await user2.click(screen.getByRole('button', { name: '新建字典类型' }))
     await user2.click(within(screen.getByRole('dialog')).getByRole('button', { name: '创建' }))
 
-    expect(screen.getByRole('alert')).toHaveTextContent('code and name are required')
+    expect(screen.getByRole('alert')).toHaveTextContent('编码与名称必填')
     expect(mockCreateType).not.toHaveBeenCalled()
   })
 
@@ -220,7 +220,7 @@ describe('DictManagePage create type', () => {
     await user2.click(within(dialog).getByRole('button', { name: '创建' }))
 
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(
-      'a dict type with the same code already exists in the tenant',
+      '租户内已存在同编码的字典类型',
     )
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(mockListTypes).toHaveBeenCalledTimes(1)
@@ -277,7 +277,7 @@ describe('DictManagePage delete type', () => {
     await waitFor(() => expect(mockListTypes).toHaveBeenCalledTimes(2))
   })
 
-  it('surfaces_the_has_data_rejection_toast_with_the_reason_hint', async () => {
+  it('keeps_the_delete_dialog_open_with_the_reason_hint_when_the_backend_rejects', async () => {
     const user2 = userEvent.setup()
     mockDeleteType.mockRejectedValue(new Error('dict type has active data'))
     renderPage()
@@ -286,9 +286,11 @@ describe('DictManagePage delete type', () => {
     await user2.click(menu.getByRole('menuitem', { name: '删除' }))
     await user2.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: '删除' }))
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      '删除失败：the dict type still has active data; clear its data first',
+    const confirmDialog = screen.getByRole('alertdialog')
+    expect(within(confirmDialog).getByRole('alert')).toHaveTextContent(
+      '删除失败：字典类型下仍有启用数据，请先清除其数据',
     )
+    expect(confirmDialog).toBeInTheDocument()
   })
 })
 
@@ -361,7 +363,7 @@ describe('DictManagePage data panel', () => {
 
     await user2.click(within(dialog).getByRole('button', { name: '添加数据' }))
 
-    expect(within(dialog).getByRole('alert')).toHaveTextContent('label and value are required')
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('标签与取值必填')
     expect(mockCreateData).not.toHaveBeenCalled()
   })
 
@@ -380,7 +382,7 @@ describe('DictManagePage data panel', () => {
     await user2.type(within(dialog).getByLabelText('排序号'), '-1')
     await user2.click(within(dialog).getByRole('button', { name: '添加数据' }))
 
-    expect(within(dialog).getByRole('alert')).toHaveTextContent('sort order must be a non-negative integer')
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('排序须为非负整数')
     expect(mockCreateData).not.toHaveBeenCalled()
   })
 
@@ -400,7 +402,7 @@ describe('DictManagePage data panel', () => {
     await user2.click(within(dialog).getByRole('button', { name: '添加数据' }))
 
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(
-      'a dict data with the same value already exists under this type',
+      '该类型下已存在同取值的字典数据',
     )
     expect(screen.getByRole('dialog')).toBeInTheDocument()
   })
@@ -432,7 +434,7 @@ describe('DictManagePage data panel', () => {
     await waitFor(() => expect(mockListDatas).toHaveBeenCalledTimes(2))
   })
 
-  it('removes_a_data_item_and_reloads_the_current_page', async () => {
+  it('removes_a_data_item_after_confirmation_and_reloads_the_current_page', async () => {
     const user2 = userEvent.setup()
     mockListDatas.mockResolvedValue({ items: [dictData()], total: '1', hasMore: false, nextCursor: '', page: 1 })
     mockDeleteData.mockResolvedValue(undefined)
@@ -443,7 +445,13 @@ describe('DictManagePage data panel', () => {
     const dialog = screen.getByRole('dialog')
     await within(dialog).findByText('开启')
 
+    // 点删除先弹确认，不直接执行。
     await user2.click(within(dialog).getByRole('button', { name: '删除 开启' }))
+    const confirmDialog = screen.getByRole('alertdialog')
+    expect(confirmDialog).toHaveTextContent('确认删除字典数据 开启？')
+    expect(mockDeleteData).not.toHaveBeenCalled()
+
+    await user2.click(within(confirmDialog).getByRole('button', { name: '删除' }))
 
     await waitFor(() => expect(mockDeleteData).toHaveBeenCalledWith('9'))
     expect(await screen.findByRole('status', { hidden: true })).toHaveTextContent('字典数据 开启 已删除')

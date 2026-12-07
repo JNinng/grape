@@ -54,7 +54,7 @@ export function QuestionNavigator({
   forkBusy?: boolean
 }) {
   const questions = useMemo(() => userQuestionsOf(items, forkOf), [items, forkOf])
-  const { open, setOpen, cancelClose, scheduleClose } = useHoverPopover()
+  const { open, setOpen, cancelClose, scheduleClose, handleTriggerFocus, handleContentAutoFocus } = useHoverPopover()
 
   const jump = (messageId: string) => {
     onJump(messageId)
@@ -88,7 +88,9 @@ export function QuestionNavigator({
                 type="button"
                 aria-label={`跳转到提问 ${index + 1}`}
                 onClick={() => jump(question.id)}
-                className="group flex size-4 shrink-0 cursor-pointer items-center justify-center rounded-full"
+                onFocus={handleTriggerFocus}
+                // 24px 触控目标下限（WCAG 2.5.8），视觉点保持小尺寸。
+                className="group flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full"
               >
                 <span
                   aria-hidden
@@ -106,7 +108,7 @@ export function QuestionNavigator({
           className="w-72 p-1.5"
           onMouseEnter={cancelClose}
           onMouseLeave={scheduleClose}
-          onOpenAutoFocus={(event) => event.preventDefault()}
+          onOpenAutoFocus={handleContentAutoFocus}
         >
           <p className="px-2 py-1 text-xs text-muted-foreground">提问列表</p>
           <ul className="space-y-0.5">

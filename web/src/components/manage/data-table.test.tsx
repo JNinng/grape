@@ -100,7 +100,7 @@ describe('DataTable rendering', () => {
     render(<DataTable rowKey={(row) => row.id} columns={columns} fetchPage={fetchPage} />)
 
     await screen.findByText('alice')
-    expect(screen.getByLabelText('列表统计')).toHaveTextContent('共 41 条')
+    expect(screen.getByText('共 41 条')).toBeInTheDocument()
     expect(screen.getByText('第 1 / 3 页')).toBeInTheDocument()
   })
 
@@ -395,6 +395,6 @@ describe('DataTable response races', () => {
     second.resolve(pageSet([{ id: 'fresh', name: 'fresh-row' }]))
     await screen.findByText('fresh-row')
     expect(screen.queryByText('stale-row')).not.toBeInTheDocument()
-    expect(screen.getByLabelText('列表统计')).toHaveTextContent('已加载 1 条')
+    expect(screen.getByText('已加载 1 条')).toBeInTheDocument()
   })
 })

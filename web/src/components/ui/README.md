@@ -47,13 +47,16 @@ Chrome 111+）；Tailwind v4 的位移/旋转工具类编译为独立 CSS `trans
    `data-[state=checked]:[transform:translateX(1rem)]`）。同元素既要位移
    又要旋转必须合并为单个 transform——translate/rotate 独立属性拆开写，
    旧内核两条声明一起失效（tooltip 箭头先例）。模态居中不用位移，用
-   `fixed inset-0 grid place-items-center` 容器（dialog / alert-dialog
+   `fixed inset-0 grid grid-cols-1 items-start` 容器 + 内容 `mx-auto
+   my-auto` 安全居中：`place-items-center` 在内容高于视口时向上溢出且
+   滚不到顶部；`grid-cols-1` 必须显式声明——隐式 auto 轨道按内容取宽，
+   条目被 `max-w` 截断时 stretch 回退成左对齐（dialog / alert-dialog
    先例）；动画的 transform 关键帧（tw-animate-css 走传统 `transform`）
    不受影响。
 
 已按位移/旋转规则改写：switch（滑块位移）、tooltip（箭头居中 + 旋转）、
 select（popper 四向贴边微调）、alert / table（svg 与行内 checkbox
-对齐微调）、dialog / alert-dialog（全屏 grid 居中）。
+对齐微调）、dialog / alert-dialog（全屏 grid 安全居中 + 溢出滚动）。
 
 ## 测试
 

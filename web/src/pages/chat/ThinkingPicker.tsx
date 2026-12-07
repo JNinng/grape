@@ -23,12 +23,28 @@ export function ThinkingPicker({
   onChange: (level: ThinkingLevel) => void
   disabled?: boolean
 }) {
-  const { open, setOpen, cancelClose, scheduleClose } = useHoverPopover()
+  const { open, setOpen, cancelClose, scheduleClose, handleTriggerFocus, handleContentAutoFocus } = useHoverPopover()
 
   const choose = (level: ThinkingLevel) => {
     onChange(level)
     cancelClose()
     setOpen(false)
+  }
+
+  // radiogroup 的方向键导航：↑/↓ 在档位间移动焦点（roving tabindex，
+  // 选中项可 Tab 到）。
+  const handleRadioKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
+      return
+    }
+    event.preventDefault()
+    const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('button[role="radio"]'))
+    const current = buttons.indexOf(document.activeElement as HTMLButtonElement)
+    if (current === -1) {
+      return
+    }
+    const next = event.key === 'ArrowDown' ? (current + 1) % buttons.length : (current - 1 + buttons.length) % buttons.length
+    buttons[next]?.focus()
   }
 
   return (
@@ -50,6 +66,7 @@ export function ThinkingPicker({
             }
           }}
           onMouseLeave={scheduleClose}
+          onFocus={disabled ? undefined : handleTriggerFocus}
           onClick={() => {
             if (!disabled) {
               cancelClose()
@@ -71,11 +88,12 @@ export function ThinkingPicker({
         className="w-40 p-1.5"
         onMouseEnter={cancelClose}
         onMouseLeave={scheduleClose}
-        // 悬浮打开不抢焦点：焦点留给输入框，键盘用户仍可点开弹框操作。
-        onOpenAutoFocus={(event) => event.preventDefault()}
+        // 悬浮打开不抢焦点；键盘打开（触发器 :focus-visible 聚焦）时放行
+        // 自动聚焦，焦点进入档位列表供方向键选择。
+        onOpenAutoFocus={handleContentAutoFocus}
       >
         <p className="px-2 py-1 text-xs text-muted-foreground">思考强度</p>
-        <div role="radiogroup" aria-label="思考强度" className="space-y-0.5">
+        <div role="radiogroup" aria-label="思考强度" className="space-y-0.5" onKeyDown={handleRadioKeyDown}>
           {THINKING_LEVELS.map((level) => {
             const selected = level.value === value
             return (
@@ -84,6 +102,7 @@ export function ThinkingPicker({
                 type="button"
                 role="radio"
                 aria-checked={selected}
+                tabIndex={selected ? 0 : -1}
                 onClick={() => choose(level.value)}
                 className={`flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors select-none hover:bg-soft ${
                   selected ? 'bg-brand-soft text-brand-text' : 'text-foreground'

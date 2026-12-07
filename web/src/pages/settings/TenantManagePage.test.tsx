@@ -205,7 +205,7 @@ describe('TenantManagePage list', () => {
     renderPage()
     await screen.findByText('演示租户')
 
-    await user2.click(screen.getByRole('button', { name: '租户筛选' }))
+    await user2.click(screen.getByRole('group', { name: '租户筛选' }))
     const popover = await screen.findByRole('dialog')
     await user2.click(within(popover).getByRole('button', { name: '租户编码' }))
     await user2.type(screen.getByLabelText('筛选值'), 'demo')
@@ -317,7 +317,7 @@ describe('TenantManagePage create', () => {
     const dialog = screen.getByRole('dialog')
     await user2.click(within(dialog).getByRole('button', { name: '创建' }))
 
-    expect(within(dialog).getByRole('alert')).toHaveTextContent('code and name are required')
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('编码与名称必填')
     expect(mockCreateTenant).not.toHaveBeenCalled()
   })
 
@@ -336,7 +336,7 @@ describe('TenantManagePage create', () => {
       await user2.click(within(dialog).getByRole('button', { name: '创建' }))
 
       expect(within(dialog).getByRole('alert')).toHaveTextContent(
-        'max user count must be a positive integer',
+        '最大用户数须为正整数',
       )
       expect(mockCreateTenant).not.toHaveBeenCalled()
     },
@@ -355,7 +355,7 @@ describe('TenantManagePage create', () => {
     await user2.type(within(dialog).getByLabelText('默认语言'), 'zh_CN')
     await user2.click(within(dialog).getByRole('button', { name: '创建' }))
 
-    expect(within(dialog).getByRole('alert')).toHaveTextContent('locale must be a BCP-47 tag such as zh-CN')
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('语言须为 BCP-47 标签（如 zh-CN）')
     expect(mockCreateTenant).not.toHaveBeenCalled()
   })
 
@@ -372,7 +372,7 @@ describe('TenantManagePage create', () => {
     await user2.click(within(dialog).getByRole('button', { name: '创建' }))
 
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(
-      'a tenant with the same code or name already exists',
+      '已存在同编码或同名称的租户',
     )
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(mockListTenants).toHaveBeenCalledTimes(1)
@@ -393,17 +393,17 @@ describe('TenantManagePage create', () => {
     await user2.click(within(dialog).getByRole('button', { name: '创建' }))
 
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(
-      'the caller tenant is missing or deleted; sign in again and retry',
+      '调用方租户不存在或已删除，请重新登录后重试',
     )
     expect(mockCreateTenant).toHaveBeenCalledTimes(1)
   })
 
   it.each([
-    ['code', '租户编码', 'a'.repeat(33), 'code must be at most 32 characters'],
-    ['name', '租户名', 'a'.repeat(257), 'name must be at most 256 characters'],
-    ['contactName', '联系人', 'a'.repeat(65), 'contact name must be at most 64 characters'],
-    ['contactPhone', '联系电话', '1'.repeat(33), 'contact phone must be at most 32 characters'],
-    ['locale', '默认语言', 'abcdefghijk', 'locale must be a BCP-47 tag such as zh-CN'],
+    ['code', '租户编码', 'a'.repeat(33), '编码最长 32 个字符'],
+    ['name', '租户名', 'a'.repeat(257), '名称最长 256 个字符'],
+    ['contactName', '联系人', 'a'.repeat(65), '联系人最长 64 个字符'],
+    ['contactPhone', '联系电话', '1'.repeat(33), '联系电话最长 32 个字符'],
+    ['locale', '默认语言', 'abcdefghijk', '语言须为 BCP-47 标签（如 zh-CN）'],
   ])('rejects_the_%s_column_width_boundary_before_calling_the_api', async (field, label, value, message) => {
     // 边界值需逐键敲入超长字符串，关闭击键间延迟以免在慢机器上超过默认 5s 超时。
     const user2 = userEvent.setup({ delay: null })
@@ -533,7 +533,7 @@ describe('TenantManagePage edit', () => {
     await user2.click(within(dialog).getByRole('button', { name: '保存' }))
 
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(
-      'a tenant with the same code or name already exists',
+      '已存在同编码或同名称的租户',
     )
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(mockListTenants).toHaveBeenCalledTimes(1)
@@ -553,7 +553,7 @@ describe('TenantManagePage edit', () => {
     await user2.click(within(dialog).getByRole('button', { name: '保存' }))
 
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(
-      'the current tenant status cannot be changed here; use disable or restore',
+      '当前租户的状态不能在此变更，请使用停用或恢复',
     )
   })
 
@@ -570,7 +570,7 @@ describe('TenantManagePage edit', () => {
     const dialog = screen.getByRole('dialog')
     await user2.click(within(dialog).getByRole('button', { name: '保存' }))
 
-    expect(within(dialog).getByRole('alert')).toHaveTextContent('expiry date must be a valid date')
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('到期日须为合法日期')
     expect(mockUpdateTenant).not.toHaveBeenCalled()
   })
 })
@@ -638,7 +638,7 @@ describe('TenantManagePage status actions', () => {
 
     const confirmDialog = screen.getByRole('alertdialog')
     expect(within(confirmDialog).getByRole('alert')).toHaveTextContent(
-      '停用失败：tenant not found; it may have been deleted or be outside the current tenant tree',
+      '停用失败：租户不存在，可能已被删除或不在当前租户树内',
     )
     expect(confirmDialog).toBeInTheDocument()
     expect(mockListTenants).toHaveBeenCalledTimes(1)
@@ -656,7 +656,7 @@ describe('TenantManagePage status actions', () => {
 
     const confirmDialog = screen.getByRole('alertdialog')
     expect(within(confirmDialog).getByRole('alert')).toHaveTextContent(
-      '恢复失败：tenant not found; it may have been deleted or be outside the current tenant tree',
+      '恢复失败：租户不存在，可能已被删除或不在当前租户树内',
     )
     expect(confirmDialog).toBeInTheDocument()
     expect(mockListTenants).toHaveBeenCalledTimes(1)
@@ -670,9 +670,9 @@ describe('TenantManagePage status actions', () => {
 
     const menu = await openRowActions(user2, '默认租户')
     expect(menu.getByRole('menuitem', { name: '编辑' })).not.toHaveAttribute('aria-disabled')
-    const disableItem = menu.getByRole('menuitem', { name: '停用（当前登录租户）' })
+    const disableItem = menu.getByRole('menuitem', { name: '停用（当前登录租户），原因：不能停用当前登录租户' })
     expect(disableItem).toHaveAttribute('aria-disabled', 'true')
-    const deleteItem = menu.getByRole('menuitem', { name: '删除（当前登录租户）' })
+    const deleteItem = menu.getByRole('menuitem', { name: '删除（当前登录租户），原因：不能删除当前登录租户' })
     expect(deleteItem).toHaveAttribute('aria-disabled', 'true')
 
     // 禁用项是行为禁用：点击不打开确认弹窗、不调用 API。
@@ -690,7 +690,7 @@ describe('TenantManagePage status actions', () => {
     await screen.findByText('默认租户')
     const menu = await openRowActions(user2, '默认租户')
 
-    const restoreItem = menu.getByRole('menuitem', { name: '恢复（当前登录租户）' })
+    const restoreItem = menu.getByRole('menuitem', { name: '恢复（当前登录租户），原因：不能恢复当前登录租户' })
     expect(restoreItem).toHaveAttribute('aria-disabled', 'true')
     await user2.click(restoreItem)
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
@@ -731,7 +731,7 @@ describe('TenantManagePage delete', () => {
 
     const confirmDialog = screen.getByRole('alertdialog')
     expect(within(confirmDialog).getByRole('alert')).toHaveTextContent(
-      '删除失败：the tenant still has active child tenants; delete them first',
+      '删除失败：租户下存在启用子租户，请先删除子租户',
     )
     expect(confirmDialog).toBeInTheDocument()
     expect(mockListTenants).toHaveBeenCalledTimes(1)

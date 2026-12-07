@@ -5,6 +5,7 @@ import {
   CircleAlertIcon,
   FlaskConicalIcon,
   LogOutIcon,
+  MenuIcon,
   MoreHorizontalIcon,
   PenLineIcon,
   PlusIcon,
@@ -131,6 +132,12 @@ export function ChatPage() {
   // renameTarget 是重命名弹窗的目标会话；null 即弹窗关闭。尚无名称行的
   // 存量会话改名会 404，只在已带业务名的会话上提供入口。
   const [renameTarget, setRenameTarget] = useState<{ id: string } | null>(null)
+  // mobileSidebar 控制窄屏（<md）下的会话侧栏抽屉：桌面侧栏常驻，窄屏
+  // 以遮罩抽屉弹出；切换会话/新建即收起。
+  const [mobileSidebar, setMobileSidebar] = useState(false)
+  useEffect(() => {
+    setMobileSidebar(false)
+  }, [threadId])
   const [renameValue, setRenameValue] = useState('')
   const [renameError, setRenameError] = useState<string | null>(null)
   const [renameBusy, setRenameBusy] = useState(false)
@@ -709,7 +716,17 @@ export function ChatPage() {
 
   return (
     <div className="flex h-full overflow-hidden bg-background">
-      <aside aria-label="会话侧栏" className="flex w-72 shrink-0 flex-col border-r border-sidebar-border bg-sidebar">
+      {/* 窄屏（<md）遮罩抽屉：侧栏 fixed 覆盖 + 点击遮罩收起；md 起维持
+       * 常驻 flex 子元素布局。 */}
+      {mobileSidebar && (
+        <div aria-hidden className="fixed inset-0 z-30 bg-overlay md:hidden" onClick={() => setMobileSidebar(false)} />
+      )}
+      <aside
+        aria-label="会话侧栏"
+        className={`flex w-72 shrink-0 flex-col border-r border-sidebar-border bg-sidebar max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-40 max-md:shadow-lg ${
+          mobileSidebar ? 'max-md:flex' : 'max-md:hidden'
+        }`}
+      >
         <div className="flex items-center gap-2.5 px-5 pt-5 pb-4">
           <GrapeMark className="h-9 w-9" />
           <div className="min-w-0 flex-1">
@@ -735,6 +752,11 @@ export function ChatPage() {
             滚动条出现/消失而挤动消息宽度。 */}
         <nav className="min-h-0 flex-1 overflow-y-scroll px-3 pb-4">
           <ul aria-label="会话列表" className="space-y-1">
+            {threadList.length === 0 && (
+              <li className="px-3 py-8 text-center text-xs text-muted-foreground">
+                暂无会话，发送第一条消息即开始
+              </li>
+            )}
             {threadList.map((session) => {
               const active = session.id === threadId
               const named = (session.name ?? '').trim() !== ''
@@ -757,7 +779,7 @@ export function ChatPage() {
                     </span>
                     <time
                       dateTime={session.updatedAt}
-                      className={`text-xs ${active ? 'text-brand-text-soft' : 'text-muted-foreground'}`}
+                      className={`text-xs ${active ? 'text-brand-text' : 'text-muted-foreground'}`}
                     >
                       {formatTime(session.updatedAt)}
                     </time>
@@ -772,7 +794,7 @@ export function ChatPage() {
                           variant="ghost"
                           size="icon-sm"
                           aria-label={`重命名会话 ${sessionTitle(session)}`}
-                          className="absolute top-1.5 right-1.5 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+                          className="hover-reveal pointer-events-none absolute top-1.5 right-1.5 opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100"
                         >
                           <PenLineIcon aria-hidden className="size-3.5" />
                         </Button>
@@ -852,14 +874,24 @@ export function ChatPage() {
                 maxLength={128}
                 autoFocus
                 onChange={(event) => setRenameValue(event.target.value)}
+                aria-invalid={renameError !== null}
+                aria-describedby={renameError !== null ? 'thread-rename-error' : undefined}
                 onKeyDown={(event) => {
+                  // IME 组合中的 Enter 是候选确认，不触发提交。
+                  if (event.nativeEvent.isComposing || event.keyCode === 229) {
+                    return
+                  }
                   if (event.key === 'Enter') {
                     event.preventDefault()
                     void submitRename()
                   }
                 }}
               />
-              {renameError !== null && <p className="text-sm text-destructive">{renameError}</p>}
+              {renameError !== null && (
+                <p id="thread-rename-error" role="alert" className="text-sm text-destructive">
+                  {renameError}
+                </p>
+              )}
               <DialogFooter>
                 <Button type="button" variant="outline" disabled={renameBusy} onClick={() => setRenameTarget(null)}>
                   取消
@@ -873,9 +905,22 @@ export function ChatPage() {
         </div>
       </aside>
 
-      <section aria-label="对话区" className="flex min-w-0 flex-1 flex-col">
+      <main aria-label="对话区" className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b bg-card px-6">
-          <h1 className="truncate text-base font-semibold text-foreground">Grape AI 对话</h1>
+          <div className="flex min-w-0 items-center gap-1.5">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label="切换会话侧栏"
+              aria-expanded={mobileSidebar}
+              className="md:hidden"
+              onClick={() => setMobileSidebar((v) => !v)}
+            >
+              <MenuIcon aria-hidden className="size-4" />
+            </Button>
+            <h1 className="truncate text-base font-semibold text-foreground">Grape AI 对话</h1>
+          </div>
           <div className="flex shrink-0 items-center gap-1.5">
             <span className="hidden text-sm text-muted-foreground lg:inline">
               欢迎，{user?.nickname || user?.name || '用户'}
@@ -915,7 +960,7 @@ export function ChatPage() {
                   <span
                     aria-hidden
                     className={`size-1.5 rounded-full ${
-                      step.finished ? 'bg-emerald-500' : 'animate-pulse bg-primary'
+                      step.finished ? 'bg-success-text' : 'animate-pulse bg-primary'
                     }`}
                   />
                   {step.name}
@@ -967,6 +1012,11 @@ export function ChatPage() {
                     : undefined
                 }
               />
+              {chat.confirmations.length > 0 && (
+                <p role="status" className="sr-only">
+                  有 {chat.confirmations.length} 个工具请求等待确认
+                </p>
+              )}
               {chat.confirmations.map((confirmation) => (
                 <ConfirmationCard
                   key={confirmation.confirmationId}
@@ -1032,6 +1082,10 @@ export function ChatPage() {
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="输入消息"
                 onKeyDown={(e) => {
+                  // IME 组合中的 Enter 是候选确认，不作为发送。
+                  if (e.nativeEvent.isComposing || e.keyCode === 229) {
+                    return
+                  }
                   if (e.key === 'Enter' && !e.shiftKey) {
                     e.preventDefault()
                     void send()
@@ -1058,7 +1112,7 @@ export function ChatPage() {
             <p className="px-1 pt-1.5 text-center text-xs text-muted-foreground">Enter 发送 · Shift+Enter 换行</p>
           </div>
         </form>
-      </section>
+      </main>
     </div>
   )
 }

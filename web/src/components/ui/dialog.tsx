@@ -55,12 +55,17 @@ function DialogContent({
   return (
     <DialogPortal>
       <DialogOverlay />
-      <div className="pointer-events-none fixed inset-0 z-50 grid place-items-center p-4 overflow-y-auto">
+      {/* 安全居中：place-items-center 在内容高于视口时向上溢出且滚不到
+        * （grid 居中裁剪顶部）。items-start + 内容 my-auto：空间足够时
+        * margin 均分垂直居中，不够时顶对齐随容器滚动，顶部永远可达。
+        * grid-cols-1 显式撑满轨道（隐式 auto 轨道按内容取宽，条目被
+        * max-w 截断时 stretch 回退成左对齐），mx-auto 负责水平居中。 */}
+      <div className="fixed inset-0 z-50 grid grid-cols-1 items-start overflow-y-auto p-4">
         <DialogPrimitive.Content
           data-slot="dialog-content"
           data-size={size}
           className={cn(
-            'pointer-events-auto relative grid w-full max-w-[calc(100%-2rem)] gap-4 rounded-lg border bg-background p-6 shadow-lg duration-200 data-[size=lg]:max-w-2xl data-[size=xl]:max-h-[88vh] data-[size=xl]:max-w-4xl data-[size=sm]:max-w-sm data-[size=default]:sm:max-w-lg data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95',
+            'pointer-events-auto relative mx-auto my-auto grid w-full max-w-[calc(100%-2rem)] gap-4 rounded-lg border bg-background p-6 shadow-lg duration-200 data-[size=lg]:max-w-2xl data-[size=xl]:max-h-[88vh] data-[size=xl]:max-w-4xl data-[size=sm]:max-w-sm data-[size=default]:sm:max-w-lg data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95',
             className
           )}
           {...props}

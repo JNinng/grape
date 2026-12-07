@@ -172,8 +172,9 @@ export function SettingsIndexRedirect() {
   const { loading, visible } = useContext(SettingsAccessContext)
   if (loading) {
     return (
-      <div className="flex min-h-32 items-center justify-center" aria-label="管理模块加载中">
+      <div role="status" className="flex min-h-32 items-center justify-center">
         <Spinner aria-hidden className="size-6" />
+        <span className="sr-only">管理模块加载中</span>
       </div>
     )
   }
@@ -209,6 +210,13 @@ function SettingsLayoutContent() {
   return (
     <SettingsAccessContext.Provider value={{ loading, visible }}>
       <div className="flex h-full overflow-hidden bg-background">
+        {/* 跳到内容捷径：键盘用户免 Tab 穿过整条导航。 */}
+        <a
+          href="#manage-main"
+          className="sr-only focus-visible:not-sr-only focus-visible:absolute focus-visible:top-2 focus-visible:left-2 focus-visible:z-50 focus-visible:rounded-md focus-visible:bg-card focus-visible:px-3 focus-visible:py-1.5 focus-visible:text-sm focus-visible:shadow-md"
+        >
+          跳到管理内容
+        </a>
         <aside aria-label="管理导航" className="flex w-56 shrink-0 flex-col border-r border-sidebar-border bg-sidebar">
           <div className="flex items-center gap-2.5 px-5 pt-5 pb-4">
             <GrapeMark className="h-9 w-9" />
@@ -219,34 +227,43 @@ function SettingsLayoutContent() {
           </div>
           <nav className="min-h-0 flex-1 overflow-y-auto px-3 pb-4" aria-busy={loading}>
             <ul aria-label="管理模块" className="space-y-1">
-              {visible.map((module) => (
-                <li key={module.key}>
-                  {module.path !== undefined ? (
-                    <NavLink
-                      to={module.path}
-                      className={({ isActive }) =>
-                        cn(
-                          'flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition-colors select-none hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sidebar-ring',
-                          isActive ? 'bg-brand-soft text-brand-text hover:bg-brand-soft' : 'text-foreground',
-                        )
-                      }
-                    >
-                      <module.icon aria-hidden className="size-4 shrink-0" />
-                      {module.label}
-                    </NavLink>
-                  ) : (
-                    <span
-                      aria-disabled="true"
-                      title="该模块尚未开放"
-                      className="flex cursor-not-allowed items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-muted-foreground/60 select-none"
-                    >
-                      <module.icon aria-hidden className="size-4 shrink-0" />
-                      {module.label}
-                      <span className="ml-auto text-[10px] leading-none">待接入</span>
-                    </span>
-                  )}
-                </li>
-              ))}
+              {loading
+                ? // 权限码返回前的骨架项：与真实条目同高，避免左栏空置。
+                  Array.from({ length: 6 }, (_, index) => (
+                    <li
+                      key={`skeleton-${index}`}
+                      aria-hidden
+                      className="h-9 animate-pulse rounded-xl bg-sidebar-accent"
+                    />
+                  ))
+                : visible.map((module) => (
+                    <li key={module.key}>
+                      {module.path !== undefined ? (
+                        <NavLink
+                          to={module.path}
+                          className={({ isActive }) =>
+                            cn(
+                              'flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition-colors select-none hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sidebar-ring',
+                              isActive ? 'bg-brand-soft text-brand-text hover:bg-brand-soft' : 'text-foreground',
+                            )
+                          }
+                        >
+                          <module.icon aria-hidden className="size-4 shrink-0" />
+                          {module.label}
+                        </NavLink>
+                      ) : (
+                        <span
+                          aria-disabled="true"
+                          title="该模块尚未开放"
+                          className="flex cursor-not-allowed items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-muted-foreground opacity-60 select-none"
+                        >
+                          <module.icon aria-hidden className="size-4 shrink-0" />
+                          {module.label}
+                          <span className="ml-auto text-[10px] leading-none">待接入</span>
+                        </span>
+                      )}
+                    </li>
+                  ))}
             </ul>
           </nav>
           {/* 工作台是应用主界面（对话页）：设置面提供显式返回入口，
@@ -261,7 +278,7 @@ function SettingsLayoutContent() {
             </Link>
           </div>
         </aside>
-        <main aria-label="管理内容区" className="flex min-w-0 flex-1 flex-col overflow-y-auto">
+        <main id="manage-main" aria-label="管理内容区" className="flex min-w-0 flex-1 flex-col overflow-y-auto">
           <Outlet />
         </main>
       </div>

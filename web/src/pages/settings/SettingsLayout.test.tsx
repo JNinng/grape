@@ -280,7 +280,7 @@ describe('SettingsLayout index redirect', () => {
     )
     renderIndex()
 
-    expect(screen.getByLabelText('管理模块加载中')).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('管理模块加载中')
     expect(screen.queryByText('users-page')).not.toBeInTheDocument()
 
     resolveFetch?.(['sys:role', 'sys:role:query'])
