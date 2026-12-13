@@ -6,7 +6,6 @@ import (
 	auditv1 "grape/api/audit/v1"
 	"grape/internal/biz"
 
-	"google.golang.org/protobuf/types/known/emptypb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -26,7 +25,7 @@ func NewSessionAdminService(uc *biz.SessionUsecase) *SessionAdminService {
 
 // ListSessions 按动态查询协议返回一页租户内会话；协议非法映射为
 // INVALID_ARGUMENT。
-func (s *SessionAdminService) ListSessions(ctx context.Context, req *auditv1.ListSessionsRequest) (*auditv1.SessionAdminSet, error) {
+func (s *SessionAdminService) ListSessions(ctx context.Context, req *auditv1.ListSessionsRequest) (*auditv1.ListSessionsResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -43,7 +42,7 @@ func (s *SessionAdminService) ListSessions(ctx context.Context, req *auditv1.Lis
 	for _, row := range out.Items {
 		items = append(items, toProtoSessionAdmin(row))
 	}
-	return &auditv1.SessionAdminSet{
+	return &auditv1.ListSessionsResponse{
 		Items:      items,
 		Total:      out.Total,
 		HasMore:    out.HasMore,
@@ -53,7 +52,7 @@ func (s *SessionAdminService) ListSessions(ctx context.Context, req *auditv1.Lis
 }
 
 // RevokeSession 按租户内会话 ID 主动撤销（幂等）。
-func (s *SessionAdminService) RevokeSession(ctx context.Context, req *auditv1.RevokeSessionRequest) (*emptypb.Empty, error) {
+func (s *SessionAdminService) RevokeSession(ctx context.Context, req *auditv1.RevokeSessionRequest) (*auditv1.RevokeSessionResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -61,7 +60,7 @@ func (s *SessionAdminService) RevokeSession(ctx context.Context, req *auditv1.Re
 	if err := s.uc.Revoke(ctx, auth, req.GetId()); err != nil {
 		return nil, err
 	}
-	return &emptypb.Empty{}, nil
+	return &auditv1.RevokeSessionResponse{}, nil
 }
 
 // toProtoSessionAdmin 将领域模型转换为 DTO：令牌哈希不随行（模型不携带），

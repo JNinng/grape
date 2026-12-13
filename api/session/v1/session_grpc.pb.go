@@ -35,17 +35,17 @@ type SessionServiceClient interface {
 	// Login 校验用户名与口令并签发会话：口令按库内算法标识校验，通过
 	// 且非当前首选算法时透明重哈希（算法平滑升级）。失败统一返回
 	// INVALID_CREDENTIALS（防枚举）；账号禁用返回 USER_DISABLED。
-	Login(ctx context.Context, in *LoginRequest, opts ...grpc.CallOption) (*LoginReply, error)
+	Login(ctx context.Context, in *LoginRequest, opts ...grpc.CallOption) (*LoginResponse, error)
 	// Refresh 以刷新令牌轮换一对新令牌：访问令牌与刷新令牌都是独立
 	// 随机值，旧刷新令牌随即失效。刷新令牌无效/过期/已轮换返回
 	// SESSION_INVALID。
-	Refresh(ctx context.Context, in *RefreshRequest, opts ...grpc.CallOption) (*LoginReply, error)
+	Refresh(ctx context.Context, in *RefreshRequest, opts ...grpc.CallOption) (*RefreshResponse, error)
 	// Logout 撤销当前请求所持访问令牌所属的登录会话，会话级撤销同时使
 	// 该会话的刷新令牌失效。端点免认证（凭据就是令牌本身，且重复登出
 	// 必须幂等）：缺 Authorization 头或格式非法返回 SESSION_INVALID；
 	// 令牌对应会话已撤销、不存在或不匹配时同样成功返回（无内容可撤销，
 	// 也不泄露会话状态），重放登出不报错。
-	Logout(ctx context.Context, in *LogoutRequest, opts ...grpc.CallOption) (*LogoutReply, error)
+	Logout(ctx context.Context, in *LogoutRequest, opts ...grpc.CallOption) (*LogoutResponse, error)
 }
 
 type sessionServiceClient struct {
@@ -56,9 +56,9 @@ func NewSessionServiceClient(cc grpc.ClientConnInterface) SessionServiceClient {
 	return &sessionServiceClient{cc}
 }
 
-func (c *sessionServiceClient) Login(ctx context.Context, in *LoginRequest, opts ...grpc.CallOption) (*LoginReply, error) {
+func (c *sessionServiceClient) Login(ctx context.Context, in *LoginRequest, opts ...grpc.CallOption) (*LoginResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(LoginReply)
+	out := new(LoginResponse)
 	err := c.cc.Invoke(ctx, SessionService_Login_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -66,9 +66,9 @@ func (c *sessionServiceClient) Login(ctx context.Context, in *LoginRequest, opts
 	return out, nil
 }
 
-func (c *sessionServiceClient) Refresh(ctx context.Context, in *RefreshRequest, opts ...grpc.CallOption) (*LoginReply, error) {
+func (c *sessionServiceClient) Refresh(ctx context.Context, in *RefreshRequest, opts ...grpc.CallOption) (*RefreshResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(LoginReply)
+	out := new(RefreshResponse)
 	err := c.cc.Invoke(ctx, SessionService_Refresh_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -76,9 +76,9 @@ func (c *sessionServiceClient) Refresh(ctx context.Context, in *RefreshRequest, 
 	return out, nil
 }
 
-func (c *sessionServiceClient) Logout(ctx context.Context, in *LogoutRequest, opts ...grpc.CallOption) (*LogoutReply, error) {
+func (c *sessionServiceClient) Logout(ctx context.Context, in *LogoutRequest, opts ...grpc.CallOption) (*LogoutResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(LogoutReply)
+	out := new(LogoutResponse)
 	err := c.cc.Invoke(ctx, SessionService_Logout_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -97,17 +97,17 @@ type SessionServiceServer interface {
 	// Login 校验用户名与口令并签发会话：口令按库内算法标识校验，通过
 	// 且非当前首选算法时透明重哈希（算法平滑升级）。失败统一返回
 	// INVALID_CREDENTIALS（防枚举）；账号禁用返回 USER_DISABLED。
-	Login(context.Context, *LoginRequest) (*LoginReply, error)
+	Login(context.Context, *LoginRequest) (*LoginResponse, error)
 	// Refresh 以刷新令牌轮换一对新令牌：访问令牌与刷新令牌都是独立
 	// 随机值，旧刷新令牌随即失效。刷新令牌无效/过期/已轮换返回
 	// SESSION_INVALID。
-	Refresh(context.Context, *RefreshRequest) (*LoginReply, error)
+	Refresh(context.Context, *RefreshRequest) (*RefreshResponse, error)
 	// Logout 撤销当前请求所持访问令牌所属的登录会话，会话级撤销同时使
 	// 该会话的刷新令牌失效。端点免认证（凭据就是令牌本身，且重复登出
 	// 必须幂等）：缺 Authorization 头或格式非法返回 SESSION_INVALID；
 	// 令牌对应会话已撤销、不存在或不匹配时同样成功返回（无内容可撤销，
 	// 也不泄露会话状态），重放登出不报错。
-	Logout(context.Context, *LogoutRequest) (*LogoutReply, error)
+	Logout(context.Context, *LogoutRequest) (*LogoutResponse, error)
 	mustEmbedUnimplementedSessionServiceServer()
 }
 
@@ -118,13 +118,13 @@ type SessionServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedSessionServiceServer struct{}
 
-func (UnimplementedSessionServiceServer) Login(context.Context, *LoginRequest) (*LoginReply, error) {
+func (UnimplementedSessionServiceServer) Login(context.Context, *LoginRequest) (*LoginResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Login not implemented")
 }
-func (UnimplementedSessionServiceServer) Refresh(context.Context, *RefreshRequest) (*LoginReply, error) {
+func (UnimplementedSessionServiceServer) Refresh(context.Context, *RefreshRequest) (*RefreshResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Refresh not implemented")
 }
-func (UnimplementedSessionServiceServer) Logout(context.Context, *LogoutRequest) (*LogoutReply, error) {
+func (UnimplementedSessionServiceServer) Logout(context.Context, *LogoutRequest) (*LogoutResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Logout not implemented")
 }
 func (UnimplementedSessionServiceServer) mustEmbedUnimplementedSessionServiceServer() {}

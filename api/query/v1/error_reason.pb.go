@@ -26,20 +26,20 @@ type ErrorReason int32
 
 const (
 	// 缺省值，不使用。
-	ErrorReason_QUERY_UNSPECIFIED ErrorReason = 0
+	ErrorReason_ERROR_REASON_QUERY_UNSPECIFIED ErrorReason = 0
 	// 请求的能力 schema 资源未收录（未暴露动态 List 的资源）。
-	ErrorReason_QUERY_RESOURCE_UNKNOWN ErrorReason = 1
+	ErrorReason_ERROR_REASON_QUERY_RESOURCE_UNKNOWN ErrorReason = 1
 )
 
 // Enum value maps for ErrorReason.
 var (
 	ErrorReason_name = map[int32]string{
-		0: "QUERY_UNSPECIFIED",
-		1: "QUERY_RESOURCE_UNKNOWN",
+		0: "ERROR_REASON_QUERY_UNSPECIFIED",
+		1: "ERROR_REASON_QUERY_RESOURCE_UNKNOWN",
 	}
 	ErrorReason_value = map[string]int32{
-		"QUERY_UNSPECIFIED":      0,
-		"QUERY_RESOURCE_UNKNOWN": 1,
+		"ERROR_REASON_QUERY_UNSPECIFIED":      0,
+		"ERROR_REASON_QUERY_RESOURCE_UNKNOWN": 1,
 	}
 )
 
@@ -74,10 +74,10 @@ var File_query_v1_error_reason_proto protoreflect.FileDescriptor
 
 const file_query_v1_error_reason_proto_rawDesc = "" +
 	"\n" +
-	"\x1bquery/v1/error_reason.proto\x12\bquery.v1*@\n" +
-	"\vErrorReason\x12\x15\n" +
-	"\x11QUERY_UNSPECIFIED\x10\x00\x12\x1a\n" +
-	"\x16QUERY_RESOURCE_UNKNOWN\x10\x01BA\n" +
+	"\x1bquery/v1/error_reason.proto\x12\bquery.v1*Z\n" +
+	"\vErrorReason\x12\"\n" +
+	"\x1eERROR_REASON_QUERY_UNSPECIFIED\x10\x00\x12'\n" +
+	"#ERROR_REASON_QUERY_RESOURCE_UNKNOWN\x10\x01BA\n" +
 	"\x19io.grpc.examples.query.v1P\x01Z\x15grape/api/query/v1;v1\xa2\x02\n" +
 	"APIQueryV1b\x06proto3"
 

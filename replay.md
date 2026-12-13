@@ -301,7 +301,7 @@ session_id（会话）
 - 留痕面与原文反查看两面权限：留痕查询（`retrieval-logs` 等）只要认证
   与租户成立即可读；`documents/chunks/{chunk_id}` 走知识库查询权限
   （`sys:knowledge:query`，与 `GetDocument` 同码）。缺该权限时反查返回
-  403（`PERM_ACCESS_DENIED`），复现页浮层提示「无权限查看该内容」，留痕
+  403（`ERROR_REASON_PERM_ACCESS_DENIED`），复现页浮层提示「无权限查看该内容」，留痕
   行、阶段时间线与候选项照常渲染——有留痕可看、无权限不得读原文是本面
   的既定口径，不另设只读码。
 

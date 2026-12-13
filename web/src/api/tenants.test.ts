@@ -77,7 +77,7 @@ function tenantDTO(overrides: Record<string, unknown> = {}): Record<string, unkn
 
 describe('createTenant', () => {
   it('posts_the_wrapped_tenant_message_and_preserves_int64_strings', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, tenantDTO()))
+    fetchMock.mockResolvedValue(jsonResponse(200, { tenant: tenantDTO() }))
 
     const created = await createTenant({
       status: 1,
@@ -109,19 +109,19 @@ describe('createTenant', () => {
 
   it('propagates_the_duplicate_tenant_conflict', async () => {
     fetchMock.mockResolvedValue(
-      jsonResponse(409, { reason: 'TENANT_ALREADY_EXISTS', message: 'tenant already exists' }),
+      jsonResponse(409, { reason: 'ERROR_REASON_TENANT_ALREADY_EXISTS', message: 'tenant already exists' }),
     )
 
     await expect(createTenant({ code: 'demo', name: '演示租户' })).rejects.toMatchObject({
       message: 'tenant already exists',
-      reason: 'TENANT_ALREADY_EXISTS',
+      reason: 'ERROR_REASON_TENANT_ALREADY_EXISTS',
     })
   })
 })
 
 describe('fetchTenant', () => {
   it('gets_the_tenant_by_id_path', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, tenantDTO()))
+    fetchMock.mockResolvedValue(jsonResponse(200, { tenant: tenantDTO() }))
 
     const tenant = await fetchTenant('t-0123456789abcd')
 
@@ -132,7 +132,7 @@ describe('fetchTenant', () => {
 
   it('propagates_the_not_found_message', async () => {
     fetchMock.mockResolvedValue(
-      jsonResponse(404, { reason: 'TENANT_NOT_FOUND', message: 'tenant not found' }),
+      jsonResponse(404, { reason: 'ERROR_REASON_TENANT_NOT_FOUND', message: 'tenant not found' }),
     )
 
     await expect(fetchTenant('t-missing')).rejects.toThrow('tenant not found')
@@ -170,7 +170,7 @@ describe('listTenants', () => {
 
 describe('updateTenant', () => {
   it('puts_the_tenant_message_as_the_request_body_without_identity_columns', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, tenantDTO({ name: '演示租户改' })))
+    fetchMock.mockResolvedValue(jsonResponse(200, { tenant: tenantDTO({ name: '演示租户改' }) }))
 
     await updateTenant({
       id: 't-0123456789abcd',
@@ -199,7 +199,7 @@ describe('updateTenant', () => {
 
   it('propagates_the_invalid_argument_rejection', async () => {
     fetchMock.mockResolvedValue(
-      jsonResponse(400, { reason: 'TENANT_INVALID_ARGUMENT', message: 'invalid tenant argument' }),
+      jsonResponse(400, { reason: 'ERROR_REASON_TENANT_INVALID_ARGUMENT', message: 'invalid tenant argument' }),
     )
 
     await expect(updateTenant({ id: 't-1', status: 1, name: '' })).rejects.toThrow(
@@ -220,18 +220,18 @@ describe('deleteTenant', () => {
 
   it('propagates_the_has_children_rejection', async () => {
     fetchMock.mockResolvedValue(
-      jsonResponse(409, { reason: 'TENANT_HAS_CHILDREN', message: 'tenant has active children' }),
+      jsonResponse(409, { reason: 'ERROR_REASON_TENANT_HAS_CHILDREN', message: 'tenant has active children' }),
     )
 
     await expect(deleteTenant('t-0123456789abcd')).rejects.toMatchObject({
       message: 'tenant has active children',
-      reason: 'TENANT_HAS_CHILDREN',
+      reason: 'ERROR_REASON_TENANT_HAS_CHILDREN',
     })
   })
 
   it('propagates_the_not_found_rejection', async () => {
     fetchMock.mockResolvedValue(
-      jsonResponse(404, { reason: 'TENANT_NOT_FOUND', message: 'tenant not found' }),
+      jsonResponse(404, { reason: 'ERROR_REASON_TENANT_NOT_FOUND', message: 'tenant not found' }),
     )
 
     await expect(deleteTenant('t-missing')).rejects.toThrow('tenant not found')
@@ -240,7 +240,7 @@ describe('deleteTenant', () => {
 
 describe('disableTenant', () => {
   it('posts_to_the_disable_path', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, tenantDTO({ status: 0 })))
+    fetchMock.mockResolvedValue(jsonResponse(200, { tenant: tenantDTO({ status: 0 }) }))
 
     const tenant = await disableTenant('t-0123456789abcd')
 
@@ -252,7 +252,7 @@ describe('disableTenant', () => {
   it('propagates_the_self_tenant_rejection', async () => {
     fetchMock.mockResolvedValue(
       jsonResponse(400, {
-        reason: 'TENANT_INVALID_ARGUMENT',
+        reason: 'ERROR_REASON_TENANT_INVALID_ARGUMENT',
         message: 'invalid tenant argument',
       }),
     )
@@ -263,7 +263,7 @@ describe('disableTenant', () => {
 
 describe('restoreTenant', () => {
   it('posts_to_the_restore_path', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, tenantDTO({ status: 1 })))
+    fetchMock.mockResolvedValue(jsonResponse(200, { tenant: tenantDTO({ status: 1 }) }))
 
     const tenant = await restoreTenant('t-0123456789abcd')
 
@@ -274,7 +274,7 @@ describe('restoreTenant', () => {
 
   it('propagates_the_not_found_rejection', async () => {
     fetchMock.mockResolvedValue(
-      jsonResponse(404, { reason: 'TENANT_NOT_FOUND', message: 'tenant not found' }),
+      jsonResponse(404, { reason: 'ERROR_REASON_TENANT_NOT_FOUND', message: 'tenant not found' }),
     )
 
     await expect(restoreTenant('t-missing')).rejects.toThrow('tenant not found')

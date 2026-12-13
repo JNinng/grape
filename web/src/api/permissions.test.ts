@@ -53,7 +53,7 @@ describe('fetchMyPermissions', () => {
 
   it('propagates_the_access_denied_error_on_403', async () => {
     fetchMock.mockResolvedValue(
-      jsonResponse(403, { code: 403, reason: 'PERM_ACCESS_DENIED', message: 'permission denied' }),
+      jsonResponse(403, { code: 403, reason: 'ERROR_REASON_PERM_ACCESS_DENIED', message: 'permission denied' }),
     )
 
     await expect(fetchMyPermissions()).rejects.toThrow('permission denied')

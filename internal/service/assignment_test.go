@@ -105,9 +105,9 @@ func TestUserServiceAssignmentFailsClosedWithoutIdentity(t *testing.T) {
 			_, err := svc.SetUserRoles(ctx, &userv1.SetUserRolesRequest{UserId: 1, ExpectedVersion: "v"})
 			return err
 		}},
-		{"owner user", func() error { _, err := svc.ListOwnerUserOptions(ctx, &userv1.ListOwnerOptionsRequest{}); return err }},
-		{"owner dept", func() error { _, err := svc.ListOwnerDeptOptions(ctx, &userv1.ListOwnerOptionsRequest{}); return err }},
-		{"owner group", func() error { _, err := svc.ListOwnerGroupOptions(ctx, &userv1.ListOwnerOptionsRequest{}); return err }},
+		{"owner user", func() error { _, err := svc.ListOwnerUserOptions(ctx, &userv1.ListOwnerUserOptionsRequest{}); return err }},
+		{"owner dept", func() error { _, err := svc.ListOwnerDeptOptions(ctx, &userv1.ListOwnerDeptOptionsRequest{}); return err }},
+		{"owner group", func() error { _, err := svc.ListOwnerGroupOptions(ctx, &userv1.ListOwnerGroupOptionsRequest{}); return err }},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -208,7 +208,7 @@ func TestOwnerOptionsEndpoints(t *testing.T) {
 	auth := biz.Identity{TenantID: "t-1", UserID: 9}
 	ctx := biz.WithIdentity(context.Background(), auth)
 
-	userOut, err := svc.ListOwnerUserOptions(ctx, &userv1.ListOwnerOptionsRequest{})
+	userOut, err := svc.ListOwnerUserOptions(ctx, &userv1.ListOwnerUserOptionsRequest{})
 	if err != nil || repo.lastOwnerKind != "user" {
 		t.Fatalf("owner user = (%q, %v)", repo.lastOwnerKind, err)
 	}
@@ -216,10 +216,10 @@ func TestOwnerOptionsEndpoints(t *testing.T) {
 		t.Fatalf("owner user option = %+v, query = %+v", userOut.GetItems(), repo.ownerQ)
 	}
 
-	if _, err := svc.ListOwnerDeptOptions(ctx, &userv1.ListOwnerOptionsRequest{}); err != nil || repo.lastOwnerKind != "dept" {
+	if _, err := svc.ListOwnerDeptOptions(ctx, &userv1.ListOwnerDeptOptionsRequest{}); err != nil || repo.lastOwnerKind != "dept" {
 		t.Fatalf("owner dept = (%q, %v)", repo.lastOwnerKind, err)
 	}
-	if _, err := svc.ListOwnerGroupOptions(ctx, &userv1.ListOwnerOptionsRequest{}); err != nil || repo.lastOwnerKind != "group" {
+	if _, err := svc.ListOwnerGroupOptions(ctx, &userv1.ListOwnerGroupOptionsRequest{}); err != nil || repo.lastOwnerKind != "group" {
 		t.Fatalf("owner group = (%q, %v)", repo.lastOwnerKind, err)
 	}
 	if repo.gotAuth != auth || repo.ownerCalls != 3 {

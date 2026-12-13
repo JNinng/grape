@@ -18,7 +18,7 @@ service SessionService {
   // Login 校验用户名与口令并签发会话：口令按库内算法标识校验，通过
   // 且非当前首选算法时透明重哈希（算法平滑升级）。失败统一返回
   // INVALID_CREDENTIALS（防枚举）；账号禁用返回 USER_DISABLED。
-  rpc Login (LoginRequest) returns (LoginReply) {
+  rpc Login (LoginRequest) returns (LoginResponse) {
     option (google.api.http) = {
       post: "/v1/auth/login"
       body: "*"
@@ -28,7 +28,7 @@ service SessionService {
   // Refresh 以刷新令牌轮换一对新令牌：访问令牌与刷新令牌都是独立
   // 随机值，旧刷新令牌随即失效。刷新令牌无效/过期/已轮换返回
   // SESSION_INVALID。
-  rpc Refresh (RefreshRequest) returns (LoginReply) {
+  rpc Refresh (RefreshRequest) returns (RefreshResponse) {
     option (google.api.http) = {
       post: "/v1/auth/refresh"
       body: "*"
@@ -40,7 +40,7 @@ service SessionService {
   // 必须幂等）：缺 Authorization 头或格式非法返回 SESSION_INVALID；
   // 令牌对应会话已撤销、不存在或不匹配时同样成功返回（无内容可撤销，
   // 也不泄露会话状态），重放登出不报错。
-  rpc Logout (LogoutRequest) returns (LogoutReply) {
+  rpc Logout (LogoutRequest) returns (LogoutResponse) {
     option (google.api.http) = {
       post: "/v1/auth/logout"
       body: "*"
@@ -74,8 +74,22 @@ message SessionUser {
   string nickname = 4;
 }
 
-// LoginReply 是登录/刷新的输出。
-message LoginReply {
+// LoginResponse 是 SessionService.Login 的输出。
+message LoginResponse {
+  // 令牌类型，固定 "Bearer"，经 Authorization: Bearer 头携带。
+  string token_type = 1;
+  // 明文访问令牌，仅本次响应返回。
+  string access_token = 2;
+  // 明文刷新令牌，仅本次响应返回；下一次轮换后失效。
+  string refresh_token = 3;
+  // 访问令牌过期时间（存储介质时钟）。
+  google.protobuf.Timestamp expires_at = 4;
+  // 会话所属用户摘要。
+  SessionUser user = 5;
+}
+
+// RefreshResponse 是 SessionService.Refresh 的输出。
+message RefreshResponse {
   // 令牌类型，固定 "Bearer"，经 Authorization: Bearer 头携带。
   string token_type = 1;
   // 明文访问令牌，仅本次响应返回。
@@ -99,7 +113,7 @@ message RefreshRequest {
 message LogoutRequest {
 }
 
-// LogoutReply 是 SessionService.Logout 的输出：无字段。幂等语义下
+// LogoutResponse 是 SessionService.Logout 的输出：无字段。幂等语义下
 // 令牌已撤销或无对应会话时同样返回空响应。
-message LogoutReply {
+message LogoutResponse {
 }

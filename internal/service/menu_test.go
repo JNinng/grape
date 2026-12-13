@@ -90,8 +90,8 @@ func TestMenuServiceReadsIdentityFromContext(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get menu: %v", err)
 	}
-	if out.GetId() != 5 {
-		t.Fatalf("menu id = %d, want 5", out.GetId())
+	if out.GetMenu().GetId() != 5 {
+		t.Fatalf("menu id = %d, want 5", out.GetMenu().GetId())
 	}
 	if repo.callsCount != 1 || repo.gotAuth != auth {
 		t.Fatalf("usecase auth = %+v (calls %d), want %+v once", repo.gotAuth, repo.callsCount, auth)
@@ -145,8 +145,8 @@ func TestMenuServiceCreateMenuSuperMapsOptionalFieldsAndNormalizesStatus(t *test
 	if err != nil {
 		t.Fatalf("create menu super: %v", err)
 	}
-	if out.GetId() != 9 {
-		t.Fatalf("id = %d, want 9", out.GetId())
+	if out.GetMenu().GetId() != 9 {
+		t.Fatalf("id = %d, want 9", out.GetMenu().GetId())
 	}
 	created := repo.created
 	if created == nil {

@@ -93,19 +93,6 @@ message Option {
   bool assigned = 5;
 }
 
-// OptionSet 是选项来源的一页结果。total v1 不返回（以 limit+1 判定
-// has_more），保留字段供未来来源使用。
-message OptionSet {
-  // 本页候选项；零命中时键省略（空集合不输出），客户端按空数组处理。
-  repeated Option items = 1;
-  // 是否还有后续页。
-  bool has_more = 2;
-  // 匹配总数；v1 不使用。
-  optional int64 total = 3;
-  // 当前页码；服务端归一化后的值。
-  int32 page = 4;
-}
-
 // QueryService 提供动态 List 的能力 schema 出口：前端据此渲染查询组件。
 // schema 是（生成期元数据，能力收窄选项）的确定性纯函数，同一资源恒产出
 // 字节级相同结果，内容 hash 可作 ETag。资源仅收录已暴露动态 List 的表；
@@ -113,7 +100,7 @@ message OptionSet {
 service QueryService {
   // GetListSchema 返回资源的 List 能力 schema（字段、操作符、排序、分页配置）。
   // 请求的资源未收录时返回 INVALID_ARGUMENT。
-  rpc GetListSchema (GetListSchemaRequest) returns (ListSchema) {
+  rpc GetListSchema (GetListSchemaRequest) returns (GetListSchemaResponse) {
     option (google.api.http) = {
       get: "/v1/query/schema"
     };
@@ -126,11 +113,11 @@ message GetListSchemaRequest {
   string resource = 1 [(google.api.field_behavior) = REQUIRED];
 }
 
-// ListSchema 是动态 List 查询的能力契约，镜像存储层 dynq.ResourceSchema。
-// fields 是展示字段集合：非 @internal 且未被查询选项禁用的字段；visibility
-// 为 hidden 的字段仍会出现（前端默认收起）。JSON 键统一小驼峰，与存储层
-// schema 的 JSON 协议一致。
-message ListSchema {
+// GetListSchemaResponse 是动态 List 查询的能力契约，镜像存储层
+// dynq.ResourceSchema。fields 是展示字段集合：非 @internal 且未被查询选项
+// 禁用的字段；visibility 为 hidden 的字段仍会出现（前端默认收起）。JSON 键
+// 统一小驼峰，与存储层 schema 的 JSON 协议一致。
+message GetListSchemaResponse {
   // 资源名（存储表名）。
   string resource = 1;
   // schema 内容 hash（确定性纯函数），可作 ETag 缓存协商。
@@ -196,8 +183,9 @@ message ListSchemaFieldOption {
 // label_key 命名的顶层字段。
 //
 // 本声明只服务 query-filter 的字段级选项来源；用户分配选择器使用的
-// OptionQuery / Option / OptionSet 是并行的独立接口，不接入本字段
-// （选择器端点按分配动作设权限码，不复用动态查询的选项源解析）。
+// OptionQuery / Option（以及各选择器端点的专用 Response 消息）是并行的
+// 独立接口，不接入本字段（选择器端点按分配动作设权限码，不复用动态查询
+// 的选项源解析）。
 message ListSchemaFieldAPI {
   // 相对前端 baseURL 的路径；查询参数由前端按协议拼接。
   string endpoint = 1;

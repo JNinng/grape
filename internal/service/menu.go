@@ -6,7 +6,6 @@ import (
 	permv1 "grape/api/perm/v1"
 	"grape/internal/biz"
 
-	"google.golang.org/protobuf/types/known/emptypb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -26,7 +25,7 @@ func NewMenuService(uc *biz.MenuUsecase) *MenuService {
 }
 
 // GetMenuTree 返回当前租户内全部未删除菜单的树形结构。
-func (s *MenuService) GetMenuTree(ctx context.Context, req *permv1.GetMenuTreeRequest) (*permv1.MenuTreeReply, error) {
+func (s *MenuService) GetMenuTree(ctx context.Context, req *permv1.GetMenuTreeRequest) (*permv1.GetMenuTreeResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -35,14 +34,14 @@ func (s *MenuService) GetMenuTree(ctx context.Context, req *permv1.GetMenuTreeRe
 	if err != nil {
 		return nil, err
 	}
-	return &permv1.MenuTreeReply{
+	return &permv1.GetMenuTreeResponse{
 		Roots: toProtoMenuNodes(roots),
 		Total: int64(total),
 	}, nil
 }
 
 // GetMenu 按 id 查询单个菜单。
-func (s *MenuService) GetMenu(ctx context.Context, req *permv1.GetMenuRequest) (*permv1.Menu, error) {
+func (s *MenuService) GetMenu(ctx context.Context, req *permv1.GetMenuRequest) (*permv1.GetMenuResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -51,12 +50,12 @@ func (s *MenuService) GetMenu(ctx context.Context, req *permv1.GetMenuRequest) (
 	if err != nil {
 		return nil, err
 	}
-	return toProtoMenu(out), nil
+	return &permv1.GetMenuResponse{Menu: toProtoMenu(out)}, nil
 }
 
 // CreateMenuSuper 创建菜单（super 面）。permission_code/menu_type 在
 // 创建时生效（身份/类型列，创建后不可变）。
-func (s *MenuService) CreateMenuSuper(ctx context.Context, req *permv1.CreateMenuSuperRequest) (*permv1.Menu, error) {
+func (s *MenuService) CreateMenuSuper(ctx context.Context, req *permv1.CreateMenuSuperRequest) (*permv1.CreateMenuSuperResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -81,14 +80,14 @@ func (s *MenuService) CreateMenuSuper(ctx context.Context, req *permv1.CreateMen
 	if err != nil {
 		return nil, err
 	}
-	return toProtoMenu(out), nil
+	return &permv1.CreateMenuSuperResponse{Menu: toProtoMenu(out)}, nil
 }
 
 // UpdateMenuSuper 覆盖可变字段（name、status、icon、route_path、
 // component、permission_expr、sort_order、remark）；status 必填（optional
 // 传达禁用语义），permission_code/menu_type/parent_id 在输入中被忽略
 // （身份/类型/结构列）。
-func (s *MenuService) UpdateMenuSuper(ctx context.Context, req *permv1.UpdateMenuSuperRequest) (*permv1.Menu, error) {
+func (s *MenuService) UpdateMenuSuper(ctx context.Context, req *permv1.UpdateMenuSuperRequest) (*permv1.UpdateMenuSuperResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -111,11 +110,11 @@ func (s *MenuService) UpdateMenuSuper(ctx context.Context, req *permv1.UpdateMen
 	if err != nil {
 		return nil, err
 	}
-	return toProtoMenu(out), nil
+	return &permv1.UpdateMenuSuperResponse{Menu: toProtoMenu(out)}, nil
 }
 
 // MoveMenuSuper 移动菜单到新父级；parent_id 未设置表示移为根菜单。
-func (s *MenuService) MoveMenuSuper(ctx context.Context, req *permv1.MoveMenuSuperRequest) (*permv1.Menu, error) {
+func (s *MenuService) MoveMenuSuper(ctx context.Context, req *permv1.MoveMenuSuperRequest) (*permv1.MoveMenuSuperResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -124,11 +123,11 @@ func (s *MenuService) MoveMenuSuper(ctx context.Context, req *permv1.MoveMenuSup
 	if err != nil {
 		return nil, err
 	}
-	return toProtoMenu(out), nil
+	return &permv1.MoveMenuSuperResponse{Menu: toProtoMenu(out)}, nil
 }
 
 // DeleteMenuSuper 软删除菜单。
-func (s *MenuService) DeleteMenuSuper(ctx context.Context, req *permv1.DeleteMenuSuperRequest) (*emptypb.Empty, error) {
+func (s *MenuService) DeleteMenuSuper(ctx context.Context, req *permv1.DeleteMenuSuperRequest) (*permv1.DeleteMenuSuperResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -136,7 +135,7 @@ func (s *MenuService) DeleteMenuSuper(ctx context.Context, req *permv1.DeleteMen
 	if err := s.uc.DeleteMenuSuper(ctx, auth, req.GetId()); err != nil {
 		return nil, err
 	}
-	return &emptypb.Empty{}, nil
+	return &permv1.DeleteMenuSuperResponse{}, nil
 }
 
 // toProtoMenu 将领域模型转换为 DTO。

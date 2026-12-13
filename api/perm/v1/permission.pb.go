@@ -60,8 +60,8 @@ func (*GetMyPermissionsRequest) Descriptor() ([]byte, []int) {
 	return file_perm_v1_permission_proto_rawDescGZIP(), []int{0}
 }
 
-// GetMyPermissionsReply 是 PermissionService.GetMyPermissions 的输出。
-type GetMyPermissionsReply struct {
+// GetMyPermissionsResponse 是 PermissionService.GetMyPermissions 的输出。
+type GetMyPermissionsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// 当前用户持有的功能权限码集合（去重升序）；为空时键省略（空集合不
 	// 输出），客户端按空数组处理。
@@ -70,20 +70,20 @@ type GetMyPermissionsReply struct {
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *GetMyPermissionsReply) Reset() {
-	*x = GetMyPermissionsReply{}
+func (x *GetMyPermissionsResponse) Reset() {
+	*x = GetMyPermissionsResponse{}
 	mi := &file_perm_v1_permission_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *GetMyPermissionsReply) String() string {
+func (x *GetMyPermissionsResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*GetMyPermissionsReply) ProtoMessage() {}
+func (*GetMyPermissionsResponse) ProtoMessage() {}
 
-func (x *GetMyPermissionsReply) ProtoReflect() protoreflect.Message {
+func (x *GetMyPermissionsResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_perm_v1_permission_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -95,12 +95,12 @@ func (x *GetMyPermissionsReply) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use GetMyPermissionsReply.ProtoReflect.Descriptor instead.
-func (*GetMyPermissionsReply) Descriptor() ([]byte, []int) {
+// Deprecated: Use GetMyPermissionsResponse.ProtoReflect.Descriptor instead.
+func (*GetMyPermissionsResponse) Descriptor() ([]byte, []int) {
 	return file_perm_v1_permission_proto_rawDescGZIP(), []int{1}
 }
 
-func (x *GetMyPermissionsReply) GetCodes() []string {
+func (x *GetMyPermissionsResponse) GetCodes() []string {
 	if x != nil {
 		return x.Codes
 	}
@@ -112,11 +112,11 @@ var File_perm_v1_permission_proto protoreflect.FileDescriptor
 const file_perm_v1_permission_proto_rawDesc = "" +
 	"\n" +
 	"\x18perm/v1/permission.proto\x12\aperm.v1\x1a\x1cgoogle/api/annotations.proto\"\x19\n" +
-	"\x17GetMyPermissionsRequest\"-\n" +
-	"\x15GetMyPermissionsReply\x12\x14\n" +
-	"\x05codes\x18\x01 \x03(\tR\x05codes2\x87\x01\n" +
-	"\x11PermissionService\x12r\n" +
-	"\x10GetMyPermissions\x12 .perm.v1.GetMyPermissionsRequest\x1a\x1e.perm.v1.GetMyPermissionsReply\"\x1c\x82\xd3\xe4\x93\x02\x16\x12\x14/v1/permissions/mineBC\n" +
+	"\x17GetMyPermissionsRequest\"0\n" +
+	"\x18GetMyPermissionsResponse\x12\x14\n" +
+	"\x05codes\x18\x01 \x03(\tR\x05codes2\x8a\x01\n" +
+	"\x11PermissionService\x12u\n" +
+	"\x10GetMyPermissions\x12 .perm.v1.GetMyPermissionsRequest\x1a!.perm.v1.GetMyPermissionsResponse\"\x1c\x82\xd3\xe4\x93\x02\x16\x12\x14/v1/permissions/mineBC\n" +
 	"\x18io.grpc.examples.perm.v1B\x0fPermissionProtoP\x01Z\x14grape/api/perm/v1;v1b\x06proto3"
 
 var (
@@ -133,12 +133,12 @@ func file_perm_v1_permission_proto_rawDescGZIP() []byte {
 
 var file_perm_v1_permission_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
 var file_perm_v1_permission_proto_goTypes = []any{
-	(*GetMyPermissionsRequest)(nil), // 0: perm.v1.GetMyPermissionsRequest
-	(*GetMyPermissionsReply)(nil),   // 1: perm.v1.GetMyPermissionsReply
+	(*GetMyPermissionsRequest)(nil),  // 0: perm.v1.GetMyPermissionsRequest
+	(*GetMyPermissionsResponse)(nil), // 1: perm.v1.GetMyPermissionsResponse
 }
 var file_perm_v1_permission_proto_depIdxs = []int32{
 	0, // 0: perm.v1.PermissionService.GetMyPermissions:input_type -> perm.v1.GetMyPermissionsRequest
-	1, // 1: perm.v1.PermissionService.GetMyPermissions:output_type -> perm.v1.GetMyPermissionsReply
+	1, // 1: perm.v1.PermissionService.GetMyPermissions:output_type -> perm.v1.GetMyPermissionsResponse
 	1, // [1:2] is the sub-list for method output_type
 	0, // [0:1] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name

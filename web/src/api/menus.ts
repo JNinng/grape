@@ -131,7 +131,7 @@ export async function createMenu(menu: CreateMenuInput): Promise<MenuDTO> {
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as MenuDTO
+  return ((await res.json()) as { menu: MenuDTO }).menu
 }
 
 // fetchMenu 调用 GET /v1/menus/{id}：跨租户不可见等同不存在（404 语义）。
@@ -140,7 +140,7 @@ export async function fetchMenu(id: string): Promise<MenuDTO> {
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as MenuDTO
+  return ((await res.json()) as { menu: MenuDTO }).menu
 }
 
 // updateMenu 调用 PUT /v1/menus/update（body: "menu"，覆盖可变字段）。
@@ -153,7 +153,7 @@ export async function updateMenu(menu: UpdateMenuInput): Promise<MenuDTO> {
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as MenuDTO
+  return ((await res.json()) as { menu: MenuDTO }).menu
 }
 
 // moveMenu 调用 PUT /v1/menus/move（body: "*"）；parentId 缺省表示移为
@@ -167,7 +167,7 @@ export async function moveMenu(id: string, parentId?: string): Promise<MenuDTO> 
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as MenuDTO
+  return ((await res.json()) as { menu: MenuDTO }).menu
 }
 
 // deleteMenu 调用 DELETE /v1/menus/{id}（软删除）；存在未删除直接子菜单

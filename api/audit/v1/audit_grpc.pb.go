@@ -40,16 +40,16 @@ type AuditServiceClient interface {
 	// ListLoginLogs 按动态查询协议返回一页登录日志（时间倒序缺省排序）。
 	// 过滤表达式非法、字段未知、操作符不允许、条件冲突、跨表游标均返回
 	// INVALID_ARGUMENT。
-	ListLoginLogs(ctx context.Context, in *ListLoginLogsRequest, opts ...grpc.CallOption) (*LoginLogSet, error)
+	ListLoginLogs(ctx context.Context, in *ListLoginLogsRequest, opts ...grpc.CallOption) (*ListLoginLogsResponse, error)
 	// GetLoginLog 按 id 查询单条登录日志。跨租户不可见等同不存在
 	//（NOT_FOUND）。
-	GetLoginLog(ctx context.Context, in *GetLoginLogRequest, opts ...grpc.CallOption) (*LoginLog, error)
+	GetLoginLog(ctx context.Context, in *GetLoginLogRequest, opts ...grpc.CallOption) (*GetLoginLogResponse, error)
 	// ListOperationLogs 按动态查询协议返回一页操作日志。协议错误返回
 	// INVALID_ARGUMENT。
-	ListOperationLogs(ctx context.Context, in *ListOperationLogsRequest, opts ...grpc.CallOption) (*OperationLogSet, error)
+	ListOperationLogs(ctx context.Context, in *ListOperationLogsRequest, opts ...grpc.CallOption) (*ListOperationLogsResponse, error)
 	// GetOperationLog 按 id 查询单条操作日志（含操作前后数据快照）。
 	// 跨租户不可见等同不存在（NOT_FOUND）。
-	GetOperationLog(ctx context.Context, in *GetOperationLogRequest, opts ...grpc.CallOption) (*OperationLog, error)
+	GetOperationLog(ctx context.Context, in *GetOperationLogRequest, opts ...grpc.CallOption) (*GetOperationLogResponse, error)
 }
 
 type auditServiceClient struct {
@@ -60,9 +60,9 @@ func NewAuditServiceClient(cc grpc.ClientConnInterface) AuditServiceClient {
 	return &auditServiceClient{cc}
 }
 
-func (c *auditServiceClient) ListLoginLogs(ctx context.Context, in *ListLoginLogsRequest, opts ...grpc.CallOption) (*LoginLogSet, error) {
+func (c *auditServiceClient) ListLoginLogs(ctx context.Context, in *ListLoginLogsRequest, opts ...grpc.CallOption) (*ListLoginLogsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(LoginLogSet)
+	out := new(ListLoginLogsResponse)
 	err := c.cc.Invoke(ctx, AuditService_ListLoginLogs_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -70,9 +70,9 @@ func (c *auditServiceClient) ListLoginLogs(ctx context.Context, in *ListLoginLog
 	return out, nil
 }
 
-func (c *auditServiceClient) GetLoginLog(ctx context.Context, in *GetLoginLogRequest, opts ...grpc.CallOption) (*LoginLog, error) {
+func (c *auditServiceClient) GetLoginLog(ctx context.Context, in *GetLoginLogRequest, opts ...grpc.CallOption) (*GetLoginLogResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(LoginLog)
+	out := new(GetLoginLogResponse)
 	err := c.cc.Invoke(ctx, AuditService_GetLoginLog_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -80,9 +80,9 @@ func (c *auditServiceClient) GetLoginLog(ctx context.Context, in *GetLoginLogReq
 	return out, nil
 }
 
-func (c *auditServiceClient) ListOperationLogs(ctx context.Context, in *ListOperationLogsRequest, opts ...grpc.CallOption) (*OperationLogSet, error) {
+func (c *auditServiceClient) ListOperationLogs(ctx context.Context, in *ListOperationLogsRequest, opts ...grpc.CallOption) (*ListOperationLogsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(OperationLogSet)
+	out := new(ListOperationLogsResponse)
 	err := c.cc.Invoke(ctx, AuditService_ListOperationLogs_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -90,9 +90,9 @@ func (c *auditServiceClient) ListOperationLogs(ctx context.Context, in *ListOper
 	return out, nil
 }
 
-func (c *auditServiceClient) GetOperationLog(ctx context.Context, in *GetOperationLogRequest, opts ...grpc.CallOption) (*OperationLog, error) {
+func (c *auditServiceClient) GetOperationLog(ctx context.Context, in *GetOperationLogRequest, opts ...grpc.CallOption) (*GetOperationLogResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(OperationLog)
+	out := new(GetOperationLogResponse)
 	err := c.cc.Invoke(ctx, AuditService_GetOperationLog_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -115,16 +115,16 @@ type AuditServiceServer interface {
 	// ListLoginLogs 按动态查询协议返回一页登录日志（时间倒序缺省排序）。
 	// 过滤表达式非法、字段未知、操作符不允许、条件冲突、跨表游标均返回
 	// INVALID_ARGUMENT。
-	ListLoginLogs(context.Context, *ListLoginLogsRequest) (*LoginLogSet, error)
+	ListLoginLogs(context.Context, *ListLoginLogsRequest) (*ListLoginLogsResponse, error)
 	// GetLoginLog 按 id 查询单条登录日志。跨租户不可见等同不存在
 	//（NOT_FOUND）。
-	GetLoginLog(context.Context, *GetLoginLogRequest) (*LoginLog, error)
+	GetLoginLog(context.Context, *GetLoginLogRequest) (*GetLoginLogResponse, error)
 	// ListOperationLogs 按动态查询协议返回一页操作日志。协议错误返回
 	// INVALID_ARGUMENT。
-	ListOperationLogs(context.Context, *ListOperationLogsRequest) (*OperationLogSet, error)
+	ListOperationLogs(context.Context, *ListOperationLogsRequest) (*ListOperationLogsResponse, error)
 	// GetOperationLog 按 id 查询单条操作日志（含操作前后数据快照）。
 	// 跨租户不可见等同不存在（NOT_FOUND）。
-	GetOperationLog(context.Context, *GetOperationLogRequest) (*OperationLog, error)
+	GetOperationLog(context.Context, *GetOperationLogRequest) (*GetOperationLogResponse, error)
 	mustEmbedUnimplementedAuditServiceServer()
 }
 
@@ -135,16 +135,16 @@ type AuditServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedAuditServiceServer struct{}
 
-func (UnimplementedAuditServiceServer) ListLoginLogs(context.Context, *ListLoginLogsRequest) (*LoginLogSet, error) {
+func (UnimplementedAuditServiceServer) ListLoginLogs(context.Context, *ListLoginLogsRequest) (*ListLoginLogsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListLoginLogs not implemented")
 }
-func (UnimplementedAuditServiceServer) GetLoginLog(context.Context, *GetLoginLogRequest) (*LoginLog, error) {
+func (UnimplementedAuditServiceServer) GetLoginLog(context.Context, *GetLoginLogRequest) (*GetLoginLogResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetLoginLog not implemented")
 }
-func (UnimplementedAuditServiceServer) ListOperationLogs(context.Context, *ListOperationLogsRequest) (*OperationLogSet, error) {
+func (UnimplementedAuditServiceServer) ListOperationLogs(context.Context, *ListOperationLogsRequest) (*ListOperationLogsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListOperationLogs not implemented")
 }
-func (UnimplementedAuditServiceServer) GetOperationLog(context.Context, *GetOperationLogRequest) (*OperationLog, error) {
+func (UnimplementedAuditServiceServer) GetOperationLog(context.Context, *GetOperationLogRequest) (*GetOperationLogResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetOperationLog not implemented")
 }
 func (UnimplementedAuditServiceServer) mustEmbedUnimplementedAuditServiceServer() {}

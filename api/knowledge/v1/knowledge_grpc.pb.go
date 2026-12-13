@@ -11,7 +11,6 @@ import (
 	grpc "google.golang.org/grpc"
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
-	emptypb "google.golang.org/protobuf/types/known/emptypb"
 )
 
 // This is a compile-time assertion to ensure that this generated file
@@ -40,21 +39,21 @@ const (
 // 同样按数据范围过滤。
 type LibraryServiceClient interface {
 	// CreateLibrary 创建知识库（创建人缺省为归属人）。
-	CreateLibrary(ctx context.Context, in *CreateLibraryRequest, opts ...grpc.CallOption) (*Library, error)
+	CreateLibrary(ctx context.Context, in *CreateLibraryRequest, opts ...grpc.CallOption) (*CreateLibraryResponse, error)
 	// GetLibrary 按 id 查询调用方可见的知识库（不可见与不存在统一 404）。
-	GetLibrary(ctx context.Context, in *GetLibraryRequest, opts ...grpc.CallOption) (*Library, error)
+	GetLibrary(ctx context.Context, in *GetLibraryRequest, opts ...grpc.CallOption) (*GetLibraryResponse, error)
 	// ListLibraries 按动态查询协议返回一页调用方可见的知识库。
-	ListLibraries(ctx context.Context, in *ListLibrariesRequest, opts ...grpc.CallOption) (*LibrarySet, error)
+	ListLibraries(ctx context.Context, in *ListLibrariesRequest, opts ...grpc.CallOption) (*ListLibrariesResponse, error)
 	// UpdateLibrary 覆盖知识库可变字段（name/status/remark/embedding_model_key/
 	// chunk_size/chunk_overlap/contextual_chunking/有效期限；chunk_delimiter
 	// 省略时保持原值）；不可见与不存在统一 404。
-	UpdateLibrary(ctx context.Context, in *UpdateLibraryRequest, opts ...grpc.CallOption) (*Library, error)
+	UpdateLibrary(ctx context.Context, in *UpdateLibraryRequest, opts ...grpc.CallOption) (*UpdateLibraryResponse, error)
 	// DeleteLibrary 软删除知识库；存在未删除条目时拒绝；不可见与不存在
 	// 统一 404。
-	DeleteLibrary(ctx context.Context, in *DeleteLibraryRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	DeleteLibrary(ctx context.Context, in *DeleteLibraryRequest, opts ...grpc.CallOption) (*DeleteLibraryResponse, error)
 	// ListModelOptions 返回当前租户可见的启用模型选项（按 kind 过滤），
 	// 权限码 sys:knowledge:query（知识库管理员无需 sys:model:query）。
-	ListModelOptions(ctx context.Context, in *ListModelOptionsRequest, opts ...grpc.CallOption) (*ModelOptionSet, error)
+	ListModelOptions(ctx context.Context, in *ListModelOptionsRequest, opts ...grpc.CallOption) (*ListModelOptionsResponse, error)
 }
 
 type libraryServiceClient struct {
@@ -65,9 +64,9 @@ func NewLibraryServiceClient(cc grpc.ClientConnInterface) LibraryServiceClient {
 	return &libraryServiceClient{cc}
 }
 
-func (c *libraryServiceClient) CreateLibrary(ctx context.Context, in *CreateLibraryRequest, opts ...grpc.CallOption) (*Library, error) {
+func (c *libraryServiceClient) CreateLibrary(ctx context.Context, in *CreateLibraryRequest, opts ...grpc.CallOption) (*CreateLibraryResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(Library)
+	out := new(CreateLibraryResponse)
 	err := c.cc.Invoke(ctx, LibraryService_CreateLibrary_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -75,9 +74,9 @@ func (c *libraryServiceClient) CreateLibrary(ctx context.Context, in *CreateLibr
 	return out, nil
 }
 
-func (c *libraryServiceClient) GetLibrary(ctx context.Context, in *GetLibraryRequest, opts ...grpc.CallOption) (*Library, error) {
+func (c *libraryServiceClient) GetLibrary(ctx context.Context, in *GetLibraryRequest, opts ...grpc.CallOption) (*GetLibraryResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(Library)
+	out := new(GetLibraryResponse)
 	err := c.cc.Invoke(ctx, LibraryService_GetLibrary_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -85,9 +84,9 @@ func (c *libraryServiceClient) GetLibrary(ctx context.Context, in *GetLibraryReq
 	return out, nil
 }
 
-func (c *libraryServiceClient) ListLibraries(ctx context.Context, in *ListLibrariesRequest, opts ...grpc.CallOption) (*LibrarySet, error) {
+func (c *libraryServiceClient) ListLibraries(ctx context.Context, in *ListLibrariesRequest, opts ...grpc.CallOption) (*ListLibrariesResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(LibrarySet)
+	out := new(ListLibrariesResponse)
 	err := c.cc.Invoke(ctx, LibraryService_ListLibraries_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -95,9 +94,9 @@ func (c *libraryServiceClient) ListLibraries(ctx context.Context, in *ListLibrar
 	return out, nil
 }
 
-func (c *libraryServiceClient) UpdateLibrary(ctx context.Context, in *UpdateLibraryRequest, opts ...grpc.CallOption) (*Library, error) {
+func (c *libraryServiceClient) UpdateLibrary(ctx context.Context, in *UpdateLibraryRequest, opts ...grpc.CallOption) (*UpdateLibraryResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(Library)
+	out := new(UpdateLibraryResponse)
 	err := c.cc.Invoke(ctx, LibraryService_UpdateLibrary_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -105,9 +104,9 @@ func (c *libraryServiceClient) UpdateLibrary(ctx context.Context, in *UpdateLibr
 	return out, nil
 }
 
-func (c *libraryServiceClient) DeleteLibrary(ctx context.Context, in *DeleteLibraryRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+func (c *libraryServiceClient) DeleteLibrary(ctx context.Context, in *DeleteLibraryRequest, opts ...grpc.CallOption) (*DeleteLibraryResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(emptypb.Empty)
+	out := new(DeleteLibraryResponse)
 	err := c.cc.Invoke(ctx, LibraryService_DeleteLibrary_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -115,9 +114,9 @@ func (c *libraryServiceClient) DeleteLibrary(ctx context.Context, in *DeleteLibr
 	return out, nil
 }
 
-func (c *libraryServiceClient) ListModelOptions(ctx context.Context, in *ListModelOptionsRequest, opts ...grpc.CallOption) (*ModelOptionSet, error) {
+func (c *libraryServiceClient) ListModelOptions(ctx context.Context, in *ListModelOptionsRequest, opts ...grpc.CallOption) (*ListModelOptionsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ModelOptionSet)
+	out := new(ListModelOptionsResponse)
 	err := c.cc.Invoke(ctx, LibraryService_ListModelOptions_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -137,21 +136,21 @@ func (c *libraryServiceClient) ListModelOptions(ctx context.Context, in *ListMod
 // 同样按数据范围过滤。
 type LibraryServiceServer interface {
 	// CreateLibrary 创建知识库（创建人缺省为归属人）。
-	CreateLibrary(context.Context, *CreateLibraryRequest) (*Library, error)
+	CreateLibrary(context.Context, *CreateLibraryRequest) (*CreateLibraryResponse, error)
 	// GetLibrary 按 id 查询调用方可见的知识库（不可见与不存在统一 404）。
-	GetLibrary(context.Context, *GetLibraryRequest) (*Library, error)
+	GetLibrary(context.Context, *GetLibraryRequest) (*GetLibraryResponse, error)
 	// ListLibraries 按动态查询协议返回一页调用方可见的知识库。
-	ListLibraries(context.Context, *ListLibrariesRequest) (*LibrarySet, error)
+	ListLibraries(context.Context, *ListLibrariesRequest) (*ListLibrariesResponse, error)
 	// UpdateLibrary 覆盖知识库可变字段（name/status/remark/embedding_model_key/
 	// chunk_size/chunk_overlap/contextual_chunking/有效期限；chunk_delimiter
 	// 省略时保持原值）；不可见与不存在统一 404。
-	UpdateLibrary(context.Context, *UpdateLibraryRequest) (*Library, error)
+	UpdateLibrary(context.Context, *UpdateLibraryRequest) (*UpdateLibraryResponse, error)
 	// DeleteLibrary 软删除知识库；存在未删除条目时拒绝；不可见与不存在
 	// 统一 404。
-	DeleteLibrary(context.Context, *DeleteLibraryRequest) (*emptypb.Empty, error)
+	DeleteLibrary(context.Context, *DeleteLibraryRequest) (*DeleteLibraryResponse, error)
 	// ListModelOptions 返回当前租户可见的启用模型选项（按 kind 过滤），
 	// 权限码 sys:knowledge:query（知识库管理员无需 sys:model:query）。
-	ListModelOptions(context.Context, *ListModelOptionsRequest) (*ModelOptionSet, error)
+	ListModelOptions(context.Context, *ListModelOptionsRequest) (*ListModelOptionsResponse, error)
 	mustEmbedUnimplementedLibraryServiceServer()
 }
 
@@ -162,22 +161,22 @@ type LibraryServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedLibraryServiceServer struct{}
 
-func (UnimplementedLibraryServiceServer) CreateLibrary(context.Context, *CreateLibraryRequest) (*Library, error) {
+func (UnimplementedLibraryServiceServer) CreateLibrary(context.Context, *CreateLibraryRequest) (*CreateLibraryResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateLibrary not implemented")
 }
-func (UnimplementedLibraryServiceServer) GetLibrary(context.Context, *GetLibraryRequest) (*Library, error) {
+func (UnimplementedLibraryServiceServer) GetLibrary(context.Context, *GetLibraryRequest) (*GetLibraryResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetLibrary not implemented")
 }
-func (UnimplementedLibraryServiceServer) ListLibraries(context.Context, *ListLibrariesRequest) (*LibrarySet, error) {
+func (UnimplementedLibraryServiceServer) ListLibraries(context.Context, *ListLibrariesRequest) (*ListLibrariesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListLibraries not implemented")
 }
-func (UnimplementedLibraryServiceServer) UpdateLibrary(context.Context, *UpdateLibraryRequest) (*Library, error) {
+func (UnimplementedLibraryServiceServer) UpdateLibrary(context.Context, *UpdateLibraryRequest) (*UpdateLibraryResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method UpdateLibrary not implemented")
 }
-func (UnimplementedLibraryServiceServer) DeleteLibrary(context.Context, *DeleteLibraryRequest) (*emptypb.Empty, error) {
+func (UnimplementedLibraryServiceServer) DeleteLibrary(context.Context, *DeleteLibraryRequest) (*DeleteLibraryResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteLibrary not implemented")
 }
-func (UnimplementedLibraryServiceServer) ListModelOptions(context.Context, *ListModelOptionsRequest) (*ModelOptionSet, error) {
+func (UnimplementedLibraryServiceServer) ListModelOptions(context.Context, *ListModelOptionsRequest) (*ListModelOptionsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListModelOptions not implemented")
 }
 func (UnimplementedLibraryServiceServer) mustEmbedUnimplementedLibraryServiceServer() {}
@@ -373,37 +372,37 @@ const (
 type DocumentServiceClient interface {
 	// CreateDocument 创建条目（text / markdown）并登记首摄事件（所属库必须
 	// 可见）：返回的条目处于同步中状态，向量化由后台完成。
-	CreateDocument(ctx context.Context, in *CreateDocumentRequest, opts ...grpc.CallOption) (*Document, error)
+	CreateDocument(ctx context.Context, in *CreateDocumentRequest, opts ...grpc.CallOption) (*CreateDocumentResponse, error)
 	// ListDocumentChunks 返回条目在向量存储中的实际分片（按分片序），
 	// 供管理页查看切分结果；分片正文按原文返回，不含向量。
-	ListDocumentChunks(ctx context.Context, in *ListDocumentChunksRequest, opts ...grpc.CallOption) (*DocumentChunkSet, error)
+	ListDocumentChunks(ctx context.Context, in *ListDocumentChunksRequest, opts ...grpc.CallOption) (*ListDocumentChunksResponse, error)
 	// GetDocumentChunk 按切片 ID 反查单个分片原文与所属条目摘要：检索留痕
 	// 的命中切片可能已被重摄淘汰（保留期内仍可反查原文），故不以现行分片
 	// 枚举为口径，按 ID 点查；所属库不可见与切片不存在统一 404。
-	GetDocumentChunk(ctx context.Context, in *GetDocumentChunkRequest, opts ...grpc.CallOption) (*DocumentChunkDetail, error)
+	GetDocumentChunk(ctx context.Context, in *GetDocumentChunkRequest, opts ...grpc.CallOption) (*GetDocumentChunkResponse, error)
 	// GetDocument 按 id 查询条目（含正文；所属库不可见与不存在统一 404）。
-	GetDocument(ctx context.Context, in *GetDocumentRequest, opts ...grpc.CallOption) (*Document, error)
+	GetDocument(ctx context.Context, in *GetDocumentRequest, opts ...grpc.CallOption) (*GetDocumentResponse, error)
 	// ListDocuments 按动态查询协议返回一页调用方可见库内的条目（列表不
 	// 返回正文）。
-	ListDocuments(ctx context.Context, in *ListDocumentsRequest, opts ...grpc.CallOption) (*DocumentSet, error)
+	ListDocuments(ctx context.Context, in *ListDocumentsRequest, opts ...grpc.CallOption) (*ListDocumentsResponse, error)
 	// ListLibraryDocuments 分页返回指定库下的条目（管理面子列表；宿主 id
 	// 在路径参数，规避动态协议整型过滤值的 JSON number 精度限制；库不可见
 	// 统一 404）。
-	ListLibraryDocuments(ctx context.Context, in *ListLibraryDocumentsRequest, opts ...grpc.CallOption) (*DocumentSet, error)
+	ListLibraryDocuments(ctx context.Context, in *ListLibraryDocumentsRequest, opts ...grpc.CallOption) (*ListLibraryDocumentsResponse, error)
 	// UpdateDocument 覆盖条目可变字段（title/content/source_name/status/
 	// 有效期限）；正文变更时登记重摄事件（返回的条目处于同步中状态，向
 	// 量化由后台完成）；所属库不可见与不存在统一 404。
-	UpdateDocument(ctx context.Context, in *UpdateDocumentRequest, opts ...grpc.CallOption) (*Document, error)
+	UpdateDocument(ctx context.Context, in *UpdateDocumentRequest, opts ...grpc.CallOption) (*UpdateDocumentResponse, error)
 	// DeleteDocument 软删除条目并清理其 chunk；所属库不可见与不存在统一 404。
-	DeleteDocument(ctx context.Context, in *DeleteDocumentRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	DeleteDocument(ctx context.Context, in *DeleteDocumentRequest, opts ...grpc.CallOption) (*DeleteDocumentResponse, error)
 	// ReindexDocument 重建指定条目的向量（异步）：登记重建事件并返回处于
 	// 同步中状态的条目，正文与当前配置的重新摄取由后台完成。
-	ReindexDocument(ctx context.Context, in *ReindexDocumentRequest, opts ...grpc.CallOption) (*Document, error)
+	ReindexDocument(ctx context.Context, in *ReindexDocumentRequest, opts ...grpc.CallOption) (*ReindexDocumentResponse, error)
 	// SearchDocuments 在调用方可见的知识库内做向量检索（与 Agent 检索工具
 	// 同一用例：可见库集合现场解析、条目参与、处于有效期内），权限码
 	// sys:knowledge:query。命中按检索分降序（rerank 分或 RRF 融合分，见
 	// SearchHit.score），正文按原文返回，渲染方按普通文本处理。
-	SearchDocuments(ctx context.Context, in *SearchDocumentsRequest, opts ...grpc.CallOption) (*SearchDocumentsReply, error)
+	SearchDocuments(ctx context.Context, in *SearchDocumentsRequest, opts ...grpc.CallOption) (*SearchDocumentsResponse, error)
 }
 
 type documentServiceClient struct {
@@ -414,9 +413,9 @@ func NewDocumentServiceClient(cc grpc.ClientConnInterface) DocumentServiceClient
 	return &documentServiceClient{cc}
 }
 
-func (c *documentServiceClient) CreateDocument(ctx context.Context, in *CreateDocumentRequest, opts ...grpc.CallOption) (*Document, error) {
+func (c *documentServiceClient) CreateDocument(ctx context.Context, in *CreateDocumentRequest, opts ...grpc.CallOption) (*CreateDocumentResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(Document)
+	out := new(CreateDocumentResponse)
 	err := c.cc.Invoke(ctx, DocumentService_CreateDocument_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -424,9 +423,9 @@ func (c *documentServiceClient) CreateDocument(ctx context.Context, in *CreateDo
 	return out, nil
 }
 
-func (c *documentServiceClient) ListDocumentChunks(ctx context.Context, in *ListDocumentChunksRequest, opts ...grpc.CallOption) (*DocumentChunkSet, error) {
+func (c *documentServiceClient) ListDocumentChunks(ctx context.Context, in *ListDocumentChunksRequest, opts ...grpc.CallOption) (*ListDocumentChunksResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(DocumentChunkSet)
+	out := new(ListDocumentChunksResponse)
 	err := c.cc.Invoke(ctx, DocumentService_ListDocumentChunks_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -434,9 +433,9 @@ func (c *documentServiceClient) ListDocumentChunks(ctx context.Context, in *List
 	return out, nil
 }
 
-func (c *documentServiceClient) GetDocumentChunk(ctx context.Context, in *GetDocumentChunkRequest, opts ...grpc.CallOption) (*DocumentChunkDetail, error) {
+func (c *documentServiceClient) GetDocumentChunk(ctx context.Context, in *GetDocumentChunkRequest, opts ...grpc.CallOption) (*GetDocumentChunkResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(DocumentChunkDetail)
+	out := new(GetDocumentChunkResponse)
 	err := c.cc.Invoke(ctx, DocumentService_GetDocumentChunk_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -444,9 +443,9 @@ func (c *documentServiceClient) GetDocumentChunk(ctx context.Context, in *GetDoc
 	return out, nil
 }
 
-func (c *documentServiceClient) GetDocument(ctx context.Context, in *GetDocumentRequest, opts ...grpc.CallOption) (*Document, error) {
+func (c *documentServiceClient) GetDocument(ctx context.Context, in *GetDocumentRequest, opts ...grpc.CallOption) (*GetDocumentResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(Document)
+	out := new(GetDocumentResponse)
 	err := c.cc.Invoke(ctx, DocumentService_GetDocument_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -454,9 +453,9 @@ func (c *documentServiceClient) GetDocument(ctx context.Context, in *GetDocument
 	return out, nil
 }
 
-func (c *documentServiceClient) ListDocuments(ctx context.Context, in *ListDocumentsRequest, opts ...grpc.CallOption) (*DocumentSet, error) {
+func (c *documentServiceClient) ListDocuments(ctx context.Context, in *ListDocumentsRequest, opts ...grpc.CallOption) (*ListDocumentsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(DocumentSet)
+	out := new(ListDocumentsResponse)
 	err := c.cc.Invoke(ctx, DocumentService_ListDocuments_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -464,9 +463,9 @@ func (c *documentServiceClient) ListDocuments(ctx context.Context, in *ListDocum
 	return out, nil
 }
 
-func (c *documentServiceClient) ListLibraryDocuments(ctx context.Context, in *ListLibraryDocumentsRequest, opts ...grpc.CallOption) (*DocumentSet, error) {
+func (c *documentServiceClient) ListLibraryDocuments(ctx context.Context, in *ListLibraryDocumentsRequest, opts ...grpc.CallOption) (*ListLibraryDocumentsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(DocumentSet)
+	out := new(ListLibraryDocumentsResponse)
 	err := c.cc.Invoke(ctx, DocumentService_ListLibraryDocuments_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -474,9 +473,9 @@ func (c *documentServiceClient) ListLibraryDocuments(ctx context.Context, in *Li
 	return out, nil
 }
 
-func (c *documentServiceClient) UpdateDocument(ctx context.Context, in *UpdateDocumentRequest, opts ...grpc.CallOption) (*Document, error) {
+func (c *documentServiceClient) UpdateDocument(ctx context.Context, in *UpdateDocumentRequest, opts ...grpc.CallOption) (*UpdateDocumentResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(Document)
+	out := new(UpdateDocumentResponse)
 	err := c.cc.Invoke(ctx, DocumentService_UpdateDocument_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -484,9 +483,9 @@ func (c *documentServiceClient) UpdateDocument(ctx context.Context, in *UpdateDo
 	return out, nil
 }
 
-func (c *documentServiceClient) DeleteDocument(ctx context.Context, in *DeleteDocumentRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+func (c *documentServiceClient) DeleteDocument(ctx context.Context, in *DeleteDocumentRequest, opts ...grpc.CallOption) (*DeleteDocumentResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(emptypb.Empty)
+	out := new(DeleteDocumentResponse)
 	err := c.cc.Invoke(ctx, DocumentService_DeleteDocument_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -494,9 +493,9 @@ func (c *documentServiceClient) DeleteDocument(ctx context.Context, in *DeleteDo
 	return out, nil
 }
 
-func (c *documentServiceClient) ReindexDocument(ctx context.Context, in *ReindexDocumentRequest, opts ...grpc.CallOption) (*Document, error) {
+func (c *documentServiceClient) ReindexDocument(ctx context.Context, in *ReindexDocumentRequest, opts ...grpc.CallOption) (*ReindexDocumentResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(Document)
+	out := new(ReindexDocumentResponse)
 	err := c.cc.Invoke(ctx, DocumentService_ReindexDocument_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -504,9 +503,9 @@ func (c *documentServiceClient) ReindexDocument(ctx context.Context, in *Reindex
 	return out, nil
 }
 
-func (c *documentServiceClient) SearchDocuments(ctx context.Context, in *SearchDocumentsRequest, opts ...grpc.CallOption) (*SearchDocumentsReply, error) {
+func (c *documentServiceClient) SearchDocuments(ctx context.Context, in *SearchDocumentsRequest, opts ...grpc.CallOption) (*SearchDocumentsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(SearchDocumentsReply)
+	out := new(SearchDocumentsResponse)
 	err := c.cc.Invoke(ctx, DocumentService_SearchDocuments_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -529,37 +528,37 @@ func (c *documentServiceClient) SearchDocuments(ctx context.Context, in *SearchD
 type DocumentServiceServer interface {
 	// CreateDocument 创建条目（text / markdown）并登记首摄事件（所属库必须
 	// 可见）：返回的条目处于同步中状态，向量化由后台完成。
-	CreateDocument(context.Context, *CreateDocumentRequest) (*Document, error)
+	CreateDocument(context.Context, *CreateDocumentRequest) (*CreateDocumentResponse, error)
 	// ListDocumentChunks 返回条目在向量存储中的实际分片（按分片序），
 	// 供管理页查看切分结果；分片正文按原文返回，不含向量。
-	ListDocumentChunks(context.Context, *ListDocumentChunksRequest) (*DocumentChunkSet, error)
+	ListDocumentChunks(context.Context, *ListDocumentChunksRequest) (*ListDocumentChunksResponse, error)
 	// GetDocumentChunk 按切片 ID 反查单个分片原文与所属条目摘要：检索留痕
 	// 的命中切片可能已被重摄淘汰（保留期内仍可反查原文），故不以现行分片
 	// 枚举为口径，按 ID 点查；所属库不可见与切片不存在统一 404。
-	GetDocumentChunk(context.Context, *GetDocumentChunkRequest) (*DocumentChunkDetail, error)
+	GetDocumentChunk(context.Context, *GetDocumentChunkRequest) (*GetDocumentChunkResponse, error)
 	// GetDocument 按 id 查询条目（含正文；所属库不可见与不存在统一 404）。
-	GetDocument(context.Context, *GetDocumentRequest) (*Document, error)
+	GetDocument(context.Context, *GetDocumentRequest) (*GetDocumentResponse, error)
 	// ListDocuments 按动态查询协议返回一页调用方可见库内的条目（列表不
 	// 返回正文）。
-	ListDocuments(context.Context, *ListDocumentsRequest) (*DocumentSet, error)
+	ListDocuments(context.Context, *ListDocumentsRequest) (*ListDocumentsResponse, error)
 	// ListLibraryDocuments 分页返回指定库下的条目（管理面子列表；宿主 id
 	// 在路径参数，规避动态协议整型过滤值的 JSON number 精度限制；库不可见
 	// 统一 404）。
-	ListLibraryDocuments(context.Context, *ListLibraryDocumentsRequest) (*DocumentSet, error)
+	ListLibraryDocuments(context.Context, *ListLibraryDocumentsRequest) (*ListLibraryDocumentsResponse, error)
 	// UpdateDocument 覆盖条目可变字段（title/content/source_name/status/
 	// 有效期限）；正文变更时登记重摄事件（返回的条目处于同步中状态，向
 	// 量化由后台完成）；所属库不可见与不存在统一 404。
-	UpdateDocument(context.Context, *UpdateDocumentRequest) (*Document, error)
+	UpdateDocument(context.Context, *UpdateDocumentRequest) (*UpdateDocumentResponse, error)
 	// DeleteDocument 软删除条目并清理其 chunk；所属库不可见与不存在统一 404。
-	DeleteDocument(context.Context, *DeleteDocumentRequest) (*emptypb.Empty, error)
+	DeleteDocument(context.Context, *DeleteDocumentRequest) (*DeleteDocumentResponse, error)
 	// ReindexDocument 重建指定条目的向量（异步）：登记重建事件并返回处于
 	// 同步中状态的条目，正文与当前配置的重新摄取由后台完成。
-	ReindexDocument(context.Context, *ReindexDocumentRequest) (*Document, error)
+	ReindexDocument(context.Context, *ReindexDocumentRequest) (*ReindexDocumentResponse, error)
 	// SearchDocuments 在调用方可见的知识库内做向量检索（与 Agent 检索工具
 	// 同一用例：可见库集合现场解析、条目参与、处于有效期内），权限码
 	// sys:knowledge:query。命中按检索分降序（rerank 分或 RRF 融合分，见
 	// SearchHit.score），正文按原文返回，渲染方按普通文本处理。
-	SearchDocuments(context.Context, *SearchDocumentsRequest) (*SearchDocumentsReply, error)
+	SearchDocuments(context.Context, *SearchDocumentsRequest) (*SearchDocumentsResponse, error)
 	mustEmbedUnimplementedDocumentServiceServer()
 }
 
@@ -570,34 +569,34 @@ type DocumentServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedDocumentServiceServer struct{}
 
-func (UnimplementedDocumentServiceServer) CreateDocument(context.Context, *CreateDocumentRequest) (*Document, error) {
+func (UnimplementedDocumentServiceServer) CreateDocument(context.Context, *CreateDocumentRequest) (*CreateDocumentResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateDocument not implemented")
 }
-func (UnimplementedDocumentServiceServer) ListDocumentChunks(context.Context, *ListDocumentChunksRequest) (*DocumentChunkSet, error) {
+func (UnimplementedDocumentServiceServer) ListDocumentChunks(context.Context, *ListDocumentChunksRequest) (*ListDocumentChunksResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListDocumentChunks not implemented")
 }
-func (UnimplementedDocumentServiceServer) GetDocumentChunk(context.Context, *GetDocumentChunkRequest) (*DocumentChunkDetail, error) {
+func (UnimplementedDocumentServiceServer) GetDocumentChunk(context.Context, *GetDocumentChunkRequest) (*GetDocumentChunkResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetDocumentChunk not implemented")
 }
-func (UnimplementedDocumentServiceServer) GetDocument(context.Context, *GetDocumentRequest) (*Document, error) {
+func (UnimplementedDocumentServiceServer) GetDocument(context.Context, *GetDocumentRequest) (*GetDocumentResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetDocument not implemented")
 }
-func (UnimplementedDocumentServiceServer) ListDocuments(context.Context, *ListDocumentsRequest) (*DocumentSet, error) {
+func (UnimplementedDocumentServiceServer) ListDocuments(context.Context, *ListDocumentsRequest) (*ListDocumentsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListDocuments not implemented")
 }
-func (UnimplementedDocumentServiceServer) ListLibraryDocuments(context.Context, *ListLibraryDocumentsRequest) (*DocumentSet, error) {
+func (UnimplementedDocumentServiceServer) ListLibraryDocuments(context.Context, *ListLibraryDocumentsRequest) (*ListLibraryDocumentsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListLibraryDocuments not implemented")
 }
-func (UnimplementedDocumentServiceServer) UpdateDocument(context.Context, *UpdateDocumentRequest) (*Document, error) {
+func (UnimplementedDocumentServiceServer) UpdateDocument(context.Context, *UpdateDocumentRequest) (*UpdateDocumentResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method UpdateDocument not implemented")
 }
-func (UnimplementedDocumentServiceServer) DeleteDocument(context.Context, *DeleteDocumentRequest) (*emptypb.Empty, error) {
+func (UnimplementedDocumentServiceServer) DeleteDocument(context.Context, *DeleteDocumentRequest) (*DeleteDocumentResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteDocument not implemented")
 }
-func (UnimplementedDocumentServiceServer) ReindexDocument(context.Context, *ReindexDocumentRequest) (*Document, error) {
+func (UnimplementedDocumentServiceServer) ReindexDocument(context.Context, *ReindexDocumentRequest) (*ReindexDocumentResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ReindexDocument not implemented")
 }
-func (UnimplementedDocumentServiceServer) SearchDocuments(context.Context, *SearchDocumentsRequest) (*SearchDocumentsReply, error) {
+func (UnimplementedDocumentServiceServer) SearchDocuments(context.Context, *SearchDocumentsRequest) (*SearchDocumentsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SearchDocuments not implemented")
 }
 func (UnimplementedDocumentServiceServer) mustEmbedUnimplementedDocumentServiceServer() {}

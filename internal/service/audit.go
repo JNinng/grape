@@ -26,7 +26,7 @@ func NewAuditService(uc *biz.AuditLogUsecase) *AuditService {
 
 // ListLoginLogs 按动态查询协议返回一页登录日志；协议非法映射为
 // INVALID_ARGUMENT。
-func (s *AuditService) ListLoginLogs(ctx context.Context, req *auditv1.ListLoginLogsRequest) (*auditv1.LoginLogSet, error) {
+func (s *AuditService) ListLoginLogs(ctx context.Context, req *auditv1.ListLoginLogsRequest) (*auditv1.ListLoginLogsResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -43,7 +43,7 @@ func (s *AuditService) ListLoginLogs(ctx context.Context, req *auditv1.ListLogin
 	for _, row := range out.Items {
 		items = append(items, toProtoLoginLog(row))
 	}
-	return &auditv1.LoginLogSet{
+	return &auditv1.ListLoginLogsResponse{
 		Items:      items,
 		Total:      out.Total,
 		HasMore:    out.HasMore,
@@ -53,7 +53,7 @@ func (s *AuditService) ListLoginLogs(ctx context.Context, req *auditv1.ListLogin
 }
 
 // GetLoginLog 按 id 查询登录日志。
-func (s *AuditService) GetLoginLog(ctx context.Context, req *auditv1.GetLoginLogRequest) (*auditv1.LoginLog, error) {
+func (s *AuditService) GetLoginLog(ctx context.Context, req *auditv1.GetLoginLogRequest) (*auditv1.GetLoginLogResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -62,12 +62,12 @@ func (s *AuditService) GetLoginLog(ctx context.Context, req *auditv1.GetLoginLog
 	if err != nil {
 		return nil, err
 	}
-	return toProtoLoginLog(out), nil
+	return &auditv1.GetLoginLogResponse{LoginLog: toProtoLoginLog(out)}, nil
 }
 
 // ListOperationLogs 按动态查询协议返回一页操作日志；协议非法映射为
 // INVALID_ARGUMENT。
-func (s *AuditService) ListOperationLogs(ctx context.Context, req *auditv1.ListOperationLogsRequest) (*auditv1.OperationLogSet, error) {
+func (s *AuditService) ListOperationLogs(ctx context.Context, req *auditv1.ListOperationLogsRequest) (*auditv1.ListOperationLogsResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -84,7 +84,7 @@ func (s *AuditService) ListOperationLogs(ctx context.Context, req *auditv1.ListO
 	for _, row := range out.Items {
 		items = append(items, toProtoOperationLog(row))
 	}
-	return &auditv1.OperationLogSet{
+	return &auditv1.ListOperationLogsResponse{
 		Items:      items,
 		Total:      out.Total,
 		HasMore:    out.HasMore,
@@ -94,7 +94,7 @@ func (s *AuditService) ListOperationLogs(ctx context.Context, req *auditv1.ListO
 }
 
 // GetOperationLog 按 id 查询操作日志。
-func (s *AuditService) GetOperationLog(ctx context.Context, req *auditv1.GetOperationLogRequest) (*auditv1.OperationLog, error) {
+func (s *AuditService) GetOperationLog(ctx context.Context, req *auditv1.GetOperationLogRequest) (*auditv1.GetOperationLogResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -103,7 +103,7 @@ func (s *AuditService) GetOperationLog(ctx context.Context, req *auditv1.GetOper
 	if err != nil {
 		return nil, err
 	}
-	return toProtoOperationLog(out), nil
+	return &auditv1.GetOperationLogResponse{OperationLog: toProtoOperationLog(out)}, nil
 }
 
 // toProtoLoginLog 将领域模型转换为 DTO。

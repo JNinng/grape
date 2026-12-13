@@ -126,13 +126,15 @@ describe('createDept', () => {
   it('posts_the_wrapped_dept_message_and_parses_the_protojson_dept', async () => {
     fetchMock.mockResolvedValue(
       jsonResponse(200, {
-        id: '9',
-        status: 1,
-        name: 'eng',
-        ownerUserId: '7',
-        createdBy: '7',
-        updatedBy: '7',
-        createdAt: '2026-01-01T00:00:00Z',
+        dept: {
+          id: '9',
+          status: 1,
+          name: 'eng',
+          ownerUserId: '7',
+          createdBy: '7',
+          updatedBy: '7',
+          createdAt: '2026-01-01T00:00:00Z',
+        },
       }),
     )
 
@@ -146,7 +148,7 @@ describe('createDept', () => {
   })
 
   it('sends_the_parent_id_when_creating_a_child_dept', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, { id: '10' }))
+    fetchMock.mockResolvedValue(jsonResponse(200, { dept: { id: '10' } }))
 
     await createDept({ name: 'web', parentId: '9', ownerUserId: '7', ownerUserGroupId: '5' })
 
@@ -174,14 +176,16 @@ describe('fetchDept', () => {
   it('gets_the_dept_by_id_path', async () => {
     fetchMock.mockResolvedValue(
       jsonResponse(200, {
-        id: '42',
-        status: 1,
-        name: 'eng',
-        parentId: '3',
-        ownerUserId: '7',
-        createdBy: '7',
-        updatedBy: '7',
-        createdAt: '2026-01-01T00:00:00Z',
+        dept: {
+          id: '42',
+          status: 1,
+          name: 'eng',
+          parentId: '3',
+          ownerUserId: '7',
+          createdBy: '7',
+          updatedBy: '7',
+          createdAt: '2026-01-01T00:00:00Z',
+        },
       }),
     )
 
@@ -254,7 +258,7 @@ describe('listDepts', () => {
 
 describe('updateDept', () => {
   it('puts_the_full_mutable_set_with_required_status', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, { id: '1', status: 0, name: 'eng' }))
+    fetchMock.mockResolvedValue(jsonResponse(200, { dept: { id: '1', status: 0, name: 'eng' } }))
 
     const dept = await updateDept({
       id: '1',
@@ -279,7 +283,7 @@ describe('updateDept', () => {
   })
 
   it('omits_parent_and_group_to_move_to_root_and_clear_the_group', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, { id: '1' }))
+    fetchMock.mockResolvedValue(jsonResponse(200, { dept: { id: '1' } }))
 
     await updateDept({ id: '1', status: 1, name: 'eng', ownerUserId: '7' })
 
@@ -302,7 +306,7 @@ describe('updateDept', () => {
 
 describe('moveDept', () => {
   it('posts_the_id_only_when_moving_to_the_root', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, { id: '5', status: 1, name: 'eng' }))
+    fetchMock.mockResolvedValue(jsonResponse(200, { dept: { id: '5', status: 1, name: 'eng' } }))
 
     const dept = await moveDept('5')
 
@@ -314,7 +318,7 @@ describe('moveDept', () => {
   })
 
   it('posts_the_new_parent_id_when_moving_under_a_parent', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, { id: '5', parentId: '3' }))
+    fetchMock.mockResolvedValue(jsonResponse(200, { dept: { id: '5', parentId: '3' } }))
 
     const dept = await moveDept('5', '3')
 

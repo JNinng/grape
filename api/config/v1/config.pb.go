@@ -10,7 +10,6 @@ import (
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
-	emptypb "google.golang.org/protobuf/types/known/emptypb"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	v1 "grape/api/query/v1"
 	reflect "reflect"
@@ -172,8 +171,184 @@ func (x *Config) GetDeletedAt() *timestamppb.Timestamp {
 	return nil
 }
 
-// ConfigSet 是 ListConfigs 返回的分页集合。
-type ConfigSet struct {
+// CreateConfigSuperResponse 是 ConfigService.CreateConfigSuper 的输出。
+type CreateConfigSuperResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 创建后的全局配置。
+	Config        *Config `protobuf:"bytes,1,opt,name=config,proto3" json:"config,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateConfigSuperResponse) Reset() {
+	*x = CreateConfigSuperResponse{}
+	mi := &file_config_v1_config_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateConfigSuperResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateConfigSuperResponse) ProtoMessage() {}
+
+func (x *CreateConfigSuperResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_config_v1_config_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateConfigSuperResponse.ProtoReflect.Descriptor instead.
+func (*CreateConfigSuperResponse) Descriptor() ([]byte, []int) {
+	return file_config_v1_config_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *CreateConfigSuperResponse) GetConfig() *Config {
+	if x != nil {
+		return x.Config
+	}
+	return nil
+}
+
+// GetConfigResponse 是 ConfigService.GetConfig 的输出。
+type GetConfigResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 目标全局配置。
+	Config        *Config `protobuf:"bytes,1,opt,name=config,proto3" json:"config,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetConfigResponse) Reset() {
+	*x = GetConfigResponse{}
+	mi := &file_config_v1_config_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetConfigResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetConfigResponse) ProtoMessage() {}
+
+func (x *GetConfigResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_config_v1_config_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetConfigResponse.ProtoReflect.Descriptor instead.
+func (*GetConfigResponse) Descriptor() ([]byte, []int) {
+	return file_config_v1_config_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *GetConfigResponse) GetConfig() *Config {
+	if x != nil {
+		return x.Config
+	}
+	return nil
+}
+
+// UpdateConfigSuperResponse 是 ConfigService.UpdateConfigSuper 的输出。
+type UpdateConfigSuperResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 更新后的全局配置。
+	Config        *Config `protobuf:"bytes,1,opt,name=config,proto3" json:"config,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateConfigSuperResponse) Reset() {
+	*x = UpdateConfigSuperResponse{}
+	mi := &file_config_v1_config_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateConfigSuperResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateConfigSuperResponse) ProtoMessage() {}
+
+func (x *UpdateConfigSuperResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_config_v1_config_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateConfigSuperResponse.ProtoReflect.Descriptor instead.
+func (*UpdateConfigSuperResponse) Descriptor() ([]byte, []int) {
+	return file_config_v1_config_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *UpdateConfigSuperResponse) GetConfig() *Config {
+	if x != nil {
+		return x.Config
+	}
+	return nil
+}
+
+// DeleteConfigSuperResponse 是 ConfigService.DeleteConfigSuper 的输出：
+// 无字段。
+type DeleteConfigSuperResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteConfigSuperResponse) Reset() {
+	*x = DeleteConfigSuperResponse{}
+	mi := &file_config_v1_config_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteConfigSuperResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteConfigSuperResponse) ProtoMessage() {}
+
+func (x *DeleteConfigSuperResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_config_v1_config_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteConfigSuperResponse.ProtoReflect.Descriptor instead.
+func (*DeleteConfigSuperResponse) Descriptor() ([]byte, []int) {
+	return file_config_v1_config_proto_rawDescGZIP(), []int{4}
+}
+
+// ListConfigsResponse 是 ListConfigs 返回的分页集合。
+type ListConfigsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// 本页配置，顺序遵循查询中的 sort；零命中时键省略（空集合不输出），客户端按空数组处理。
 	Items []*Config `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
@@ -189,21 +364,21 @@ type ConfigSet struct {
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *ConfigSet) Reset() {
-	*x = ConfigSet{}
-	mi := &file_config_v1_config_proto_msgTypes[1]
+func (x *ListConfigsResponse) Reset() {
+	*x = ListConfigsResponse{}
+	mi := &file_config_v1_config_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ConfigSet) String() string {
+func (x *ListConfigsResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ConfigSet) ProtoMessage() {}
+func (*ListConfigsResponse) ProtoMessage() {}
 
-func (x *ConfigSet) ProtoReflect() protoreflect.Message {
-	mi := &file_config_v1_config_proto_msgTypes[1]
+func (x *ListConfigsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_config_v1_config_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -214,40 +389,40 @@ func (x *ConfigSet) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ConfigSet.ProtoReflect.Descriptor instead.
-func (*ConfigSet) Descriptor() ([]byte, []int) {
-	return file_config_v1_config_proto_rawDescGZIP(), []int{1}
+// Deprecated: Use ListConfigsResponse.ProtoReflect.Descriptor instead.
+func (*ListConfigsResponse) Descriptor() ([]byte, []int) {
+	return file_config_v1_config_proto_rawDescGZIP(), []int{5}
 }
 
-func (x *ConfigSet) GetItems() []*Config {
+func (x *ListConfigsResponse) GetItems() []*Config {
 	if x != nil {
 		return x.Items
 	}
 	return nil
 }
 
-func (x *ConfigSet) GetTotal() int64 {
+func (x *ListConfigsResponse) GetTotal() int64 {
 	if x != nil && x.Total != nil {
 		return *x.Total
 	}
 	return 0
 }
 
-func (x *ConfigSet) GetHasMore() bool {
+func (x *ListConfigsResponse) GetHasMore() bool {
 	if x != nil {
 		return x.HasMore
 	}
 	return false
 }
 
-func (x *ConfigSet) GetNextCursor() string {
+func (x *ListConfigsResponse) GetNextCursor() string {
 	if x != nil {
 		return x.NextCursor
 	}
 	return ""
 }
 
-func (x *ConfigSet) GetPage() int32 {
+func (x *ListConfigsResponse) GetPage() int32 {
 	if x != nil {
 		return x.Page
 	}
@@ -289,7 +464,7 @@ type TenantConfig struct {
 
 func (x *TenantConfig) Reset() {
 	*x = TenantConfig{}
-	mi := &file_config_v1_config_proto_msgTypes[2]
+	mi := &file_config_v1_config_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -301,7 +476,7 @@ func (x *TenantConfig) String() string {
 func (*TenantConfig) ProtoMessage() {}
 
 func (x *TenantConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_config_v1_config_proto_msgTypes[2]
+	mi := &file_config_v1_config_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -314,7 +489,7 @@ func (x *TenantConfig) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TenantConfig.ProtoReflect.Descriptor instead.
 func (*TenantConfig) Descriptor() ([]byte, []int) {
-	return file_config_v1_config_proto_rawDescGZIP(), []int{2}
+	return file_config_v1_config_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *TenantConfig) GetId() int64 {
@@ -408,8 +583,184 @@ func (x *TenantConfig) GetTenantId() string {
 	return ""
 }
 
-// TenantConfigSet 是 ListTenantConfigs 返回的分页集合。
-type TenantConfigSet struct {
+// CreateTenantConfigResponse 是 TenantConfigService.CreateTenantConfig 的输出。
+type CreateTenantConfigResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 创建后的租户配置。
+	TenantConfig  *TenantConfig `protobuf:"bytes,1,opt,name=tenant_config,json=tenantConfig,proto3" json:"tenant_config,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateTenantConfigResponse) Reset() {
+	*x = CreateTenantConfigResponse{}
+	mi := &file_config_v1_config_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateTenantConfigResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateTenantConfigResponse) ProtoMessage() {}
+
+func (x *CreateTenantConfigResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_config_v1_config_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateTenantConfigResponse.ProtoReflect.Descriptor instead.
+func (*CreateTenantConfigResponse) Descriptor() ([]byte, []int) {
+	return file_config_v1_config_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *CreateTenantConfigResponse) GetTenantConfig() *TenantConfig {
+	if x != nil {
+		return x.TenantConfig
+	}
+	return nil
+}
+
+// GetTenantConfigResponse 是 TenantConfigService.GetTenantConfig 的输出。
+type GetTenantConfigResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 目标租户配置。
+	TenantConfig  *TenantConfig `protobuf:"bytes,1,opt,name=tenant_config,json=tenantConfig,proto3" json:"tenant_config,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetTenantConfigResponse) Reset() {
+	*x = GetTenantConfigResponse{}
+	mi := &file_config_v1_config_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetTenantConfigResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetTenantConfigResponse) ProtoMessage() {}
+
+func (x *GetTenantConfigResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_config_v1_config_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetTenantConfigResponse.ProtoReflect.Descriptor instead.
+func (*GetTenantConfigResponse) Descriptor() ([]byte, []int) {
+	return file_config_v1_config_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *GetTenantConfigResponse) GetTenantConfig() *TenantConfig {
+	if x != nil {
+		return x.TenantConfig
+	}
+	return nil
+}
+
+// UpdateTenantConfigResponse 是 TenantConfigService.UpdateTenantConfig 的输出。
+type UpdateTenantConfigResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 更新后的租户配置。
+	TenantConfig  *TenantConfig `protobuf:"bytes,1,opt,name=tenant_config,json=tenantConfig,proto3" json:"tenant_config,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateTenantConfigResponse) Reset() {
+	*x = UpdateTenantConfigResponse{}
+	mi := &file_config_v1_config_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateTenantConfigResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateTenantConfigResponse) ProtoMessage() {}
+
+func (x *UpdateTenantConfigResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_config_v1_config_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateTenantConfigResponse.ProtoReflect.Descriptor instead.
+func (*UpdateTenantConfigResponse) Descriptor() ([]byte, []int) {
+	return file_config_v1_config_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *UpdateTenantConfigResponse) GetTenantConfig() *TenantConfig {
+	if x != nil {
+		return x.TenantConfig
+	}
+	return nil
+}
+
+// DeleteTenantConfigResponse 是 TenantConfigService.DeleteTenantConfig 的
+// 输出：无字段。
+type DeleteTenantConfigResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteTenantConfigResponse) Reset() {
+	*x = DeleteTenantConfigResponse{}
+	mi := &file_config_v1_config_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteTenantConfigResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteTenantConfigResponse) ProtoMessage() {}
+
+func (x *DeleteTenantConfigResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_config_v1_config_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteTenantConfigResponse.ProtoReflect.Descriptor instead.
+func (*DeleteTenantConfigResponse) Descriptor() ([]byte, []int) {
+	return file_config_v1_config_proto_rawDescGZIP(), []int{10}
+}
+
+// ListTenantConfigsResponse 是 ListTenantConfigs 返回的分页集合。
+type ListTenantConfigsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// 本页配置，顺序遵循查询中的 sort；零命中时键省略（空集合不输出），客户端按空数组处理。
 	Items []*TenantConfig `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
@@ -425,21 +776,21 @@ type TenantConfigSet struct {
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *TenantConfigSet) Reset() {
-	*x = TenantConfigSet{}
-	mi := &file_config_v1_config_proto_msgTypes[3]
+func (x *ListTenantConfigsResponse) Reset() {
+	*x = ListTenantConfigsResponse{}
+	mi := &file_config_v1_config_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *TenantConfigSet) String() string {
+func (x *ListTenantConfigsResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*TenantConfigSet) ProtoMessage() {}
+func (*ListTenantConfigsResponse) ProtoMessage() {}
 
-func (x *TenantConfigSet) ProtoReflect() protoreflect.Message {
-	mi := &file_config_v1_config_proto_msgTypes[3]
+func (x *ListTenantConfigsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_config_v1_config_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -450,40 +801,40 @@ func (x *TenantConfigSet) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use TenantConfigSet.ProtoReflect.Descriptor instead.
-func (*TenantConfigSet) Descriptor() ([]byte, []int) {
-	return file_config_v1_config_proto_rawDescGZIP(), []int{3}
+// Deprecated: Use ListTenantConfigsResponse.ProtoReflect.Descriptor instead.
+func (*ListTenantConfigsResponse) Descriptor() ([]byte, []int) {
+	return file_config_v1_config_proto_rawDescGZIP(), []int{11}
 }
 
-func (x *TenantConfigSet) GetItems() []*TenantConfig {
+func (x *ListTenantConfigsResponse) GetItems() []*TenantConfig {
 	if x != nil {
 		return x.Items
 	}
 	return nil
 }
 
-func (x *TenantConfigSet) GetTotal() int64 {
+func (x *ListTenantConfigsResponse) GetTotal() int64 {
 	if x != nil && x.Total != nil {
 		return *x.Total
 	}
 	return 0
 }
 
-func (x *TenantConfigSet) GetHasMore() bool {
+func (x *ListTenantConfigsResponse) GetHasMore() bool {
 	if x != nil {
 		return x.HasMore
 	}
 	return false
 }
 
-func (x *TenantConfigSet) GetNextCursor() string {
+func (x *ListTenantConfigsResponse) GetNextCursor() string {
 	if x != nil {
 		return x.NextCursor
 	}
 	return ""
 }
 
-func (x *TenantConfigSet) GetPage() int32 {
+func (x *ListTenantConfigsResponse) GetPage() int32 {
 	if x != nil {
 		return x.Page
 	}
@@ -501,7 +852,7 @@ type CreateConfigSuperRequest struct {
 
 func (x *CreateConfigSuperRequest) Reset() {
 	*x = CreateConfigSuperRequest{}
-	mi := &file_config_v1_config_proto_msgTypes[4]
+	mi := &file_config_v1_config_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -513,7 +864,7 @@ func (x *CreateConfigSuperRequest) String() string {
 func (*CreateConfigSuperRequest) ProtoMessage() {}
 
 func (x *CreateConfigSuperRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_config_v1_config_proto_msgTypes[4]
+	mi := &file_config_v1_config_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -526,7 +877,7 @@ func (x *CreateConfigSuperRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateConfigSuperRequest.ProtoReflect.Descriptor instead.
 func (*CreateConfigSuperRequest) Descriptor() ([]byte, []int) {
-	return file_config_v1_config_proto_rawDescGZIP(), []int{4}
+	return file_config_v1_config_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *CreateConfigSuperRequest) GetConfig() *Config {
@@ -547,7 +898,7 @@ type GetConfigRequest struct {
 
 func (x *GetConfigRequest) Reset() {
 	*x = GetConfigRequest{}
-	mi := &file_config_v1_config_proto_msgTypes[5]
+	mi := &file_config_v1_config_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -559,7 +910,7 @@ func (x *GetConfigRequest) String() string {
 func (*GetConfigRequest) ProtoMessage() {}
 
 func (x *GetConfigRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_config_v1_config_proto_msgTypes[5]
+	mi := &file_config_v1_config_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -572,7 +923,7 @@ func (x *GetConfigRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetConfigRequest.ProtoReflect.Descriptor instead.
 func (*GetConfigRequest) Descriptor() ([]byte, []int) {
-	return file_config_v1_config_proto_rawDescGZIP(), []int{5}
+	return file_config_v1_config_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *GetConfigRequest) GetId() int64 {
@@ -593,7 +944,7 @@ type ListConfigsRequest struct {
 
 func (x *ListConfigsRequest) Reset() {
 	*x = ListConfigsRequest{}
-	mi := &file_config_v1_config_proto_msgTypes[6]
+	mi := &file_config_v1_config_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -605,7 +956,7 @@ func (x *ListConfigsRequest) String() string {
 func (*ListConfigsRequest) ProtoMessage() {}
 
 func (x *ListConfigsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_config_v1_config_proto_msgTypes[6]
+	mi := &file_config_v1_config_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -618,7 +969,7 @@ func (x *ListConfigsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListConfigsRequest.ProtoReflect.Descriptor instead.
 func (*ListConfigsRequest) Descriptor() ([]byte, []int) {
-	return file_config_v1_config_proto_rawDescGZIP(), []int{6}
+	return file_config_v1_config_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *ListConfigsRequest) GetQuery() *v1.Query {
@@ -640,7 +991,7 @@ type UpdateConfigSuperRequest struct {
 
 func (x *UpdateConfigSuperRequest) Reset() {
 	*x = UpdateConfigSuperRequest{}
-	mi := &file_config_v1_config_proto_msgTypes[7]
+	mi := &file_config_v1_config_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -652,7 +1003,7 @@ func (x *UpdateConfigSuperRequest) String() string {
 func (*UpdateConfigSuperRequest) ProtoMessage() {}
 
 func (x *UpdateConfigSuperRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_config_v1_config_proto_msgTypes[7]
+	mi := &file_config_v1_config_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -665,7 +1016,7 @@ func (x *UpdateConfigSuperRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateConfigSuperRequest.ProtoReflect.Descriptor instead.
 func (*UpdateConfigSuperRequest) Descriptor() ([]byte, []int) {
-	return file_config_v1_config_proto_rawDescGZIP(), []int{7}
+	return file_config_v1_config_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *UpdateConfigSuperRequest) GetConfig() *Config {
@@ -686,7 +1037,7 @@ type DeleteConfigSuperRequest struct {
 
 func (x *DeleteConfigSuperRequest) Reset() {
 	*x = DeleteConfigSuperRequest{}
-	mi := &file_config_v1_config_proto_msgTypes[8]
+	mi := &file_config_v1_config_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -698,7 +1049,7 @@ func (x *DeleteConfigSuperRequest) String() string {
 func (*DeleteConfigSuperRequest) ProtoMessage() {}
 
 func (x *DeleteConfigSuperRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_config_v1_config_proto_msgTypes[8]
+	mi := &file_config_v1_config_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -711,7 +1062,7 @@ func (x *DeleteConfigSuperRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteConfigSuperRequest.ProtoReflect.Descriptor instead.
 func (*DeleteConfigSuperRequest) Descriptor() ([]byte, []int) {
-	return file_config_v1_config_proto_rawDescGZIP(), []int{8}
+	return file_config_v1_config_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *DeleteConfigSuperRequest) GetId() int64 {
@@ -733,7 +1084,7 @@ type CreateTenantConfigRequest struct {
 
 func (x *CreateTenantConfigRequest) Reset() {
 	*x = CreateTenantConfigRequest{}
-	mi := &file_config_v1_config_proto_msgTypes[9]
+	mi := &file_config_v1_config_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -745,7 +1096,7 @@ func (x *CreateTenantConfigRequest) String() string {
 func (*CreateTenantConfigRequest) ProtoMessage() {}
 
 func (x *CreateTenantConfigRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_config_v1_config_proto_msgTypes[9]
+	mi := &file_config_v1_config_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -758,7 +1109,7 @@ func (x *CreateTenantConfigRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateTenantConfigRequest.ProtoReflect.Descriptor instead.
 func (*CreateTenantConfigRequest) Descriptor() ([]byte, []int) {
-	return file_config_v1_config_proto_rawDescGZIP(), []int{9}
+	return file_config_v1_config_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *CreateTenantConfigRequest) GetTenantConfig() *TenantConfig {
@@ -779,7 +1130,7 @@ type GetTenantConfigRequest struct {
 
 func (x *GetTenantConfigRequest) Reset() {
 	*x = GetTenantConfigRequest{}
-	mi := &file_config_v1_config_proto_msgTypes[10]
+	mi := &file_config_v1_config_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -791,7 +1142,7 @@ func (x *GetTenantConfigRequest) String() string {
 func (*GetTenantConfigRequest) ProtoMessage() {}
 
 func (x *GetTenantConfigRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_config_v1_config_proto_msgTypes[10]
+	mi := &file_config_v1_config_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -804,7 +1155,7 @@ func (x *GetTenantConfigRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTenantConfigRequest.ProtoReflect.Descriptor instead.
 func (*GetTenantConfigRequest) Descriptor() ([]byte, []int) {
-	return file_config_v1_config_proto_rawDescGZIP(), []int{10}
+	return file_config_v1_config_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *GetTenantConfigRequest) GetId() int64 {
@@ -825,7 +1176,7 @@ type ListTenantConfigsRequest struct {
 
 func (x *ListTenantConfigsRequest) Reset() {
 	*x = ListTenantConfigsRequest{}
-	mi := &file_config_v1_config_proto_msgTypes[11]
+	mi := &file_config_v1_config_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -837,7 +1188,7 @@ func (x *ListTenantConfigsRequest) String() string {
 func (*ListTenantConfigsRequest) ProtoMessage() {}
 
 func (x *ListTenantConfigsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_config_v1_config_proto_msgTypes[11]
+	mi := &file_config_v1_config_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -850,7 +1201,7 @@ func (x *ListTenantConfigsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListTenantConfigsRequest.ProtoReflect.Descriptor instead.
 func (*ListTenantConfigsRequest) Descriptor() ([]byte, []int) {
-	return file_config_v1_config_proto_rawDescGZIP(), []int{11}
+	return file_config_v1_config_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *ListTenantConfigsRequest) GetQuery() *v1.Query {
@@ -872,7 +1223,7 @@ type UpdateTenantConfigRequest struct {
 
 func (x *UpdateTenantConfigRequest) Reset() {
 	*x = UpdateTenantConfigRequest{}
-	mi := &file_config_v1_config_proto_msgTypes[12]
+	mi := &file_config_v1_config_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -884,7 +1235,7 @@ func (x *UpdateTenantConfigRequest) String() string {
 func (*UpdateTenantConfigRequest) ProtoMessage() {}
 
 func (x *UpdateTenantConfigRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_config_v1_config_proto_msgTypes[12]
+	mi := &file_config_v1_config_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -897,7 +1248,7 @@ func (x *UpdateTenantConfigRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateTenantConfigRequest.ProtoReflect.Descriptor instead.
 func (*UpdateTenantConfigRequest) Descriptor() ([]byte, []int) {
-	return file_config_v1_config_proto_rawDescGZIP(), []int{12}
+	return file_config_v1_config_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *UpdateTenantConfigRequest) GetTenantConfig() *TenantConfig {
@@ -918,7 +1269,7 @@ type DeleteTenantConfigRequest struct {
 
 func (x *DeleteTenantConfigRequest) Reset() {
 	*x = DeleteTenantConfigRequest{}
-	mi := &file_config_v1_config_proto_msgTypes[13]
+	mi := &file_config_v1_config_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -930,7 +1281,7 @@ func (x *DeleteTenantConfigRequest) String() string {
 func (*DeleteTenantConfigRequest) ProtoMessage() {}
 
 func (x *DeleteTenantConfigRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_config_v1_config_proto_msgTypes[13]
+	mi := &file_config_v1_config_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -943,7 +1294,7 @@ func (x *DeleteTenantConfigRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteTenantConfigRequest.ProtoReflect.Descriptor instead.
 func (*DeleteTenantConfigRequest) Descriptor() ([]byte, []int) {
-	return file_config_v1_config_proto_rawDescGZIP(), []int{13}
+	return file_config_v1_config_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *DeleteTenantConfigRequest) GetId() int64 {
@@ -990,7 +1341,7 @@ type FeatureFlag struct {
 
 func (x *FeatureFlag) Reset() {
 	*x = FeatureFlag{}
-	mi := &file_config_v1_config_proto_msgTypes[14]
+	mi := &file_config_v1_config_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1002,7 +1353,7 @@ func (x *FeatureFlag) String() string {
 func (*FeatureFlag) ProtoMessage() {}
 
 func (x *FeatureFlag) ProtoReflect() protoreflect.Message {
-	mi := &file_config_v1_config_proto_msgTypes[14]
+	mi := &file_config_v1_config_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1015,7 +1366,7 @@ func (x *FeatureFlag) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FeatureFlag.ProtoReflect.Descriptor instead.
 func (*FeatureFlag) Descriptor() ([]byte, []int) {
-	return file_config_v1_config_proto_rawDescGZIP(), []int{14}
+	return file_config_v1_config_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *FeatureFlag) GetId() int64 {
@@ -1109,8 +1460,184 @@ func (x *FeatureFlag) GetTenantId() string {
 	return ""
 }
 
-// FeatureFlagSet 是 ListFeatureFlags 返回的分页集合。
-type FeatureFlagSet struct {
+// CreateFeatureFlagResponse 是 FeatureFlagService.CreateFeatureFlag 的输出。
+type CreateFeatureFlagResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 创建后的功能开关。
+	FeatureFlag   *FeatureFlag `protobuf:"bytes,1,opt,name=feature_flag,json=featureFlag,proto3" json:"feature_flag,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateFeatureFlagResponse) Reset() {
+	*x = CreateFeatureFlagResponse{}
+	mi := &file_config_v1_config_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateFeatureFlagResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateFeatureFlagResponse) ProtoMessage() {}
+
+func (x *CreateFeatureFlagResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_config_v1_config_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateFeatureFlagResponse.ProtoReflect.Descriptor instead.
+func (*CreateFeatureFlagResponse) Descriptor() ([]byte, []int) {
+	return file_config_v1_config_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *CreateFeatureFlagResponse) GetFeatureFlag() *FeatureFlag {
+	if x != nil {
+		return x.FeatureFlag
+	}
+	return nil
+}
+
+// GetFeatureFlagResponse 是 FeatureFlagService.GetFeatureFlag 的输出。
+type GetFeatureFlagResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 目标功能开关。
+	FeatureFlag   *FeatureFlag `protobuf:"bytes,1,opt,name=feature_flag,json=featureFlag,proto3" json:"feature_flag,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetFeatureFlagResponse) Reset() {
+	*x = GetFeatureFlagResponse{}
+	mi := &file_config_v1_config_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetFeatureFlagResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetFeatureFlagResponse) ProtoMessage() {}
+
+func (x *GetFeatureFlagResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_config_v1_config_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetFeatureFlagResponse.ProtoReflect.Descriptor instead.
+func (*GetFeatureFlagResponse) Descriptor() ([]byte, []int) {
+	return file_config_v1_config_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *GetFeatureFlagResponse) GetFeatureFlag() *FeatureFlag {
+	if x != nil {
+		return x.FeatureFlag
+	}
+	return nil
+}
+
+// UpdateFeatureFlagResponse 是 FeatureFlagService.UpdateFeatureFlag 的输出。
+type UpdateFeatureFlagResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 更新后的功能开关。
+	FeatureFlag   *FeatureFlag `protobuf:"bytes,1,opt,name=feature_flag,json=featureFlag,proto3" json:"feature_flag,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateFeatureFlagResponse) Reset() {
+	*x = UpdateFeatureFlagResponse{}
+	mi := &file_config_v1_config_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateFeatureFlagResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateFeatureFlagResponse) ProtoMessage() {}
+
+func (x *UpdateFeatureFlagResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_config_v1_config_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateFeatureFlagResponse.ProtoReflect.Descriptor instead.
+func (*UpdateFeatureFlagResponse) Descriptor() ([]byte, []int) {
+	return file_config_v1_config_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *UpdateFeatureFlagResponse) GetFeatureFlag() *FeatureFlag {
+	if x != nil {
+		return x.FeatureFlag
+	}
+	return nil
+}
+
+// DeleteFeatureFlagResponse 是 FeatureFlagService.DeleteFeatureFlag 的输出：
+// 无字段。
+type DeleteFeatureFlagResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteFeatureFlagResponse) Reset() {
+	*x = DeleteFeatureFlagResponse{}
+	mi := &file_config_v1_config_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteFeatureFlagResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteFeatureFlagResponse) ProtoMessage() {}
+
+func (x *DeleteFeatureFlagResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_config_v1_config_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteFeatureFlagResponse.ProtoReflect.Descriptor instead.
+func (*DeleteFeatureFlagResponse) Descriptor() ([]byte, []int) {
+	return file_config_v1_config_proto_rawDescGZIP(), []int{26}
+}
+
+// ListFeatureFlagsResponse 是 ListFeatureFlags 返回的分页集合。
+type ListFeatureFlagsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// 本页功能开关，顺序遵循查询中的 sort；零命中时键省略（空集合不输出），客户端按空数组处理。
 	Items []*FeatureFlag `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
@@ -1126,21 +1653,21 @@ type FeatureFlagSet struct {
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *FeatureFlagSet) Reset() {
-	*x = FeatureFlagSet{}
-	mi := &file_config_v1_config_proto_msgTypes[15]
+func (x *ListFeatureFlagsResponse) Reset() {
+	*x = ListFeatureFlagsResponse{}
+	mi := &file_config_v1_config_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *FeatureFlagSet) String() string {
+func (x *ListFeatureFlagsResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*FeatureFlagSet) ProtoMessage() {}
+func (*ListFeatureFlagsResponse) ProtoMessage() {}
 
-func (x *FeatureFlagSet) ProtoReflect() protoreflect.Message {
-	mi := &file_config_v1_config_proto_msgTypes[15]
+func (x *ListFeatureFlagsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_config_v1_config_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1151,40 +1678,40 @@ func (x *FeatureFlagSet) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use FeatureFlagSet.ProtoReflect.Descriptor instead.
-func (*FeatureFlagSet) Descriptor() ([]byte, []int) {
-	return file_config_v1_config_proto_rawDescGZIP(), []int{15}
+// Deprecated: Use ListFeatureFlagsResponse.ProtoReflect.Descriptor instead.
+func (*ListFeatureFlagsResponse) Descriptor() ([]byte, []int) {
+	return file_config_v1_config_proto_rawDescGZIP(), []int{27}
 }
 
-func (x *FeatureFlagSet) GetItems() []*FeatureFlag {
+func (x *ListFeatureFlagsResponse) GetItems() []*FeatureFlag {
 	if x != nil {
 		return x.Items
 	}
 	return nil
 }
 
-func (x *FeatureFlagSet) GetTotal() int64 {
+func (x *ListFeatureFlagsResponse) GetTotal() int64 {
 	if x != nil && x.Total != nil {
 		return *x.Total
 	}
 	return 0
 }
 
-func (x *FeatureFlagSet) GetHasMore() bool {
+func (x *ListFeatureFlagsResponse) GetHasMore() bool {
 	if x != nil {
 		return x.HasMore
 	}
 	return false
 }
 
-func (x *FeatureFlagSet) GetNextCursor() string {
+func (x *ListFeatureFlagsResponse) GetNextCursor() string {
 	if x != nil {
 		return x.NextCursor
 	}
 	return ""
 }
 
-func (x *FeatureFlagSet) GetPage() int32 {
+func (x *ListFeatureFlagsResponse) GetPage() int32 {
 	if x != nil {
 		return x.Page
 	}
@@ -1230,7 +1757,7 @@ type Translation struct {
 
 func (x *Translation) Reset() {
 	*x = Translation{}
-	mi := &file_config_v1_config_proto_msgTypes[16]
+	mi := &file_config_v1_config_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1242,7 +1769,7 @@ func (x *Translation) String() string {
 func (*Translation) ProtoMessage() {}
 
 func (x *Translation) ProtoReflect() protoreflect.Message {
-	mi := &file_config_v1_config_proto_msgTypes[16]
+	mi := &file_config_v1_config_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1255,7 +1782,7 @@ func (x *Translation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Translation.ProtoReflect.Descriptor instead.
 func (*Translation) Descriptor() ([]byte, []int) {
-	return file_config_v1_config_proto_rawDescGZIP(), []int{16}
+	return file_config_v1_config_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *Translation) GetId() int64 {
@@ -1356,8 +1883,184 @@ func (x *Translation) GetTenantId() string {
 	return ""
 }
 
-// TranslationSet 是 ListTranslations 返回的分页集合。
-type TranslationSet struct {
+// CreateTranslationResponse 是 TranslationService.CreateTranslation 的输出。
+type CreateTranslationResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 创建后的翻译。
+	Translation   *Translation `protobuf:"bytes,1,opt,name=translation,proto3" json:"translation,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateTranslationResponse) Reset() {
+	*x = CreateTranslationResponse{}
+	mi := &file_config_v1_config_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateTranslationResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateTranslationResponse) ProtoMessage() {}
+
+func (x *CreateTranslationResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_config_v1_config_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateTranslationResponse.ProtoReflect.Descriptor instead.
+func (*CreateTranslationResponse) Descriptor() ([]byte, []int) {
+	return file_config_v1_config_proto_rawDescGZIP(), []int{29}
+}
+
+func (x *CreateTranslationResponse) GetTranslation() *Translation {
+	if x != nil {
+		return x.Translation
+	}
+	return nil
+}
+
+// GetTranslationResponse 是 TranslationService.GetTranslation 的输出。
+type GetTranslationResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 目标翻译。
+	Translation   *Translation `protobuf:"bytes,1,opt,name=translation,proto3" json:"translation,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetTranslationResponse) Reset() {
+	*x = GetTranslationResponse{}
+	mi := &file_config_v1_config_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetTranslationResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetTranslationResponse) ProtoMessage() {}
+
+func (x *GetTranslationResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_config_v1_config_proto_msgTypes[30]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetTranslationResponse.ProtoReflect.Descriptor instead.
+func (*GetTranslationResponse) Descriptor() ([]byte, []int) {
+	return file_config_v1_config_proto_rawDescGZIP(), []int{30}
+}
+
+func (x *GetTranslationResponse) GetTranslation() *Translation {
+	if x != nil {
+		return x.Translation
+	}
+	return nil
+}
+
+// UpdateTranslationResponse 是 TranslationService.UpdateTranslation 的输出。
+type UpdateTranslationResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 更新后的翻译。
+	Translation   *Translation `protobuf:"bytes,1,opt,name=translation,proto3" json:"translation,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateTranslationResponse) Reset() {
+	*x = UpdateTranslationResponse{}
+	mi := &file_config_v1_config_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateTranslationResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateTranslationResponse) ProtoMessage() {}
+
+func (x *UpdateTranslationResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_config_v1_config_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateTranslationResponse.ProtoReflect.Descriptor instead.
+func (*UpdateTranslationResponse) Descriptor() ([]byte, []int) {
+	return file_config_v1_config_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *UpdateTranslationResponse) GetTranslation() *Translation {
+	if x != nil {
+		return x.Translation
+	}
+	return nil
+}
+
+// DeleteTranslationResponse 是 TranslationService.DeleteTranslation 的输出：
+// 无字段。
+type DeleteTranslationResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteTranslationResponse) Reset() {
+	*x = DeleteTranslationResponse{}
+	mi := &file_config_v1_config_proto_msgTypes[32]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteTranslationResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteTranslationResponse) ProtoMessage() {}
+
+func (x *DeleteTranslationResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_config_v1_config_proto_msgTypes[32]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteTranslationResponse.ProtoReflect.Descriptor instead.
+func (*DeleteTranslationResponse) Descriptor() ([]byte, []int) {
+	return file_config_v1_config_proto_rawDescGZIP(), []int{32}
+}
+
+// ListTranslationsResponse 是 ListTranslations 返回的分页集合。
+type ListTranslationsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// 本页翻译，顺序遵循查询中的 sort；零命中时键省略（空集合不输出），客户端按空数组处理。
 	Items []*Translation `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
@@ -1373,21 +2076,21 @@ type TranslationSet struct {
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *TranslationSet) Reset() {
-	*x = TranslationSet{}
-	mi := &file_config_v1_config_proto_msgTypes[17]
+func (x *ListTranslationsResponse) Reset() {
+	*x = ListTranslationsResponse{}
+	mi := &file_config_v1_config_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *TranslationSet) String() string {
+func (x *ListTranslationsResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*TranslationSet) ProtoMessage() {}
+func (*ListTranslationsResponse) ProtoMessage() {}
 
-func (x *TranslationSet) ProtoReflect() protoreflect.Message {
-	mi := &file_config_v1_config_proto_msgTypes[17]
+func (x *ListTranslationsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_config_v1_config_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1398,40 +2101,40 @@ func (x *TranslationSet) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use TranslationSet.ProtoReflect.Descriptor instead.
-func (*TranslationSet) Descriptor() ([]byte, []int) {
-	return file_config_v1_config_proto_rawDescGZIP(), []int{17}
+// Deprecated: Use ListTranslationsResponse.ProtoReflect.Descriptor instead.
+func (*ListTranslationsResponse) Descriptor() ([]byte, []int) {
+	return file_config_v1_config_proto_rawDescGZIP(), []int{33}
 }
 
-func (x *TranslationSet) GetItems() []*Translation {
+func (x *ListTranslationsResponse) GetItems() []*Translation {
 	if x != nil {
 		return x.Items
 	}
 	return nil
 }
 
-func (x *TranslationSet) GetTotal() int64 {
+func (x *ListTranslationsResponse) GetTotal() int64 {
 	if x != nil && x.Total != nil {
 		return *x.Total
 	}
 	return 0
 }
 
-func (x *TranslationSet) GetHasMore() bool {
+func (x *ListTranslationsResponse) GetHasMore() bool {
 	if x != nil {
 		return x.HasMore
 	}
 	return false
 }
 
-func (x *TranslationSet) GetNextCursor() string {
+func (x *ListTranslationsResponse) GetNextCursor() string {
 	if x != nil {
 		return x.NextCursor
 	}
 	return ""
 }
 
-func (x *TranslationSet) GetPage() int32 {
+func (x *ListTranslationsResponse) GetPage() int32 {
 	if x != nil {
 		return x.Page
 	}
@@ -1450,7 +2153,7 @@ type CreateFeatureFlagRequest struct {
 
 func (x *CreateFeatureFlagRequest) Reset() {
 	*x = CreateFeatureFlagRequest{}
-	mi := &file_config_v1_config_proto_msgTypes[18]
+	mi := &file_config_v1_config_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1462,7 +2165,7 @@ func (x *CreateFeatureFlagRequest) String() string {
 func (*CreateFeatureFlagRequest) ProtoMessage() {}
 
 func (x *CreateFeatureFlagRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_config_v1_config_proto_msgTypes[18]
+	mi := &file_config_v1_config_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1475,7 +2178,7 @@ func (x *CreateFeatureFlagRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateFeatureFlagRequest.ProtoReflect.Descriptor instead.
 func (*CreateFeatureFlagRequest) Descriptor() ([]byte, []int) {
-	return file_config_v1_config_proto_rawDescGZIP(), []int{18}
+	return file_config_v1_config_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *CreateFeatureFlagRequest) GetFeatureFlag() *FeatureFlag {
@@ -1496,7 +2199,7 @@ type GetFeatureFlagRequest struct {
 
 func (x *GetFeatureFlagRequest) Reset() {
 	*x = GetFeatureFlagRequest{}
-	mi := &file_config_v1_config_proto_msgTypes[19]
+	mi := &file_config_v1_config_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1508,7 +2211,7 @@ func (x *GetFeatureFlagRequest) String() string {
 func (*GetFeatureFlagRequest) ProtoMessage() {}
 
 func (x *GetFeatureFlagRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_config_v1_config_proto_msgTypes[19]
+	mi := &file_config_v1_config_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1521,7 +2224,7 @@ func (x *GetFeatureFlagRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetFeatureFlagRequest.ProtoReflect.Descriptor instead.
 func (*GetFeatureFlagRequest) Descriptor() ([]byte, []int) {
-	return file_config_v1_config_proto_rawDescGZIP(), []int{19}
+	return file_config_v1_config_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *GetFeatureFlagRequest) GetId() int64 {
@@ -1542,7 +2245,7 @@ type ListFeatureFlagsRequest struct {
 
 func (x *ListFeatureFlagsRequest) Reset() {
 	*x = ListFeatureFlagsRequest{}
-	mi := &file_config_v1_config_proto_msgTypes[20]
+	mi := &file_config_v1_config_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1554,7 +2257,7 @@ func (x *ListFeatureFlagsRequest) String() string {
 func (*ListFeatureFlagsRequest) ProtoMessage() {}
 
 func (x *ListFeatureFlagsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_config_v1_config_proto_msgTypes[20]
+	mi := &file_config_v1_config_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1567,7 +2270,7 @@ func (x *ListFeatureFlagsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListFeatureFlagsRequest.ProtoReflect.Descriptor instead.
 func (*ListFeatureFlagsRequest) Descriptor() ([]byte, []int) {
-	return file_config_v1_config_proto_rawDescGZIP(), []int{20}
+	return file_config_v1_config_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *ListFeatureFlagsRequest) GetQuery() *v1.Query {
@@ -1589,7 +2292,7 @@ type UpdateFeatureFlagRequest struct {
 
 func (x *UpdateFeatureFlagRequest) Reset() {
 	*x = UpdateFeatureFlagRequest{}
-	mi := &file_config_v1_config_proto_msgTypes[21]
+	mi := &file_config_v1_config_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1601,7 +2304,7 @@ func (x *UpdateFeatureFlagRequest) String() string {
 func (*UpdateFeatureFlagRequest) ProtoMessage() {}
 
 func (x *UpdateFeatureFlagRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_config_v1_config_proto_msgTypes[21]
+	mi := &file_config_v1_config_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1614,7 +2317,7 @@ func (x *UpdateFeatureFlagRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateFeatureFlagRequest.ProtoReflect.Descriptor instead.
 func (*UpdateFeatureFlagRequest) Descriptor() ([]byte, []int) {
-	return file_config_v1_config_proto_rawDescGZIP(), []int{21}
+	return file_config_v1_config_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *UpdateFeatureFlagRequest) GetFeatureFlag() *FeatureFlag {
@@ -1635,7 +2338,7 @@ type DeleteFeatureFlagRequest struct {
 
 func (x *DeleteFeatureFlagRequest) Reset() {
 	*x = DeleteFeatureFlagRequest{}
-	mi := &file_config_v1_config_proto_msgTypes[22]
+	mi := &file_config_v1_config_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1647,7 +2350,7 @@ func (x *DeleteFeatureFlagRequest) String() string {
 func (*DeleteFeatureFlagRequest) ProtoMessage() {}
 
 func (x *DeleteFeatureFlagRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_config_v1_config_proto_msgTypes[22]
+	mi := &file_config_v1_config_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1660,7 +2363,7 @@ func (x *DeleteFeatureFlagRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteFeatureFlagRequest.ProtoReflect.Descriptor instead.
 func (*DeleteFeatureFlagRequest) Descriptor() ([]byte, []int) {
-	return file_config_v1_config_proto_rawDescGZIP(), []int{22}
+	return file_config_v1_config_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *DeleteFeatureFlagRequest) GetId() int64 {
@@ -1682,7 +2385,7 @@ type CreateTranslationRequest struct {
 
 func (x *CreateTranslationRequest) Reset() {
 	*x = CreateTranslationRequest{}
-	mi := &file_config_v1_config_proto_msgTypes[23]
+	mi := &file_config_v1_config_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1694,7 +2397,7 @@ func (x *CreateTranslationRequest) String() string {
 func (*CreateTranslationRequest) ProtoMessage() {}
 
 func (x *CreateTranslationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_config_v1_config_proto_msgTypes[23]
+	mi := &file_config_v1_config_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1707,7 +2410,7 @@ func (x *CreateTranslationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateTranslationRequest.ProtoReflect.Descriptor instead.
 func (*CreateTranslationRequest) Descriptor() ([]byte, []int) {
-	return file_config_v1_config_proto_rawDescGZIP(), []int{23}
+	return file_config_v1_config_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *CreateTranslationRequest) GetTranslation() *Translation {
@@ -1728,7 +2431,7 @@ type GetTranslationRequest struct {
 
 func (x *GetTranslationRequest) Reset() {
 	*x = GetTranslationRequest{}
-	mi := &file_config_v1_config_proto_msgTypes[24]
+	mi := &file_config_v1_config_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1740,7 +2443,7 @@ func (x *GetTranslationRequest) String() string {
 func (*GetTranslationRequest) ProtoMessage() {}
 
 func (x *GetTranslationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_config_v1_config_proto_msgTypes[24]
+	mi := &file_config_v1_config_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1753,7 +2456,7 @@ func (x *GetTranslationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTranslationRequest.ProtoReflect.Descriptor instead.
 func (*GetTranslationRequest) Descriptor() ([]byte, []int) {
-	return file_config_v1_config_proto_rawDescGZIP(), []int{24}
+	return file_config_v1_config_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *GetTranslationRequest) GetId() int64 {
@@ -1774,7 +2477,7 @@ type ListTranslationsRequest struct {
 
 func (x *ListTranslationsRequest) Reset() {
 	*x = ListTranslationsRequest{}
-	mi := &file_config_v1_config_proto_msgTypes[25]
+	mi := &file_config_v1_config_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1786,7 +2489,7 @@ func (x *ListTranslationsRequest) String() string {
 func (*ListTranslationsRequest) ProtoMessage() {}
 
 func (x *ListTranslationsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_config_v1_config_proto_msgTypes[25]
+	mi := &file_config_v1_config_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1799,7 +2502,7 @@ func (x *ListTranslationsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListTranslationsRequest.ProtoReflect.Descriptor instead.
 func (*ListTranslationsRequest) Descriptor() ([]byte, []int) {
-	return file_config_v1_config_proto_rawDescGZIP(), []int{25}
+	return file_config_v1_config_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *ListTranslationsRequest) GetQuery() *v1.Query {
@@ -1821,7 +2524,7 @@ type UpdateTranslationRequest struct {
 
 func (x *UpdateTranslationRequest) Reset() {
 	*x = UpdateTranslationRequest{}
-	mi := &file_config_v1_config_proto_msgTypes[26]
+	mi := &file_config_v1_config_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1833,7 +2536,7 @@ func (x *UpdateTranslationRequest) String() string {
 func (*UpdateTranslationRequest) ProtoMessage() {}
 
 func (x *UpdateTranslationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_config_v1_config_proto_msgTypes[26]
+	mi := &file_config_v1_config_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1846,7 +2549,7 @@ func (x *UpdateTranslationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateTranslationRequest.ProtoReflect.Descriptor instead.
 func (*UpdateTranslationRequest) Descriptor() ([]byte, []int) {
-	return file_config_v1_config_proto_rawDescGZIP(), []int{26}
+	return file_config_v1_config_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *UpdateTranslationRequest) GetTranslation() *Translation {
@@ -1867,7 +2570,7 @@ type DeleteTranslationRequest struct {
 
 func (x *DeleteTranslationRequest) Reset() {
 	*x = DeleteTranslationRequest{}
-	mi := &file_config_v1_config_proto_msgTypes[27]
+	mi := &file_config_v1_config_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1879,7 +2582,7 @@ func (x *DeleteTranslationRequest) String() string {
 func (*DeleteTranslationRequest) ProtoMessage() {}
 
 func (x *DeleteTranslationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_config_v1_config_proto_msgTypes[27]
+	mi := &file_config_v1_config_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1892,7 +2595,7 @@ func (x *DeleteTranslationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteTranslationRequest.ProtoReflect.Descriptor instead.
 func (*DeleteTranslationRequest) Descriptor() ([]byte, []int) {
-	return file_config_v1_config_proto_rawDescGZIP(), []int{27}
+	return file_config_v1_config_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *DeleteTranslationRequest) GetId() int64 {
@@ -1906,7 +2609,7 @@ var File_config_v1_config_proto protoreflect.FileDescriptor
 
 const file_config_v1_config_proto_rawDesc = "" +
 	"\n" +
-	"\x16config/v1/config.proto\x12\tconfig.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x14query/v1/query.proto\"\xce\x03\n" +
+	"\x16config/v1/config.proto\x12\tconfig.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x14query/v1/query.proto\"\xce\x03\n" +
 	"\x06Config\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1b\n" +
 	"\x06status\x18\x02 \x01(\x05H\x00R\x06status\x88\x01\x01\x12\x12\n" +
@@ -1930,8 +2633,15 @@ const file_config_v1_config_proto_rawDesc = "" +
 	"deleted_at\x18\f \x01(\v2\x1a.google.protobuf.TimestampR\tdeletedAtB\t\n" +
 	"\a_statusB\b\n" +
 	"\x06_valueB\t\n" +
-	"\a_remark\"\xa9\x01\n" +
-	"\tConfigSet\x12'\n" +
+	"\a_remark\"F\n" +
+	"\x19CreateConfigSuperResponse\x12)\n" +
+	"\x06config\x18\x01 \x01(\v2\x11.config.v1.ConfigR\x06config\">\n" +
+	"\x11GetConfigResponse\x12)\n" +
+	"\x06config\x18\x01 \x01(\v2\x11.config.v1.ConfigR\x06config\"F\n" +
+	"\x19UpdateConfigSuperResponse\x12)\n" +
+	"\x06config\x18\x01 \x01(\v2\x11.config.v1.ConfigR\x06config\"\x1b\n" +
+	"\x19DeleteConfigSuperResponse\"\xb3\x01\n" +
+	"\x13ListConfigsResponse\x12'\n" +
 	"\x05items\x18\x01 \x03(\v2\x11.config.v1.ConfigR\x05items\x12\x19\n" +
 	"\x05total\x18\x02 \x01(\x03H\x00R\x05total\x88\x01\x01\x12\x19\n" +
 	"\bhas_more\x18\x03 \x01(\bR\ahasMore\x12\x1f\n" +
@@ -1963,8 +2673,15 @@ const file_config_v1_config_proto_rawDesc = "" +
 	"\ttenant_id\x18\r \x01(\tR\btenantIdB\t\n" +
 	"\a_statusB\b\n" +
 	"\x06_valueB\t\n" +
-	"\a_remark\"\xb5\x01\n" +
-	"\x0fTenantConfigSet\x12-\n" +
+	"\a_remark\"Z\n" +
+	"\x1aCreateTenantConfigResponse\x12<\n" +
+	"\rtenant_config\x18\x01 \x01(\v2\x17.config.v1.TenantConfigR\ftenantConfig\"W\n" +
+	"\x17GetTenantConfigResponse\x12<\n" +
+	"\rtenant_config\x18\x01 \x01(\v2\x17.config.v1.TenantConfigR\ftenantConfig\"Z\n" +
+	"\x1aUpdateTenantConfigResponse\x12<\n" +
+	"\rtenant_config\x18\x01 \x01(\v2\x17.config.v1.TenantConfigR\ftenantConfig\"\x1c\n" +
+	"\x1aDeleteTenantConfigResponse\"\xbf\x01\n" +
+	"\x19ListTenantConfigsResponse\x12-\n" +
 	"\x05items\x18\x01 \x03(\v2\x17.config.v1.TenantConfigR\x05items\x12\x19\n" +
 	"\x05total\x18\x02 \x01(\x03H\x00R\x05total\x88\x01\x01\x12\x19\n" +
 	"\bhas_more\x18\x03 \x01(\bR\ahasMore\x12\x1f\n" +
@@ -2016,8 +2733,15 @@ const file_config_v1_config_proto_rawDesc = "" +
 	"\a_statusB\x0e\n" +
 	"\f_descriptionB\r\n" +
 	"\v_is_enabledB\t\n" +
-	"\a_remark\"\xb3\x01\n" +
-	"\x0eFeatureFlagSet\x12,\n" +
+	"\a_remark\"V\n" +
+	"\x19CreateFeatureFlagResponse\x129\n" +
+	"\ffeature_flag\x18\x01 \x01(\v2\x16.config.v1.FeatureFlagR\vfeatureFlag\"S\n" +
+	"\x16GetFeatureFlagResponse\x129\n" +
+	"\ffeature_flag\x18\x01 \x01(\v2\x16.config.v1.FeatureFlagR\vfeatureFlag\"V\n" +
+	"\x19UpdateFeatureFlagResponse\x129\n" +
+	"\ffeature_flag\x18\x01 \x01(\v2\x16.config.v1.FeatureFlagR\vfeatureFlag\"\x1b\n" +
+	"\x19DeleteFeatureFlagResponse\"\xbd\x01\n" +
+	"\x18ListFeatureFlagsResponse\x12,\n" +
 	"\x05items\x18\x01 \x03(\v2\x16.config.v1.FeatureFlagR\x05items\x12\x19\n" +
 	"\x05total\x18\x02 \x01(\x03H\x00R\x05total\x88\x01\x01\x12\x19\n" +
 	"\bhas_more\x18\x03 \x01(\bR\ahasMore\x12\x1f\n" +
@@ -2049,8 +2773,15 @@ const file_config_v1_config_proto_rawDesc = "" +
 	"deleted_at\x18\r \x01(\v2\x1a.google.protobuf.TimestampR\tdeletedAt\x12\x1b\n" +
 	"\ttenant_id\x18\x0e \x01(\tR\btenantIdB\t\n" +
 	"\a_statusB\t\n" +
-	"\a_remark\"\xb3\x01\n" +
-	"\x0eTranslationSet\x12,\n" +
+	"\a_remark\"U\n" +
+	"\x19CreateTranslationResponse\x128\n" +
+	"\vtranslation\x18\x01 \x01(\v2\x16.config.v1.TranslationR\vtranslation\"R\n" +
+	"\x16GetTranslationResponse\x128\n" +
+	"\vtranslation\x18\x01 \x01(\v2\x16.config.v1.TranslationR\vtranslation\"U\n" +
+	"\x19UpdateTranslationResponse\x128\n" +
+	"\vtranslation\x18\x01 \x01(\v2\x16.config.v1.TranslationR\vtranslation\"\x1b\n" +
+	"\x19DeleteTranslationResponse\"\xbd\x01\n" +
+	"\x18ListTranslationsResponse\x12,\n" +
 	"\x05items\x18\x01 \x03(\v2\x16.config.v1.TranslationR\x05items\x12\x19\n" +
 	"\x05total\x18\x02 \x01(\x03H\x00R\x05total\x88\x01\x01\x12\x19\n" +
 	"\bhas_more\x18\x03 \x01(\bR\ahasMore\x12\x1f\n" +
@@ -2077,31 +2808,31 @@ const file_config_v1_config_proto_rawDesc = "" +
 	"\x18UpdateTranslationRequest\x12=\n" +
 	"\vtranslation\x18\x01 \x01(\v2\x16.config.v1.TranslationB\x03\xe0A\x02R\vtranslation\"/\n" +
 	"\x18DeleteTranslationRequest\x12\x13\n" +
-	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id2\x94\x04\n" +
-	"\rConfigService\x12j\n" +
-	"\x11CreateConfigSuper\x12#.config.v1.CreateConfigSuperRequest\x1a\x11.config.v1.Config\"\x1d\x82\xd3\xe4\x93\x02\x17:\x01*\"\x12/v1/configs/create\x12U\n" +
-	"\tGetConfig\x12\x1b.config.v1.GetConfigRequest\x1a\x11.config.v1.Config\"\x18\x82\xd3\xe4\x93\x02\x12\x12\x10/v1/configs/{id}\x12c\n" +
-	"\vListConfigs\x12\x1d.config.v1.ListConfigsRequest\x1a\x14.config.v1.ConfigSet\"\x1f\x82\xd3\xe4\x93\x02\x19:\x05query\"\x10/v1/configs/list\x12o\n" +
-	"\x11UpdateConfigSuper\x12#.config.v1.UpdateConfigSuperRequest\x1a\x11.config.v1.Config\"\"\x82\xd3\xe4\x93\x02\x1c:\x06config\x1a\x12/v1/configs/update\x12j\n" +
-	"\x11DeleteConfigSuper\x12#.config.v1.DeleteConfigSuperRequest\x1a\x16.google.protobuf.Empty\"\x18\x82\xd3\xe4\x93\x02\x12*\x10/v1/configs/{id}2\xfb\x04\n" +
-	"\x13TenantConfigService\x12y\n" +
-	"\x12CreateTenantConfig\x12$.config.v1.CreateTenantConfigRequest\x1a\x17.config.v1.TenantConfig\"$\x82\xd3\xe4\x93\x02\x1e:\x01*\"\x19/v1/tenant-configs/create\x12n\n" +
-	"\x0fGetTenantConfig\x12!.config.v1.GetTenantConfigRequest\x1a\x17.config.v1.TenantConfig\"\x1f\x82\xd3\xe4\x93\x02\x19\x12\x17/v1/tenant-configs/{id}\x12|\n" +
-	"\x11ListTenantConfigs\x12#.config.v1.ListTenantConfigsRequest\x1a\x1a.config.v1.TenantConfigSet\"&\x82\xd3\xe4\x93\x02 :\x05query\"\x17/v1/tenant-configs/list\x12\x85\x01\n" +
-	"\x12UpdateTenantConfig\x12$.config.v1.UpdateTenantConfigRequest\x1a\x17.config.v1.TenantConfig\"0\x82\xd3\xe4\x93\x02*:\rtenant_config\x1a\x19/v1/tenant-configs/update\x12s\n" +
-	"\x12DeleteTenantConfig\x12$.config.v1.DeleteTenantConfigRequest\x1a\x16.google.protobuf.Empty\"\x1f\x82\xd3\xe4\x93\x02\x19*\x17/v1/tenant-configs/{id}2\xe6\x04\n" +
-	"\x12FeatureFlagService\x12u\n" +
-	"\x11CreateFeatureFlag\x12#.config.v1.CreateFeatureFlagRequest\x1a\x16.config.v1.FeatureFlag\"#\x82\xd3\xe4\x93\x02\x1d:\x01*\"\x18/v1/feature-flags/create\x12j\n" +
-	"\x0eGetFeatureFlag\x12 .config.v1.GetFeatureFlagRequest\x1a\x16.config.v1.FeatureFlag\"\x1e\x82\xd3\xe4\x93\x02\x18\x12\x16/v1/feature-flags/{id}\x12x\n" +
-	"\x10ListFeatureFlags\x12\".config.v1.ListFeatureFlagsRequest\x1a\x19.config.v1.FeatureFlagSet\"%\x82\xd3\xe4\x93\x02\x1f:\x05query\"\x16/v1/feature-flags/list\x12\x80\x01\n" +
-	"\x11UpdateFeatureFlag\x12#.config.v1.UpdateFeatureFlagRequest\x1a\x16.config.v1.FeatureFlag\".\x82\xd3\xe4\x93\x02(:\ffeature_flag\x1a\x18/v1/feature-flags/update\x12p\n" +
-	"\x11DeleteFeatureFlag\x12#.config.v1.DeleteFeatureFlagRequest\x1a\x16.google.protobuf.Empty\"\x1e\x82\xd3\xe4\x93\x02\x18*\x16/v1/feature-flags/{id}2\xdf\x04\n" +
-	"\x12TranslationService\x12t\n" +
-	"\x11CreateTranslation\x12#.config.v1.CreateTranslationRequest\x1a\x16.config.v1.Translation\"\"\x82\xd3\xe4\x93\x02\x1c:\x01*\"\x17/v1/translations/create\x12i\n" +
-	"\x0eGetTranslation\x12 .config.v1.GetTranslationRequest\x1a\x16.config.v1.Translation\"\x1d\x82\xd3\xe4\x93\x02\x17\x12\x15/v1/translations/{id}\x12w\n" +
-	"\x10ListTranslations\x12\".config.v1.ListTranslationsRequest\x1a\x19.config.v1.TranslationSet\"$\x82\xd3\xe4\x93\x02\x1e:\x05query\"\x15/v1/translations/list\x12~\n" +
-	"\x11UpdateTranslation\x12#.config.v1.UpdateTranslationRequest\x1a\x16.config.v1.Translation\",\x82\xd3\xe4\x93\x02&:\vtranslation\x1a\x17/v1/translations/update\x12o\n" +
-	"\x11DeleteTranslation\x12#.config.v1.DeleteTranslationRequest\x1a\x16.google.protobuf.Empty\"\x1d\x82\xd3\xe4\x93\x02\x17*\x15/v1/translations/{id}BC\n" +
+	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id2\xde\x04\n" +
+	"\rConfigService\x12}\n" +
+	"\x11CreateConfigSuper\x12#.config.v1.CreateConfigSuperRequest\x1a$.config.v1.CreateConfigSuperResponse\"\x1d\x82\xd3\xe4\x93\x02\x17:\x01*\"\x12/v1/configs/create\x12`\n" +
+	"\tGetConfig\x12\x1b.config.v1.GetConfigRequest\x1a\x1c.config.v1.GetConfigResponse\"\x18\x82\xd3\xe4\x93\x02\x12\x12\x10/v1/configs/{id}\x12m\n" +
+	"\vListConfigs\x12\x1d.config.v1.ListConfigsRequest\x1a\x1e.config.v1.ListConfigsResponse\"\x1f\x82\xd3\xe4\x93\x02\x19:\x05query\"\x10/v1/configs/list\x12\x82\x01\n" +
+	"\x11UpdateConfigSuper\x12#.config.v1.UpdateConfigSuperRequest\x1a$.config.v1.UpdateConfigSuperResponse\"\"\x82\xd3\xe4\x93\x02\x1c:\x06config\x1a\x12/v1/configs/update\x12x\n" +
+	"\x11DeleteConfigSuper\x12#.config.v1.DeleteConfigSuperRequest\x1a$.config.v1.DeleteConfigSuperResponse\"\x18\x82\xd3\xe4\x93\x02\x12*\x10/v1/configs/{id}2\xbe\x05\n" +
+	"\x13TenantConfigService\x12\x87\x01\n" +
+	"\x12CreateTenantConfig\x12$.config.v1.CreateTenantConfigRequest\x1a%.config.v1.CreateTenantConfigResponse\"$\x82\xd3\xe4\x93\x02\x1e:\x01*\"\x19/v1/tenant-configs/create\x12y\n" +
+	"\x0fGetTenantConfig\x12!.config.v1.GetTenantConfigRequest\x1a\".config.v1.GetTenantConfigResponse\"\x1f\x82\xd3\xe4\x93\x02\x19\x12\x17/v1/tenant-configs/{id}\x12\x86\x01\n" +
+	"\x11ListTenantConfigs\x12#.config.v1.ListTenantConfigsRequest\x1a$.config.v1.ListTenantConfigsResponse\"&\x82\xd3\xe4\x93\x02 :\x05query\"\x17/v1/tenant-configs/list\x12\x93\x01\n" +
+	"\x12UpdateTenantConfig\x12$.config.v1.UpdateTenantConfigRequest\x1a%.config.v1.UpdateTenantConfigResponse\"0\x82\xd3\xe4\x93\x02*:\rtenant_config\x1a\x19/v1/tenant-configs/update\x12\x82\x01\n" +
+	"\x12DeleteTenantConfig\x12$.config.v1.DeleteTenantConfigRequest\x1a%.config.v1.DeleteTenantConfigResponse\"\x1f\x82\xd3\xe4\x93\x02\x19*\x17/v1/tenant-configs/{id}2\xa7\x05\n" +
+	"\x12FeatureFlagService\x12\x83\x01\n" +
+	"\x11CreateFeatureFlag\x12#.config.v1.CreateFeatureFlagRequest\x1a$.config.v1.CreateFeatureFlagResponse\"#\x82\xd3\xe4\x93\x02\x1d:\x01*\"\x18/v1/feature-flags/create\x12u\n" +
+	"\x0eGetFeatureFlag\x12 .config.v1.GetFeatureFlagRequest\x1a!.config.v1.GetFeatureFlagResponse\"\x1e\x82\xd3\xe4\x93\x02\x18\x12\x16/v1/feature-flags/{id}\x12\x82\x01\n" +
+	"\x10ListFeatureFlags\x12\".config.v1.ListFeatureFlagsRequest\x1a#.config.v1.ListFeatureFlagsResponse\"%\x82\xd3\xe4\x93\x02\x1f:\x05query\"\x16/v1/feature-flags/list\x12\x8e\x01\n" +
+	"\x11UpdateFeatureFlag\x12#.config.v1.UpdateFeatureFlagRequest\x1a$.config.v1.UpdateFeatureFlagResponse\".\x82\xd3\xe4\x93\x02(:\ffeature_flag\x1a\x18/v1/feature-flags/update\x12~\n" +
+	"\x11DeleteFeatureFlag\x12#.config.v1.DeleteFeatureFlagRequest\x1a$.config.v1.DeleteFeatureFlagResponse\"\x1e\x82\xd3\xe4\x93\x02\x18*\x16/v1/feature-flags/{id}2\xa1\x05\n" +
+	"\x12TranslationService\x12\x82\x01\n" +
+	"\x11CreateTranslation\x12#.config.v1.CreateTranslationRequest\x1a$.config.v1.CreateTranslationResponse\"\"\x82\xd3\xe4\x93\x02\x1c:\x01*\"\x17/v1/translations/create\x12t\n" +
+	"\x0eGetTranslation\x12 .config.v1.GetTranslationRequest\x1a!.config.v1.GetTranslationResponse\"\x1d\x82\xd3\xe4\x93\x02\x17\x12\x15/v1/translations/{id}\x12\x81\x01\n" +
+	"\x10ListTranslations\x12\".config.v1.ListTranslationsRequest\x1a#.config.v1.ListTranslationsResponse\"$\x82\xd3\xe4\x93\x02\x1e:\x05query\"\x15/v1/translations/list\x12\x8c\x01\n" +
+	"\x11UpdateTranslation\x12#.config.v1.UpdateTranslationRequest\x1a$.config.v1.UpdateTranslationResponse\",\x82\xd3\xe4\x93\x02&:\vtranslation\x1a\x17/v1/translations/update\x12}\n" +
+	"\x11DeleteTranslation\x12#.config.v1.DeleteTranslationRequest\x1a$.config.v1.DeleteTranslationResponse\"\x1d\x82\xd3\xe4\x93\x02\x17*\x15/v1/translations/{id}BC\n" +
 	"\x1aio.grpc.examples.config.v1B\vConfigProtoP\x01Z\x16grape/api/config/v1;v1b\x06proto3"
 
 var (
@@ -2116,114 +2847,141 @@ func file_config_v1_config_proto_rawDescGZIP() []byte {
 	return file_config_v1_config_proto_rawDescData
 }
 
-var file_config_v1_config_proto_msgTypes = make([]protoimpl.MessageInfo, 28)
+var file_config_v1_config_proto_msgTypes = make([]protoimpl.MessageInfo, 44)
 var file_config_v1_config_proto_goTypes = []any{
-	(*Config)(nil),                    // 0: config.v1.Config
-	(*ConfigSet)(nil),                 // 1: config.v1.ConfigSet
-	(*TenantConfig)(nil),              // 2: config.v1.TenantConfig
-	(*TenantConfigSet)(nil),           // 3: config.v1.TenantConfigSet
-	(*CreateConfigSuperRequest)(nil),  // 4: config.v1.CreateConfigSuperRequest
-	(*GetConfigRequest)(nil),          // 5: config.v1.GetConfigRequest
-	(*ListConfigsRequest)(nil),        // 6: config.v1.ListConfigsRequest
-	(*UpdateConfigSuperRequest)(nil),  // 7: config.v1.UpdateConfigSuperRequest
-	(*DeleteConfigSuperRequest)(nil),  // 8: config.v1.DeleteConfigSuperRequest
-	(*CreateTenantConfigRequest)(nil), // 9: config.v1.CreateTenantConfigRequest
-	(*GetTenantConfigRequest)(nil),    // 10: config.v1.GetTenantConfigRequest
-	(*ListTenantConfigsRequest)(nil),  // 11: config.v1.ListTenantConfigsRequest
-	(*UpdateTenantConfigRequest)(nil), // 12: config.v1.UpdateTenantConfigRequest
-	(*DeleteTenantConfigRequest)(nil), // 13: config.v1.DeleteTenantConfigRequest
-	(*FeatureFlag)(nil),               // 14: config.v1.FeatureFlag
-	(*FeatureFlagSet)(nil),            // 15: config.v1.FeatureFlagSet
-	(*Translation)(nil),               // 16: config.v1.Translation
-	(*TranslationSet)(nil),            // 17: config.v1.TranslationSet
-	(*CreateFeatureFlagRequest)(nil),  // 18: config.v1.CreateFeatureFlagRequest
-	(*GetFeatureFlagRequest)(nil),     // 19: config.v1.GetFeatureFlagRequest
-	(*ListFeatureFlagsRequest)(nil),   // 20: config.v1.ListFeatureFlagsRequest
-	(*UpdateFeatureFlagRequest)(nil),  // 21: config.v1.UpdateFeatureFlagRequest
-	(*DeleteFeatureFlagRequest)(nil),  // 22: config.v1.DeleteFeatureFlagRequest
-	(*CreateTranslationRequest)(nil),  // 23: config.v1.CreateTranslationRequest
-	(*GetTranslationRequest)(nil),     // 24: config.v1.GetTranslationRequest
-	(*ListTranslationsRequest)(nil),   // 25: config.v1.ListTranslationsRequest
-	(*UpdateTranslationRequest)(nil),  // 26: config.v1.UpdateTranslationRequest
-	(*DeleteTranslationRequest)(nil),  // 27: config.v1.DeleteTranslationRequest
-	(*timestamppb.Timestamp)(nil),     // 28: google.protobuf.Timestamp
-	(*v1.Query)(nil),                  // 29: query.v1.Query
-	(*emptypb.Empty)(nil),             // 30: google.protobuf.Empty
+	(*Config)(nil),                     // 0: config.v1.Config
+	(*CreateConfigSuperResponse)(nil),  // 1: config.v1.CreateConfigSuperResponse
+	(*GetConfigResponse)(nil),          // 2: config.v1.GetConfigResponse
+	(*UpdateConfigSuperResponse)(nil),  // 3: config.v1.UpdateConfigSuperResponse
+	(*DeleteConfigSuperResponse)(nil),  // 4: config.v1.DeleteConfigSuperResponse
+	(*ListConfigsResponse)(nil),        // 5: config.v1.ListConfigsResponse
+	(*TenantConfig)(nil),               // 6: config.v1.TenantConfig
+	(*CreateTenantConfigResponse)(nil), // 7: config.v1.CreateTenantConfigResponse
+	(*GetTenantConfigResponse)(nil),    // 8: config.v1.GetTenantConfigResponse
+	(*UpdateTenantConfigResponse)(nil), // 9: config.v1.UpdateTenantConfigResponse
+	(*DeleteTenantConfigResponse)(nil), // 10: config.v1.DeleteTenantConfigResponse
+	(*ListTenantConfigsResponse)(nil),  // 11: config.v1.ListTenantConfigsResponse
+	(*CreateConfigSuperRequest)(nil),   // 12: config.v1.CreateConfigSuperRequest
+	(*GetConfigRequest)(nil),           // 13: config.v1.GetConfigRequest
+	(*ListConfigsRequest)(nil),         // 14: config.v1.ListConfigsRequest
+	(*UpdateConfigSuperRequest)(nil),   // 15: config.v1.UpdateConfigSuperRequest
+	(*DeleteConfigSuperRequest)(nil),   // 16: config.v1.DeleteConfigSuperRequest
+	(*CreateTenantConfigRequest)(nil),  // 17: config.v1.CreateTenantConfigRequest
+	(*GetTenantConfigRequest)(nil),     // 18: config.v1.GetTenantConfigRequest
+	(*ListTenantConfigsRequest)(nil),   // 19: config.v1.ListTenantConfigsRequest
+	(*UpdateTenantConfigRequest)(nil),  // 20: config.v1.UpdateTenantConfigRequest
+	(*DeleteTenantConfigRequest)(nil),  // 21: config.v1.DeleteTenantConfigRequest
+	(*FeatureFlag)(nil),                // 22: config.v1.FeatureFlag
+	(*CreateFeatureFlagResponse)(nil),  // 23: config.v1.CreateFeatureFlagResponse
+	(*GetFeatureFlagResponse)(nil),     // 24: config.v1.GetFeatureFlagResponse
+	(*UpdateFeatureFlagResponse)(nil),  // 25: config.v1.UpdateFeatureFlagResponse
+	(*DeleteFeatureFlagResponse)(nil),  // 26: config.v1.DeleteFeatureFlagResponse
+	(*ListFeatureFlagsResponse)(nil),   // 27: config.v1.ListFeatureFlagsResponse
+	(*Translation)(nil),                // 28: config.v1.Translation
+	(*CreateTranslationResponse)(nil),  // 29: config.v1.CreateTranslationResponse
+	(*GetTranslationResponse)(nil),     // 30: config.v1.GetTranslationResponse
+	(*UpdateTranslationResponse)(nil),  // 31: config.v1.UpdateTranslationResponse
+	(*DeleteTranslationResponse)(nil),  // 32: config.v1.DeleteTranslationResponse
+	(*ListTranslationsResponse)(nil),   // 33: config.v1.ListTranslationsResponse
+	(*CreateFeatureFlagRequest)(nil),   // 34: config.v1.CreateFeatureFlagRequest
+	(*GetFeatureFlagRequest)(nil),      // 35: config.v1.GetFeatureFlagRequest
+	(*ListFeatureFlagsRequest)(nil),    // 36: config.v1.ListFeatureFlagsRequest
+	(*UpdateFeatureFlagRequest)(nil),   // 37: config.v1.UpdateFeatureFlagRequest
+	(*DeleteFeatureFlagRequest)(nil),   // 38: config.v1.DeleteFeatureFlagRequest
+	(*CreateTranslationRequest)(nil),   // 39: config.v1.CreateTranslationRequest
+	(*GetTranslationRequest)(nil),      // 40: config.v1.GetTranslationRequest
+	(*ListTranslationsRequest)(nil),    // 41: config.v1.ListTranslationsRequest
+	(*UpdateTranslationRequest)(nil),   // 42: config.v1.UpdateTranslationRequest
+	(*DeleteTranslationRequest)(nil),   // 43: config.v1.DeleteTranslationRequest
+	(*timestamppb.Timestamp)(nil),      // 44: google.protobuf.Timestamp
+	(*v1.Query)(nil),                   // 45: query.v1.Query
 }
 var file_config_v1_config_proto_depIdxs = []int32{
-	28, // 0: config.v1.Config.created_at:type_name -> google.protobuf.Timestamp
-	28, // 1: config.v1.Config.updated_at:type_name -> google.protobuf.Timestamp
-	28, // 2: config.v1.Config.deleted_at:type_name -> google.protobuf.Timestamp
-	0,  // 3: config.v1.ConfigSet.items:type_name -> config.v1.Config
-	28, // 4: config.v1.TenantConfig.created_at:type_name -> google.protobuf.Timestamp
-	28, // 5: config.v1.TenantConfig.updated_at:type_name -> google.protobuf.Timestamp
-	28, // 6: config.v1.TenantConfig.deleted_at:type_name -> google.protobuf.Timestamp
-	2,  // 7: config.v1.TenantConfigSet.items:type_name -> config.v1.TenantConfig
-	0,  // 8: config.v1.CreateConfigSuperRequest.config:type_name -> config.v1.Config
-	29, // 9: config.v1.ListConfigsRequest.query:type_name -> query.v1.Query
-	0,  // 10: config.v1.UpdateConfigSuperRequest.config:type_name -> config.v1.Config
-	2,  // 11: config.v1.CreateTenantConfigRequest.tenant_config:type_name -> config.v1.TenantConfig
-	29, // 12: config.v1.ListTenantConfigsRequest.query:type_name -> query.v1.Query
-	2,  // 13: config.v1.UpdateTenantConfigRequest.tenant_config:type_name -> config.v1.TenantConfig
-	28, // 14: config.v1.FeatureFlag.created_at:type_name -> google.protobuf.Timestamp
-	28, // 15: config.v1.FeatureFlag.updated_at:type_name -> google.protobuf.Timestamp
-	28, // 16: config.v1.FeatureFlag.deleted_at:type_name -> google.protobuf.Timestamp
-	14, // 17: config.v1.FeatureFlagSet.items:type_name -> config.v1.FeatureFlag
-	28, // 18: config.v1.Translation.created_at:type_name -> google.protobuf.Timestamp
-	28, // 19: config.v1.Translation.updated_at:type_name -> google.protobuf.Timestamp
-	28, // 20: config.v1.Translation.deleted_at:type_name -> google.protobuf.Timestamp
-	16, // 21: config.v1.TranslationSet.items:type_name -> config.v1.Translation
-	14, // 22: config.v1.CreateFeatureFlagRequest.feature_flag:type_name -> config.v1.FeatureFlag
-	29, // 23: config.v1.ListFeatureFlagsRequest.query:type_name -> query.v1.Query
-	14, // 24: config.v1.UpdateFeatureFlagRequest.feature_flag:type_name -> config.v1.FeatureFlag
-	16, // 25: config.v1.CreateTranslationRequest.translation:type_name -> config.v1.Translation
-	29, // 26: config.v1.ListTranslationsRequest.query:type_name -> query.v1.Query
-	16, // 27: config.v1.UpdateTranslationRequest.translation:type_name -> config.v1.Translation
-	4,  // 28: config.v1.ConfigService.CreateConfigSuper:input_type -> config.v1.CreateConfigSuperRequest
-	5,  // 29: config.v1.ConfigService.GetConfig:input_type -> config.v1.GetConfigRequest
-	6,  // 30: config.v1.ConfigService.ListConfigs:input_type -> config.v1.ListConfigsRequest
-	7,  // 31: config.v1.ConfigService.UpdateConfigSuper:input_type -> config.v1.UpdateConfigSuperRequest
-	8,  // 32: config.v1.ConfigService.DeleteConfigSuper:input_type -> config.v1.DeleteConfigSuperRequest
-	9,  // 33: config.v1.TenantConfigService.CreateTenantConfig:input_type -> config.v1.CreateTenantConfigRequest
-	10, // 34: config.v1.TenantConfigService.GetTenantConfig:input_type -> config.v1.GetTenantConfigRequest
-	11, // 35: config.v1.TenantConfigService.ListTenantConfigs:input_type -> config.v1.ListTenantConfigsRequest
-	12, // 36: config.v1.TenantConfigService.UpdateTenantConfig:input_type -> config.v1.UpdateTenantConfigRequest
-	13, // 37: config.v1.TenantConfigService.DeleteTenantConfig:input_type -> config.v1.DeleteTenantConfigRequest
-	18, // 38: config.v1.FeatureFlagService.CreateFeatureFlag:input_type -> config.v1.CreateFeatureFlagRequest
-	19, // 39: config.v1.FeatureFlagService.GetFeatureFlag:input_type -> config.v1.GetFeatureFlagRequest
-	20, // 40: config.v1.FeatureFlagService.ListFeatureFlags:input_type -> config.v1.ListFeatureFlagsRequest
-	21, // 41: config.v1.FeatureFlagService.UpdateFeatureFlag:input_type -> config.v1.UpdateFeatureFlagRequest
-	22, // 42: config.v1.FeatureFlagService.DeleteFeatureFlag:input_type -> config.v1.DeleteFeatureFlagRequest
-	23, // 43: config.v1.TranslationService.CreateTranslation:input_type -> config.v1.CreateTranslationRequest
-	24, // 44: config.v1.TranslationService.GetTranslation:input_type -> config.v1.GetTranslationRequest
-	25, // 45: config.v1.TranslationService.ListTranslations:input_type -> config.v1.ListTranslationsRequest
-	26, // 46: config.v1.TranslationService.UpdateTranslation:input_type -> config.v1.UpdateTranslationRequest
-	27, // 47: config.v1.TranslationService.DeleteTranslation:input_type -> config.v1.DeleteTranslationRequest
-	0,  // 48: config.v1.ConfigService.CreateConfigSuper:output_type -> config.v1.Config
-	0,  // 49: config.v1.ConfigService.GetConfig:output_type -> config.v1.Config
-	1,  // 50: config.v1.ConfigService.ListConfigs:output_type -> config.v1.ConfigSet
-	0,  // 51: config.v1.ConfigService.UpdateConfigSuper:output_type -> config.v1.Config
-	30, // 52: config.v1.ConfigService.DeleteConfigSuper:output_type -> google.protobuf.Empty
-	2,  // 53: config.v1.TenantConfigService.CreateTenantConfig:output_type -> config.v1.TenantConfig
-	2,  // 54: config.v1.TenantConfigService.GetTenantConfig:output_type -> config.v1.TenantConfig
-	3,  // 55: config.v1.TenantConfigService.ListTenantConfigs:output_type -> config.v1.TenantConfigSet
-	2,  // 56: config.v1.TenantConfigService.UpdateTenantConfig:output_type -> config.v1.TenantConfig
-	30, // 57: config.v1.TenantConfigService.DeleteTenantConfig:output_type -> google.protobuf.Empty
-	14, // 58: config.v1.FeatureFlagService.CreateFeatureFlag:output_type -> config.v1.FeatureFlag
-	14, // 59: config.v1.FeatureFlagService.GetFeatureFlag:output_type -> config.v1.FeatureFlag
-	15, // 60: config.v1.FeatureFlagService.ListFeatureFlags:output_type -> config.v1.FeatureFlagSet
-	14, // 61: config.v1.FeatureFlagService.UpdateFeatureFlag:output_type -> config.v1.FeatureFlag
-	30, // 62: config.v1.FeatureFlagService.DeleteFeatureFlag:output_type -> google.protobuf.Empty
-	16, // 63: config.v1.TranslationService.CreateTranslation:output_type -> config.v1.Translation
-	16, // 64: config.v1.TranslationService.GetTranslation:output_type -> config.v1.Translation
-	17, // 65: config.v1.TranslationService.ListTranslations:output_type -> config.v1.TranslationSet
-	16, // 66: config.v1.TranslationService.UpdateTranslation:output_type -> config.v1.Translation
-	30, // 67: config.v1.TranslationService.DeleteTranslation:output_type -> google.protobuf.Empty
-	48, // [48:68] is the sub-list for method output_type
-	28, // [28:48] is the sub-list for method input_type
-	28, // [28:28] is the sub-list for extension type_name
-	28, // [28:28] is the sub-list for extension extendee
-	0,  // [0:28] is the sub-list for field type_name
+	44, // 0: config.v1.Config.created_at:type_name -> google.protobuf.Timestamp
+	44, // 1: config.v1.Config.updated_at:type_name -> google.protobuf.Timestamp
+	44, // 2: config.v1.Config.deleted_at:type_name -> google.protobuf.Timestamp
+	0,  // 3: config.v1.CreateConfigSuperResponse.config:type_name -> config.v1.Config
+	0,  // 4: config.v1.GetConfigResponse.config:type_name -> config.v1.Config
+	0,  // 5: config.v1.UpdateConfigSuperResponse.config:type_name -> config.v1.Config
+	0,  // 6: config.v1.ListConfigsResponse.items:type_name -> config.v1.Config
+	44, // 7: config.v1.TenantConfig.created_at:type_name -> google.protobuf.Timestamp
+	44, // 8: config.v1.TenantConfig.updated_at:type_name -> google.protobuf.Timestamp
+	44, // 9: config.v1.TenantConfig.deleted_at:type_name -> google.protobuf.Timestamp
+	6,  // 10: config.v1.CreateTenantConfigResponse.tenant_config:type_name -> config.v1.TenantConfig
+	6,  // 11: config.v1.GetTenantConfigResponse.tenant_config:type_name -> config.v1.TenantConfig
+	6,  // 12: config.v1.UpdateTenantConfigResponse.tenant_config:type_name -> config.v1.TenantConfig
+	6,  // 13: config.v1.ListTenantConfigsResponse.items:type_name -> config.v1.TenantConfig
+	0,  // 14: config.v1.CreateConfigSuperRequest.config:type_name -> config.v1.Config
+	45, // 15: config.v1.ListConfigsRequest.query:type_name -> query.v1.Query
+	0,  // 16: config.v1.UpdateConfigSuperRequest.config:type_name -> config.v1.Config
+	6,  // 17: config.v1.CreateTenantConfigRequest.tenant_config:type_name -> config.v1.TenantConfig
+	45, // 18: config.v1.ListTenantConfigsRequest.query:type_name -> query.v1.Query
+	6,  // 19: config.v1.UpdateTenantConfigRequest.tenant_config:type_name -> config.v1.TenantConfig
+	44, // 20: config.v1.FeatureFlag.created_at:type_name -> google.protobuf.Timestamp
+	44, // 21: config.v1.FeatureFlag.updated_at:type_name -> google.protobuf.Timestamp
+	44, // 22: config.v1.FeatureFlag.deleted_at:type_name -> google.protobuf.Timestamp
+	22, // 23: config.v1.CreateFeatureFlagResponse.feature_flag:type_name -> config.v1.FeatureFlag
+	22, // 24: config.v1.GetFeatureFlagResponse.feature_flag:type_name -> config.v1.FeatureFlag
+	22, // 25: config.v1.UpdateFeatureFlagResponse.feature_flag:type_name -> config.v1.FeatureFlag
+	22, // 26: config.v1.ListFeatureFlagsResponse.items:type_name -> config.v1.FeatureFlag
+	44, // 27: config.v1.Translation.created_at:type_name -> google.protobuf.Timestamp
+	44, // 28: config.v1.Translation.updated_at:type_name -> google.protobuf.Timestamp
+	44, // 29: config.v1.Translation.deleted_at:type_name -> google.protobuf.Timestamp
+	28, // 30: config.v1.CreateTranslationResponse.translation:type_name -> config.v1.Translation
+	28, // 31: config.v1.GetTranslationResponse.translation:type_name -> config.v1.Translation
+	28, // 32: config.v1.UpdateTranslationResponse.translation:type_name -> config.v1.Translation
+	28, // 33: config.v1.ListTranslationsResponse.items:type_name -> config.v1.Translation
+	22, // 34: config.v1.CreateFeatureFlagRequest.feature_flag:type_name -> config.v1.FeatureFlag
+	45, // 35: config.v1.ListFeatureFlagsRequest.query:type_name -> query.v1.Query
+	22, // 36: config.v1.UpdateFeatureFlagRequest.feature_flag:type_name -> config.v1.FeatureFlag
+	28, // 37: config.v1.CreateTranslationRequest.translation:type_name -> config.v1.Translation
+	45, // 38: config.v1.ListTranslationsRequest.query:type_name -> query.v1.Query
+	28, // 39: config.v1.UpdateTranslationRequest.translation:type_name -> config.v1.Translation
+	12, // 40: config.v1.ConfigService.CreateConfigSuper:input_type -> config.v1.CreateConfigSuperRequest
+	13, // 41: config.v1.ConfigService.GetConfig:input_type -> config.v1.GetConfigRequest
+	14, // 42: config.v1.ConfigService.ListConfigs:input_type -> config.v1.ListConfigsRequest
+	15, // 43: config.v1.ConfigService.UpdateConfigSuper:input_type -> config.v1.UpdateConfigSuperRequest
+	16, // 44: config.v1.ConfigService.DeleteConfigSuper:input_type -> config.v1.DeleteConfigSuperRequest
+	17, // 45: config.v1.TenantConfigService.CreateTenantConfig:input_type -> config.v1.CreateTenantConfigRequest
+	18, // 46: config.v1.TenantConfigService.GetTenantConfig:input_type -> config.v1.GetTenantConfigRequest
+	19, // 47: config.v1.TenantConfigService.ListTenantConfigs:input_type -> config.v1.ListTenantConfigsRequest
+	20, // 48: config.v1.TenantConfigService.UpdateTenantConfig:input_type -> config.v1.UpdateTenantConfigRequest
+	21, // 49: config.v1.TenantConfigService.DeleteTenantConfig:input_type -> config.v1.DeleteTenantConfigRequest
+	34, // 50: config.v1.FeatureFlagService.CreateFeatureFlag:input_type -> config.v1.CreateFeatureFlagRequest
+	35, // 51: config.v1.FeatureFlagService.GetFeatureFlag:input_type -> config.v1.GetFeatureFlagRequest
+	36, // 52: config.v1.FeatureFlagService.ListFeatureFlags:input_type -> config.v1.ListFeatureFlagsRequest
+	37, // 53: config.v1.FeatureFlagService.UpdateFeatureFlag:input_type -> config.v1.UpdateFeatureFlagRequest
+	38, // 54: config.v1.FeatureFlagService.DeleteFeatureFlag:input_type -> config.v1.DeleteFeatureFlagRequest
+	39, // 55: config.v1.TranslationService.CreateTranslation:input_type -> config.v1.CreateTranslationRequest
+	40, // 56: config.v1.TranslationService.GetTranslation:input_type -> config.v1.GetTranslationRequest
+	41, // 57: config.v1.TranslationService.ListTranslations:input_type -> config.v1.ListTranslationsRequest
+	42, // 58: config.v1.TranslationService.UpdateTranslation:input_type -> config.v1.UpdateTranslationRequest
+	43, // 59: config.v1.TranslationService.DeleteTranslation:input_type -> config.v1.DeleteTranslationRequest
+	1,  // 60: config.v1.ConfigService.CreateConfigSuper:output_type -> config.v1.CreateConfigSuperResponse
+	2,  // 61: config.v1.ConfigService.GetConfig:output_type -> config.v1.GetConfigResponse
+	5,  // 62: config.v1.ConfigService.ListConfigs:output_type -> config.v1.ListConfigsResponse
+	3,  // 63: config.v1.ConfigService.UpdateConfigSuper:output_type -> config.v1.UpdateConfigSuperResponse
+	4,  // 64: config.v1.ConfigService.DeleteConfigSuper:output_type -> config.v1.DeleteConfigSuperResponse
+	7,  // 65: config.v1.TenantConfigService.CreateTenantConfig:output_type -> config.v1.CreateTenantConfigResponse
+	8,  // 66: config.v1.TenantConfigService.GetTenantConfig:output_type -> config.v1.GetTenantConfigResponse
+	11, // 67: config.v1.TenantConfigService.ListTenantConfigs:output_type -> config.v1.ListTenantConfigsResponse
+	9,  // 68: config.v1.TenantConfigService.UpdateTenantConfig:output_type -> config.v1.UpdateTenantConfigResponse
+	10, // 69: config.v1.TenantConfigService.DeleteTenantConfig:output_type -> config.v1.DeleteTenantConfigResponse
+	23, // 70: config.v1.FeatureFlagService.CreateFeatureFlag:output_type -> config.v1.CreateFeatureFlagResponse
+	24, // 71: config.v1.FeatureFlagService.GetFeatureFlag:output_type -> config.v1.GetFeatureFlagResponse
+	27, // 72: config.v1.FeatureFlagService.ListFeatureFlags:output_type -> config.v1.ListFeatureFlagsResponse
+	25, // 73: config.v1.FeatureFlagService.UpdateFeatureFlag:output_type -> config.v1.UpdateFeatureFlagResponse
+	26, // 74: config.v1.FeatureFlagService.DeleteFeatureFlag:output_type -> config.v1.DeleteFeatureFlagResponse
+	29, // 75: config.v1.TranslationService.CreateTranslation:output_type -> config.v1.CreateTranslationResponse
+	30, // 76: config.v1.TranslationService.GetTranslation:output_type -> config.v1.GetTranslationResponse
+	33, // 77: config.v1.TranslationService.ListTranslations:output_type -> config.v1.ListTranslationsResponse
+	31, // 78: config.v1.TranslationService.UpdateTranslation:output_type -> config.v1.UpdateTranslationResponse
+	32, // 79: config.v1.TranslationService.DeleteTranslation:output_type -> config.v1.DeleteTranslationResponse
+	60, // [60:80] is the sub-list for method output_type
+	40, // [40:60] is the sub-list for method input_type
+	40, // [40:40] is the sub-list for extension type_name
+	40, // [40:40] is the sub-list for extension extendee
+	0,  // [0:40] is the sub-list for field type_name
 }
 
 func init() { file_config_v1_config_proto_init() }
@@ -2232,20 +2990,20 @@ func file_config_v1_config_proto_init() {
 		return
 	}
 	file_config_v1_config_proto_msgTypes[0].OneofWrappers = []any{}
-	file_config_v1_config_proto_msgTypes[1].OneofWrappers = []any{}
-	file_config_v1_config_proto_msgTypes[2].OneofWrappers = []any{}
-	file_config_v1_config_proto_msgTypes[3].OneofWrappers = []any{}
-	file_config_v1_config_proto_msgTypes[14].OneofWrappers = []any{}
-	file_config_v1_config_proto_msgTypes[15].OneofWrappers = []any{}
-	file_config_v1_config_proto_msgTypes[16].OneofWrappers = []any{}
-	file_config_v1_config_proto_msgTypes[17].OneofWrappers = []any{}
+	file_config_v1_config_proto_msgTypes[5].OneofWrappers = []any{}
+	file_config_v1_config_proto_msgTypes[6].OneofWrappers = []any{}
+	file_config_v1_config_proto_msgTypes[11].OneofWrappers = []any{}
+	file_config_v1_config_proto_msgTypes[22].OneofWrappers = []any{}
+	file_config_v1_config_proto_msgTypes[27].OneofWrappers = []any{}
+	file_config_v1_config_proto_msgTypes[28].OneofWrappers = []any{}
+	file_config_v1_config_proto_msgTypes[33].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_config_v1_config_proto_rawDesc), len(file_config_v1_config_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   28,
+			NumMessages:   44,
 			NumExtensions: 0,
 			NumServices:   4,
 		},

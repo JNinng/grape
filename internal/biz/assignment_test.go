@@ -191,7 +191,7 @@ func TestUserRoleSetChangedIsConflict(t *testing.T) {
 	if got := ErrUserRoleSetChanged.Code; got != 409 {
 		t.Fatalf("code = %d, want 409", got)
 	}
-	if ErrUserRoleSetChanged.Reason != "USER_ROLE_SET_CHANGED" {
+	if ErrUserRoleSetChanged.Reason != "ERROR_REASON_USER_ROLE_SET_CHANGED" {
 		t.Fatalf("reason = %q, want USER_ROLE_SET_CHANGED", ErrUserRoleSetChanged.Reason)
 	}
 }

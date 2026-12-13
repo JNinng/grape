@@ -228,7 +228,7 @@ export async function createConfig(config: CreateConfigInput): Promise<ConfigDTO
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as ConfigDTO
+  return ((await res.json()) as { config: ConfigDTO }).config
 }
 
 // fetchConfig 调用 GET /v1/configs/{id}：目标不存在或已软删返回 404。
@@ -237,7 +237,7 @@ export async function fetchConfig(id: string): Promise<ConfigDTO> {
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as ConfigDTO
+  return ((await res.json()) as { config: ConfigDTO }).config
 }
 
 // listConfigs 调用 POST /v1/configs/list（body: "query"，Query 消息即体，
@@ -266,7 +266,7 @@ export async function updateConfig(config: UpdateConfigInput): Promise<ConfigDTO
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as ConfigDTO
+  return ((await res.json()) as { config: ConfigDTO }).config
 }
 
 // deleteConfig 调用 DELETE /v1/configs/{id}（软删除；软删后 config_key 可
@@ -291,7 +291,7 @@ export async function createTenantConfig(config: CreateTenantConfigInput): Promi
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as TenantConfigDTO
+  return ((await res.json()) as { tenantConfig: TenantConfigDTO }).tenantConfig
 }
 
 // fetchTenantConfig 调用 GET /v1/tenant-configs/{id}：跨租户不可见等同
@@ -301,7 +301,7 @@ export async function fetchTenantConfig(id: string): Promise<TenantConfigDTO> {
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as TenantConfigDTO
+  return ((await res.json()) as { tenantConfig: TenantConfigDTO }).tenantConfig
 }
 
 // listTenantConfigs 调用 POST /v1/tenant-configs/list；items 缺失归一为 []。
@@ -329,7 +329,7 @@ export async function updateTenantConfig(config: UpdateTenantConfigInput): Promi
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as TenantConfigDTO
+  return ((await res.json()) as { tenantConfig: TenantConfigDTO }).tenantConfig
 }
 
 // deleteTenantConfig 调用 DELETE /v1/tenant-configs/{id}（软删除；跨租户
@@ -354,7 +354,7 @@ export async function createFeatureFlag(flag: CreateFeatureFlagInput): Promise<F
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as FeatureFlagDTO
+  return ((await res.json()) as { featureFlag: FeatureFlagDTO }).featureFlag
 }
 
 // fetchFeatureFlag 调用 GET /v1/feature-flags/{id}。
@@ -363,7 +363,7 @@ export async function fetchFeatureFlag(id: string): Promise<FeatureFlagDTO> {
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as FeatureFlagDTO
+  return ((await res.json()) as { featureFlag: FeatureFlagDTO }).featureFlag
 }
 
 // listFeatureFlags 调用 POST /v1/feature-flags/list；items 缺失归一为 []。
@@ -392,7 +392,7 @@ export async function updateFeatureFlag(flag: UpdateFeatureFlagInput): Promise<F
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as FeatureFlagDTO
+  return ((await res.json()) as { featureFlag: FeatureFlagDTO }).featureFlag
 }
 
 // deleteFeatureFlag 调用 DELETE /v1/feature-flags/{id}（软删除）。
@@ -416,7 +416,7 @@ export async function createTranslation(translation: CreateTranslationInput): Pr
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as TranslationDTO
+  return ((await res.json()) as { translation: TranslationDTO }).translation
 }
 
 // fetchTranslation 调用 GET /v1/translations/{id}。
@@ -425,7 +425,7 @@ export async function fetchTranslation(id: string): Promise<TranslationDTO> {
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as TranslationDTO
+  return ((await res.json()) as { translation: TranslationDTO }).translation
 }
 
 // listTranslations 调用 POST /v1/translations/list；items 缺失归一为 []。
@@ -453,7 +453,7 @@ export async function updateTranslation(translation: UpdateTranslationInput): Pr
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as TranslationDTO
+  return ((await res.json()) as { translation: TranslationDTO }).translation
 }
 
 // deleteTranslation 调用 DELETE /v1/translations/{id}（软删除）。

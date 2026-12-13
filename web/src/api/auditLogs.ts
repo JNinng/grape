@@ -85,7 +85,7 @@ export async function fetchLoginLog(id: string): Promise<LoginLogDTO> {
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as LoginLogDTO
+  return ((await res.json()) as { loginLog: LoginLogDTO }).loginLog
 }
 
 // listOperationLogs 调用 POST /v1/audit/operation-logs/list。
@@ -108,5 +108,5 @@ export async function fetchOperationLog(id: string): Promise<OperationLogDTO> {
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as OperationLogDTO
+  return ((await res.json()) as { operationLog: OperationLogDTO }).operationLog
 }

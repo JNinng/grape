@@ -230,7 +230,7 @@ func TestUploadDocument_unsupported_extension_rejected_without_side_effects(t *t
 		Body:      []byte("MZ\x90\x00 payload"),
 	})
 	var domain *kratoserrors.Error
-	if !errors.As(err, &domain) || domain.Reason != knowledgev1.ErrorReason_FILE_TYPE_UNSUPPORTED.String() {
+	if !errors.As(err, &domain) || domain.Reason != knowledgev1.ErrorReason_ERROR_REASON_FILE_TYPE_UNSUPPORTED.String() {
 		t.Fatalf("err = %v, want FILE_TYPE_UNSUPPORTED", err)
 	}
 	if f.files.created != nil || f.objects.putKey != "" || f.repo.createdDoc != nil {

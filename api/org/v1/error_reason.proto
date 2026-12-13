@@ -11,19 +11,19 @@ option objc_class_prefix = "APIOrgV1";
 // 错误的 reason 字段。
 enum ErrorReason {
   // 缺省值，不使用。
-  DEPT_UNSPECIFIED = 0;
+  ERROR_REASON_DEPT_UNSPECIFIED = 0;
   // 目标部门不存在（含跨租户不可见）。
-  DEPT_NOT_FOUND = 1;
+  ERROR_REASON_DEPT_NOT_FOUND = 1;
   // 请求参数非法（父子引用无效、移入自身子树等）。
-  DEPT_INVALID_ARGUMENT = 2;
+  ERROR_REASON_DEPT_INVALID_ARGUMENT = 2;
   // 唯一约束冲突（租户内部门名已被占用）。
-  DEPT_ALREADY_EXISTS = 3;
+  ERROR_REASON_DEPT_ALREADY_EXISTS = 3;
   // 部门存在未删除的子部门，禁止删除。
-  DEPT_HAS_CHILDREN = 4;
+  ERROR_REASON_DEPT_HAS_CHILDREN = 4;
   // 目标用户组不存在（含跨租户不可见）。
-  USER_GROUP_NOT_FOUND = 5;
+  ERROR_REASON_USER_GROUP_NOT_FOUND = 5;
   // 用户组请求参数非法（成员引用未知用户等）。
-  USER_GROUP_INVALID_ARGUMENT = 6;
+  ERROR_REASON_USER_GROUP_INVALID_ARGUMENT = 6;
   // 唯一约束冲突（租户内组编码或组名已被占用）。
-  USER_GROUP_ALREADY_EXISTS = 7;
+  ERROR_REASON_USER_GROUP_ALREADY_EXISTS = 7;
 }

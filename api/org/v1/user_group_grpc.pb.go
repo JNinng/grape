@@ -11,7 +11,6 @@ import (
 	grpc "google.golang.org/grpc"
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
-	emptypb "google.golang.org/protobuf/types/known/emptypb"
 )
 
 // This is a compile-time assertion to ensure that this generated file
@@ -44,34 +43,34 @@ const (
 type UserGroupServiceClient interface {
 	// CreateUserGroup 创建用户组。租户内 code 与 name 各自唯一（未删除组间），
 	// 冲突返回 ALREADY_EXISTS。组长 owner_user_id 可省略。
-	CreateUserGroup(ctx context.Context, in *CreateUserGroupRequest, opts ...grpc.CallOption) (*UserGroup, error)
+	CreateUserGroup(ctx context.Context, in *CreateUserGroupRequest, opts ...grpc.CallOption) (*CreateUserGroupResponse, error)
 	// GetUserGroup 按 id 查询单个用户组。跨租户不可见等同不存在（NOT_FOUND）。
-	GetUserGroup(ctx context.Context, in *GetUserGroupRequest, opts ...grpc.CallOption) (*UserGroup, error)
+	GetUserGroup(ctx context.Context, in *GetUserGroupRequest, opts ...grpc.CallOption) (*GetUserGroupResponse, error)
 	// ListUserGroups 按动态查询协议返回一页用户组（平铺列表，供检索与
 	// 分页表格）。过滤表达式非法、字段未知、操作符不允许、条件冲突、
 	// 跨表游标均返回 INVALID_ARGUMENT。
-	ListUserGroups(ctx context.Context, in *ListUserGroupsRequest, opts ...grpc.CallOption) (*UserGroupSet, error)
+	ListUserGroups(ctx context.Context, in *ListUserGroupsRequest, opts ...grpc.CallOption) (*ListUserGroupsResponse, error)
 	// UpdateUserGroup 覆盖可变字段（name、status、remark）。code 与
 	// owner_user_id 是身份/归属列，在输入中被忽略：组编码创建后不变，
 	// 组长变更走部署面专项口径（管理 API 不提供）。
-	UpdateUserGroup(ctx context.Context, in *UpdateUserGroupRequest, opts ...grpc.CallOption) (*UserGroup, error)
+	UpdateUserGroup(ctx context.Context, in *UpdateUserGroupRequest, opts ...grpc.CallOption) (*UpdateUserGroupResponse, error)
 	// DeleteUserGroup 软删除用户组（deleted_at 置位）。成员映射行随物理
 	// 保留：映射表无外键级联，残留行被权限推导与成员列表的组表/用户表
 	// 活跃过滤排除，不产生可见副作用；code 与 name 的唯一约束限定未删除
 	// 组间，软删后可复用。
-	DeleteUserGroup(ctx context.Context, in *DeleteUserGroupRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	DeleteUserGroup(ctx context.Context, in *DeleteUserGroupRequest, opts ...grpc.CallOption) (*DeleteUserGroupResponse, error)
 	// ListUserGroupMembers 分页返回组成员（联结用户表展示姓名/昵称/状态，
 	// 按添加时间升序、user_id 升序稳定排序）。组不存在或跨租户返回
 	// NOT_FOUND；已软删用户不出现在成员列表。
-	ListUserGroupMembers(ctx context.Context, in *ListUserGroupMembersRequest, opts ...grpc.CallOption) (*UserGroupMemberSet, error)
+	ListUserGroupMembers(ctx context.Context, in *ListUserGroupMembersRequest, opts ...grpc.CallOption) (*ListUserGroupMembersResponse, error)
 	// AddUserGroupMembers 批量添加成员：目标用户必须存在且未删除（含跨
 	// 租户用户——RLS 之外等同不存在），任一未知返回 INVALID_ARGUMENT 且
 	// 整批不写入。已是成员的用户跳过（幂等），返回实际新增条数。
-	AddUserGroupMembers(ctx context.Context, in *AddUserGroupMembersRequest, opts ...grpc.CallOption) (*AddUserGroupMembersReply, error)
+	AddUserGroupMembers(ctx context.Context, in *AddUserGroupMembersRequest, opts ...grpc.CallOption) (*AddUserGroupMembersResponse, error)
 	// RemoveUserGroupMembers 批量移除成员（物理删除映射行）。目标组必须
 	// 存在（NOT_FOUND）；移除非成员或已不存在的用户不算错误（幂等），
 	// 返回实际移除条数。
-	RemoveUserGroupMembers(ctx context.Context, in *RemoveUserGroupMembersRequest, opts ...grpc.CallOption) (*RemoveUserGroupMembersReply, error)
+	RemoveUserGroupMembers(ctx context.Context, in *RemoveUserGroupMembersRequest, opts ...grpc.CallOption) (*RemoveUserGroupMembersResponse, error)
 }
 
 type userGroupServiceClient struct {
@@ -82,9 +81,9 @@ func NewUserGroupServiceClient(cc grpc.ClientConnInterface) UserGroupServiceClie
 	return &userGroupServiceClient{cc}
 }
 
-func (c *userGroupServiceClient) CreateUserGroup(ctx context.Context, in *CreateUserGroupRequest, opts ...grpc.CallOption) (*UserGroup, error) {
+func (c *userGroupServiceClient) CreateUserGroup(ctx context.Context, in *CreateUserGroupRequest, opts ...grpc.CallOption) (*CreateUserGroupResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(UserGroup)
+	out := new(CreateUserGroupResponse)
 	err := c.cc.Invoke(ctx, UserGroupService_CreateUserGroup_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -92,9 +91,9 @@ func (c *userGroupServiceClient) CreateUserGroup(ctx context.Context, in *Create
 	return out, nil
 }
 
-func (c *userGroupServiceClient) GetUserGroup(ctx context.Context, in *GetUserGroupRequest, opts ...grpc.CallOption) (*UserGroup, error) {
+func (c *userGroupServiceClient) GetUserGroup(ctx context.Context, in *GetUserGroupRequest, opts ...grpc.CallOption) (*GetUserGroupResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(UserGroup)
+	out := new(GetUserGroupResponse)
 	err := c.cc.Invoke(ctx, UserGroupService_GetUserGroup_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -102,9 +101,9 @@ func (c *userGroupServiceClient) GetUserGroup(ctx context.Context, in *GetUserGr
 	return out, nil
 }
 
-func (c *userGroupServiceClient) ListUserGroups(ctx context.Context, in *ListUserGroupsRequest, opts ...grpc.CallOption) (*UserGroupSet, error) {
+func (c *userGroupServiceClient) ListUserGroups(ctx context.Context, in *ListUserGroupsRequest, opts ...grpc.CallOption) (*ListUserGroupsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(UserGroupSet)
+	out := new(ListUserGroupsResponse)
 	err := c.cc.Invoke(ctx, UserGroupService_ListUserGroups_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -112,9 +111,9 @@ func (c *userGroupServiceClient) ListUserGroups(ctx context.Context, in *ListUse
 	return out, nil
 }
 
-func (c *userGroupServiceClient) UpdateUserGroup(ctx context.Context, in *UpdateUserGroupRequest, opts ...grpc.CallOption) (*UserGroup, error) {
+func (c *userGroupServiceClient) UpdateUserGroup(ctx context.Context, in *UpdateUserGroupRequest, opts ...grpc.CallOption) (*UpdateUserGroupResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(UserGroup)
+	out := new(UpdateUserGroupResponse)
 	err := c.cc.Invoke(ctx, UserGroupService_UpdateUserGroup_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -122,9 +121,9 @@ func (c *userGroupServiceClient) UpdateUserGroup(ctx context.Context, in *Update
 	return out, nil
 }
 
-func (c *userGroupServiceClient) DeleteUserGroup(ctx context.Context, in *DeleteUserGroupRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+func (c *userGroupServiceClient) DeleteUserGroup(ctx context.Context, in *DeleteUserGroupRequest, opts ...grpc.CallOption) (*DeleteUserGroupResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(emptypb.Empty)
+	out := new(DeleteUserGroupResponse)
 	err := c.cc.Invoke(ctx, UserGroupService_DeleteUserGroup_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -132,9 +131,9 @@ func (c *userGroupServiceClient) DeleteUserGroup(ctx context.Context, in *Delete
 	return out, nil
 }
 
-func (c *userGroupServiceClient) ListUserGroupMembers(ctx context.Context, in *ListUserGroupMembersRequest, opts ...grpc.CallOption) (*UserGroupMemberSet, error) {
+func (c *userGroupServiceClient) ListUserGroupMembers(ctx context.Context, in *ListUserGroupMembersRequest, opts ...grpc.CallOption) (*ListUserGroupMembersResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(UserGroupMemberSet)
+	out := new(ListUserGroupMembersResponse)
 	err := c.cc.Invoke(ctx, UserGroupService_ListUserGroupMembers_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -142,9 +141,9 @@ func (c *userGroupServiceClient) ListUserGroupMembers(ctx context.Context, in *L
 	return out, nil
 }
 
-func (c *userGroupServiceClient) AddUserGroupMembers(ctx context.Context, in *AddUserGroupMembersRequest, opts ...grpc.CallOption) (*AddUserGroupMembersReply, error) {
+func (c *userGroupServiceClient) AddUserGroupMembers(ctx context.Context, in *AddUserGroupMembersRequest, opts ...grpc.CallOption) (*AddUserGroupMembersResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(AddUserGroupMembersReply)
+	out := new(AddUserGroupMembersResponse)
 	err := c.cc.Invoke(ctx, UserGroupService_AddUserGroupMembers_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -152,9 +151,9 @@ func (c *userGroupServiceClient) AddUserGroupMembers(ctx context.Context, in *Ad
 	return out, nil
 }
 
-func (c *userGroupServiceClient) RemoveUserGroupMembers(ctx context.Context, in *RemoveUserGroupMembersRequest, opts ...grpc.CallOption) (*RemoveUserGroupMembersReply, error) {
+func (c *userGroupServiceClient) RemoveUserGroupMembers(ctx context.Context, in *RemoveUserGroupMembersRequest, opts ...grpc.CallOption) (*RemoveUserGroupMembersResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(RemoveUserGroupMembersReply)
+	out := new(RemoveUserGroupMembersResponse)
 	err := c.cc.Invoke(ctx, UserGroupService_RemoveUserGroupMembers_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -176,34 +175,34 @@ func (c *userGroupServiceClient) RemoveUserGroupMembers(ctx context.Context, in 
 type UserGroupServiceServer interface {
 	// CreateUserGroup 创建用户组。租户内 code 与 name 各自唯一（未删除组间），
 	// 冲突返回 ALREADY_EXISTS。组长 owner_user_id 可省略。
-	CreateUserGroup(context.Context, *CreateUserGroupRequest) (*UserGroup, error)
+	CreateUserGroup(context.Context, *CreateUserGroupRequest) (*CreateUserGroupResponse, error)
 	// GetUserGroup 按 id 查询单个用户组。跨租户不可见等同不存在（NOT_FOUND）。
-	GetUserGroup(context.Context, *GetUserGroupRequest) (*UserGroup, error)
+	GetUserGroup(context.Context, *GetUserGroupRequest) (*GetUserGroupResponse, error)
 	// ListUserGroups 按动态查询协议返回一页用户组（平铺列表，供检索与
 	// 分页表格）。过滤表达式非法、字段未知、操作符不允许、条件冲突、
 	// 跨表游标均返回 INVALID_ARGUMENT。
-	ListUserGroups(context.Context, *ListUserGroupsRequest) (*UserGroupSet, error)
+	ListUserGroups(context.Context, *ListUserGroupsRequest) (*ListUserGroupsResponse, error)
 	// UpdateUserGroup 覆盖可变字段（name、status、remark）。code 与
 	// owner_user_id 是身份/归属列，在输入中被忽略：组编码创建后不变，
 	// 组长变更走部署面专项口径（管理 API 不提供）。
-	UpdateUserGroup(context.Context, *UpdateUserGroupRequest) (*UserGroup, error)
+	UpdateUserGroup(context.Context, *UpdateUserGroupRequest) (*UpdateUserGroupResponse, error)
 	// DeleteUserGroup 软删除用户组（deleted_at 置位）。成员映射行随物理
 	// 保留：映射表无外键级联，残留行被权限推导与成员列表的组表/用户表
 	// 活跃过滤排除，不产生可见副作用；code 与 name 的唯一约束限定未删除
 	// 组间，软删后可复用。
-	DeleteUserGroup(context.Context, *DeleteUserGroupRequest) (*emptypb.Empty, error)
+	DeleteUserGroup(context.Context, *DeleteUserGroupRequest) (*DeleteUserGroupResponse, error)
 	// ListUserGroupMembers 分页返回组成员（联结用户表展示姓名/昵称/状态，
 	// 按添加时间升序、user_id 升序稳定排序）。组不存在或跨租户返回
 	// NOT_FOUND；已软删用户不出现在成员列表。
-	ListUserGroupMembers(context.Context, *ListUserGroupMembersRequest) (*UserGroupMemberSet, error)
+	ListUserGroupMembers(context.Context, *ListUserGroupMembersRequest) (*ListUserGroupMembersResponse, error)
 	// AddUserGroupMembers 批量添加成员：目标用户必须存在且未删除（含跨
 	// 租户用户——RLS 之外等同不存在），任一未知返回 INVALID_ARGUMENT 且
 	// 整批不写入。已是成员的用户跳过（幂等），返回实际新增条数。
-	AddUserGroupMembers(context.Context, *AddUserGroupMembersRequest) (*AddUserGroupMembersReply, error)
+	AddUserGroupMembers(context.Context, *AddUserGroupMembersRequest) (*AddUserGroupMembersResponse, error)
 	// RemoveUserGroupMembers 批量移除成员（物理删除映射行）。目标组必须
 	// 存在（NOT_FOUND）；移除非成员或已不存在的用户不算错误（幂等），
 	// 返回实际移除条数。
-	RemoveUserGroupMembers(context.Context, *RemoveUserGroupMembersRequest) (*RemoveUserGroupMembersReply, error)
+	RemoveUserGroupMembers(context.Context, *RemoveUserGroupMembersRequest) (*RemoveUserGroupMembersResponse, error)
 	mustEmbedUnimplementedUserGroupServiceServer()
 }
 
@@ -214,28 +213,28 @@ type UserGroupServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedUserGroupServiceServer struct{}
 
-func (UnimplementedUserGroupServiceServer) CreateUserGroup(context.Context, *CreateUserGroupRequest) (*UserGroup, error) {
+func (UnimplementedUserGroupServiceServer) CreateUserGroup(context.Context, *CreateUserGroupRequest) (*CreateUserGroupResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateUserGroup not implemented")
 }
-func (UnimplementedUserGroupServiceServer) GetUserGroup(context.Context, *GetUserGroupRequest) (*UserGroup, error) {
+func (UnimplementedUserGroupServiceServer) GetUserGroup(context.Context, *GetUserGroupRequest) (*GetUserGroupResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetUserGroup not implemented")
 }
-func (UnimplementedUserGroupServiceServer) ListUserGroups(context.Context, *ListUserGroupsRequest) (*UserGroupSet, error) {
+func (UnimplementedUserGroupServiceServer) ListUserGroups(context.Context, *ListUserGroupsRequest) (*ListUserGroupsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListUserGroups not implemented")
 }
-func (UnimplementedUserGroupServiceServer) UpdateUserGroup(context.Context, *UpdateUserGroupRequest) (*UserGroup, error) {
+func (UnimplementedUserGroupServiceServer) UpdateUserGroup(context.Context, *UpdateUserGroupRequest) (*UpdateUserGroupResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method UpdateUserGroup not implemented")
 }
-func (UnimplementedUserGroupServiceServer) DeleteUserGroup(context.Context, *DeleteUserGroupRequest) (*emptypb.Empty, error) {
+func (UnimplementedUserGroupServiceServer) DeleteUserGroup(context.Context, *DeleteUserGroupRequest) (*DeleteUserGroupResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteUserGroup not implemented")
 }
-func (UnimplementedUserGroupServiceServer) ListUserGroupMembers(context.Context, *ListUserGroupMembersRequest) (*UserGroupMemberSet, error) {
+func (UnimplementedUserGroupServiceServer) ListUserGroupMembers(context.Context, *ListUserGroupMembersRequest) (*ListUserGroupMembersResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListUserGroupMembers not implemented")
 }
-func (UnimplementedUserGroupServiceServer) AddUserGroupMembers(context.Context, *AddUserGroupMembersRequest) (*AddUserGroupMembersReply, error) {
+func (UnimplementedUserGroupServiceServer) AddUserGroupMembers(context.Context, *AddUserGroupMembersRequest) (*AddUserGroupMembersResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method AddUserGroupMembers not implemented")
 }
-func (UnimplementedUserGroupServiceServer) RemoveUserGroupMembers(context.Context, *RemoveUserGroupMembersRequest) (*RemoveUserGroupMembersReply, error) {
+func (UnimplementedUserGroupServiceServer) RemoveUserGroupMembers(context.Context, *RemoveUserGroupMembersRequest) (*RemoveUserGroupMembersResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method RemoveUserGroupMembers not implemented")
 }
 func (UnimplementedUserGroupServiceServer) mustEmbedUnimplementedUserGroupServiceServer() {}

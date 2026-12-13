@@ -79,7 +79,7 @@ describe('model api', () => {
   })
 
   it('creates_a_tenant_model_with_the_api_key', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, modelDTO()))
+    fetchMock.mockResolvedValue(jsonResponse(200, { model: modelDTO() }))
     await createModel(
       { status: 1, kind: 'text', name: 'Qwen3 8B', modelKey: 'qwen3:8b', model: 'qwen3:8b' },
       'secret',
@@ -94,7 +94,7 @@ describe('model api', () => {
   })
 
   it('updates_a_tenant_model_with_clear_api_key', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, modelDTO()))
+    fetchMock.mockResolvedValue(jsonResponse(200, { model: modelDTO() }))
     await updateModel({ id: '300', model: { status: 0, name: 'Qwen3 8B', model: 'qwen3:8b' }, clearApiKey: true })
     const call = fetchMock.mock.calls[0]
     expect(String(call[0])).toBe('/v1/models/update')
@@ -115,7 +115,7 @@ describe('model api', () => {
   })
 
   it('creates_a_platform_model_on_the_super_route', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, modelDTO({ platform: true })))
+    fetchMock.mockResolvedValue(jsonResponse(200, { model: modelDTO({ platform: true }) }))
     await createModelSuper(
       { kind: 'embedding', name: 'Embedding 0.6B', modelKey: 'qwen3-embedding:0.6b', model: 'qwen3-embedding:0.6b', dimension: 1024 },
       'secret',
@@ -136,7 +136,7 @@ describe('model api', () => {
   })
 
   it('updates_a_platform_model_on_the_super_route', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, modelDTO({ platform: true })))
+    fetchMock.mockResolvedValue(jsonResponse(200, { model: modelDTO({ platform: true }) }))
     await updateModelSuper({ id: '300', model: { status: 1, name: 'Embedding 0.6B', model: 'qwen3-embedding:0.6b', dimension: 1024 } })
     const call = fetchMock.mock.calls[0]
     expect(String(call[0])).toBe('/v1/models/platform/update')

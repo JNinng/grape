@@ -33,7 +33,7 @@ const (
 type QueryServiceClient interface {
 	// GetListSchema 返回资源的 List 能力 schema（字段、操作符、排序、分页配置）。
 	// 请求的资源未收录时返回 INVALID_ARGUMENT。
-	GetListSchema(ctx context.Context, in *GetListSchemaRequest, opts ...grpc.CallOption) (*ListSchema, error)
+	GetListSchema(ctx context.Context, in *GetListSchemaRequest, opts ...grpc.CallOption) (*GetListSchemaResponse, error)
 }
 
 type queryServiceClient struct {
@@ -44,9 +44,9 @@ func NewQueryServiceClient(cc grpc.ClientConnInterface) QueryServiceClient {
 	return &queryServiceClient{cc}
 }
 
-func (c *queryServiceClient) GetListSchema(ctx context.Context, in *GetListSchemaRequest, opts ...grpc.CallOption) (*ListSchema, error) {
+func (c *queryServiceClient) GetListSchema(ctx context.Context, in *GetListSchemaRequest, opts ...grpc.CallOption) (*GetListSchemaResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ListSchema)
+	out := new(GetListSchemaResponse)
 	err := c.cc.Invoke(ctx, QueryService_GetListSchema_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -65,7 +65,7 @@ func (c *queryServiceClient) GetListSchema(ctx context.Context, in *GetListSchem
 type QueryServiceServer interface {
 	// GetListSchema 返回资源的 List 能力 schema（字段、操作符、排序、分页配置）。
 	// 请求的资源未收录时返回 INVALID_ARGUMENT。
-	GetListSchema(context.Context, *GetListSchemaRequest) (*ListSchema, error)
+	GetListSchema(context.Context, *GetListSchemaRequest) (*GetListSchemaResponse, error)
 	mustEmbedUnimplementedQueryServiceServer()
 }
 
@@ -76,7 +76,7 @@ type QueryServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedQueryServiceServer struct{}
 
-func (UnimplementedQueryServiceServer) GetListSchema(context.Context, *GetListSchemaRequest) (*ListSchema, error) {
+func (UnimplementedQueryServiceServer) GetListSchema(context.Context, *GetListSchemaRequest) (*GetListSchemaResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetListSchema not implemented")
 }
 func (UnimplementedQueryServiceServer) mustEmbedUnimplementedQueryServiceServer() {}

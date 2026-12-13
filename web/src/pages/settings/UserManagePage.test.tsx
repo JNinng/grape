@@ -544,7 +544,7 @@ describe('UserManagePage set roles', () => {
     mockListUserRoles.mockResolvedValueOnce(roleSet())
     mockListUserRoles.mockResolvedValueOnce(roleSet({ version: 'ver-2' }))
     mockSetUserRoles.mockRejectedValue(
-      new ApiError('user role set changed', 'USER_ROLE_SET_CHANGED'),
+      new ApiError('user role set changed', 'ERROR_REASON_USER_ROLE_SET_CHANGED'),
     )
     renderPage()
     const menu = await openRowActions(user2, 'alice')

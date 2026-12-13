@@ -11,7 +11,6 @@ import (
 	grpc "google.golang.org/grpc"
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
-	emptypb "google.golang.org/protobuf/types/known/emptypb"
 )
 
 // This is a compile-time assertion to ensure that this generated file
@@ -71,14 +70,14 @@ type TenantServiceClient interface {
 	// 64/32/10，default_locale 须为 BCP-47 基本形态（空则缺省 zh-CN）；
 	// max_user_count 提供时必须 >0。status 只允许 0/1，创建缺省启用
 	//（optional 缺失才缺省，显式非 0/1 值返回 INVALID_ARGUMENT）。
-	CreateTenantSuper(ctx context.Context, in *CreateTenantSuperRequest, opts ...grpc.CallOption) (*Tenant, error)
+	CreateTenantSuper(ctx context.Context, in *CreateTenantSuperRequest, opts ...grpc.CallOption) (*CreateTenantSuperResponse, error)
 	// GetTenantSuper 按 id 查询单个租户。目标不存在、已软删或不在调用方
 	// 租户树内（RLS 不可见）均返回 NOT_FOUND。
-	GetTenantSuper(ctx context.Context, in *GetTenantSuperRequest, opts ...grpc.CallOption) (*Tenant, error)
+	GetTenantSuper(ctx context.Context, in *GetTenantSuperRequest, opts ...grpc.CallOption) (*GetTenantSuperResponse, error)
 	// ListTenantsSuper 按动态查询协议返回一页租户（调用方租户树可见
 	// 部分）。过滤表达式非法、字段未知、操作符不允许、条件冲突、跨表
 	// 游标均返回 INVALID_ARGUMENT。
-	ListTenantsSuper(ctx context.Context, in *ListTenantsSuperRequest, opts ...grpc.CallOption) (*TenantSet, error)
+	ListTenantsSuper(ctx context.Context, in *ListTenantsSuperRequest, opts ...grpc.CallOption) (*ListTenantsSuperResponse, error)
 	// UpdateTenantSuper 覆盖可变字段（status、name、contact_name、
 	// contact_phone、expired_at、max_user_count、default_locale）。id 与
 	// tenant_id 只读；code 是身份列（创建后不可变），parent_id 是结构列
@@ -86,20 +85,20 @@ type TenantServiceClient interface {
 	// ALREADY_EXISTS；目标不存在、已软删或树外不可见返回 NOT_FOUND。
 	// 调用方自身租户的 status 变更（与当前值不同）返回 INVALID_ARGUMENT
 	// ——自身停用/恢复须走 Disable/Restore；同值更新（如只改 name）放行。
-	UpdateTenantSuper(ctx context.Context, in *UpdateTenantSuperRequest, opts ...grpc.CallOption) (*Tenant, error)
+	UpdateTenantSuper(ctx context.Context, in *UpdateTenantSuperRequest, opts ...grpc.CallOption) (*UpdateTenantSuperResponse, error)
 	// DeleteTenantSuper 软删除租户（deleted_at 置位）。存在未删除的直接
 	// 子租户时拒绝（TENANT_HAS_CHILDREN，需自叶向根逐层删）；禁止删除
 	// 调用方自身租户（INVALID_ARGUMENT）。目标不存在、已软删或树外
 	// 不可见返回 NOT_FOUND。
-	DeleteTenantSuper(ctx context.Context, in *DeleteTenantSuperRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	DeleteTenantSuper(ctx context.Context, in *DeleteTenantSuperRequest, opts ...grpc.CallOption) (*DeleteTenantSuperResponse, error)
 	// DisableTenantSuper 停用租户（status 置 0，幂等目标状态写：已停用
 	// 再停用不出错）。禁止停用调用方自身租户（INVALID_ARGUMENT）。
 	// 目标不存在、已软删或树外不可见返回 NOT_FOUND。
-	DisableTenantSuper(ctx context.Context, in *DisableTenantSuperRequest, opts ...grpc.CallOption) (*Tenant, error)
+	DisableTenantSuper(ctx context.Context, in *DisableTenantSuperRequest, opts ...grpc.CallOption) (*DisableTenantSuperResponse, error)
 	// RestoreTenantSuper 恢复租户（status 置 1，幂等目标状态写）。禁止
 	// 恢复调用方自身租户（INVALID_ARGUMENT）。目标不存在、已软删或树外
 	// 不可见返回 NOT_FOUND。
-	RestoreTenantSuper(ctx context.Context, in *RestoreTenantSuperRequest, opts ...grpc.CallOption) (*Tenant, error)
+	RestoreTenantSuper(ctx context.Context, in *RestoreTenantSuperRequest, opts ...grpc.CallOption) (*RestoreTenantSuperResponse, error)
 }
 
 type tenantServiceClient struct {
@@ -110,9 +109,9 @@ func NewTenantServiceClient(cc grpc.ClientConnInterface) TenantServiceClient {
 	return &tenantServiceClient{cc}
 }
 
-func (c *tenantServiceClient) CreateTenantSuper(ctx context.Context, in *CreateTenantSuperRequest, opts ...grpc.CallOption) (*Tenant, error) {
+func (c *tenantServiceClient) CreateTenantSuper(ctx context.Context, in *CreateTenantSuperRequest, opts ...grpc.CallOption) (*CreateTenantSuperResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(Tenant)
+	out := new(CreateTenantSuperResponse)
 	err := c.cc.Invoke(ctx, TenantService_CreateTenantSuper_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -120,9 +119,9 @@ func (c *tenantServiceClient) CreateTenantSuper(ctx context.Context, in *CreateT
 	return out, nil
 }
 
-func (c *tenantServiceClient) GetTenantSuper(ctx context.Context, in *GetTenantSuperRequest, opts ...grpc.CallOption) (*Tenant, error) {
+func (c *tenantServiceClient) GetTenantSuper(ctx context.Context, in *GetTenantSuperRequest, opts ...grpc.CallOption) (*GetTenantSuperResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(Tenant)
+	out := new(GetTenantSuperResponse)
 	err := c.cc.Invoke(ctx, TenantService_GetTenantSuper_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -130,9 +129,9 @@ func (c *tenantServiceClient) GetTenantSuper(ctx context.Context, in *GetTenantS
 	return out, nil
 }
 
-func (c *tenantServiceClient) ListTenantsSuper(ctx context.Context, in *ListTenantsSuperRequest, opts ...grpc.CallOption) (*TenantSet, error) {
+func (c *tenantServiceClient) ListTenantsSuper(ctx context.Context, in *ListTenantsSuperRequest, opts ...grpc.CallOption) (*ListTenantsSuperResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(TenantSet)
+	out := new(ListTenantsSuperResponse)
 	err := c.cc.Invoke(ctx, TenantService_ListTenantsSuper_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -140,9 +139,9 @@ func (c *tenantServiceClient) ListTenantsSuper(ctx context.Context, in *ListTena
 	return out, nil
 }
 
-func (c *tenantServiceClient) UpdateTenantSuper(ctx context.Context, in *UpdateTenantSuperRequest, opts ...grpc.CallOption) (*Tenant, error) {
+func (c *tenantServiceClient) UpdateTenantSuper(ctx context.Context, in *UpdateTenantSuperRequest, opts ...grpc.CallOption) (*UpdateTenantSuperResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(Tenant)
+	out := new(UpdateTenantSuperResponse)
 	err := c.cc.Invoke(ctx, TenantService_UpdateTenantSuper_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -150,9 +149,9 @@ func (c *tenantServiceClient) UpdateTenantSuper(ctx context.Context, in *UpdateT
 	return out, nil
 }
 
-func (c *tenantServiceClient) DeleteTenantSuper(ctx context.Context, in *DeleteTenantSuperRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+func (c *tenantServiceClient) DeleteTenantSuper(ctx context.Context, in *DeleteTenantSuperRequest, opts ...grpc.CallOption) (*DeleteTenantSuperResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(emptypb.Empty)
+	out := new(DeleteTenantSuperResponse)
 	err := c.cc.Invoke(ctx, TenantService_DeleteTenantSuper_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -160,9 +159,9 @@ func (c *tenantServiceClient) DeleteTenantSuper(ctx context.Context, in *DeleteT
 	return out, nil
 }
 
-func (c *tenantServiceClient) DisableTenantSuper(ctx context.Context, in *DisableTenantSuperRequest, opts ...grpc.CallOption) (*Tenant, error) {
+func (c *tenantServiceClient) DisableTenantSuper(ctx context.Context, in *DisableTenantSuperRequest, opts ...grpc.CallOption) (*DisableTenantSuperResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(Tenant)
+	out := new(DisableTenantSuperResponse)
 	err := c.cc.Invoke(ctx, TenantService_DisableTenantSuper_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -170,9 +169,9 @@ func (c *tenantServiceClient) DisableTenantSuper(ctx context.Context, in *Disabl
 	return out, nil
 }
 
-func (c *tenantServiceClient) RestoreTenantSuper(ctx context.Context, in *RestoreTenantSuperRequest, opts ...grpc.CallOption) (*Tenant, error) {
+func (c *tenantServiceClient) RestoreTenantSuper(ctx context.Context, in *RestoreTenantSuperRequest, opts ...grpc.CallOption) (*RestoreTenantSuperResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(Tenant)
+	out := new(RestoreTenantSuperResponse)
 	err := c.cc.Invoke(ctx, TenantService_RestoreTenantSuper_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -222,14 +221,14 @@ type TenantServiceServer interface {
 	// 64/32/10，default_locale 须为 BCP-47 基本形态（空则缺省 zh-CN）；
 	// max_user_count 提供时必须 >0。status 只允许 0/1，创建缺省启用
 	//（optional 缺失才缺省，显式非 0/1 值返回 INVALID_ARGUMENT）。
-	CreateTenantSuper(context.Context, *CreateTenantSuperRequest) (*Tenant, error)
+	CreateTenantSuper(context.Context, *CreateTenantSuperRequest) (*CreateTenantSuperResponse, error)
 	// GetTenantSuper 按 id 查询单个租户。目标不存在、已软删或不在调用方
 	// 租户树内（RLS 不可见）均返回 NOT_FOUND。
-	GetTenantSuper(context.Context, *GetTenantSuperRequest) (*Tenant, error)
+	GetTenantSuper(context.Context, *GetTenantSuperRequest) (*GetTenantSuperResponse, error)
 	// ListTenantsSuper 按动态查询协议返回一页租户（调用方租户树可见
 	// 部分）。过滤表达式非法、字段未知、操作符不允许、条件冲突、跨表
 	// 游标均返回 INVALID_ARGUMENT。
-	ListTenantsSuper(context.Context, *ListTenantsSuperRequest) (*TenantSet, error)
+	ListTenantsSuper(context.Context, *ListTenantsSuperRequest) (*ListTenantsSuperResponse, error)
 	// UpdateTenantSuper 覆盖可变字段（status、name、contact_name、
 	// contact_phone、expired_at、max_user_count、default_locale）。id 与
 	// tenant_id 只读；code 是身份列（创建后不可变），parent_id 是结构列
@@ -237,20 +236,20 @@ type TenantServiceServer interface {
 	// ALREADY_EXISTS；目标不存在、已软删或树外不可见返回 NOT_FOUND。
 	// 调用方自身租户的 status 变更（与当前值不同）返回 INVALID_ARGUMENT
 	// ——自身停用/恢复须走 Disable/Restore；同值更新（如只改 name）放行。
-	UpdateTenantSuper(context.Context, *UpdateTenantSuperRequest) (*Tenant, error)
+	UpdateTenantSuper(context.Context, *UpdateTenantSuperRequest) (*UpdateTenantSuperResponse, error)
 	// DeleteTenantSuper 软删除租户（deleted_at 置位）。存在未删除的直接
 	// 子租户时拒绝（TENANT_HAS_CHILDREN，需自叶向根逐层删）；禁止删除
 	// 调用方自身租户（INVALID_ARGUMENT）。目标不存在、已软删或树外
 	// 不可见返回 NOT_FOUND。
-	DeleteTenantSuper(context.Context, *DeleteTenantSuperRequest) (*emptypb.Empty, error)
+	DeleteTenantSuper(context.Context, *DeleteTenantSuperRequest) (*DeleteTenantSuperResponse, error)
 	// DisableTenantSuper 停用租户（status 置 0，幂等目标状态写：已停用
 	// 再停用不出错）。禁止停用调用方自身租户（INVALID_ARGUMENT）。
 	// 目标不存在、已软删或树外不可见返回 NOT_FOUND。
-	DisableTenantSuper(context.Context, *DisableTenantSuperRequest) (*Tenant, error)
+	DisableTenantSuper(context.Context, *DisableTenantSuperRequest) (*DisableTenantSuperResponse, error)
 	// RestoreTenantSuper 恢复租户（status 置 1，幂等目标状态写）。禁止
 	// 恢复调用方自身租户（INVALID_ARGUMENT）。目标不存在、已软删或树外
 	// 不可见返回 NOT_FOUND。
-	RestoreTenantSuper(context.Context, *RestoreTenantSuperRequest) (*Tenant, error)
+	RestoreTenantSuper(context.Context, *RestoreTenantSuperRequest) (*RestoreTenantSuperResponse, error)
 	mustEmbedUnimplementedTenantServiceServer()
 }
 
@@ -261,25 +260,25 @@ type TenantServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedTenantServiceServer struct{}
 
-func (UnimplementedTenantServiceServer) CreateTenantSuper(context.Context, *CreateTenantSuperRequest) (*Tenant, error) {
+func (UnimplementedTenantServiceServer) CreateTenantSuper(context.Context, *CreateTenantSuperRequest) (*CreateTenantSuperResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateTenantSuper not implemented")
 }
-func (UnimplementedTenantServiceServer) GetTenantSuper(context.Context, *GetTenantSuperRequest) (*Tenant, error) {
+func (UnimplementedTenantServiceServer) GetTenantSuper(context.Context, *GetTenantSuperRequest) (*GetTenantSuperResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetTenantSuper not implemented")
 }
-func (UnimplementedTenantServiceServer) ListTenantsSuper(context.Context, *ListTenantsSuperRequest) (*TenantSet, error) {
+func (UnimplementedTenantServiceServer) ListTenantsSuper(context.Context, *ListTenantsSuperRequest) (*ListTenantsSuperResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListTenantsSuper not implemented")
 }
-func (UnimplementedTenantServiceServer) UpdateTenantSuper(context.Context, *UpdateTenantSuperRequest) (*Tenant, error) {
+func (UnimplementedTenantServiceServer) UpdateTenantSuper(context.Context, *UpdateTenantSuperRequest) (*UpdateTenantSuperResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method UpdateTenantSuper not implemented")
 }
-func (UnimplementedTenantServiceServer) DeleteTenantSuper(context.Context, *DeleteTenantSuperRequest) (*emptypb.Empty, error) {
+func (UnimplementedTenantServiceServer) DeleteTenantSuper(context.Context, *DeleteTenantSuperRequest) (*DeleteTenantSuperResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteTenantSuper not implemented")
 }
-func (UnimplementedTenantServiceServer) DisableTenantSuper(context.Context, *DisableTenantSuperRequest) (*Tenant, error) {
+func (UnimplementedTenantServiceServer) DisableTenantSuper(context.Context, *DisableTenantSuperRequest) (*DisableTenantSuperResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method DisableTenantSuper not implemented")
 }
-func (UnimplementedTenantServiceServer) RestoreTenantSuper(context.Context, *RestoreTenantSuperRequest) (*Tenant, error) {
+func (UnimplementedTenantServiceServer) RestoreTenantSuper(context.Context, *RestoreTenantSuperRequest) (*RestoreTenantSuperResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method RestoreTenantSuper not implemented")
 }
 func (UnimplementedTenantServiceServer) mustEmbedUnimplementedTenantServiceServer() {}

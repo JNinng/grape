@@ -27,53 +27,53 @@ type ErrorReason int32
 
 const (
 	// 缺省值，不使用。
-	ErrorReason_ROLE_UNSPECIFIED ErrorReason = 0
+	ErrorReason_ERROR_REASON_ROLE_UNSPECIFIED ErrorReason = 0
 	// 目标角色不存在（含跨租户不可见、软删后不可见）。
-	ErrorReason_ROLE_NOT_FOUND ErrorReason = 1
+	ErrorReason_ERROR_REASON_ROLE_NOT_FOUND ErrorReason = 1
 	// 请求参数非法（数据范围取值越界、明细引用未知对象等）。
-	ErrorReason_ROLE_INVALID_ARGUMENT ErrorReason = 2
+	ErrorReason_ERROR_REASON_ROLE_INVALID_ARGUMENT ErrorReason = 2
 	// 唯一约束冲突（租户内角色编码或角色名已被未删除角色占用）。
-	ErrorReason_ROLE_ALREADY_EXISTS ErrorReason = 3
+	ErrorReason_ERROR_REASON_ROLE_ALREADY_EXISTS ErrorReason = 3
 	// 系统预置角色不可删除。
-	ErrorReason_ROLE_PRESET_UNDELETABLE ErrorReason = 4
+	ErrorReason_ERROR_REASON_ROLE_PRESET_UNDELETABLE ErrorReason = 4
 	// 目标菜单不存在（含跨租户不可见、软删后不可见）。
-	ErrorReason_MENU_NOT_FOUND ErrorReason = 5
+	ErrorReason_ERROR_REASON_MENU_NOT_FOUND ErrorReason = 5
 	// 菜单请求参数非法（名称/权限码缺失或超长、菜单类型越界、父级引用无效、移入自身子树等）。
-	ErrorReason_MENU_INVALID_ARGUMENT ErrorReason = 6
+	ErrorReason_ERROR_REASON_MENU_INVALID_ARGUMENT ErrorReason = 6
 	// 唯一约束冲突（租户内权限编码已被未删除菜单占用）。
-	ErrorReason_MENU_ALREADY_EXISTS ErrorReason = 7
+	ErrorReason_ERROR_REASON_MENU_ALREADY_EXISTS ErrorReason = 7
 	// 菜单存在未删除的直接子菜单，禁止删除。
-	ErrorReason_MENU_HAS_CHILDREN ErrorReason = 8
+	ErrorReason_ERROR_REASON_MENU_HAS_CHILDREN ErrorReason = 8
 	// 功能权限码不通过：入口层判定当前用户不持有端点声明的权限码
 	//（角色 → 菜单 → 权限码链未命中）。
-	ErrorReason_PERM_ACCESS_DENIED ErrorReason = 9
+	ErrorReason_ERROR_REASON_PERM_ACCESS_DENIED ErrorReason = 9
 )
 
 // Enum value maps for ErrorReason.
 var (
 	ErrorReason_name = map[int32]string{
-		0: "ROLE_UNSPECIFIED",
-		1: "ROLE_NOT_FOUND",
-		2: "ROLE_INVALID_ARGUMENT",
-		3: "ROLE_ALREADY_EXISTS",
-		4: "ROLE_PRESET_UNDELETABLE",
-		5: "MENU_NOT_FOUND",
-		6: "MENU_INVALID_ARGUMENT",
-		7: "MENU_ALREADY_EXISTS",
-		8: "MENU_HAS_CHILDREN",
-		9: "PERM_ACCESS_DENIED",
+		0: "ERROR_REASON_ROLE_UNSPECIFIED",
+		1: "ERROR_REASON_ROLE_NOT_FOUND",
+		2: "ERROR_REASON_ROLE_INVALID_ARGUMENT",
+		3: "ERROR_REASON_ROLE_ALREADY_EXISTS",
+		4: "ERROR_REASON_ROLE_PRESET_UNDELETABLE",
+		5: "ERROR_REASON_MENU_NOT_FOUND",
+		6: "ERROR_REASON_MENU_INVALID_ARGUMENT",
+		7: "ERROR_REASON_MENU_ALREADY_EXISTS",
+		8: "ERROR_REASON_MENU_HAS_CHILDREN",
+		9: "ERROR_REASON_PERM_ACCESS_DENIED",
 	}
 	ErrorReason_value = map[string]int32{
-		"ROLE_UNSPECIFIED":        0,
-		"ROLE_NOT_FOUND":          1,
-		"ROLE_INVALID_ARGUMENT":   2,
-		"ROLE_ALREADY_EXISTS":     3,
-		"ROLE_PRESET_UNDELETABLE": 4,
-		"MENU_NOT_FOUND":          5,
-		"MENU_INVALID_ARGUMENT":   6,
-		"MENU_ALREADY_EXISTS":     7,
-		"MENU_HAS_CHILDREN":       8,
-		"PERM_ACCESS_DENIED":      9,
+		"ERROR_REASON_ROLE_UNSPECIFIED":        0,
+		"ERROR_REASON_ROLE_NOT_FOUND":          1,
+		"ERROR_REASON_ROLE_INVALID_ARGUMENT":   2,
+		"ERROR_REASON_ROLE_ALREADY_EXISTS":     3,
+		"ERROR_REASON_ROLE_PRESET_UNDELETABLE": 4,
+		"ERROR_REASON_MENU_NOT_FOUND":          5,
+		"ERROR_REASON_MENU_INVALID_ARGUMENT":   6,
+		"ERROR_REASON_MENU_ALREADY_EXISTS":     7,
+		"ERROR_REASON_MENU_HAS_CHILDREN":       8,
+		"ERROR_REASON_PERM_ACCESS_DENIED":      9,
 	}
 )
 
@@ -108,18 +108,18 @@ var File_perm_v1_error_reason_proto protoreflect.FileDescriptor
 
 const file_perm_v1_error_reason_proto_rawDesc = "" +
 	"\n" +
-	"\x1aperm/v1/error_reason.proto\x12\aperm.v1*\xff\x01\n" +
-	"\vErrorReason\x12\x14\n" +
-	"\x10ROLE_UNSPECIFIED\x10\x00\x12\x12\n" +
-	"\x0eROLE_NOT_FOUND\x10\x01\x12\x19\n" +
-	"\x15ROLE_INVALID_ARGUMENT\x10\x02\x12\x17\n" +
-	"\x13ROLE_ALREADY_EXISTS\x10\x03\x12\x1b\n" +
-	"\x17ROLE_PRESET_UNDELETABLE\x10\x04\x12\x12\n" +
-	"\x0eMENU_NOT_FOUND\x10\x05\x12\x19\n" +
-	"\x15MENU_INVALID_ARGUMENT\x10\x06\x12\x17\n" +
-	"\x13MENU_ALREADY_EXISTS\x10\a\x12\x15\n" +
-	"\x11MENU_HAS_CHILDREN\x10\b\x12\x16\n" +
-	"\x12PERM_ACCESS_DENIED\x10\tB>\n" +
+	"\x1aperm/v1/error_reason.proto\x12\aperm.v1*\x81\x03\n" +
+	"\vErrorReason\x12!\n" +
+	"\x1dERROR_REASON_ROLE_UNSPECIFIED\x10\x00\x12\x1f\n" +
+	"\x1bERROR_REASON_ROLE_NOT_FOUND\x10\x01\x12&\n" +
+	"\"ERROR_REASON_ROLE_INVALID_ARGUMENT\x10\x02\x12$\n" +
+	" ERROR_REASON_ROLE_ALREADY_EXISTS\x10\x03\x12(\n" +
+	"$ERROR_REASON_ROLE_PRESET_UNDELETABLE\x10\x04\x12\x1f\n" +
+	"\x1bERROR_REASON_MENU_NOT_FOUND\x10\x05\x12&\n" +
+	"\"ERROR_REASON_MENU_INVALID_ARGUMENT\x10\x06\x12$\n" +
+	" ERROR_REASON_MENU_ALREADY_EXISTS\x10\a\x12\"\n" +
+	"\x1eERROR_REASON_MENU_HAS_CHILDREN\x10\b\x12#\n" +
+	"\x1fERROR_REASON_PERM_ACCESS_DENIED\x10\tB>\n" +
 	"\x18io.grpc.examples.perm.v1P\x01Z\x14grape/api/perm/v1;v1\xa2\x02\tAPIPermV1b\x06proto3"
 
 var (

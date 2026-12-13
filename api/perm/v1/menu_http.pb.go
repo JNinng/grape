@@ -9,7 +9,6 @@ package v1
 import (
 	context "context"
 	http "github.com/go-kratos/kratos/v3/transport/http"
-	emptypb "google.golang.org/protobuf/types/known/emptypb"
 )
 
 // This is a compile-time assertion to ensure that this generated file
@@ -30,26 +29,26 @@ type MenuServiceHTTPServer interface {
 	// 菜单不存在/已删除/跨租户返回 INVALID_ARGUMENT 且不写入；permission_code
 	// 租户内未删除菜单间唯一，冲突返回 ALREADY_EXISTS。id、created_by/
 	// updated_by 与时间戳在输入中被忽略。
-	CreateMenuSuper(context.Context, *CreateMenuSuperRequest) (*Menu, error)
+	CreateMenuSuper(context.Context, *CreateMenuSuperRequest) (*CreateMenuSuperResponse, error)
 	// DeleteMenuSuper DeleteMenuSuper 软删除菜单（deleted_at 置位）。存在未删除直接子
 	// 菜单返回 HAS_CHILDREN（自叶向根逐层删）；目标不存在或跨租户返回
 	// NOT_FOUND。已授权该菜单的角色映射行物理残留，不再产生功能权限。
-	DeleteMenuSuper(context.Context, *DeleteMenuSuperRequest) (*emptypb.Empty, error)
+	DeleteMenuSuper(context.Context, *DeleteMenuSuperRequest) (*DeleteMenuSuperResponse, error)
 	// GetMenu GetMenu 按 id 查询单个菜单。跨租户不可见等同不存在（NOT_FOUND）。
-	GetMenu(context.Context, *GetMenuRequest) (*Menu, error)
+	GetMenu(context.Context, *GetMenuRequest) (*GetMenuResponse, error)
 	// GetMenuTree GetMenuTree 返回当前租户内全部未删除菜单的树形结构：parent_id 为
 	// 空的是根，子节点顺序与平铺列表一致（sort_order 升序，同序按 id
 	// 升序）；父引用缺失的行按根挂载（防御性兜底）。total 为节点总数。
-	GetMenuTree(context.Context, *GetMenuTreeRequest) (*MenuTreeReply, error)
+	GetMenuTree(context.Context, *GetMenuTreeRequest) (*GetMenuTreeResponse, error)
 	// MoveMenuSuper MoveMenuSuper 移动菜单到新父级（parent_id 未设置表示移为根）。
 	// 新父级不存在/已删除/跨租户返回 INVALID_ARGUMENT；移入自身子树
 	//（成环）返回 INVALID_ARGUMENT 且不写入。目标不存在返回 NOT_FOUND。
-	MoveMenuSuper(context.Context, *MoveMenuSuperRequest) (*Menu, error)
+	MoveMenuSuper(context.Context, *MoveMenuSuperRequest) (*MoveMenuSuperResponse, error)
 	// UpdateMenuSuper UpdateMenuSuper 覆盖可变字段（name、status、icon、route_path、
 	// component、permission_expr、sort_order、remark）。permission_code、
 	// menu_type 与 parent_id 是身份/类型/结构列，在输入中被忽略：
 	// 结构变更走 MoveMenuSuper。目标不存在或跨租户返回 NOT_FOUND。
-	UpdateMenuSuper(context.Context, *UpdateMenuSuperRequest) (*Menu, error)
+	UpdateMenuSuper(context.Context, *UpdateMenuSuperRequest) (*UpdateMenuSuperResponse, error)
 }
 
 func RegisterMenuServiceHTTPServer(s *http.Server, srv MenuServiceHTTPServer) {
@@ -76,7 +75,7 @@ func _MenuService_GetMenuTree0_HTTP_Handler(srv MenuServiceHTTPServer) func(ctx 
 		if err != nil {
 			return err
 		}
-		reply := out.(*MenuTreeReply)
+		reply := out.(*GetMenuTreeResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -98,7 +97,7 @@ func _MenuService_GetMenu0_HTTP_Handler(srv MenuServiceHTTPServer) func(ctx http
 		if err != nil {
 			return err
 		}
-		reply := out.(*Menu)
+		reply := out.(*GetMenuResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -117,7 +116,7 @@ func _MenuService_CreateMenuSuper0_HTTP_Handler(srv MenuServiceHTTPServer) func(
 		if err != nil {
 			return err
 		}
-		reply := out.(*Menu)
+		reply := out.(*CreateMenuSuperResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -139,7 +138,7 @@ func _MenuService_UpdateMenuSuper0_HTTP_Handler(srv MenuServiceHTTPServer) func(
 		if err != nil {
 			return err
 		}
-		reply := out.(*Menu)
+		reply := out.(*UpdateMenuSuperResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -158,7 +157,7 @@ func _MenuService_MoveMenuSuper0_HTTP_Handler(srv MenuServiceHTTPServer) func(ct
 		if err != nil {
 			return err
 		}
-		reply := out.(*Menu)
+		reply := out.(*MoveMenuSuperResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -180,7 +179,7 @@ func _MenuService_DeleteMenuSuper0_HTTP_Handler(srv MenuServiceHTTPServer) func(
 		if err != nil {
 			return err
 		}
-		reply := out.(*emptypb.Empty)
+		reply := out.(*DeleteMenuSuperResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -190,26 +189,26 @@ type MenuServiceHTTPClient interface {
 	// 菜单不存在/已删除/跨租户返回 INVALID_ARGUMENT 且不写入；permission_code
 	// 租户内未删除菜单间唯一，冲突返回 ALREADY_EXISTS。id、created_by/
 	// updated_by 与时间戳在输入中被忽略。
-	CreateMenuSuper(ctx context.Context, req *CreateMenuSuperRequest, opts ...http.CallOption) (rsp *Menu, err error)
+	CreateMenuSuper(ctx context.Context, req *CreateMenuSuperRequest, opts ...http.CallOption) (rsp *CreateMenuSuperResponse, err error)
 	// DeleteMenuSuper DeleteMenuSuper 软删除菜单（deleted_at 置位）。存在未删除直接子
 	// 菜单返回 HAS_CHILDREN（自叶向根逐层删）；目标不存在或跨租户返回
 	// NOT_FOUND。已授权该菜单的角色映射行物理残留，不再产生功能权限。
-	DeleteMenuSuper(ctx context.Context, req *DeleteMenuSuperRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
+	DeleteMenuSuper(ctx context.Context, req *DeleteMenuSuperRequest, opts ...http.CallOption) (rsp *DeleteMenuSuperResponse, err error)
 	// GetMenu GetMenu 按 id 查询单个菜单。跨租户不可见等同不存在（NOT_FOUND）。
-	GetMenu(ctx context.Context, req *GetMenuRequest, opts ...http.CallOption) (rsp *Menu, err error)
+	GetMenu(ctx context.Context, req *GetMenuRequest, opts ...http.CallOption) (rsp *GetMenuResponse, err error)
 	// GetMenuTree GetMenuTree 返回当前租户内全部未删除菜单的树形结构：parent_id 为
 	// 空的是根，子节点顺序与平铺列表一致（sort_order 升序，同序按 id
 	// 升序）；父引用缺失的行按根挂载（防御性兜底）。total 为节点总数。
-	GetMenuTree(ctx context.Context, req *GetMenuTreeRequest, opts ...http.CallOption) (rsp *MenuTreeReply, err error)
+	GetMenuTree(ctx context.Context, req *GetMenuTreeRequest, opts ...http.CallOption) (rsp *GetMenuTreeResponse, err error)
 	// MoveMenuSuper MoveMenuSuper 移动菜单到新父级（parent_id 未设置表示移为根）。
 	// 新父级不存在/已删除/跨租户返回 INVALID_ARGUMENT；移入自身子树
 	//（成环）返回 INVALID_ARGUMENT 且不写入。目标不存在返回 NOT_FOUND。
-	MoveMenuSuper(ctx context.Context, req *MoveMenuSuperRequest, opts ...http.CallOption) (rsp *Menu, err error)
+	MoveMenuSuper(ctx context.Context, req *MoveMenuSuperRequest, opts ...http.CallOption) (rsp *MoveMenuSuperResponse, err error)
 	// UpdateMenuSuper UpdateMenuSuper 覆盖可变字段（name、status、icon、route_path、
 	// component、permission_expr、sort_order、remark）。permission_code、
 	// menu_type 与 parent_id 是身份/类型/结构列，在输入中被忽略：
 	// 结构变更走 MoveMenuSuper。目标不存在或跨租户返回 NOT_FOUND。
-	UpdateMenuSuper(ctx context.Context, req *UpdateMenuSuperRequest, opts ...http.CallOption) (rsp *Menu, err error)
+	UpdateMenuSuper(ctx context.Context, req *UpdateMenuSuperRequest, opts ...http.CallOption) (rsp *UpdateMenuSuperResponse, err error)
 }
 
 type MenuServiceHTTPClientImpl struct {
@@ -224,8 +223,8 @@ func NewMenuServiceHTTPClient(client *http.Client) MenuServiceHTTPClient {
 // 菜单不存在/已删除/跨租户返回 INVALID_ARGUMENT 且不写入；permission_code
 // 租户内未删除菜单间唯一，冲突返回 ALREADY_EXISTS。id、created_by/
 // updated_by 与时间戳在输入中被忽略。
-func (c *MenuServiceHTTPClientImpl) CreateMenuSuper(ctx context.Context, in *CreateMenuSuperRequest, opts ...http.CallOption) (*Menu, error) {
-	var out Menu
+func (c *MenuServiceHTTPClientImpl) CreateMenuSuper(ctx context.Context, in *CreateMenuSuperRequest, opts ...http.CallOption) (*CreateMenuSuperResponse, error) {
+	var out CreateMenuSuperResponse
 	pattern := "/v1/menus/create"
 	path := http.BuildPath(pattern, in)
 	opts = append([]http.CallOption{
@@ -244,8 +243,8 @@ func (c *MenuServiceHTTPClientImpl) CreateMenuSuper(ctx context.Context, in *Cre
 // DeleteMenuSuper DeleteMenuSuper 软删除菜单（deleted_at 置位）。存在未删除直接子
 // 菜单返回 HAS_CHILDREN（自叶向根逐层删）；目标不存在或跨租户返回
 // NOT_FOUND。已授权该菜单的角色映射行物理残留，不再产生功能权限。
-func (c *MenuServiceHTTPClientImpl) DeleteMenuSuper(ctx context.Context, in *DeleteMenuSuperRequest, opts ...http.CallOption) (*emptypb.Empty, error) {
-	var out emptypb.Empty
+func (c *MenuServiceHTTPClientImpl) DeleteMenuSuper(ctx context.Context, in *DeleteMenuSuperRequest, opts ...http.CallOption) (*DeleteMenuSuperResponse, error) {
+	var out DeleteMenuSuperResponse
 	pattern := "/v1/menus/{id}"
 	path := http.BuildPath(pattern, in, http.WithQueryParams())
 	opts = append([]http.CallOption{
@@ -261,8 +260,8 @@ func (c *MenuServiceHTTPClientImpl) DeleteMenuSuper(ctx context.Context, in *Del
 }
 
 // GetMenu GetMenu 按 id 查询单个菜单。跨租户不可见等同不存在（NOT_FOUND）。
-func (c *MenuServiceHTTPClientImpl) GetMenu(ctx context.Context, in *GetMenuRequest, opts ...http.CallOption) (*Menu, error) {
-	var out Menu
+func (c *MenuServiceHTTPClientImpl) GetMenu(ctx context.Context, in *GetMenuRequest, opts ...http.CallOption) (*GetMenuResponse, error) {
+	var out GetMenuResponse
 	pattern := "/v1/menus/{id}"
 	path := http.BuildPath(pattern, in, http.WithQueryParams())
 	opts = append([]http.CallOption{
@@ -280,8 +279,8 @@ func (c *MenuServiceHTTPClientImpl) GetMenu(ctx context.Context, in *GetMenuRequ
 // GetMenuTree GetMenuTree 返回当前租户内全部未删除菜单的树形结构：parent_id 为
 // 空的是根，子节点顺序与平铺列表一致（sort_order 升序，同序按 id
 // 升序）；父引用缺失的行按根挂载（防御性兜底）。total 为节点总数。
-func (c *MenuServiceHTTPClientImpl) GetMenuTree(ctx context.Context, in *GetMenuTreeRequest, opts ...http.CallOption) (*MenuTreeReply, error) {
-	var out MenuTreeReply
+func (c *MenuServiceHTTPClientImpl) GetMenuTree(ctx context.Context, in *GetMenuTreeRequest, opts ...http.CallOption) (*GetMenuTreeResponse, error) {
+	var out GetMenuTreeResponse
 	pattern := "/v1/menus/tree"
 	path := http.BuildPath(pattern, in, http.WithQueryParams())
 	opts = append([]http.CallOption{
@@ -299,8 +298,8 @@ func (c *MenuServiceHTTPClientImpl) GetMenuTree(ctx context.Context, in *GetMenu
 // MoveMenuSuper MoveMenuSuper 移动菜单到新父级（parent_id 未设置表示移为根）。
 // 新父级不存在/已删除/跨租户返回 INVALID_ARGUMENT；移入自身子树
 //（成环）返回 INVALID_ARGUMENT 且不写入。目标不存在返回 NOT_FOUND。
-func (c *MenuServiceHTTPClientImpl) MoveMenuSuper(ctx context.Context, in *MoveMenuSuperRequest, opts ...http.CallOption) (*Menu, error) {
-	var out Menu
+func (c *MenuServiceHTTPClientImpl) MoveMenuSuper(ctx context.Context, in *MoveMenuSuperRequest, opts ...http.CallOption) (*MoveMenuSuperResponse, error) {
+	var out MoveMenuSuperResponse
 	pattern := "/v1/menus/move"
 	path := http.BuildPath(pattern, in)
 	opts = append([]http.CallOption{
@@ -320,8 +319,8 @@ func (c *MenuServiceHTTPClientImpl) MoveMenuSuper(ctx context.Context, in *MoveM
 // component、permission_expr、sort_order、remark）。permission_code、
 // menu_type 与 parent_id 是身份/类型/结构列，在输入中被忽略：
 // 结构变更走 MoveMenuSuper。目标不存在或跨租户返回 NOT_FOUND。
-func (c *MenuServiceHTTPClientImpl) UpdateMenuSuper(ctx context.Context, in *UpdateMenuSuperRequest, opts ...http.CallOption) (*Menu, error) {
-	var out Menu
+func (c *MenuServiceHTTPClientImpl) UpdateMenuSuper(ctx context.Context, in *UpdateMenuSuperRequest, opts ...http.CallOption) (*UpdateMenuSuperResponse, error) {
+	var out UpdateMenuSuperResponse
 	pattern := "/v1/menus/update"
 	path := http.BuildPath(pattern, in, http.WithQueryParams(), http.WithOmitFields("menu"))
 	opts = append([]http.CallOption{

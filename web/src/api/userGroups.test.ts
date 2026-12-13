@@ -68,7 +68,7 @@ function groupDTO(overrides: Record<string, unknown> = {}): Record<string, unkno
 
 describe('createUserGroup', () => {
   it('posts_the_wrapped_group_message_and_parses_the_protojson_group', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, groupDTO()))
+    fetchMock.mockResolvedValue(jsonResponse(200, { group: groupDTO() }))
 
     const group = await createUserGroup({ name: 'ops', code: 'OPS' })
 
@@ -80,7 +80,7 @@ describe('createUserGroup', () => {
   })
 
   it('sends_the_optional_fields_when_provided', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, groupDTO({ remark: 'on-call', ownerUserId: '7' })))
+    fetchMock.mockResolvedValue(jsonResponse(200, { group: groupDTO({ remark: 'on-call', ownerUserId: '7' }) }))
 
     await createUserGroup({ name: 'ops', code: 'OPS', remark: 'on-call', ownerUserId: '7', status: 0 })
 
@@ -98,7 +98,7 @@ describe('createUserGroup', () => {
 
 describe('fetchUserGroup', () => {
   it('gets_the_group_by_id_path_and_keeps_optional_fields_omitted', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, groupDTO({ remark: 'ops team', ownerUserId: '9', updatedAt: '2026-01-02T00:00:00Z' })))
+    fetchMock.mockResolvedValue(jsonResponse(200, { group: groupDTO({ remark: 'ops team', ownerUserId: '9', updatedAt: '2026-01-02T00:00:00Z' }) }))
 
     const group = await fetchUserGroup('5')
 
@@ -171,7 +171,7 @@ describe('listUserGroups', () => {
 
 describe('updateUserGroup', () => {
   it('puts_the_group_message_with_required_status_and_no_identity_fields', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, groupDTO({ name: 'operations', status: 0 })))
+    fetchMock.mockResolvedValue(jsonResponse(200, { group: groupDTO({ name: 'operations', status: 0 }) }))
 
     const group = await updateUserGroup({ id: '5', status: 0, name: 'operations' })
 

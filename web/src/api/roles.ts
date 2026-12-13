@@ -110,7 +110,7 @@ export async function createRole(role: CreateRoleInput): Promise<RoleDTO> {
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as RoleDTO
+  return ((await res.json()) as { role: RoleDTO }).role
 }
 
 // fetchRole 调用 GET /v1/roles/{id}：跨租户不可见等同不存在（404 语义）。
@@ -119,7 +119,7 @@ export async function fetchRole(id: string): Promise<RoleDTO> {
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as RoleDTO
+  return ((await res.json()) as { role: RoleDTO }).role
 }
 
 // listRoles 调用 POST /v1/roles/list（body: "query"，Query 消息即体，
@@ -149,7 +149,7 @@ export async function updateRole(role: UpdateRoleInput): Promise<RoleDTO> {
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as RoleDTO
+  return ((await res.json()) as { role: RoleDTO }).role
 }
 
 // deleteRole 调用 DELETE /v1/roles/{id}（软删除；该端点无 body 绑定）；

@@ -99,7 +99,7 @@ export async function getModel(id: string): Promise<ModelDTO> {
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as ModelDTO
+  return ((await res.json()) as { model: ModelDTO }).model
 }
 
 export async function createModel(model: CreateModelInput, apiKey?: string): Promise<ModelDTO> {
@@ -111,7 +111,7 @@ export async function createModel(model: CreateModelInput, apiKey?: string): Pro
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as ModelDTO
+  return ((await res.json()) as { model: ModelDTO }).model
 }
 
 export async function updateModel(input: UpdateModelInput): Promise<ModelDTO> {
@@ -128,7 +128,7 @@ export async function updateModel(input: UpdateModelInput): Promise<ModelDTO> {
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as ModelDTO
+  return ((await res.json()) as { model: ModelDTO }).model
 }
 
 export async function deleteModel(id: string): Promise<void> {
@@ -147,7 +147,7 @@ export async function createModelSuper(model: CreateModelInput, apiKey?: string)
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as ModelDTO
+  return ((await res.json()) as { model: ModelDTO }).model
 }
 
 export async function updateModelSuper(input: UpdateModelInput): Promise<ModelDTO> {
@@ -164,7 +164,7 @@ export async function updateModelSuper(input: UpdateModelInput): Promise<ModelDT
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as ModelDTO
+  return ((await res.json()) as { model: ModelDTO }).model
 }
 
 export async function deleteModelSuper(id: string): Promise<void> {

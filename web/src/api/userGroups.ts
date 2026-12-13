@@ -90,7 +90,7 @@ export async function createUserGroup(group: CreateUserGroupInput): Promise<User
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as UserGroupDTO
+  return ((await res.json()) as { group: UserGroupDTO }).group
 }
 
 // fetchUserGroup 调用 GET /v1/user-groups/{id}：跨租户不可见等同不存在
@@ -100,7 +100,7 @@ export async function fetchUserGroup(id: string): Promise<UserGroupDTO> {
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as UserGroupDTO
+  return ((await res.json()) as { group: UserGroupDTO }).group
 }
 
 // listUserGroups 调用 POST /v1/user-groups/list（body: "query"，Query 消息
@@ -130,7 +130,7 @@ export async function updateUserGroup(group: UpdateUserGroupInput): Promise<User
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as UserGroupDTO
+  return ((await res.json()) as { group: UserGroupDTO }).group
 }
 
 // deleteUserGroup 调用 DELETE /v1/user-groups/{id}（软删除；该端点无 body

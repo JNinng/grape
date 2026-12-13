@@ -10,7 +10,6 @@ import (
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
-	emptypb "google.golang.org/protobuf/types/known/emptypb"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	v1 "grape/api/query/v1"
 	reflect "reflect"
@@ -185,8 +184,8 @@ func (x *Role) GetDeletedAt() *timestamppb.Timestamp {
 	return nil
 }
 
-// RoleSet 是 ListRoles 返回的分页集合。
-type RoleSet struct {
+// ListRolesResponse 是 ListRoles 返回的分页集合。
+type ListRolesResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// 本页角色，顺序遵循查询中的 sort；零命中时键省略（空集合不输出），客户端按空数组处理。
 	Items []*Role `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
@@ -202,20 +201,20 @@ type RoleSet struct {
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *RoleSet) Reset() {
-	*x = RoleSet{}
+func (x *ListRolesResponse) Reset() {
+	*x = ListRolesResponse{}
 	mi := &file_perm_v1_role_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *RoleSet) String() string {
+func (x *ListRolesResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*RoleSet) ProtoMessage() {}
+func (*ListRolesResponse) ProtoMessage() {}
 
-func (x *RoleSet) ProtoReflect() protoreflect.Message {
+func (x *ListRolesResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_perm_v1_role_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -227,40 +226,40 @@ func (x *RoleSet) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use RoleSet.ProtoReflect.Descriptor instead.
-func (*RoleSet) Descriptor() ([]byte, []int) {
+// Deprecated: Use ListRolesResponse.ProtoReflect.Descriptor instead.
+func (*ListRolesResponse) Descriptor() ([]byte, []int) {
 	return file_perm_v1_role_proto_rawDescGZIP(), []int{1}
 }
 
-func (x *RoleSet) GetItems() []*Role {
+func (x *ListRolesResponse) GetItems() []*Role {
 	if x != nil {
 		return x.Items
 	}
 	return nil
 }
 
-func (x *RoleSet) GetTotal() int64 {
+func (x *ListRolesResponse) GetTotal() int64 {
 	if x != nil && x.Total != nil {
 		return *x.Total
 	}
 	return 0
 }
 
-func (x *RoleSet) GetHasMore() bool {
+func (x *ListRolesResponse) GetHasMore() bool {
 	if x != nil {
 		return x.HasMore
 	}
 	return false
 }
 
-func (x *RoleSet) GetNextCursor() string {
+func (x *ListRolesResponse) GetNextCursor() string {
 	if x != nil {
 		return x.NextCursor
 	}
 	return ""
 }
 
-func (x *RoleSet) GetPage() int32 {
+func (x *ListRolesResponse) GetPage() int32 {
 	if x != nil {
 		return x.Page
 	}
@@ -323,11 +322,12 @@ func (x *RoleIDScopeEntry) GetDataId() int64 {
 	return 0
 }
 
-// RoleDataScope 是角色的数据范围配置视图。data_scope 决定 id_scopes 的
-// 消费方式（4 指定人/5 指定部门/6 用户组分别只读对应 type 的明细）；
-// allowed_dept_ids 只参与角色分配判定（fn_can_assign_role），不影响
-// 持有者的数据可见范围——用户最终数据边界由 data_scope 及其明细决定。
-type RoleDataScope struct {
+// GetRoleDataScopeResponse 是 GetRoleDataScope 的输出：角色的数据范围配置
+// 视图。data_scope 决定 id_scopes 的消费方式（4 指定人/5 指定部门/6 用户组
+// 分别只读对应 type 的明细）；allowed_dept_ids 只参与角色分配判定
+// （fn_can_assign_role），不影响持有者的数据可见范围——用户最终数据边界由
+// data_scope 及其明细决定。
+type GetRoleDataScopeResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// 所属角色 ID。
 	RoleId int64 `protobuf:"varint,1,opt,name=role_id,json=roleId,proto3" json:"role_id,omitempty"`
@@ -344,20 +344,20 @@ type RoleDataScope struct {
 	sizeCache      protoimpl.SizeCache
 }
 
-func (x *RoleDataScope) Reset() {
-	*x = RoleDataScope{}
+func (x *GetRoleDataScopeResponse) Reset() {
+	*x = GetRoleDataScopeResponse{}
 	mi := &file_perm_v1_role_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *RoleDataScope) String() string {
+func (x *GetRoleDataScopeResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*RoleDataScope) ProtoMessage() {}
+func (*GetRoleDataScopeResponse) ProtoMessage() {}
 
-func (x *RoleDataScope) ProtoReflect() protoreflect.Message {
+func (x *GetRoleDataScopeResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_perm_v1_role_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -369,49 +369,133 @@ func (x *RoleDataScope) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use RoleDataScope.ProtoReflect.Descriptor instead.
-func (*RoleDataScope) Descriptor() ([]byte, []int) {
+// Deprecated: Use GetRoleDataScopeResponse.ProtoReflect.Descriptor instead.
+func (*GetRoleDataScopeResponse) Descriptor() ([]byte, []int) {
 	return file_perm_v1_role_proto_rawDescGZIP(), []int{3}
 }
 
-func (x *RoleDataScope) GetRoleId() int64 {
+func (x *GetRoleDataScopeResponse) GetRoleId() int64 {
 	if x != nil {
 		return x.RoleId
 	}
 	return 0
 }
 
-func (x *RoleDataScope) GetDataScope() int32 {
+func (x *GetRoleDataScopeResponse) GetDataScope() int32 {
 	if x != nil {
 		return x.DataScope
 	}
 	return 0
 }
 
-func (x *RoleDataScope) GetScopeDeptId() int64 {
+func (x *GetRoleDataScopeResponse) GetScopeDeptId() int64 {
 	if x != nil && x.ScopeDeptId != nil {
 		return *x.ScopeDeptId
 	}
 	return 0
 }
 
-func (x *RoleDataScope) GetIdScopes() []*RoleIDScopeEntry {
+func (x *GetRoleDataScopeResponse) GetIdScopes() []*RoleIDScopeEntry {
 	if x != nil {
 		return x.IdScopes
 	}
 	return nil
 }
 
-func (x *RoleDataScope) GetAllowedDeptIds() []int64 {
+func (x *GetRoleDataScopeResponse) GetAllowedDeptIds() []int64 {
 	if x != nil {
 		return x.AllowedDeptIds
 	}
 	return nil
 }
 
-// RoleMenuSet 是角色当前的有效授权菜单 ID 集合（升序）：已停用/软删菜单
-// 的残留映射不出现在本集合。
-type RoleMenuSet struct {
+// SetRoleDataScopeResponse 是 SetRoleDataScope 的输出：归一化（去重升序）
+// 后的数据范围配置，字段语义同 GetRoleDataScopeResponse。
+type SetRoleDataScopeResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 所属角色 ID。
+	RoleId int64 `protobuf:"varint,1,opt,name=role_id,json=roleId,proto3" json:"role_id,omitempty"`
+	// 数据范围规则：1-7，取值见 Role.data_scope。
+	DataScope int32 `protobuf:"varint,2,opt,name=data_scope,json=dataScope,proto3" json:"data_scope,omitempty"`
+	// 组织可见范围（分配层级限定），可空。
+	ScopeDeptId *int64 `protobuf:"varint,3,opt,name=scope_dept_id,json=scopeDeptId,proto3,oneof" json:"scope_dept_id,omitempty"`
+	// ID 范围明细集合；无明细时键省略（空集合不输出），客户端按空数组处理。
+	IdScopes []*RoleIDScopeEntry `protobuf:"bytes,4,rep,name=id_scopes,json=idScopes,proto3" json:"id_scopes,omitempty"`
+	// 分发部门 ID 集合（升序）；无分发部门时键省略（空集合不输出），客户端
+	// 按空数组处理。
+	AllowedDeptIds []int64 `protobuf:"varint,5,rep,packed,name=allowed_dept_ids,json=allowedDeptIds,proto3" json:"allowed_dept_ids,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *SetRoleDataScopeResponse) Reset() {
+	*x = SetRoleDataScopeResponse{}
+	mi := &file_perm_v1_role_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetRoleDataScopeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetRoleDataScopeResponse) ProtoMessage() {}
+
+func (x *SetRoleDataScopeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_perm_v1_role_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetRoleDataScopeResponse.ProtoReflect.Descriptor instead.
+func (*SetRoleDataScopeResponse) Descriptor() ([]byte, []int) {
+	return file_perm_v1_role_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *SetRoleDataScopeResponse) GetRoleId() int64 {
+	if x != nil {
+		return x.RoleId
+	}
+	return 0
+}
+
+func (x *SetRoleDataScopeResponse) GetDataScope() int32 {
+	if x != nil {
+		return x.DataScope
+	}
+	return 0
+}
+
+func (x *SetRoleDataScopeResponse) GetScopeDeptId() int64 {
+	if x != nil && x.ScopeDeptId != nil {
+		return *x.ScopeDeptId
+	}
+	return 0
+}
+
+func (x *SetRoleDataScopeResponse) GetIdScopes() []*RoleIDScopeEntry {
+	if x != nil {
+		return x.IdScopes
+	}
+	return nil
+}
+
+func (x *SetRoleDataScopeResponse) GetAllowedDeptIds() []int64 {
+	if x != nil {
+		return x.AllowedDeptIds
+	}
+	return nil
+}
+
+// ListRoleMenusResponse 是角色当前的有效授权菜单 ID 集合（升序）：已停用/
+// 软删菜单的残留映射不出现在本集合。
+type ListRoleMenusResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// 已授权菜单 ID，升序；无授权时键省略（空集合不输出），客户端按空数组
 	// 处理。
@@ -420,21 +504,21 @@ type RoleMenuSet struct {
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *RoleMenuSet) Reset() {
-	*x = RoleMenuSet{}
-	mi := &file_perm_v1_role_proto_msgTypes[4]
+func (x *ListRoleMenusResponse) Reset() {
+	*x = ListRoleMenusResponse{}
+	mi := &file_perm_v1_role_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *RoleMenuSet) String() string {
+func (x *ListRoleMenusResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*RoleMenuSet) ProtoMessage() {}
+func (*ListRoleMenusResponse) ProtoMessage() {}
 
-func (x *RoleMenuSet) ProtoReflect() protoreflect.Message {
-	mi := &file_perm_v1_role_proto_msgTypes[4]
+func (x *ListRoleMenusResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_perm_v1_role_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -445,12 +529,60 @@ func (x *RoleMenuSet) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use RoleMenuSet.ProtoReflect.Descriptor instead.
-func (*RoleMenuSet) Descriptor() ([]byte, []int) {
-	return file_perm_v1_role_proto_rawDescGZIP(), []int{4}
+// Deprecated: Use ListRoleMenusResponse.ProtoReflect.Descriptor instead.
+func (*ListRoleMenusResponse) Descriptor() ([]byte, []int) {
+	return file_perm_v1_role_proto_rawDescGZIP(), []int{5}
 }
 
-func (x *RoleMenuSet) GetMenuIds() []int64 {
+func (x *ListRoleMenusResponse) GetMenuIds() []int64 {
+	if x != nil {
+		return x.MenuIds
+	}
+	return nil
+}
+
+// SetRoleMenusResponse 是设置后的有效授权菜单 ID 集合（升序），供客户端
+// 就地刷新；字段语义同 ListRoleMenusResponse。
+type SetRoleMenusResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 已授权菜单 ID，升序；无授权时键省略（空集合不输出），客户端按空数组
+	// 处理。
+	MenuIds       []int64 `protobuf:"varint,1,rep,packed,name=menu_ids,json=menuIds,proto3" json:"menu_ids,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetRoleMenusResponse) Reset() {
+	*x = SetRoleMenusResponse{}
+	mi := &file_perm_v1_role_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetRoleMenusResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetRoleMenusResponse) ProtoMessage() {}
+
+func (x *SetRoleMenusResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_perm_v1_role_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetRoleMenusResponse.ProtoReflect.Descriptor instead.
+func (*SetRoleMenusResponse) Descriptor() ([]byte, []int) {
+	return file_perm_v1_role_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *SetRoleMenusResponse) GetMenuIds() []int64 {
 	if x != nil {
 		return x.MenuIds
 	}
@@ -469,7 +601,7 @@ type CreateRoleRequest struct {
 
 func (x *CreateRoleRequest) Reset() {
 	*x = CreateRoleRequest{}
-	mi := &file_perm_v1_role_proto_msgTypes[5]
+	mi := &file_perm_v1_role_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -481,7 +613,7 @@ func (x *CreateRoleRequest) String() string {
 func (*CreateRoleRequest) ProtoMessage() {}
 
 func (x *CreateRoleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_perm_v1_role_proto_msgTypes[5]
+	mi := &file_perm_v1_role_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -494,7 +626,7 @@ func (x *CreateRoleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateRoleRequest.ProtoReflect.Descriptor instead.
 func (*CreateRoleRequest) Descriptor() ([]byte, []int) {
-	return file_perm_v1_role_proto_rawDescGZIP(), []int{5}
+	return file_perm_v1_role_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *CreateRoleRequest) GetRole() *Role {
@@ -515,7 +647,7 @@ type GetRoleRequest struct {
 
 func (x *GetRoleRequest) Reset() {
 	*x = GetRoleRequest{}
-	mi := &file_perm_v1_role_proto_msgTypes[6]
+	mi := &file_perm_v1_role_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -527,7 +659,7 @@ func (x *GetRoleRequest) String() string {
 func (*GetRoleRequest) ProtoMessage() {}
 
 func (x *GetRoleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_perm_v1_role_proto_msgTypes[6]
+	mi := &file_perm_v1_role_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -540,7 +672,7 @@ func (x *GetRoleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRoleRequest.ProtoReflect.Descriptor instead.
 func (*GetRoleRequest) Descriptor() ([]byte, []int) {
-	return file_perm_v1_role_proto_rawDescGZIP(), []int{6}
+	return file_perm_v1_role_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *GetRoleRequest) GetId() int64 {
@@ -561,7 +693,7 @@ type ListRolesRequest struct {
 
 func (x *ListRolesRequest) Reset() {
 	*x = ListRolesRequest{}
-	mi := &file_perm_v1_role_proto_msgTypes[7]
+	mi := &file_perm_v1_role_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -573,7 +705,7 @@ func (x *ListRolesRequest) String() string {
 func (*ListRolesRequest) ProtoMessage() {}
 
 func (x *ListRolesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_perm_v1_role_proto_msgTypes[7]
+	mi := &file_perm_v1_role_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -586,7 +718,7 @@ func (x *ListRolesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRolesRequest.ProtoReflect.Descriptor instead.
 func (*ListRolesRequest) Descriptor() ([]byte, []int) {
-	return file_perm_v1_role_proto_rawDescGZIP(), []int{7}
+	return file_perm_v1_role_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *ListRolesRequest) GetQuery() *v1.Query {
@@ -608,7 +740,7 @@ type UpdateRoleRequest struct {
 
 func (x *UpdateRoleRequest) Reset() {
 	*x = UpdateRoleRequest{}
-	mi := &file_perm_v1_role_proto_msgTypes[8]
+	mi := &file_perm_v1_role_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -620,7 +752,7 @@ func (x *UpdateRoleRequest) String() string {
 func (*UpdateRoleRequest) ProtoMessage() {}
 
 func (x *UpdateRoleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_perm_v1_role_proto_msgTypes[8]
+	mi := &file_perm_v1_role_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -633,7 +765,7 @@ func (x *UpdateRoleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateRoleRequest.ProtoReflect.Descriptor instead.
 func (*UpdateRoleRequest) Descriptor() ([]byte, []int) {
-	return file_perm_v1_role_proto_rawDescGZIP(), []int{8}
+	return file_perm_v1_role_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *UpdateRoleRequest) GetRole() *Role {
@@ -654,7 +786,7 @@ type DeleteRoleRequest struct {
 
 func (x *DeleteRoleRequest) Reset() {
 	*x = DeleteRoleRequest{}
-	mi := &file_perm_v1_role_proto_msgTypes[9]
+	mi := &file_perm_v1_role_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -666,7 +798,7 @@ func (x *DeleteRoleRequest) String() string {
 func (*DeleteRoleRequest) ProtoMessage() {}
 
 func (x *DeleteRoleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_perm_v1_role_proto_msgTypes[9]
+	mi := &file_perm_v1_role_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -679,7 +811,7 @@ func (x *DeleteRoleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteRoleRequest.ProtoReflect.Descriptor instead.
 func (*DeleteRoleRequest) Descriptor() ([]byte, []int) {
-	return file_perm_v1_role_proto_rawDescGZIP(), []int{9}
+	return file_perm_v1_role_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *DeleteRoleRequest) GetId() int64 {
@@ -687,6 +819,181 @@ func (x *DeleteRoleRequest) GetId() int64 {
 		return x.Id
 	}
 	return 0
+}
+
+// CreateRoleResponse 是 RoleService.CreateRole 的输出。
+type CreateRoleResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 创建后的角色。
+	Role          *Role `protobuf:"bytes,1,opt,name=role,proto3" json:"role,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateRoleResponse) Reset() {
+	*x = CreateRoleResponse{}
+	mi := &file_perm_v1_role_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateRoleResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateRoleResponse) ProtoMessage() {}
+
+func (x *CreateRoleResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_perm_v1_role_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateRoleResponse.ProtoReflect.Descriptor instead.
+func (*CreateRoleResponse) Descriptor() ([]byte, []int) {
+	return file_perm_v1_role_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *CreateRoleResponse) GetRole() *Role {
+	if x != nil {
+		return x.Role
+	}
+	return nil
+}
+
+// GetRoleResponse 是 RoleService.GetRole 的输出。
+type GetRoleResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 目标角色。
+	Role          *Role `protobuf:"bytes,1,opt,name=role,proto3" json:"role,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetRoleResponse) Reset() {
+	*x = GetRoleResponse{}
+	mi := &file_perm_v1_role_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetRoleResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetRoleResponse) ProtoMessage() {}
+
+func (x *GetRoleResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_perm_v1_role_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetRoleResponse.ProtoReflect.Descriptor instead.
+func (*GetRoleResponse) Descriptor() ([]byte, []int) {
+	return file_perm_v1_role_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *GetRoleResponse) GetRole() *Role {
+	if x != nil {
+		return x.Role
+	}
+	return nil
+}
+
+// UpdateRoleResponse 是 RoleService.UpdateRole 的输出。
+type UpdateRoleResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 更新后的角色。
+	Role          *Role `protobuf:"bytes,1,opt,name=role,proto3" json:"role,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateRoleResponse) Reset() {
+	*x = UpdateRoleResponse{}
+	mi := &file_perm_v1_role_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateRoleResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateRoleResponse) ProtoMessage() {}
+
+func (x *UpdateRoleResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_perm_v1_role_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateRoleResponse.ProtoReflect.Descriptor instead.
+func (*UpdateRoleResponse) Descriptor() ([]byte, []int) {
+	return file_perm_v1_role_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *UpdateRoleResponse) GetRole() *Role {
+	if x != nil {
+		return x.Role
+	}
+	return nil
+}
+
+// DeleteRoleResponse 是 RoleService.DeleteRole 的输出：无字段。
+type DeleteRoleResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteRoleResponse) Reset() {
+	*x = DeleteRoleResponse{}
+	mi := &file_perm_v1_role_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteRoleResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteRoleResponse) ProtoMessage() {}
+
+func (x *DeleteRoleResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_perm_v1_role_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteRoleResponse.ProtoReflect.Descriptor instead.
+func (*DeleteRoleResponse) Descriptor() ([]byte, []int) {
+	return file_perm_v1_role_proto_rawDescGZIP(), []int{15}
 }
 
 // GetRoleDataScopeRequest 是 RoleService.GetRoleDataScope 的输入。
@@ -700,7 +1007,7 @@ type GetRoleDataScopeRequest struct {
 
 func (x *GetRoleDataScopeRequest) Reset() {
 	*x = GetRoleDataScopeRequest{}
-	mi := &file_perm_v1_role_proto_msgTypes[10]
+	mi := &file_perm_v1_role_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -712,7 +1019,7 @@ func (x *GetRoleDataScopeRequest) String() string {
 func (*GetRoleDataScopeRequest) ProtoMessage() {}
 
 func (x *GetRoleDataScopeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_perm_v1_role_proto_msgTypes[10]
+	mi := &file_perm_v1_role_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -725,7 +1032,7 @@ func (x *GetRoleDataScopeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRoleDataScopeRequest.ProtoReflect.Descriptor instead.
 func (*GetRoleDataScopeRequest) Descriptor() ([]byte, []int) {
-	return file_perm_v1_role_proto_rawDescGZIP(), []int{10}
+	return file_perm_v1_role_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *GetRoleDataScopeRequest) GetId() int64 {
@@ -756,7 +1063,7 @@ type SetRoleDataScopeRequest struct {
 
 func (x *SetRoleDataScopeRequest) Reset() {
 	*x = SetRoleDataScopeRequest{}
-	mi := &file_perm_v1_role_proto_msgTypes[11]
+	mi := &file_perm_v1_role_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -768,7 +1075,7 @@ func (x *SetRoleDataScopeRequest) String() string {
 func (*SetRoleDataScopeRequest) ProtoMessage() {}
 
 func (x *SetRoleDataScopeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_perm_v1_role_proto_msgTypes[11]
+	mi := &file_perm_v1_role_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -781,7 +1088,7 @@ func (x *SetRoleDataScopeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetRoleDataScopeRequest.ProtoReflect.Descriptor instead.
 func (*SetRoleDataScopeRequest) Descriptor() ([]byte, []int) {
-	return file_perm_v1_role_proto_rawDescGZIP(), []int{11}
+	return file_perm_v1_role_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *SetRoleDataScopeRequest) GetId() int64 {
@@ -830,7 +1137,7 @@ type ListRoleMenusRequest struct {
 
 func (x *ListRoleMenusRequest) Reset() {
 	*x = ListRoleMenusRequest{}
-	mi := &file_perm_v1_role_proto_msgTypes[12]
+	mi := &file_perm_v1_role_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -842,7 +1149,7 @@ func (x *ListRoleMenusRequest) String() string {
 func (*ListRoleMenusRequest) ProtoMessage() {}
 
 func (x *ListRoleMenusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_perm_v1_role_proto_msgTypes[12]
+	mi := &file_perm_v1_role_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -855,7 +1162,7 @@ func (x *ListRoleMenusRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRoleMenusRequest.ProtoReflect.Descriptor instead.
 func (*ListRoleMenusRequest) Descriptor() ([]byte, []int) {
-	return file_perm_v1_role_proto_rawDescGZIP(), []int{12}
+	return file_perm_v1_role_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *ListRoleMenusRequest) GetId() int64 {
@@ -879,7 +1186,7 @@ type SetRoleMenusRequest struct {
 
 func (x *SetRoleMenusRequest) Reset() {
 	*x = SetRoleMenusRequest{}
-	mi := &file_perm_v1_role_proto_msgTypes[13]
+	mi := &file_perm_v1_role_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -891,7 +1198,7 @@ func (x *SetRoleMenusRequest) String() string {
 func (*SetRoleMenusRequest) ProtoMessage() {}
 
 func (x *SetRoleMenusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_perm_v1_role_proto_msgTypes[13]
+	mi := &file_perm_v1_role_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -904,7 +1211,7 @@ func (x *SetRoleMenusRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetRoleMenusRequest.ProtoReflect.Descriptor instead.
 func (*SetRoleMenusRequest) Descriptor() ([]byte, []int) {
-	return file_perm_v1_role_proto_rawDescGZIP(), []int{13}
+	return file_perm_v1_role_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *SetRoleMenusRequest) GetId() int64 {
@@ -925,7 +1232,7 @@ var File_perm_v1_role_proto protoreflect.FileDescriptor
 
 const file_perm_v1_role_proto_rawDesc = "" +
 	"\n" +
-	"\x12perm/v1/role.proto\x12\aperm.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x14query/v1/query.proto\"\xf4\x03\n" +
+	"\x12perm/v1/role.proto\x12\aperm.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x14query/v1/query.proto\"\xf4\x03\n" +
 	"\x04Role\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1b\n" +
 	"\x06status\x18\x02 \x01(\x05H\x00R\x06status\x88\x01\x01\x12\x12\n" +
@@ -949,8 +1256,8 @@ const file_perm_v1_role_proto_rawDesc = "" +
 	"deleted_at\x18\r \x01(\v2\x1a.google.protobuf.TimestampR\tdeletedAtB\t\n" +
 	"\a_statusB\x10\n" +
 	"\x0e_scope_dept_idB\t\n" +
-	"\a_remark\"\xa3\x01\n" +
-	"\aRoleSet\x12#\n" +
+	"\a_remark\"\xad\x01\n" +
+	"\x11ListRolesResponse\x12#\n" +
 	"\x05items\x18\x01 \x03(\v2\r.perm.v1.RoleR\x05items\x12\x19\n" +
 	"\x05total\x18\x02 \x01(\x03H\x00R\x05total\x88\x01\x01\x12\x19\n" +
 	"\bhas_more\x18\x03 \x01(\bR\ahasMore\x12\x1f\n" +
@@ -960,16 +1267,26 @@ const file_perm_v1_role_proto_rawDesc = "" +
 	"\x06_total\"?\n" +
 	"\x10RoleIDScopeEntry\x12\x12\n" +
 	"\x04type\x18\x01 \x01(\x05R\x04type\x12\x17\n" +
-	"\adata_id\x18\x02 \x01(\x03R\x06dataId\"\xe4\x01\n" +
-	"\rRoleDataScope\x12\x17\n" +
+	"\adata_id\x18\x02 \x01(\x03R\x06dataId\"\xef\x01\n" +
+	"\x18GetRoleDataScopeResponse\x12\x17\n" +
 	"\arole_id\x18\x01 \x01(\x03R\x06roleId\x12\x1d\n" +
 	"\n" +
 	"data_scope\x18\x02 \x01(\x05R\tdataScope\x12'\n" +
 	"\rscope_dept_id\x18\x03 \x01(\x03H\x00R\vscopeDeptId\x88\x01\x01\x126\n" +
 	"\tid_scopes\x18\x04 \x03(\v2\x19.perm.v1.RoleIDScopeEntryR\bidScopes\x12(\n" +
 	"\x10allowed_dept_ids\x18\x05 \x03(\x03R\x0eallowedDeptIdsB\x10\n" +
-	"\x0e_scope_dept_id\"(\n" +
-	"\vRoleMenuSet\x12\x19\n" +
+	"\x0e_scope_dept_id\"\xef\x01\n" +
+	"\x18SetRoleDataScopeResponse\x12\x17\n" +
+	"\arole_id\x18\x01 \x01(\x03R\x06roleId\x12\x1d\n" +
+	"\n" +
+	"data_scope\x18\x02 \x01(\x05R\tdataScope\x12'\n" +
+	"\rscope_dept_id\x18\x03 \x01(\x03H\x00R\vscopeDeptId\x88\x01\x01\x126\n" +
+	"\tid_scopes\x18\x04 \x03(\v2\x19.perm.v1.RoleIDScopeEntryR\bidScopes\x12(\n" +
+	"\x10allowed_dept_ids\x18\x05 \x03(\x03R\x0eallowedDeptIdsB\x10\n" +
+	"\x0e_scope_dept_id\"2\n" +
+	"\x15ListRoleMenusResponse\x12\x19\n" +
+	"\bmenu_ids\x18\x01 \x03(\x03R\amenuIds\"1\n" +
+	"\x14SetRoleMenusResponse\x12\x19\n" +
 	"\bmenu_ids\x18\x01 \x03(\x03R\amenuIds\";\n" +
 	"\x11CreateRoleRequest\x12&\n" +
 	"\x04role\x18\x01 \x01(\v2\r.perm.v1.RoleB\x03\xe0A\x02R\x04role\"%\n" +
@@ -980,7 +1297,14 @@ const file_perm_v1_role_proto_rawDesc = "" +
 	"\x11UpdateRoleRequest\x12&\n" +
 	"\x04role\x18\x01 \x01(\v2\r.perm.v1.RoleB\x03\xe0A\x02R\x04role\"(\n" +
 	"\x11DeleteRoleRequest\x12\x13\n" +
-	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\".\n" +
+	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\"7\n" +
+	"\x12CreateRoleResponse\x12!\n" +
+	"\x04role\x18\x01 \x01(\v2\r.perm.v1.RoleR\x04role\"4\n" +
+	"\x0fGetRoleResponse\x12!\n" +
+	"\x04role\x18\x01 \x01(\v2\r.perm.v1.RoleR\x04role\"7\n" +
+	"\x12UpdateRoleResponse\x12!\n" +
+	"\x04role\x18\x01 \x01(\v2\r.perm.v1.RoleR\x04role\"\x14\n" +
+	"\x12DeleteRoleResponse\".\n" +
 	"\x17GetRoleDataScopeRequest\x12\x13\n" +
 	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\"\xef\x01\n" +
 	"\x17SetRoleDataScopeRequest\x12\x13\n" +
@@ -995,20 +1319,20 @@ const file_perm_v1_role_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\"E\n" +
 	"\x13SetRoleMenusRequest\x12\x13\n" +
 	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\x12\x19\n" +
-	"\bmenu_ids\x18\x02 \x03(\x03R\amenuIds2\xe8\x06\n" +
-	"\vRoleService\x12T\n" +
+	"\bmenu_ids\x18\x02 \x03(\x03R\amenuIds2\xc7\a\n" +
+	"\vRoleService\x12b\n" +
 	"\n" +
-	"CreateRole\x12\x1a.perm.v1.CreateRoleRequest\x1a\r.perm.v1.Role\"\x1b\x82\xd3\xe4\x93\x02\x15:\x01*\"\x10/v1/roles/create\x12I\n" +
-	"\aGetRole\x12\x17.perm.v1.GetRoleRequest\x1a\r.perm.v1.Role\"\x16\x82\xd3\xe4\x93\x02\x10\x12\x0e/v1/roles/{id}\x12W\n" +
-	"\tListRoles\x12\x19.perm.v1.ListRolesRequest\x1a\x10.perm.v1.RoleSet\"\x1d\x82\xd3\xe4\x93\x02\x17:\x05query\"\x0e/v1/roles/list\x12W\n" +
+	"CreateRole\x12\x1a.perm.v1.CreateRoleRequest\x1a\x1b.perm.v1.CreateRoleResponse\"\x1b\x82\xd3\xe4\x93\x02\x15:\x01*\"\x10/v1/roles/create\x12T\n" +
+	"\aGetRole\x12\x17.perm.v1.GetRoleRequest\x1a\x18.perm.v1.GetRoleResponse\"\x16\x82\xd3\xe4\x93\x02\x10\x12\x0e/v1/roles/{id}\x12a\n" +
+	"\tListRoles\x12\x19.perm.v1.ListRolesRequest\x1a\x1a.perm.v1.ListRolesResponse\"\x1d\x82\xd3\xe4\x93\x02\x17:\x05query\"\x0e/v1/roles/list\x12e\n" +
 	"\n" +
-	"UpdateRole\x12\x1a.perm.v1.UpdateRoleRequest\x1a\r.perm.v1.Role\"\x1e\x82\xd3\xe4\x93\x02\x18:\x04role\x1a\x10/v1/roles/update\x12X\n" +
+	"UpdateRole\x12\x1a.perm.v1.UpdateRoleRequest\x1a\x1b.perm.v1.UpdateRoleResponse\"\x1e\x82\xd3\xe4\x93\x02\x18:\x04role\x1a\x10/v1/roles/update\x12]\n" +
 	"\n" +
-	"DeleteRole\x12\x1a.perm.v1.DeleteRoleRequest\x1a\x16.google.protobuf.Empty\"\x16\x82\xd3\xe4\x93\x02\x10*\x0e/v1/roles/{id}\x12o\n" +
-	"\x10GetRoleDataScope\x12 .perm.v1.GetRoleDataScopeRequest\x1a\x16.perm.v1.RoleDataScope\"!\x82\xd3\xe4\x93\x02\x1b\x12\x19/v1/roles/{id}/data-scope\x12r\n" +
-	"\x10SetRoleDataScope\x12 .perm.v1.SetRoleDataScopeRequest\x1a\x16.perm.v1.RoleDataScope\"$\x82\xd3\xe4\x93\x02\x1e:\x01*\x1a\x19/v1/roles/{id}/data-scope\x12b\n" +
-	"\rListRoleMenus\x12\x1d.perm.v1.ListRoleMenusRequest\x1a\x14.perm.v1.RoleMenuSet\"\x1c\x82\xd3\xe4\x93\x02\x16\x12\x14/v1/roles/{id}/menus\x12c\n" +
-	"\fSetRoleMenus\x12\x1c.perm.v1.SetRoleMenusRequest\x1a\x14.perm.v1.RoleMenuSet\"\x1f\x82\xd3\xe4\x93\x02\x19:\x01*\x1a\x14/v1/roles/{id}/menusB=\n" +
+	"DeleteRole\x12\x1a.perm.v1.DeleteRoleRequest\x1a\x1b.perm.v1.DeleteRoleResponse\"\x16\x82\xd3\xe4\x93\x02\x10*\x0e/v1/roles/{id}\x12z\n" +
+	"\x10GetRoleDataScope\x12 .perm.v1.GetRoleDataScopeRequest\x1a!.perm.v1.GetRoleDataScopeResponse\"!\x82\xd3\xe4\x93\x02\x1b\x12\x19/v1/roles/{id}/data-scope\x12}\n" +
+	"\x10SetRoleDataScope\x12 .perm.v1.SetRoleDataScopeRequest\x1a!.perm.v1.SetRoleDataScopeResponse\"$\x82\xd3\xe4\x93\x02\x1e:\x01*\x1a\x19/v1/roles/{id}/data-scope\x12l\n" +
+	"\rListRoleMenus\x12\x1d.perm.v1.ListRoleMenusRequest\x1a\x1e.perm.v1.ListRoleMenusResponse\"\x1c\x82\xd3\xe4\x93\x02\x16\x12\x14/v1/roles/{id}/menus\x12l\n" +
+	"\fSetRoleMenus\x12\x1c.perm.v1.SetRoleMenusRequest\x1a\x1d.perm.v1.SetRoleMenusResponse\"\x1f\x82\xd3\xe4\x93\x02\x19:\x01*\x1a\x14/v1/roles/{id}/menusB=\n" +
 	"\x18io.grpc.examples.perm.v1B\tRoleProtoP\x01Z\x14grape/api/perm/v1;v1b\x06proto3"
 
 var (
@@ -1023,59 +1347,68 @@ func file_perm_v1_role_proto_rawDescGZIP() []byte {
 	return file_perm_v1_role_proto_rawDescData
 }
 
-var file_perm_v1_role_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
+var file_perm_v1_role_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
 var file_perm_v1_role_proto_goTypes = []any{
-	(*Role)(nil),                    // 0: perm.v1.Role
-	(*RoleSet)(nil),                 // 1: perm.v1.RoleSet
-	(*RoleIDScopeEntry)(nil),        // 2: perm.v1.RoleIDScopeEntry
-	(*RoleDataScope)(nil),           // 3: perm.v1.RoleDataScope
-	(*RoleMenuSet)(nil),             // 4: perm.v1.RoleMenuSet
-	(*CreateRoleRequest)(nil),       // 5: perm.v1.CreateRoleRequest
-	(*GetRoleRequest)(nil),          // 6: perm.v1.GetRoleRequest
-	(*ListRolesRequest)(nil),        // 7: perm.v1.ListRolesRequest
-	(*UpdateRoleRequest)(nil),       // 8: perm.v1.UpdateRoleRequest
-	(*DeleteRoleRequest)(nil),       // 9: perm.v1.DeleteRoleRequest
-	(*GetRoleDataScopeRequest)(nil), // 10: perm.v1.GetRoleDataScopeRequest
-	(*SetRoleDataScopeRequest)(nil), // 11: perm.v1.SetRoleDataScopeRequest
-	(*ListRoleMenusRequest)(nil),    // 12: perm.v1.ListRoleMenusRequest
-	(*SetRoleMenusRequest)(nil),     // 13: perm.v1.SetRoleMenusRequest
-	(*timestamppb.Timestamp)(nil),   // 14: google.protobuf.Timestamp
-	(*v1.Query)(nil),                // 15: query.v1.Query
-	(*emptypb.Empty)(nil),           // 16: google.protobuf.Empty
+	(*Role)(nil),                     // 0: perm.v1.Role
+	(*ListRolesResponse)(nil),        // 1: perm.v1.ListRolesResponse
+	(*RoleIDScopeEntry)(nil),         // 2: perm.v1.RoleIDScopeEntry
+	(*GetRoleDataScopeResponse)(nil), // 3: perm.v1.GetRoleDataScopeResponse
+	(*SetRoleDataScopeResponse)(nil), // 4: perm.v1.SetRoleDataScopeResponse
+	(*ListRoleMenusResponse)(nil),    // 5: perm.v1.ListRoleMenusResponse
+	(*SetRoleMenusResponse)(nil),     // 6: perm.v1.SetRoleMenusResponse
+	(*CreateRoleRequest)(nil),        // 7: perm.v1.CreateRoleRequest
+	(*GetRoleRequest)(nil),           // 8: perm.v1.GetRoleRequest
+	(*ListRolesRequest)(nil),         // 9: perm.v1.ListRolesRequest
+	(*UpdateRoleRequest)(nil),        // 10: perm.v1.UpdateRoleRequest
+	(*DeleteRoleRequest)(nil),        // 11: perm.v1.DeleteRoleRequest
+	(*CreateRoleResponse)(nil),       // 12: perm.v1.CreateRoleResponse
+	(*GetRoleResponse)(nil),          // 13: perm.v1.GetRoleResponse
+	(*UpdateRoleResponse)(nil),       // 14: perm.v1.UpdateRoleResponse
+	(*DeleteRoleResponse)(nil),       // 15: perm.v1.DeleteRoleResponse
+	(*GetRoleDataScopeRequest)(nil),  // 16: perm.v1.GetRoleDataScopeRequest
+	(*SetRoleDataScopeRequest)(nil),  // 17: perm.v1.SetRoleDataScopeRequest
+	(*ListRoleMenusRequest)(nil),     // 18: perm.v1.ListRoleMenusRequest
+	(*SetRoleMenusRequest)(nil),      // 19: perm.v1.SetRoleMenusRequest
+	(*timestamppb.Timestamp)(nil),    // 20: google.protobuf.Timestamp
+	(*v1.Query)(nil),                 // 21: query.v1.Query
 }
 var file_perm_v1_role_proto_depIdxs = []int32{
-	14, // 0: perm.v1.Role.created_at:type_name -> google.protobuf.Timestamp
-	14, // 1: perm.v1.Role.updated_at:type_name -> google.protobuf.Timestamp
-	14, // 2: perm.v1.Role.deleted_at:type_name -> google.protobuf.Timestamp
-	0,  // 3: perm.v1.RoleSet.items:type_name -> perm.v1.Role
-	2,  // 4: perm.v1.RoleDataScope.id_scopes:type_name -> perm.v1.RoleIDScopeEntry
-	0,  // 5: perm.v1.CreateRoleRequest.role:type_name -> perm.v1.Role
-	15, // 6: perm.v1.ListRolesRequest.query:type_name -> query.v1.Query
-	0,  // 7: perm.v1.UpdateRoleRequest.role:type_name -> perm.v1.Role
-	2,  // 8: perm.v1.SetRoleDataScopeRequest.id_scopes:type_name -> perm.v1.RoleIDScopeEntry
-	5,  // 9: perm.v1.RoleService.CreateRole:input_type -> perm.v1.CreateRoleRequest
-	6,  // 10: perm.v1.RoleService.GetRole:input_type -> perm.v1.GetRoleRequest
-	7,  // 11: perm.v1.RoleService.ListRoles:input_type -> perm.v1.ListRolesRequest
-	8,  // 12: perm.v1.RoleService.UpdateRole:input_type -> perm.v1.UpdateRoleRequest
-	9,  // 13: perm.v1.RoleService.DeleteRole:input_type -> perm.v1.DeleteRoleRequest
-	10, // 14: perm.v1.RoleService.GetRoleDataScope:input_type -> perm.v1.GetRoleDataScopeRequest
-	11, // 15: perm.v1.RoleService.SetRoleDataScope:input_type -> perm.v1.SetRoleDataScopeRequest
-	12, // 16: perm.v1.RoleService.ListRoleMenus:input_type -> perm.v1.ListRoleMenusRequest
-	13, // 17: perm.v1.RoleService.SetRoleMenus:input_type -> perm.v1.SetRoleMenusRequest
-	0,  // 18: perm.v1.RoleService.CreateRole:output_type -> perm.v1.Role
-	0,  // 19: perm.v1.RoleService.GetRole:output_type -> perm.v1.Role
-	1,  // 20: perm.v1.RoleService.ListRoles:output_type -> perm.v1.RoleSet
-	0,  // 21: perm.v1.RoleService.UpdateRole:output_type -> perm.v1.Role
-	16, // 22: perm.v1.RoleService.DeleteRole:output_type -> google.protobuf.Empty
-	3,  // 23: perm.v1.RoleService.GetRoleDataScope:output_type -> perm.v1.RoleDataScope
-	3,  // 24: perm.v1.RoleService.SetRoleDataScope:output_type -> perm.v1.RoleDataScope
-	4,  // 25: perm.v1.RoleService.ListRoleMenus:output_type -> perm.v1.RoleMenuSet
-	4,  // 26: perm.v1.RoleService.SetRoleMenus:output_type -> perm.v1.RoleMenuSet
-	18, // [18:27] is the sub-list for method output_type
-	9,  // [9:18] is the sub-list for method input_type
-	9,  // [9:9] is the sub-list for extension type_name
-	9,  // [9:9] is the sub-list for extension extendee
-	0,  // [0:9] is the sub-list for field type_name
+	20, // 0: perm.v1.Role.created_at:type_name -> google.protobuf.Timestamp
+	20, // 1: perm.v1.Role.updated_at:type_name -> google.protobuf.Timestamp
+	20, // 2: perm.v1.Role.deleted_at:type_name -> google.protobuf.Timestamp
+	0,  // 3: perm.v1.ListRolesResponse.items:type_name -> perm.v1.Role
+	2,  // 4: perm.v1.GetRoleDataScopeResponse.id_scopes:type_name -> perm.v1.RoleIDScopeEntry
+	2,  // 5: perm.v1.SetRoleDataScopeResponse.id_scopes:type_name -> perm.v1.RoleIDScopeEntry
+	0,  // 6: perm.v1.CreateRoleRequest.role:type_name -> perm.v1.Role
+	21, // 7: perm.v1.ListRolesRequest.query:type_name -> query.v1.Query
+	0,  // 8: perm.v1.UpdateRoleRequest.role:type_name -> perm.v1.Role
+	0,  // 9: perm.v1.CreateRoleResponse.role:type_name -> perm.v1.Role
+	0,  // 10: perm.v1.GetRoleResponse.role:type_name -> perm.v1.Role
+	0,  // 11: perm.v1.UpdateRoleResponse.role:type_name -> perm.v1.Role
+	2,  // 12: perm.v1.SetRoleDataScopeRequest.id_scopes:type_name -> perm.v1.RoleIDScopeEntry
+	7,  // 13: perm.v1.RoleService.CreateRole:input_type -> perm.v1.CreateRoleRequest
+	8,  // 14: perm.v1.RoleService.GetRole:input_type -> perm.v1.GetRoleRequest
+	9,  // 15: perm.v1.RoleService.ListRoles:input_type -> perm.v1.ListRolesRequest
+	10, // 16: perm.v1.RoleService.UpdateRole:input_type -> perm.v1.UpdateRoleRequest
+	11, // 17: perm.v1.RoleService.DeleteRole:input_type -> perm.v1.DeleteRoleRequest
+	16, // 18: perm.v1.RoleService.GetRoleDataScope:input_type -> perm.v1.GetRoleDataScopeRequest
+	17, // 19: perm.v1.RoleService.SetRoleDataScope:input_type -> perm.v1.SetRoleDataScopeRequest
+	18, // 20: perm.v1.RoleService.ListRoleMenus:input_type -> perm.v1.ListRoleMenusRequest
+	19, // 21: perm.v1.RoleService.SetRoleMenus:input_type -> perm.v1.SetRoleMenusRequest
+	12, // 22: perm.v1.RoleService.CreateRole:output_type -> perm.v1.CreateRoleResponse
+	13, // 23: perm.v1.RoleService.GetRole:output_type -> perm.v1.GetRoleResponse
+	1,  // 24: perm.v1.RoleService.ListRoles:output_type -> perm.v1.ListRolesResponse
+	14, // 25: perm.v1.RoleService.UpdateRole:output_type -> perm.v1.UpdateRoleResponse
+	15, // 26: perm.v1.RoleService.DeleteRole:output_type -> perm.v1.DeleteRoleResponse
+	3,  // 27: perm.v1.RoleService.GetRoleDataScope:output_type -> perm.v1.GetRoleDataScopeResponse
+	4,  // 28: perm.v1.RoleService.SetRoleDataScope:output_type -> perm.v1.SetRoleDataScopeResponse
+	5,  // 29: perm.v1.RoleService.ListRoleMenus:output_type -> perm.v1.ListRoleMenusResponse
+	6,  // 30: perm.v1.RoleService.SetRoleMenus:output_type -> perm.v1.SetRoleMenusResponse
+	22, // [22:31] is the sub-list for method output_type
+	13, // [13:22] is the sub-list for method input_type
+	13, // [13:13] is the sub-list for extension type_name
+	13, // [13:13] is the sub-list for extension extendee
+	0,  // [0:13] is the sub-list for field type_name
 }
 
 func init() { file_perm_v1_role_proto_init() }
@@ -1086,14 +1419,15 @@ func file_perm_v1_role_proto_init() {
 	file_perm_v1_role_proto_msgTypes[0].OneofWrappers = []any{}
 	file_perm_v1_role_proto_msgTypes[1].OneofWrappers = []any{}
 	file_perm_v1_role_proto_msgTypes[3].OneofWrappers = []any{}
-	file_perm_v1_role_proto_msgTypes[11].OneofWrappers = []any{}
+	file_perm_v1_role_proto_msgTypes[4].OneofWrappers = []any{}
+	file_perm_v1_role_proto_msgTypes[17].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_perm_v1_role_proto_rawDesc), len(file_perm_v1_role_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   14,
+			NumMessages:   20,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -11,7 +11,6 @@ import (
 	grpc "google.golang.org/grpc"
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
-	emptypb "google.golang.org/protobuf/types/known/emptypb"
 )
 
 // This is a compile-time assertion to ensure that this generated file
@@ -51,47 +50,47 @@ const (
 type DictServiceClient interface {
 	// CreateDictType 创建字典类型。租户内 code 唯一（未删除类型间），冲突
 	// 返回 ALREADY_EXISTS。
-	CreateDictType(ctx context.Context, in *CreateDictTypeRequest, opts ...grpc.CallOption) (*DictType, error)
+	CreateDictType(ctx context.Context, in *CreateDictTypeRequest, opts ...grpc.CallOption) (*CreateDictTypeResponse, error)
 	// GetDictType 按 id 查询单个字典类型。跨租户不可见等同不存在
 	//（NOT_FOUND）。
-	GetDictType(ctx context.Context, in *GetDictTypeRequest, opts ...grpc.CallOption) (*DictType, error)
+	GetDictType(ctx context.Context, in *GetDictTypeRequest, opts ...grpc.CallOption) (*GetDictTypeResponse, error)
 	// ListDictTypes 按动态查询协议返回一页字典类型（供检索与分页表格）。
 	// 过滤表达式非法、字段未知、操作符不允许、条件冲突、跨表游标均返回
 	// INVALID_ARGUMENT。
-	ListDictTypes(ctx context.Context, in *ListDictTypesRequest, opts ...grpc.CallOption) (*DictTypeSet, error)
+	ListDictTypes(ctx context.Context, in *ListDictTypesRequest, opts ...grpc.CallOption) (*ListDictTypesResponse, error)
 	// UpdateDictType 覆盖可变字段（name、status、remark）。code 是身份列，
 	// 在输入中被忽略。
-	UpdateDictType(ctx context.Context, in *UpdateDictTypeRequest, opts ...grpc.CallOption) (*DictType, error)
+	UpdateDictType(ctx context.Context, in *UpdateDictTypeRequest, opts ...grpc.CallOption) (*UpdateDictTypeResponse, error)
 	// DeleteDictType 软删除字典类型（deleted_at 置位）。存在未删除字典数据
 	// 返回 HAS_DATA（先清空该类型下的数据）；目标不存在或跨租户返回
 	// NOT_FOUND。唯一约束限定未删除行间，软删后 code 可复用。
-	DeleteDictType(ctx context.Context, in *DeleteDictTypeRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	DeleteDictType(ctx context.Context, in *DeleteDictTypeRequest, opts ...grpc.CallOption) (*DeleteDictTypeResponse, error)
 	// CreateDictData 创建字典数据。宿主字典类型必须存在且未删除，未知返回
 	// INVALID_ARGUMENT 且不写入；同类型下 value 唯一（未删除数据间），冲突
 	// 返回 ALREADY_EXISTS。value_type 限定 string/integer/boolean/float/json。
-	CreateDictData(ctx context.Context, in *CreateDictDataRequest, opts ...grpc.CallOption) (*DictData, error)
+	CreateDictData(ctx context.Context, in *CreateDictDataRequest, opts ...grpc.CallOption) (*CreateDictDataResponse, error)
 	// GetDictData 按 id 查询单个字典数据。跨租户不可见等同不存在
 	//（NOT_FOUND）。
-	GetDictData(ctx context.Context, in *GetDictDataRequest, opts ...grpc.CallOption) (*DictData, error)
+	GetDictData(ctx context.Context, in *GetDictDataRequest, opts ...grpc.CallOption) (*GetDictDataResponse, error)
 	// ListDictDatas 按动态查询协议返回一页字典数据。协议错误返回
 	// INVALID_ARGUMENT。注意：整型过滤值是 JSON number，newID() 发号的主键
 	// 超出 JS 安全整数范围（2^53），按 dictTypeId 过滤大 id 宿主请改走
 	// ListDictTypeDatas（宿主 id 在路径参数，无数字精度问题）。
-	ListDictDatas(ctx context.Context, in *ListDictDatasRequest, opts ...grpc.CallOption) (*DictDataSet, error)
+	ListDictDatas(ctx context.Context, in *ListDictDatasRequest, opts ...grpc.CallOption) (*ListDictDatasResponse, error)
 	// ListDictTypeDatas 分页返回指定字典类型下的全部数据项（管理面子列表
 	// 专用端点，同用户组成员列表先例）：宿主类型 id 在路径参数、固定 offset
 	// 分页，按 sort_order 升序（同序按 id 升序）稳定排序，不接动态查询协议
 	//——动态协议的整型过滤值是 JSON number，对 newID() 发号的大 id 宿主有
 	// 精度限制。宿主不存在或跨租户返回 NOT_FOUND。
-	ListDictTypeDatas(ctx context.Context, in *ListDictTypeDatasRequest, opts ...grpc.CallOption) (*DictDataSet, error)
+	ListDictTypeDatas(ctx context.Context, in *ListDictTypeDatasRequest, opts ...grpc.CallOption) (*ListDictTypeDatasResponse, error)
 	// UpdateDictData 覆盖可变字段（label、status、sort_order、remark）。
 	// value/value_type 与宿主归属 dict_type_id 是身份/值语义/归属列，在输入
 	// 中被忽略。
-	UpdateDictData(ctx context.Context, in *UpdateDictDataRequest, opts ...grpc.CallOption) (*DictData, error)
+	UpdateDictData(ctx context.Context, in *UpdateDictDataRequest, opts ...grpc.CallOption) (*UpdateDictDataResponse, error)
 	// DeleteDictData 软删除字典数据（deleted_at 置位）。目标不存在或跨租户
 	// 返回 NOT_FOUND；宿主类型不受影响。同类型下 value 唯一约束限定未删除
 	// 行间，软删后可复用。
-	DeleteDictData(ctx context.Context, in *DeleteDictDataRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	DeleteDictData(ctx context.Context, in *DeleteDictDataRequest, opts ...grpc.CallOption) (*DeleteDictDataResponse, error)
 }
 
 type dictServiceClient struct {
@@ -102,9 +101,9 @@ func NewDictServiceClient(cc grpc.ClientConnInterface) DictServiceClient {
 	return &dictServiceClient{cc}
 }
 
-func (c *dictServiceClient) CreateDictType(ctx context.Context, in *CreateDictTypeRequest, opts ...grpc.CallOption) (*DictType, error) {
+func (c *dictServiceClient) CreateDictType(ctx context.Context, in *CreateDictTypeRequest, opts ...grpc.CallOption) (*CreateDictTypeResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(DictType)
+	out := new(CreateDictTypeResponse)
 	err := c.cc.Invoke(ctx, DictService_CreateDictType_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -112,9 +111,9 @@ func (c *dictServiceClient) CreateDictType(ctx context.Context, in *CreateDictTy
 	return out, nil
 }
 
-func (c *dictServiceClient) GetDictType(ctx context.Context, in *GetDictTypeRequest, opts ...grpc.CallOption) (*DictType, error) {
+func (c *dictServiceClient) GetDictType(ctx context.Context, in *GetDictTypeRequest, opts ...grpc.CallOption) (*GetDictTypeResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(DictType)
+	out := new(GetDictTypeResponse)
 	err := c.cc.Invoke(ctx, DictService_GetDictType_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -122,9 +121,9 @@ func (c *dictServiceClient) GetDictType(ctx context.Context, in *GetDictTypeRequ
 	return out, nil
 }
 
-func (c *dictServiceClient) ListDictTypes(ctx context.Context, in *ListDictTypesRequest, opts ...grpc.CallOption) (*DictTypeSet, error) {
+func (c *dictServiceClient) ListDictTypes(ctx context.Context, in *ListDictTypesRequest, opts ...grpc.CallOption) (*ListDictTypesResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(DictTypeSet)
+	out := new(ListDictTypesResponse)
 	err := c.cc.Invoke(ctx, DictService_ListDictTypes_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -132,9 +131,9 @@ func (c *dictServiceClient) ListDictTypes(ctx context.Context, in *ListDictTypes
 	return out, nil
 }
 
-func (c *dictServiceClient) UpdateDictType(ctx context.Context, in *UpdateDictTypeRequest, opts ...grpc.CallOption) (*DictType, error) {
+func (c *dictServiceClient) UpdateDictType(ctx context.Context, in *UpdateDictTypeRequest, opts ...grpc.CallOption) (*UpdateDictTypeResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(DictType)
+	out := new(UpdateDictTypeResponse)
 	err := c.cc.Invoke(ctx, DictService_UpdateDictType_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -142,9 +141,9 @@ func (c *dictServiceClient) UpdateDictType(ctx context.Context, in *UpdateDictTy
 	return out, nil
 }
 
-func (c *dictServiceClient) DeleteDictType(ctx context.Context, in *DeleteDictTypeRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+func (c *dictServiceClient) DeleteDictType(ctx context.Context, in *DeleteDictTypeRequest, opts ...grpc.CallOption) (*DeleteDictTypeResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(emptypb.Empty)
+	out := new(DeleteDictTypeResponse)
 	err := c.cc.Invoke(ctx, DictService_DeleteDictType_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -152,9 +151,9 @@ func (c *dictServiceClient) DeleteDictType(ctx context.Context, in *DeleteDictTy
 	return out, nil
 }
 
-func (c *dictServiceClient) CreateDictData(ctx context.Context, in *CreateDictDataRequest, opts ...grpc.CallOption) (*DictData, error) {
+func (c *dictServiceClient) CreateDictData(ctx context.Context, in *CreateDictDataRequest, opts ...grpc.CallOption) (*CreateDictDataResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(DictData)
+	out := new(CreateDictDataResponse)
 	err := c.cc.Invoke(ctx, DictService_CreateDictData_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -162,9 +161,9 @@ func (c *dictServiceClient) CreateDictData(ctx context.Context, in *CreateDictDa
 	return out, nil
 }
 
-func (c *dictServiceClient) GetDictData(ctx context.Context, in *GetDictDataRequest, opts ...grpc.CallOption) (*DictData, error) {
+func (c *dictServiceClient) GetDictData(ctx context.Context, in *GetDictDataRequest, opts ...grpc.CallOption) (*GetDictDataResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(DictData)
+	out := new(GetDictDataResponse)
 	err := c.cc.Invoke(ctx, DictService_GetDictData_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -172,9 +171,9 @@ func (c *dictServiceClient) GetDictData(ctx context.Context, in *GetDictDataRequ
 	return out, nil
 }
 
-func (c *dictServiceClient) ListDictDatas(ctx context.Context, in *ListDictDatasRequest, opts ...grpc.CallOption) (*DictDataSet, error) {
+func (c *dictServiceClient) ListDictDatas(ctx context.Context, in *ListDictDatasRequest, opts ...grpc.CallOption) (*ListDictDatasResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(DictDataSet)
+	out := new(ListDictDatasResponse)
 	err := c.cc.Invoke(ctx, DictService_ListDictDatas_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -182,9 +181,9 @@ func (c *dictServiceClient) ListDictDatas(ctx context.Context, in *ListDictDatas
 	return out, nil
 }
 
-func (c *dictServiceClient) ListDictTypeDatas(ctx context.Context, in *ListDictTypeDatasRequest, opts ...grpc.CallOption) (*DictDataSet, error) {
+func (c *dictServiceClient) ListDictTypeDatas(ctx context.Context, in *ListDictTypeDatasRequest, opts ...grpc.CallOption) (*ListDictTypeDatasResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(DictDataSet)
+	out := new(ListDictTypeDatasResponse)
 	err := c.cc.Invoke(ctx, DictService_ListDictTypeDatas_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -192,9 +191,9 @@ func (c *dictServiceClient) ListDictTypeDatas(ctx context.Context, in *ListDictT
 	return out, nil
 }
 
-func (c *dictServiceClient) UpdateDictData(ctx context.Context, in *UpdateDictDataRequest, opts ...grpc.CallOption) (*DictData, error) {
+func (c *dictServiceClient) UpdateDictData(ctx context.Context, in *UpdateDictDataRequest, opts ...grpc.CallOption) (*UpdateDictDataResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(DictData)
+	out := new(UpdateDictDataResponse)
 	err := c.cc.Invoke(ctx, DictService_UpdateDictData_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -202,9 +201,9 @@ func (c *dictServiceClient) UpdateDictData(ctx context.Context, in *UpdateDictDa
 	return out, nil
 }
 
-func (c *dictServiceClient) DeleteDictData(ctx context.Context, in *DeleteDictDataRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+func (c *dictServiceClient) DeleteDictData(ctx context.Context, in *DeleteDictDataRequest, opts ...grpc.CallOption) (*DeleteDictDataResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(emptypb.Empty)
+	out := new(DeleteDictDataResponse)
 	err := c.cc.Invoke(ctx, DictService_DeleteDictData_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -230,47 +229,47 @@ func (c *dictServiceClient) DeleteDictData(ctx context.Context, in *DeleteDictDa
 type DictServiceServer interface {
 	// CreateDictType 创建字典类型。租户内 code 唯一（未删除类型间），冲突
 	// 返回 ALREADY_EXISTS。
-	CreateDictType(context.Context, *CreateDictTypeRequest) (*DictType, error)
+	CreateDictType(context.Context, *CreateDictTypeRequest) (*CreateDictTypeResponse, error)
 	// GetDictType 按 id 查询单个字典类型。跨租户不可见等同不存在
 	//（NOT_FOUND）。
-	GetDictType(context.Context, *GetDictTypeRequest) (*DictType, error)
+	GetDictType(context.Context, *GetDictTypeRequest) (*GetDictTypeResponse, error)
 	// ListDictTypes 按动态查询协议返回一页字典类型（供检索与分页表格）。
 	// 过滤表达式非法、字段未知、操作符不允许、条件冲突、跨表游标均返回
 	// INVALID_ARGUMENT。
-	ListDictTypes(context.Context, *ListDictTypesRequest) (*DictTypeSet, error)
+	ListDictTypes(context.Context, *ListDictTypesRequest) (*ListDictTypesResponse, error)
 	// UpdateDictType 覆盖可变字段（name、status、remark）。code 是身份列，
 	// 在输入中被忽略。
-	UpdateDictType(context.Context, *UpdateDictTypeRequest) (*DictType, error)
+	UpdateDictType(context.Context, *UpdateDictTypeRequest) (*UpdateDictTypeResponse, error)
 	// DeleteDictType 软删除字典类型（deleted_at 置位）。存在未删除字典数据
 	// 返回 HAS_DATA（先清空该类型下的数据）；目标不存在或跨租户返回
 	// NOT_FOUND。唯一约束限定未删除行间，软删后 code 可复用。
-	DeleteDictType(context.Context, *DeleteDictTypeRequest) (*emptypb.Empty, error)
+	DeleteDictType(context.Context, *DeleteDictTypeRequest) (*DeleteDictTypeResponse, error)
 	// CreateDictData 创建字典数据。宿主字典类型必须存在且未删除，未知返回
 	// INVALID_ARGUMENT 且不写入；同类型下 value 唯一（未删除数据间），冲突
 	// 返回 ALREADY_EXISTS。value_type 限定 string/integer/boolean/float/json。
-	CreateDictData(context.Context, *CreateDictDataRequest) (*DictData, error)
+	CreateDictData(context.Context, *CreateDictDataRequest) (*CreateDictDataResponse, error)
 	// GetDictData 按 id 查询单个字典数据。跨租户不可见等同不存在
 	//（NOT_FOUND）。
-	GetDictData(context.Context, *GetDictDataRequest) (*DictData, error)
+	GetDictData(context.Context, *GetDictDataRequest) (*GetDictDataResponse, error)
 	// ListDictDatas 按动态查询协议返回一页字典数据。协议错误返回
 	// INVALID_ARGUMENT。注意：整型过滤值是 JSON number，newID() 发号的主键
 	// 超出 JS 安全整数范围（2^53），按 dictTypeId 过滤大 id 宿主请改走
 	// ListDictTypeDatas（宿主 id 在路径参数，无数字精度问题）。
-	ListDictDatas(context.Context, *ListDictDatasRequest) (*DictDataSet, error)
+	ListDictDatas(context.Context, *ListDictDatasRequest) (*ListDictDatasResponse, error)
 	// ListDictTypeDatas 分页返回指定字典类型下的全部数据项（管理面子列表
 	// 专用端点，同用户组成员列表先例）：宿主类型 id 在路径参数、固定 offset
 	// 分页，按 sort_order 升序（同序按 id 升序）稳定排序，不接动态查询协议
 	//——动态协议的整型过滤值是 JSON number，对 newID() 发号的大 id 宿主有
 	// 精度限制。宿主不存在或跨租户返回 NOT_FOUND。
-	ListDictTypeDatas(context.Context, *ListDictTypeDatasRequest) (*DictDataSet, error)
+	ListDictTypeDatas(context.Context, *ListDictTypeDatasRequest) (*ListDictTypeDatasResponse, error)
 	// UpdateDictData 覆盖可变字段（label、status、sort_order、remark）。
 	// value/value_type 与宿主归属 dict_type_id 是身份/值语义/归属列，在输入
 	// 中被忽略。
-	UpdateDictData(context.Context, *UpdateDictDataRequest) (*DictData, error)
+	UpdateDictData(context.Context, *UpdateDictDataRequest) (*UpdateDictDataResponse, error)
 	// DeleteDictData 软删除字典数据（deleted_at 置位）。目标不存在或跨租户
 	// 返回 NOT_FOUND；宿主类型不受影响。同类型下 value 唯一约束限定未删除
 	// 行间，软删后可复用。
-	DeleteDictData(context.Context, *DeleteDictDataRequest) (*emptypb.Empty, error)
+	DeleteDictData(context.Context, *DeleteDictDataRequest) (*DeleteDictDataResponse, error)
 	mustEmbedUnimplementedDictServiceServer()
 }
 
@@ -281,37 +280,37 @@ type DictServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedDictServiceServer struct{}
 
-func (UnimplementedDictServiceServer) CreateDictType(context.Context, *CreateDictTypeRequest) (*DictType, error) {
+func (UnimplementedDictServiceServer) CreateDictType(context.Context, *CreateDictTypeRequest) (*CreateDictTypeResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateDictType not implemented")
 }
-func (UnimplementedDictServiceServer) GetDictType(context.Context, *GetDictTypeRequest) (*DictType, error) {
+func (UnimplementedDictServiceServer) GetDictType(context.Context, *GetDictTypeRequest) (*GetDictTypeResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetDictType not implemented")
 }
-func (UnimplementedDictServiceServer) ListDictTypes(context.Context, *ListDictTypesRequest) (*DictTypeSet, error) {
+func (UnimplementedDictServiceServer) ListDictTypes(context.Context, *ListDictTypesRequest) (*ListDictTypesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListDictTypes not implemented")
 }
-func (UnimplementedDictServiceServer) UpdateDictType(context.Context, *UpdateDictTypeRequest) (*DictType, error) {
+func (UnimplementedDictServiceServer) UpdateDictType(context.Context, *UpdateDictTypeRequest) (*UpdateDictTypeResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method UpdateDictType not implemented")
 }
-func (UnimplementedDictServiceServer) DeleteDictType(context.Context, *DeleteDictTypeRequest) (*emptypb.Empty, error) {
+func (UnimplementedDictServiceServer) DeleteDictType(context.Context, *DeleteDictTypeRequest) (*DeleteDictTypeResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteDictType not implemented")
 }
-func (UnimplementedDictServiceServer) CreateDictData(context.Context, *CreateDictDataRequest) (*DictData, error) {
+func (UnimplementedDictServiceServer) CreateDictData(context.Context, *CreateDictDataRequest) (*CreateDictDataResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateDictData not implemented")
 }
-func (UnimplementedDictServiceServer) GetDictData(context.Context, *GetDictDataRequest) (*DictData, error) {
+func (UnimplementedDictServiceServer) GetDictData(context.Context, *GetDictDataRequest) (*GetDictDataResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetDictData not implemented")
 }
-func (UnimplementedDictServiceServer) ListDictDatas(context.Context, *ListDictDatasRequest) (*DictDataSet, error) {
+func (UnimplementedDictServiceServer) ListDictDatas(context.Context, *ListDictDatasRequest) (*ListDictDatasResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListDictDatas not implemented")
 }
-func (UnimplementedDictServiceServer) ListDictTypeDatas(context.Context, *ListDictTypeDatasRequest) (*DictDataSet, error) {
+func (UnimplementedDictServiceServer) ListDictTypeDatas(context.Context, *ListDictTypeDatasRequest) (*ListDictTypeDatasResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListDictTypeDatas not implemented")
 }
-func (UnimplementedDictServiceServer) UpdateDictData(context.Context, *UpdateDictDataRequest) (*DictData, error) {
+func (UnimplementedDictServiceServer) UpdateDictData(context.Context, *UpdateDictDataRequest) (*UpdateDictDataResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method UpdateDictData not implemented")
 }
-func (UnimplementedDictServiceServer) DeleteDictData(context.Context, *DeleteDictDataRequest) (*emptypb.Empty, error) {
+func (UnimplementedDictServiceServer) DeleteDictData(context.Context, *DeleteDictDataRequest) (*DeleteDictDataResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteDictData not implemented")
 }
 func (UnimplementedDictServiceServer) mustEmbedUnimplementedDictServiceServer() {}

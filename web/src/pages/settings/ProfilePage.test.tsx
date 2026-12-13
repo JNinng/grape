@@ -141,7 +141,7 @@ describe('ProfilePage password', () => {
 
   it('shows_the_current_password_error_without_leaving_the_page', async () => {
     const user2 = userEvent.setup()
-    mockChangeMyPassword.mockRejectedValue(new ApiError('password mismatch', 'USER_PASSWORD_MISMATCH'))
+    mockChangeMyPassword.mockRejectedValue(new ApiError('password mismatch', 'ERROR_REASON_USER_PASSWORD_MISMATCH'))
     renderPage()
     await screen.findByDisplayValue('Alice')
 

@@ -16,42 +16,42 @@ import (
 
 var (
 	// ErrConfigNotFound 表示目标全局配置不存在（含已软删）。
-	ErrConfigNotFound = kratoserrors.NotFound(v1.ErrorReason_CONFIG_NOT_FOUND.String(), "config not found")
+	ErrConfigNotFound = kratoserrors.NotFound(v1.ErrorReason_ERROR_REASON_CONFIG_NOT_FOUND.String(), "config not found")
 	// ErrConfigInvalidArgument 表示全局配置请求参数非法（必填缺失、列宽
 	// 超限、值类型不在白名单等）。
-	ErrConfigInvalidArgument = kratoserrors.BadRequest(v1.ErrorReason_CONFIG_INVALID_ARGUMENT.String(), "invalid config argument")
+	ErrConfigInvalidArgument = kratoserrors.BadRequest(v1.ErrorReason_ERROR_REASON_CONFIG_INVALID_ARGUMENT.String(), "invalid config argument")
 	// ErrConfigAlreadyExists 表示未删除全局配置间 config_key 唯一约束冲突。
-	ErrConfigAlreadyExists = kratoserrors.Conflict(v1.ErrorReason_CONFIG_ALREADY_EXISTS.String(), "config already exists")
+	ErrConfigAlreadyExists = kratoserrors.Conflict(v1.ErrorReason_ERROR_REASON_CONFIG_ALREADY_EXISTS.String(), "config already exists")
 	// ErrConfigPlatformRequired 表示全局配置写路径的调用方不是平台（根）
 	// 租户。sys_config 跨租户共享，租户内权限码不足以授权其写入（见
 	// permission.md 与 README「关键约束」）。
-	ErrConfigPlatformRequired = kratoserrors.Forbidden(v1.ErrorReason_CONFIG_PLATFORM_REQUIRED.String(), "platform tenant required")
+	ErrConfigPlatformRequired = kratoserrors.Forbidden(v1.ErrorReason_ERROR_REASON_CONFIG_PLATFORM_REQUIRED.String(), "platform tenant required")
 	// ErrTenantConfigNotFound 表示目标租户配置不存在（含跨租户不可见与
 	// 已软删）。
-	ErrTenantConfigNotFound = kratoserrors.NotFound(v1.ErrorReason_TENANT_CONFIG_NOT_FOUND.String(), "tenant config not found")
+	ErrTenantConfigNotFound = kratoserrors.NotFound(v1.ErrorReason_ERROR_REASON_TENANT_CONFIG_NOT_FOUND.String(), "tenant config not found")
 	// ErrTenantConfigInvalidArgument 表示租户配置请求参数非法（必填缺失、
 	// 列宽超限、值类型不在白名单等）。
-	ErrTenantConfigInvalidArgument = kratoserrors.BadRequest(v1.ErrorReason_TENANT_CONFIG_INVALID_ARGUMENT.String(), "invalid tenant config argument")
+	ErrTenantConfigInvalidArgument = kratoserrors.BadRequest(v1.ErrorReason_ERROR_REASON_TENANT_CONFIG_INVALID_ARGUMENT.String(), "invalid tenant config argument")
 	// ErrTenantConfigAlreadyExists 表示租户内未删除配置间 config_key 唯一
 	// 约束冲突。
-	ErrTenantConfigAlreadyExists = kratoserrors.Conflict(v1.ErrorReason_TENANT_CONFIG_ALREADY_EXISTS.String(), "tenant config already exists")
+	ErrTenantConfigAlreadyExists = kratoserrors.Conflict(v1.ErrorReason_ERROR_REASON_TENANT_CONFIG_ALREADY_EXISTS.String(), "tenant config already exists")
 	// ErrFeatureFlagNotFound 表示目标功能开关不存在（含跨租户不可见与已
 	// 软删）。
-	ErrFeatureFlagNotFound = kratoserrors.NotFound(v1.ErrorReason_FEATURE_FLAG_NOT_FOUND.String(), "feature flag not found")
+	ErrFeatureFlagNotFound = kratoserrors.NotFound(v1.ErrorReason_ERROR_REASON_FEATURE_FLAG_NOT_FOUND.String(), "feature flag not found")
 	// ErrFeatureFlagInvalidArgument 表示功能开关请求参数非法（必填缺失、
 	// 列宽超限、status 取值等）。
-	ErrFeatureFlagInvalidArgument = kratoserrors.BadRequest(v1.ErrorReason_FEATURE_FLAG_INVALID_ARGUMENT.String(), "invalid feature flag argument")
+	ErrFeatureFlagInvalidArgument = kratoserrors.BadRequest(v1.ErrorReason_ERROR_REASON_FEATURE_FLAG_INVALID_ARGUMENT.String(), "invalid feature flag argument")
 	// ErrFeatureFlagAlreadyExists 表示租户内未删除开关间 flag_key 唯一约束
 	// 冲突。
-	ErrFeatureFlagAlreadyExists = kratoserrors.Conflict(v1.ErrorReason_FEATURE_FLAG_ALREADY_EXISTS.String(), "feature flag already exists")
+	ErrFeatureFlagAlreadyExists = kratoserrors.Conflict(v1.ErrorReason_ERROR_REASON_FEATURE_FLAG_ALREADY_EXISTS.String(), "feature flag already exists")
 	// ErrTranslationNotFound 表示目标翻译不存在（含跨租户不可见与已软删）。
-	ErrTranslationNotFound = kratoserrors.NotFound(v1.ErrorReason_TRANSLATION_NOT_FOUND.String(), "translation not found")
+	ErrTranslationNotFound = kratoserrors.NotFound(v1.ErrorReason_ERROR_REASON_TRANSLATION_NOT_FOUND.String(), "translation not found")
 	// ErrTranslationInvalidArgument 表示翻译请求参数非法（必填缺失、列宽
 	// 超限、locale 形态、row_id 取值等）。
-	ErrTranslationInvalidArgument = kratoserrors.BadRequest(v1.ErrorReason_TRANSLATION_INVALID_ARGUMENT.String(), "invalid translation argument")
+	ErrTranslationInvalidArgument = kratoserrors.BadRequest(v1.ErrorReason_ERROR_REASON_TRANSLATION_INVALID_ARGUMENT.String(), "invalid translation argument")
 	// ErrTranslationAlreadyExists 表示租户内未删除翻译间身份四元组唯一
 	// 约束冲突。
-	ErrTranslationAlreadyExists = kratoserrors.Conflict(v1.ErrorReason_TRANSLATION_ALREADY_EXISTS.String(), "translation already exists")
+	ErrTranslationAlreadyExists = kratoserrors.Conflict(v1.ErrorReason_ERROR_REASON_TRANSLATION_ALREADY_EXISTS.String(), "translation already exists")
 )
 
 // 配置数据状态：-1 只是创建入参的「未指定」哨兵（optional int32 的缺失

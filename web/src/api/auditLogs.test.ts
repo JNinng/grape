@@ -114,7 +114,7 @@ describe('listLoginLogs', () => {
 
 describe('fetchLoginLog', () => {
   it('gets_the_log_by_id_path', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, loginLogDTO()))
+    fetchMock.mockResolvedValue(jsonResponse(200, { loginLog: loginLogDTO() }))
 
     const row = await fetchLoginLog('3')
 
@@ -152,7 +152,7 @@ describe('listOperationLogs', () => {
 
 describe('fetchOperationLog', () => {
   it('gets_the_log_by_id_path_with_snapshots', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, operationLogDTO()))
+    fetchMock.mockResolvedValue(jsonResponse(200, { operationLog: operationLogDTO() }))
 
     const row = await fetchOperationLog('2')
 

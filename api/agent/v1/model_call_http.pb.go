@@ -23,7 +23,7 @@ type AgentModelCallServiceHTTPServer interface {
 	// ListModelCalls ListModelCalls 按动态查询协议返回一页模型调用留痕（时间倒序缺省排序）。
 	// 过滤表达式非法、字段未知、操作符不允许、条件冲突、跨表游标均返回
 	// INVALID_ARGUMENT。
-	ListModelCalls(context.Context, *ListModelCallsRequest) (*ModelCallLogSet, error)
+	ListModelCalls(context.Context, *ListModelCallsRequest) (*ListModelCallsResponse, error)
 }
 
 func RegisterAgentModelCallServiceHTTPServer(s *http.Server, srv AgentModelCallServiceHTTPServer) {
@@ -48,7 +48,7 @@ func _AgentModelCallService_ListModelCalls0_HTTP_Handler(srv AgentModelCallServi
 		if err != nil {
 			return err
 		}
-		reply := out.(*ModelCallLogSet)
+		reply := out.(*ListModelCallsResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -57,7 +57,7 @@ type AgentModelCallServiceHTTPClient interface {
 	// ListModelCalls ListModelCalls 按动态查询协议返回一页模型调用留痕（时间倒序缺省排序）。
 	// 过滤表达式非法、字段未知、操作符不允许、条件冲突、跨表游标均返回
 	// INVALID_ARGUMENT。
-	ListModelCalls(ctx context.Context, req *ListModelCallsRequest, opts ...http.CallOption) (rsp *ModelCallLogSet, err error)
+	ListModelCalls(ctx context.Context, req *ListModelCallsRequest, opts ...http.CallOption) (rsp *ListModelCallsResponse, err error)
 }
 
 type AgentModelCallServiceHTTPClientImpl struct {
@@ -71,8 +71,8 @@ func NewAgentModelCallServiceHTTPClient(client *http.Client) AgentModelCallServi
 // ListModelCalls ListModelCalls 按动态查询协议返回一页模型调用留痕（时间倒序缺省排序）。
 // 过滤表达式非法、字段未知、操作符不允许、条件冲突、跨表游标均返回
 // INVALID_ARGUMENT。
-func (c *AgentModelCallServiceHTTPClientImpl) ListModelCalls(ctx context.Context, in *ListModelCallsRequest, opts ...http.CallOption) (*ModelCallLogSet, error) {
-	var out ModelCallLogSet
+func (c *AgentModelCallServiceHTTPClientImpl) ListModelCalls(ctx context.Context, in *ListModelCallsRequest, opts ...http.CallOption) (*ListModelCallsResponse, error) {
+	var out ListModelCallsResponse
 	pattern := "/v1/agent/model-calls/list"
 	path := http.BuildPath(pattern, in, http.WithQueryParams(), http.WithOmitFields("query"))
 	opts = append([]http.CallOption{

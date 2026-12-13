@@ -16,24 +16,24 @@ import (
 var (
 	// ErrTenantNotFound 表示目标租户不存在（含已软删与调用方租户树外
 	// 不可见：RLS 之外等同不存在）。
-	ErrTenantNotFound = kratoserrors.NotFound(v1.ErrorReason_TENANT_NOT_FOUND.String(), "tenant not found")
+	ErrTenantNotFound = kratoserrors.NotFound(v1.ErrorReason_ERROR_REASON_TENANT_NOT_FOUND.String(), "tenant not found")
 	// ErrTenantInvalidArgument 表示租户请求参数非法（必填缺失、列宽超限、
 	// locale 形态、父级引用无效、max_user_count 取值、操作自身租户等）。
-	ErrTenantInvalidArgument = kratoserrors.BadRequest(v1.ErrorReason_TENANT_INVALID_ARGUMENT.String(), "invalid tenant argument")
+	ErrTenantInvalidArgument = kratoserrors.BadRequest(v1.ErrorReason_ERROR_REASON_TENANT_INVALID_ARGUMENT.String(), "invalid tenant argument")
 	// ErrTenantAlreadyExists 表示未删除租户间 code 或 name 唯一约束冲突。
-	ErrTenantAlreadyExists = kratoserrors.Conflict(v1.ErrorReason_TENANT_ALREADY_EXISTS.String(), "tenant already exists")
+	ErrTenantAlreadyExists = kratoserrors.Conflict(v1.ErrorReason_ERROR_REASON_TENANT_ALREADY_EXISTS.String(), "tenant already exists")
 	// ErrTenantHasChildren 表示租户存在未删除的直接子租户，禁止删除
 	//（需自叶向根逐层删）。
-	ErrTenantHasChildren = kratoserrors.Conflict(v1.ErrorReason_TENANT_HAS_CHILDREN.String(), "tenant has active children")
+	ErrTenantHasChildren = kratoserrors.Conflict(v1.ErrorReason_ERROR_REASON_TENANT_HAS_CHILDREN.String(), "tenant has active children")
 	// ErrTenantSelfStatusChange 表示更新路径试图改变调用方自身租户的
 	// status：自身停用/恢复须走 Disable/Restore，不能借通用更新绕过。
 	// 与 ErrTenantInvalidArgument 同 code/reason，errors.Is 可互判。
-	ErrTenantSelfStatusChange = kratoserrors.BadRequest(v1.ErrorReason_TENANT_INVALID_ARGUMENT.String(),
+	ErrTenantSelfStatusChange = kratoserrors.BadRequest(v1.ErrorReason_ERROR_REASON_TENANT_INVALID_ARGUMENT.String(),
 		"cannot change own tenant status; use disable or restore")
 	// ErrTenantCallerMissing 表示调用方租户行不存在或已软删：创建子租户
 	// 前同事务锁定调用方行，未命中按入参错误拒绝且不写入；与
 	// ErrTenantInvalidArgument 同 code/reason。
-	ErrTenantCallerMissing = kratoserrors.BadRequest(v1.ErrorReason_TENANT_INVALID_ARGUMENT.String(),
+	ErrTenantCallerMissing = kratoserrors.BadRequest(v1.ErrorReason_ERROR_REASON_TENANT_INVALID_ARGUMENT.String(),
 		"caller tenant not found or deleted")
 )
 

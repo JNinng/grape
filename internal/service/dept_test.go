@@ -95,8 +95,8 @@ func TestDeptServiceReadsIdentityFromContext(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get dept: %v", err)
 	}
-	if out.GetId() != 5 {
-		t.Fatalf("dept id = %d, want 5", out.GetId())
+	if out.GetDept().GetId() != 5 {
+		t.Fatalf("dept id = %d, want 5", out.GetDept().GetId())
 	}
 	if repo.callsCount != 1 || repo.gotAuth != auth {
 		t.Fatalf("usecase auth = %+v (calls %d), want %+v once", repo.gotAuth, repo.callsCount, auth)
@@ -128,8 +128,8 @@ func TestDeptServiceCreateDeptMapsOptionalFields(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create dept: %v", err)
 	}
-	if out.GetId() != 9 {
-		t.Fatalf("created id = %d, want 9", out.GetId())
+	if out.GetDept().GetId() != 9 {
+		t.Fatalf("created id = %d, want 9", out.GetDept().GetId())
 	}
 	if repo.created == nil || repo.created.ParentID == nil || *repo.created.ParentID != 3 {
 		t.Fatalf("created parent = %+v, want 3", repo.created.ParentID)
@@ -234,8 +234,8 @@ func TestDeptServiceMoveDeptUnsetParentMeansRoot(t *testing.T) {
 	if repo.movedID != 5 || repo.movedTo != nil {
 		t.Fatalf("move = (%d, %+v), want (5, nil)", repo.movedID, repo.movedTo)
 	}
-	if out.ParentId != nil {
-		t.Fatalf("moved parent = %+v, want nil", out.ParentId)
+	if out.GetDept().ParentId != nil {
+		t.Fatalf("moved parent = %+v, want nil", out.GetDept().ParentId)
 	}
 }
 

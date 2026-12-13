@@ -18,7 +18,7 @@ service PermissionService {
   // GetMyPermissions 返回当前认证用户持有的全部功能权限码（去重升序，
   // 如 sys:user:create）。用户无效（会话存续期间被禁用/删除）时返回
   // 空集合，不报错——判定函数对无效用户恒返回不持有。
-  rpc GetMyPermissions (GetMyPermissionsRequest) returns (GetMyPermissionsReply) {
+  rpc GetMyPermissions (GetMyPermissionsRequest) returns (GetMyPermissionsResponse) {
     option (google.api.http) = {
       get: "/v1/permissions/mine"
     };
@@ -30,8 +30,8 @@ service PermissionService {
 message GetMyPermissionsRequest {
 }
 
-// GetMyPermissionsReply 是 PermissionService.GetMyPermissions 的输出。
-message GetMyPermissionsReply {
+// GetMyPermissionsResponse 是 PermissionService.GetMyPermissions 的输出。
+message GetMyPermissionsResponse {
   // 当前用户持有的功能权限码集合（去重升序）；为空时键省略（空集合不
   // 输出），客户端按空数组处理。
   repeated string codes = 1;

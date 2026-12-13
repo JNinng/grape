@@ -267,8 +267,8 @@ func TestFileUploadRoute_unsupported_extension_rejected_with_reason(t *testing.T
 	srv := newFileRouteTestServer(t, &fileRouteStore{})
 
 	rec := fileRouteDo(t, srv, "any-token", map[string]string{"libraryId": "1"}, "payload.exe", "MZ payload")
-	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "FILE_TYPE_UNSUPPORTED") {
-		t.Fatalf("status = %d, want 400 FILE_TYPE_UNSUPPORTED\n%s", rec.Code, rec.Body.String())
+	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "ERROR_REASON_FILE_TYPE_UNSUPPORTED") {
+		t.Fatalf("status = %d, want 400 ERROR_REASON_FILE_TYPE_UNSUPPORTED\n%s", rec.Code, rec.Body.String())
 	}
 }
 
@@ -276,8 +276,8 @@ func TestFileUploadRoute_missing_file_part_rejected_as_invalid_argument(t *testi
 	srv := newFileRouteTestServer(t, &fileRouteStore{})
 
 	rec := fileRouteDo(t, srv, "any-token", map[string]string{"libraryId": "1"}, "", fileRouteText)
-	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "DOCUMENT_INVALID_ARGUMENT") {
-		t.Fatalf("status = %d, want 400 DOCUMENT_INVALID_ARGUMENT\n%s", rec.Code, rec.Body.String())
+	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "ERROR_REASON_DOCUMENT_INVALID_ARGUMENT") {
+		t.Fatalf("status = %d, want 400 ERROR_REASON_DOCUMENT_INVALID_ARGUMENT\n%s", rec.Code, rec.Body.String())
 	}
 }
 

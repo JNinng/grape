@@ -62,8 +62,8 @@ func TestAuditServiceReadsIdentityFromContext(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get login log: %v", err)
 	}
-	if out.GetId() != 3 || !out.GetIsSuccess() {
-		t.Fatalf("row = (%d, %v), want (3, true)", out.GetId(), out.GetIsSuccess())
+	if out.GetLoginLog().GetId() != 3 || !out.GetLoginLog().GetIsSuccess() {
+		t.Fatalf("row = (%d, %v), want (3, true)", out.GetLoginLog().GetId(), out.GetLoginLog().GetIsSuccess())
 	}
 	if repo.callsCount != 1 || repo.gotAuth != auth {
 		t.Fatalf("usecase auth = %+v (calls %d), want %+v once", repo.gotAuth, repo.callsCount, auth)
@@ -142,11 +142,11 @@ func TestAuditServiceGetOperationLogDecodesJSONSnapshots(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get operation log: %v", err)
 	}
-	if out.GetOldValue().GetFields()["data_scope"].GetNumberValue() != 1 {
-		t.Fatalf("old_value = %+v, want data_scope 1", out.GetOldValue())
+	if out.GetOperationLog().GetOldValue().GetFields()["data_scope"].GetNumberValue() != 1 {
+		t.Fatalf("old_value = %+v, want data_scope 1", out.GetOperationLog().GetOldValue())
 	}
-	if out.GetNewValue().GetFields()["data_scope"].GetNumberValue() != 7 {
-		t.Fatalf("new_value = %+v, want data_scope 7", out.GetNewValue())
+	if out.GetOperationLog().GetNewValue().GetFields()["data_scope"].GetNumberValue() != 7 {
+		t.Fatalf("new_value = %+v, want data_scope 7", out.GetOperationLog().GetNewValue())
 	}
 }
 
@@ -165,8 +165,8 @@ func TestAuditServiceGetOperationLogDegradesNonObjectSnapshotToUnset(t *testing.
 	if err != nil {
 		t.Fatalf("get operation log with array snapshot: %v", err)
 	}
-	if out.GetOldValue() != nil {
-		t.Fatalf("old_value = %+v, want unset for non-object snapshot", out.GetOldValue())
+	if out.GetOperationLog().GetOldValue() != nil {
+		t.Fatalf("old_value = %+v, want unset for non-object snapshot", out.GetOperationLog().GetOldValue())
 	}
 }
 

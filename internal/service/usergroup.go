@@ -6,7 +6,6 @@ import (
 	orgv1 "grape/api/org/v1"
 	"grape/internal/biz"
 
-	"google.golang.org/protobuf/types/known/emptypb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -24,7 +23,7 @@ func NewUserGroupService(uc *biz.UserGroupUsecase) *UserGroupService {
 }
 
 // CreateUserGroup 创建用户组。
-func (s *UserGroupService) CreateUserGroup(ctx context.Context, req *orgv1.CreateUserGroupRequest) (*orgv1.UserGroup, error) {
+func (s *UserGroupService) CreateUserGroup(ctx context.Context, req *orgv1.CreateUserGroupRequest) (*orgv1.CreateUserGroupResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -43,11 +42,11 @@ func (s *UserGroupService) CreateUserGroup(ctx context.Context, req *orgv1.Creat
 	if err != nil {
 		return nil, err
 	}
-	return toProtoUserGroup(out), nil
+	return &orgv1.CreateUserGroupResponse{Group: toProtoUserGroup(out)}, nil
 }
 
 // GetUserGroup 按 id 查询用户组。
-func (s *UserGroupService) GetUserGroup(ctx context.Context, req *orgv1.GetUserGroupRequest) (*orgv1.UserGroup, error) {
+func (s *UserGroupService) GetUserGroup(ctx context.Context, req *orgv1.GetUserGroupRequest) (*orgv1.GetUserGroupResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -56,12 +55,12 @@ func (s *UserGroupService) GetUserGroup(ctx context.Context, req *orgv1.GetUserG
 	if err != nil {
 		return nil, err
 	}
-	return toProtoUserGroup(out), nil
+	return &orgv1.GetUserGroupResponse{Group: toProtoUserGroup(out)}, nil
 }
 
 // ListUserGroups 按动态查询协议返回一页用户组；协议非法映射为
 // INVALID_ARGUMENT。
-func (s *UserGroupService) ListUserGroups(ctx context.Context, req *orgv1.ListUserGroupsRequest) (*orgv1.UserGroupSet, error) {
+func (s *UserGroupService) ListUserGroups(ctx context.Context, req *orgv1.ListUserGroupsRequest) (*orgv1.ListUserGroupsResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -78,7 +77,7 @@ func (s *UserGroupService) ListUserGroups(ctx context.Context, req *orgv1.ListUs
 	for _, g := range out.Items {
 		items = append(items, toProtoUserGroup(g))
 	}
-	return &orgv1.UserGroupSet{
+	return &orgv1.ListUserGroupsResponse{
 		Items:      items,
 		Total:      out.Total,
 		HasMore:    out.HasMore,
@@ -89,7 +88,7 @@ func (s *UserGroupService) ListUserGroups(ctx context.Context, req *orgv1.ListUs
 
 // UpdateUserGroup 覆盖可变字段（name、status、remark）；status 必填
 // （optional 传达禁用语义），code 与 owner_user_id 在输入中被忽略。
-func (s *UserGroupService) UpdateUserGroup(ctx context.Context, req *orgv1.UpdateUserGroupRequest) (*orgv1.UserGroup, error) {
+func (s *UserGroupService) UpdateUserGroup(ctx context.Context, req *orgv1.UpdateUserGroupRequest) (*orgv1.UpdateUserGroupResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -107,11 +106,11 @@ func (s *UserGroupService) UpdateUserGroup(ctx context.Context, req *orgv1.Updat
 	if err != nil {
 		return nil, err
 	}
-	return toProtoUserGroup(out), nil
+	return &orgv1.UpdateUserGroupResponse{Group: toProtoUserGroup(out)}, nil
 }
 
 // DeleteUserGroup 软删除用户组。
-func (s *UserGroupService) DeleteUserGroup(ctx context.Context, req *orgv1.DeleteUserGroupRequest) (*emptypb.Empty, error) {
+func (s *UserGroupService) DeleteUserGroup(ctx context.Context, req *orgv1.DeleteUserGroupRequest) (*orgv1.DeleteUserGroupResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -119,11 +118,11 @@ func (s *UserGroupService) DeleteUserGroup(ctx context.Context, req *orgv1.Delet
 	if err := s.uc.DeleteUserGroup(ctx, auth, req.GetId()); err != nil {
 		return nil, err
 	}
-	return &emptypb.Empty{}, nil
+	return &orgv1.DeleteUserGroupResponse{}, nil
 }
 
 // ListUserGroupMembers 分页返回组成员。
-func (s *UserGroupService) ListUserGroupMembers(ctx context.Context, req *orgv1.ListUserGroupMembersRequest) (*orgv1.UserGroupMemberSet, error) {
+func (s *UserGroupService) ListUserGroupMembers(ctx context.Context, req *orgv1.ListUserGroupMembersRequest) (*orgv1.ListUserGroupMembersResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -146,7 +145,7 @@ func (s *UserGroupService) ListUserGroupMembers(ctx context.Context, req *orgv1.
 	page := normalizeMemberPage(req.GetPage())
 	pageSize := normalizeMemberPageSize(req.GetPageSize())
 	hasMore := int64(page)*int64(pageSize) < out.Total
-	return &orgv1.UserGroupMemberSet{
+	return &orgv1.ListUserGroupMembersResponse{
 		Items:   items,
 		Total:   out.Total,
 		HasMore: hasMore,
@@ -154,7 +153,7 @@ func (s *UserGroupService) ListUserGroupMembers(ctx context.Context, req *orgv1.
 }
 
 // AddUserGroupMembers 批量添加成员。
-func (s *UserGroupService) AddUserGroupMembers(ctx context.Context, req *orgv1.AddUserGroupMembersRequest) (*orgv1.AddUserGroupMembersReply, error) {
+func (s *UserGroupService) AddUserGroupMembers(ctx context.Context, req *orgv1.AddUserGroupMembersRequest) (*orgv1.AddUserGroupMembersResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -163,11 +162,11 @@ func (s *UserGroupService) AddUserGroupMembers(ctx context.Context, req *orgv1.A
 	if err != nil {
 		return nil, err
 	}
-	return &orgv1.AddUserGroupMembersReply{Added: added}, nil
+	return &orgv1.AddUserGroupMembersResponse{Added: added}, nil
 }
 
 // RemoveUserGroupMembers 批量移除成员。
-func (s *UserGroupService) RemoveUserGroupMembers(ctx context.Context, req *orgv1.RemoveUserGroupMembersRequest) (*orgv1.RemoveUserGroupMembersReply, error) {
+func (s *UserGroupService) RemoveUserGroupMembers(ctx context.Context, req *orgv1.RemoveUserGroupMembersRequest) (*orgv1.RemoveUserGroupMembersResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -176,7 +175,7 @@ func (s *UserGroupService) RemoveUserGroupMembers(ctx context.Context, req *orgv
 	if err != nil {
 		return nil, err
 	}
-	return &orgv1.RemoveUserGroupMembersReply{Removed: removed}, nil
+	return &orgv1.RemoveUserGroupMembersResponse{Removed: removed}, nil
 }
 
 // toProtoUserGroup 将领域模型转换为 DTO。

@@ -11,7 +11,6 @@ import (
 	grpc "google.golang.org/grpc"
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
-	emptypb "google.golang.org/protobuf/types/known/emptypb"
 )
 
 // This is a compile-time assertion to ensure that this generated file
@@ -44,24 +43,24 @@ const (
 // 只允许 1024 维。
 type ModelServiceClient interface {
 	// CreateModel 创建本租户模型行。
-	CreateModel(ctx context.Context, in *CreateModelRequest, opts ...grpc.CallOption) (*Model, error)
+	CreateModel(ctx context.Context, in *CreateModelRequest, opts ...grpc.CallOption) (*CreateModelResponse, error)
 	// GetModel 按 id 查询模型（本租户行或平台行）。
-	GetModel(ctx context.Context, in *GetModelRequest, opts ...grpc.CallOption) (*Model, error)
+	GetModel(ctx context.Context, in *GetModelRequest, opts ...grpc.CallOption) (*GetModelResponse, error)
 	// ListModels 返回可见模型清单（本租户行 + 平台行，含停用；固定列表）。
-	ListModels(ctx context.Context, in *ListModelsRequest, opts ...grpc.CallOption) (*ModelSet, error)
+	ListModels(ctx context.Context, in *ListModelsRequest, opts ...grpc.CallOption) (*ListModelsResponse, error)
 	// UpdateModel 覆盖本租户模型行的可变字段。类别与 model_key 是创建后
 	// 不可变的身份列，更新协议不承载它们，客户端无法伪造。
-	UpdateModel(ctx context.Context, in *UpdateModelRequest, opts ...grpc.CallOption) (*Model, error)
+	UpdateModel(ctx context.Context, in *UpdateModelRequest, opts ...grpc.CallOption) (*UpdateModelResponse, error)
 	// DeleteModel 软删除本租户模型行。
-	DeleteModel(ctx context.Context, in *DeleteModelRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	DeleteModel(ctx context.Context, in *DeleteModelRequest, opts ...grpc.CallOption) (*DeleteModelResponse, error)
 	// CreateModelSuper 创建平台模型行（super 写面）。
-	CreateModelSuper(ctx context.Context, in *CreateModelSuperRequest, opts ...grpc.CallOption) (*Model, error)
+	CreateModelSuper(ctx context.Context, in *CreateModelSuperRequest, opts ...grpc.CallOption) (*CreateModelSuperResponse, error)
 	// UpdateModelSuper 覆盖平台模型行可变字段（super 写面）。类别与
 	// model_key 是创建后不可变的身份列，更新协议不承载它们，客户端无法
 	// 伪造。
-	UpdateModelSuper(ctx context.Context, in *UpdateModelSuperRequest, opts ...grpc.CallOption) (*Model, error)
+	UpdateModelSuper(ctx context.Context, in *UpdateModelSuperRequest, opts ...grpc.CallOption) (*UpdateModelSuperResponse, error)
 	// DeleteModelSuper 软删除平台模型行（super 写面）。
-	DeleteModelSuper(ctx context.Context, in *DeleteModelSuperRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	DeleteModelSuper(ctx context.Context, in *DeleteModelSuperRequest, opts ...grpc.CallOption) (*DeleteModelSuperResponse, error)
 }
 
 type modelServiceClient struct {
@@ -72,9 +71,9 @@ func NewModelServiceClient(cc grpc.ClientConnInterface) ModelServiceClient {
 	return &modelServiceClient{cc}
 }
 
-func (c *modelServiceClient) CreateModel(ctx context.Context, in *CreateModelRequest, opts ...grpc.CallOption) (*Model, error) {
+func (c *modelServiceClient) CreateModel(ctx context.Context, in *CreateModelRequest, opts ...grpc.CallOption) (*CreateModelResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(Model)
+	out := new(CreateModelResponse)
 	err := c.cc.Invoke(ctx, ModelService_CreateModel_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -82,9 +81,9 @@ func (c *modelServiceClient) CreateModel(ctx context.Context, in *CreateModelReq
 	return out, nil
 }
 
-func (c *modelServiceClient) GetModel(ctx context.Context, in *GetModelRequest, opts ...grpc.CallOption) (*Model, error) {
+func (c *modelServiceClient) GetModel(ctx context.Context, in *GetModelRequest, opts ...grpc.CallOption) (*GetModelResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(Model)
+	out := new(GetModelResponse)
 	err := c.cc.Invoke(ctx, ModelService_GetModel_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -92,9 +91,9 @@ func (c *modelServiceClient) GetModel(ctx context.Context, in *GetModelRequest, 
 	return out, nil
 }
 
-func (c *modelServiceClient) ListModels(ctx context.Context, in *ListModelsRequest, opts ...grpc.CallOption) (*ModelSet, error) {
+func (c *modelServiceClient) ListModels(ctx context.Context, in *ListModelsRequest, opts ...grpc.CallOption) (*ListModelsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ModelSet)
+	out := new(ListModelsResponse)
 	err := c.cc.Invoke(ctx, ModelService_ListModels_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -102,9 +101,9 @@ func (c *modelServiceClient) ListModels(ctx context.Context, in *ListModelsReque
 	return out, nil
 }
 
-func (c *modelServiceClient) UpdateModel(ctx context.Context, in *UpdateModelRequest, opts ...grpc.CallOption) (*Model, error) {
+func (c *modelServiceClient) UpdateModel(ctx context.Context, in *UpdateModelRequest, opts ...grpc.CallOption) (*UpdateModelResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(Model)
+	out := new(UpdateModelResponse)
 	err := c.cc.Invoke(ctx, ModelService_UpdateModel_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -112,9 +111,9 @@ func (c *modelServiceClient) UpdateModel(ctx context.Context, in *UpdateModelReq
 	return out, nil
 }
 
-func (c *modelServiceClient) DeleteModel(ctx context.Context, in *DeleteModelRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+func (c *modelServiceClient) DeleteModel(ctx context.Context, in *DeleteModelRequest, opts ...grpc.CallOption) (*DeleteModelResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(emptypb.Empty)
+	out := new(DeleteModelResponse)
 	err := c.cc.Invoke(ctx, ModelService_DeleteModel_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -122,9 +121,9 @@ func (c *modelServiceClient) DeleteModel(ctx context.Context, in *DeleteModelReq
 	return out, nil
 }
 
-func (c *modelServiceClient) CreateModelSuper(ctx context.Context, in *CreateModelSuperRequest, opts ...grpc.CallOption) (*Model, error) {
+func (c *modelServiceClient) CreateModelSuper(ctx context.Context, in *CreateModelSuperRequest, opts ...grpc.CallOption) (*CreateModelSuperResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(Model)
+	out := new(CreateModelSuperResponse)
 	err := c.cc.Invoke(ctx, ModelService_CreateModelSuper_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -132,9 +131,9 @@ func (c *modelServiceClient) CreateModelSuper(ctx context.Context, in *CreateMod
 	return out, nil
 }
 
-func (c *modelServiceClient) UpdateModelSuper(ctx context.Context, in *UpdateModelSuperRequest, opts ...grpc.CallOption) (*Model, error) {
+func (c *modelServiceClient) UpdateModelSuper(ctx context.Context, in *UpdateModelSuperRequest, opts ...grpc.CallOption) (*UpdateModelSuperResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(Model)
+	out := new(UpdateModelSuperResponse)
 	err := c.cc.Invoke(ctx, ModelService_UpdateModelSuper_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -142,9 +141,9 @@ func (c *modelServiceClient) UpdateModelSuper(ctx context.Context, in *UpdateMod
 	return out, nil
 }
 
-func (c *modelServiceClient) DeleteModelSuper(ctx context.Context, in *DeleteModelSuperRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+func (c *modelServiceClient) DeleteModelSuper(ctx context.Context, in *DeleteModelSuperRequest, opts ...grpc.CallOption) (*DeleteModelSuperResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(emptypb.Empty)
+	out := new(DeleteModelSuperResponse)
 	err := c.cc.Invoke(ctx, ModelService_DeleteModelSuper_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -166,24 +165,24 @@ func (c *modelServiceClient) DeleteModelSuper(ctx context.Context, in *DeleteMod
 // 只允许 1024 维。
 type ModelServiceServer interface {
 	// CreateModel 创建本租户模型行。
-	CreateModel(context.Context, *CreateModelRequest) (*Model, error)
+	CreateModel(context.Context, *CreateModelRequest) (*CreateModelResponse, error)
 	// GetModel 按 id 查询模型（本租户行或平台行）。
-	GetModel(context.Context, *GetModelRequest) (*Model, error)
+	GetModel(context.Context, *GetModelRequest) (*GetModelResponse, error)
 	// ListModels 返回可见模型清单（本租户行 + 平台行，含停用；固定列表）。
-	ListModels(context.Context, *ListModelsRequest) (*ModelSet, error)
+	ListModels(context.Context, *ListModelsRequest) (*ListModelsResponse, error)
 	// UpdateModel 覆盖本租户模型行的可变字段。类别与 model_key 是创建后
 	// 不可变的身份列，更新协议不承载它们，客户端无法伪造。
-	UpdateModel(context.Context, *UpdateModelRequest) (*Model, error)
+	UpdateModel(context.Context, *UpdateModelRequest) (*UpdateModelResponse, error)
 	// DeleteModel 软删除本租户模型行。
-	DeleteModel(context.Context, *DeleteModelRequest) (*emptypb.Empty, error)
+	DeleteModel(context.Context, *DeleteModelRequest) (*DeleteModelResponse, error)
 	// CreateModelSuper 创建平台模型行（super 写面）。
-	CreateModelSuper(context.Context, *CreateModelSuperRequest) (*Model, error)
+	CreateModelSuper(context.Context, *CreateModelSuperRequest) (*CreateModelSuperResponse, error)
 	// UpdateModelSuper 覆盖平台模型行可变字段（super 写面）。类别与
 	// model_key 是创建后不可变的身份列，更新协议不承载它们，客户端无法
 	// 伪造。
-	UpdateModelSuper(context.Context, *UpdateModelSuperRequest) (*Model, error)
+	UpdateModelSuper(context.Context, *UpdateModelSuperRequest) (*UpdateModelSuperResponse, error)
 	// DeleteModelSuper 软删除平台模型行（super 写面）。
-	DeleteModelSuper(context.Context, *DeleteModelSuperRequest) (*emptypb.Empty, error)
+	DeleteModelSuper(context.Context, *DeleteModelSuperRequest) (*DeleteModelSuperResponse, error)
 	mustEmbedUnimplementedModelServiceServer()
 }
 
@@ -194,28 +193,28 @@ type ModelServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedModelServiceServer struct{}
 
-func (UnimplementedModelServiceServer) CreateModel(context.Context, *CreateModelRequest) (*Model, error) {
+func (UnimplementedModelServiceServer) CreateModel(context.Context, *CreateModelRequest) (*CreateModelResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateModel not implemented")
 }
-func (UnimplementedModelServiceServer) GetModel(context.Context, *GetModelRequest) (*Model, error) {
+func (UnimplementedModelServiceServer) GetModel(context.Context, *GetModelRequest) (*GetModelResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetModel not implemented")
 }
-func (UnimplementedModelServiceServer) ListModels(context.Context, *ListModelsRequest) (*ModelSet, error) {
+func (UnimplementedModelServiceServer) ListModels(context.Context, *ListModelsRequest) (*ListModelsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListModels not implemented")
 }
-func (UnimplementedModelServiceServer) UpdateModel(context.Context, *UpdateModelRequest) (*Model, error) {
+func (UnimplementedModelServiceServer) UpdateModel(context.Context, *UpdateModelRequest) (*UpdateModelResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method UpdateModel not implemented")
 }
-func (UnimplementedModelServiceServer) DeleteModel(context.Context, *DeleteModelRequest) (*emptypb.Empty, error) {
+func (UnimplementedModelServiceServer) DeleteModel(context.Context, *DeleteModelRequest) (*DeleteModelResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteModel not implemented")
 }
-func (UnimplementedModelServiceServer) CreateModelSuper(context.Context, *CreateModelSuperRequest) (*Model, error) {
+func (UnimplementedModelServiceServer) CreateModelSuper(context.Context, *CreateModelSuperRequest) (*CreateModelSuperResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateModelSuper not implemented")
 }
-func (UnimplementedModelServiceServer) UpdateModelSuper(context.Context, *UpdateModelSuperRequest) (*Model, error) {
+func (UnimplementedModelServiceServer) UpdateModelSuper(context.Context, *UpdateModelSuperRequest) (*UpdateModelSuperResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method UpdateModelSuper not implemented")
 }
-func (UnimplementedModelServiceServer) DeleteModelSuper(context.Context, *DeleteModelSuperRequest) (*emptypb.Empty, error) {
+func (UnimplementedModelServiceServer) DeleteModelSuper(context.Context, *DeleteModelSuperRequest) (*DeleteModelSuperResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteModelSuper not implemented")
 }
 func (UnimplementedModelServiceServer) mustEmbedUnimplementedModelServiceServer() {}

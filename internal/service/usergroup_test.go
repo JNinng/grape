@@ -103,8 +103,8 @@ func TestUserGroupServiceReadsIdentityFromContext(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get user group: %v", err)
 	}
-	if out.GetId() != 5 {
-		t.Fatalf("user group id = %d, want 5", out.GetId())
+	if out.GetGroup().GetId() != 5 {
+		t.Fatalf("user group id = %d, want 5", out.GetGroup().GetId())
 	}
 	if repo.callsCount != 1 || repo.gotAuth != auth {
 		t.Fatalf("usecase auth = %+v (calls %d), want %+v once", repo.gotAuth, repo.callsCount, auth)
@@ -136,8 +136,8 @@ func TestUserGroupServiceCreateUserGroupMapsOptionalFields(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create user group: %v", err)
 	}
-	if out.GetId() != 9 {
-		t.Fatalf("created id = %d, want 9", out.GetId())
+	if out.GetGroup().GetId() != 9 {
+		t.Fatalf("created id = %d, want 9", out.GetGroup().GetId())
 	}
 	if repo.created == nil || repo.created.OwnerUserID == nil || *repo.created.OwnerUserID != 11 {
 		t.Fatalf("created owner = %+v, want 11", repo.created.OwnerUserID)

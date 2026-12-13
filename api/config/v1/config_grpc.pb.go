@@ -11,7 +11,6 @@ import (
 	grpc "google.golang.org/grpc"
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
-	emptypb "google.golang.org/protobuf/types/known/emptypb"
 )
 
 // This is a compile-time assertion to ensure that this generated file
@@ -59,25 +58,25 @@ type ConfigServiceClient interface {
 	// 在 string/integer/boolean/float/json 白名单内，否则返回
 	// INVALID_ARGUMENT 且不写入。id、created_by/updated_by 与时间戳在
 	// 输入中被忽略。
-	CreateConfigSuper(ctx context.Context, in *CreateConfigSuperRequest, opts ...grpc.CallOption) (*Config, error)
+	CreateConfigSuper(ctx context.Context, in *CreateConfigSuperRequest, opts ...grpc.CallOption) (*CreateConfigSuperResponse, error)
 	// GetConfig 按 id 查询单个全局配置。目标不存在或已软删返回 NOT_FOUND。
-	GetConfig(ctx context.Context, in *GetConfigRequest, opts ...grpc.CallOption) (*Config, error)
+	GetConfig(ctx context.Context, in *GetConfigRequest, opts ...grpc.CallOption) (*GetConfigResponse, error)
 	// ListConfigs 按动态查询协议返回一页全局配置（供检索与分页表格）。
 	// 过滤表达式非法、字段未知、操作符不允许、条件冲突、跨表游标均返回
 	// INVALID_ARGUMENT。
-	ListConfigs(ctx context.Context, in *ListConfigsRequest, opts ...grpc.CallOption) (*ConfigSet, error)
+	ListConfigs(ctx context.Context, in *ListConfigsRequest, opts ...grpc.CallOption) (*ListConfigsResponse, error)
 	// UpdateConfigSuper 覆盖可变字段（name、status、value、remark）。
 	// 仅平台（根）租户可写：子租户即使持有权限码也返回
 	// CONFIG_PLATFORM_REQUIRED（403）。
 	// config_key 与 value_type 是身份/值语义列，在输入中被忽略。目标
 	// 不存在或已软删返回 NOT_FOUND。
-	UpdateConfigSuper(ctx context.Context, in *UpdateConfigSuperRequest, opts ...grpc.CallOption) (*Config, error)
+	UpdateConfigSuper(ctx context.Context, in *UpdateConfigSuperRequest, opts ...grpc.CallOption) (*UpdateConfigSuperResponse, error)
 	// DeleteConfigSuper 软删除全局配置（deleted_at 置位）。
 	// 仅平台（根）租户可写：子租户即使持有权限码也返回
 	// CONFIG_PLATFORM_REQUIRED（403）。
 	// 目标不存在或已软删返回 NOT_FOUND。唯一约束限定未删除行间，软删后
 	// config_key 可复用。
-	DeleteConfigSuper(ctx context.Context, in *DeleteConfigSuperRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	DeleteConfigSuper(ctx context.Context, in *DeleteConfigSuperRequest, opts ...grpc.CallOption) (*DeleteConfigSuperResponse, error)
 }
 
 type configServiceClient struct {
@@ -88,9 +87,9 @@ func NewConfigServiceClient(cc grpc.ClientConnInterface) ConfigServiceClient {
 	return &configServiceClient{cc}
 }
 
-func (c *configServiceClient) CreateConfigSuper(ctx context.Context, in *CreateConfigSuperRequest, opts ...grpc.CallOption) (*Config, error) {
+func (c *configServiceClient) CreateConfigSuper(ctx context.Context, in *CreateConfigSuperRequest, opts ...grpc.CallOption) (*CreateConfigSuperResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(Config)
+	out := new(CreateConfigSuperResponse)
 	err := c.cc.Invoke(ctx, ConfigService_CreateConfigSuper_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -98,9 +97,9 @@ func (c *configServiceClient) CreateConfigSuper(ctx context.Context, in *CreateC
 	return out, nil
 }
 
-func (c *configServiceClient) GetConfig(ctx context.Context, in *GetConfigRequest, opts ...grpc.CallOption) (*Config, error) {
+func (c *configServiceClient) GetConfig(ctx context.Context, in *GetConfigRequest, opts ...grpc.CallOption) (*GetConfigResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(Config)
+	out := new(GetConfigResponse)
 	err := c.cc.Invoke(ctx, ConfigService_GetConfig_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -108,9 +107,9 @@ func (c *configServiceClient) GetConfig(ctx context.Context, in *GetConfigReques
 	return out, nil
 }
 
-func (c *configServiceClient) ListConfigs(ctx context.Context, in *ListConfigsRequest, opts ...grpc.CallOption) (*ConfigSet, error) {
+func (c *configServiceClient) ListConfigs(ctx context.Context, in *ListConfigsRequest, opts ...grpc.CallOption) (*ListConfigsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ConfigSet)
+	out := new(ListConfigsResponse)
 	err := c.cc.Invoke(ctx, ConfigService_ListConfigs_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -118,9 +117,9 @@ func (c *configServiceClient) ListConfigs(ctx context.Context, in *ListConfigsRe
 	return out, nil
 }
 
-func (c *configServiceClient) UpdateConfigSuper(ctx context.Context, in *UpdateConfigSuperRequest, opts ...grpc.CallOption) (*Config, error) {
+func (c *configServiceClient) UpdateConfigSuper(ctx context.Context, in *UpdateConfigSuperRequest, opts ...grpc.CallOption) (*UpdateConfigSuperResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(Config)
+	out := new(UpdateConfigSuperResponse)
 	err := c.cc.Invoke(ctx, ConfigService_UpdateConfigSuper_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -128,9 +127,9 @@ func (c *configServiceClient) UpdateConfigSuper(ctx context.Context, in *UpdateC
 	return out, nil
 }
 
-func (c *configServiceClient) DeleteConfigSuper(ctx context.Context, in *DeleteConfigSuperRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+func (c *configServiceClient) DeleteConfigSuper(ctx context.Context, in *DeleteConfigSuperRequest, opts ...grpc.CallOption) (*DeleteConfigSuperResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(emptypb.Empty)
+	out := new(DeleteConfigSuperResponse)
 	err := c.cc.Invoke(ctx, ConfigService_DeleteConfigSuper_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -170,25 +169,25 @@ type ConfigServiceServer interface {
 	// 在 string/integer/boolean/float/json 白名单内，否则返回
 	// INVALID_ARGUMENT 且不写入。id、created_by/updated_by 与时间戳在
 	// 输入中被忽略。
-	CreateConfigSuper(context.Context, *CreateConfigSuperRequest) (*Config, error)
+	CreateConfigSuper(context.Context, *CreateConfigSuperRequest) (*CreateConfigSuperResponse, error)
 	// GetConfig 按 id 查询单个全局配置。目标不存在或已软删返回 NOT_FOUND。
-	GetConfig(context.Context, *GetConfigRequest) (*Config, error)
+	GetConfig(context.Context, *GetConfigRequest) (*GetConfigResponse, error)
 	// ListConfigs 按动态查询协议返回一页全局配置（供检索与分页表格）。
 	// 过滤表达式非法、字段未知、操作符不允许、条件冲突、跨表游标均返回
 	// INVALID_ARGUMENT。
-	ListConfigs(context.Context, *ListConfigsRequest) (*ConfigSet, error)
+	ListConfigs(context.Context, *ListConfigsRequest) (*ListConfigsResponse, error)
 	// UpdateConfigSuper 覆盖可变字段（name、status、value、remark）。
 	// 仅平台（根）租户可写：子租户即使持有权限码也返回
 	// CONFIG_PLATFORM_REQUIRED（403）。
 	// config_key 与 value_type 是身份/值语义列，在输入中被忽略。目标
 	// 不存在或已软删返回 NOT_FOUND。
-	UpdateConfigSuper(context.Context, *UpdateConfigSuperRequest) (*Config, error)
+	UpdateConfigSuper(context.Context, *UpdateConfigSuperRequest) (*UpdateConfigSuperResponse, error)
 	// DeleteConfigSuper 软删除全局配置（deleted_at 置位）。
 	// 仅平台（根）租户可写：子租户即使持有权限码也返回
 	// CONFIG_PLATFORM_REQUIRED（403）。
 	// 目标不存在或已软删返回 NOT_FOUND。唯一约束限定未删除行间，软删后
 	// config_key 可复用。
-	DeleteConfigSuper(context.Context, *DeleteConfigSuperRequest) (*emptypb.Empty, error)
+	DeleteConfigSuper(context.Context, *DeleteConfigSuperRequest) (*DeleteConfigSuperResponse, error)
 	mustEmbedUnimplementedConfigServiceServer()
 }
 
@@ -199,19 +198,19 @@ type ConfigServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedConfigServiceServer struct{}
 
-func (UnimplementedConfigServiceServer) CreateConfigSuper(context.Context, *CreateConfigSuperRequest) (*Config, error) {
+func (UnimplementedConfigServiceServer) CreateConfigSuper(context.Context, *CreateConfigSuperRequest) (*CreateConfigSuperResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateConfigSuper not implemented")
 }
-func (UnimplementedConfigServiceServer) GetConfig(context.Context, *GetConfigRequest) (*Config, error) {
+func (UnimplementedConfigServiceServer) GetConfig(context.Context, *GetConfigRequest) (*GetConfigResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetConfig not implemented")
 }
-func (UnimplementedConfigServiceServer) ListConfigs(context.Context, *ListConfigsRequest) (*ConfigSet, error) {
+func (UnimplementedConfigServiceServer) ListConfigs(context.Context, *ListConfigsRequest) (*ListConfigsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListConfigs not implemented")
 }
-func (UnimplementedConfigServiceServer) UpdateConfigSuper(context.Context, *UpdateConfigSuperRequest) (*Config, error) {
+func (UnimplementedConfigServiceServer) UpdateConfigSuper(context.Context, *UpdateConfigSuperRequest) (*UpdateConfigSuperResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method UpdateConfigSuper not implemented")
 }
-func (UnimplementedConfigServiceServer) DeleteConfigSuper(context.Context, *DeleteConfigSuperRequest) (*emptypb.Empty, error) {
+func (UnimplementedConfigServiceServer) DeleteConfigSuper(context.Context, *DeleteConfigSuperRequest) (*DeleteConfigSuperResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteConfigSuper not implemented")
 }
 func (UnimplementedConfigServiceServer) mustEmbedUnimplementedConfigServiceServer() {}
@@ -386,21 +385,21 @@ type TenantConfigServiceClient interface {
 	// 唯一，冲突返回 ALREADY_EXISTS；value_type 白名单口径同全局配置。
 	// tenant_id 不取请求值，由 RLS 会话变量落值；id、created_by/
 	// updated_by 与时间戳在输入中被忽略。
-	CreateTenantConfig(ctx context.Context, in *CreateTenantConfigRequest, opts ...grpc.CallOption) (*TenantConfig, error)
+	CreateTenantConfig(ctx context.Context, in *CreateTenantConfigRequest, opts ...grpc.CallOption) (*CreateTenantConfigResponse, error)
 	// GetTenantConfig 按 id 查询单个租户配置。跨租户不可见等同不存在
 	//（NOT_FOUND）；已软删同样返回 NOT_FOUND。
-	GetTenantConfig(ctx context.Context, in *GetTenantConfigRequest, opts ...grpc.CallOption) (*TenantConfig, error)
+	GetTenantConfig(ctx context.Context, in *GetTenantConfigRequest, opts ...grpc.CallOption) (*GetTenantConfigResponse, error)
 	// ListTenantConfigs 按动态查询协议返回一页租户配置（仅本租户可见）。
 	// 协议错误返回 INVALID_ARGUMENT。
-	ListTenantConfigs(ctx context.Context, in *ListTenantConfigsRequest, opts ...grpc.CallOption) (*TenantConfigSet, error)
+	ListTenantConfigs(ctx context.Context, in *ListTenantConfigsRequest, opts ...grpc.CallOption) (*ListTenantConfigsResponse, error)
 	// UpdateTenantConfig 覆盖可变字段（name、status、value、remark）。
 	// config_key、value_type 与 tenant_id 创建后不可变，在输入中被忽略。
 	// 跨租户或已软删目标返回 NOT_FOUND。
-	UpdateTenantConfig(ctx context.Context, in *UpdateTenantConfigRequest, opts ...grpc.CallOption) (*TenantConfig, error)
+	UpdateTenantConfig(ctx context.Context, in *UpdateTenantConfigRequest, opts ...grpc.CallOption) (*UpdateTenantConfigResponse, error)
 	// DeleteTenantConfig 软删除租户配置（deleted_at 置位）。跨租户或已
 	// 软删目标返回 NOT_FOUND（RLS 天然不可见）。软删后租户内 config_key
 	// 可复用。
-	DeleteTenantConfig(ctx context.Context, in *DeleteTenantConfigRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	DeleteTenantConfig(ctx context.Context, in *DeleteTenantConfigRequest, opts ...grpc.CallOption) (*DeleteTenantConfigResponse, error)
 }
 
 type tenantConfigServiceClient struct {
@@ -411,9 +410,9 @@ func NewTenantConfigServiceClient(cc grpc.ClientConnInterface) TenantConfigServi
 	return &tenantConfigServiceClient{cc}
 }
 
-func (c *tenantConfigServiceClient) CreateTenantConfig(ctx context.Context, in *CreateTenantConfigRequest, opts ...grpc.CallOption) (*TenantConfig, error) {
+func (c *tenantConfigServiceClient) CreateTenantConfig(ctx context.Context, in *CreateTenantConfigRequest, opts ...grpc.CallOption) (*CreateTenantConfigResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(TenantConfig)
+	out := new(CreateTenantConfigResponse)
 	err := c.cc.Invoke(ctx, TenantConfigService_CreateTenantConfig_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -421,9 +420,9 @@ func (c *tenantConfigServiceClient) CreateTenantConfig(ctx context.Context, in *
 	return out, nil
 }
 
-func (c *tenantConfigServiceClient) GetTenantConfig(ctx context.Context, in *GetTenantConfigRequest, opts ...grpc.CallOption) (*TenantConfig, error) {
+func (c *tenantConfigServiceClient) GetTenantConfig(ctx context.Context, in *GetTenantConfigRequest, opts ...grpc.CallOption) (*GetTenantConfigResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(TenantConfig)
+	out := new(GetTenantConfigResponse)
 	err := c.cc.Invoke(ctx, TenantConfigService_GetTenantConfig_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -431,9 +430,9 @@ func (c *tenantConfigServiceClient) GetTenantConfig(ctx context.Context, in *Get
 	return out, nil
 }
 
-func (c *tenantConfigServiceClient) ListTenantConfigs(ctx context.Context, in *ListTenantConfigsRequest, opts ...grpc.CallOption) (*TenantConfigSet, error) {
+func (c *tenantConfigServiceClient) ListTenantConfigs(ctx context.Context, in *ListTenantConfigsRequest, opts ...grpc.CallOption) (*ListTenantConfigsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(TenantConfigSet)
+	out := new(ListTenantConfigsResponse)
 	err := c.cc.Invoke(ctx, TenantConfigService_ListTenantConfigs_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -441,9 +440,9 @@ func (c *tenantConfigServiceClient) ListTenantConfigs(ctx context.Context, in *L
 	return out, nil
 }
 
-func (c *tenantConfigServiceClient) UpdateTenantConfig(ctx context.Context, in *UpdateTenantConfigRequest, opts ...grpc.CallOption) (*TenantConfig, error) {
+func (c *tenantConfigServiceClient) UpdateTenantConfig(ctx context.Context, in *UpdateTenantConfigRequest, opts ...grpc.CallOption) (*UpdateTenantConfigResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(TenantConfig)
+	out := new(UpdateTenantConfigResponse)
 	err := c.cc.Invoke(ctx, TenantConfigService_UpdateTenantConfig_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -451,9 +450,9 @@ func (c *tenantConfigServiceClient) UpdateTenantConfig(ctx context.Context, in *
 	return out, nil
 }
 
-func (c *tenantConfigServiceClient) DeleteTenantConfig(ctx context.Context, in *DeleteTenantConfigRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+func (c *tenantConfigServiceClient) DeleteTenantConfig(ctx context.Context, in *DeleteTenantConfigRequest, opts ...grpc.CallOption) (*DeleteTenantConfigResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(emptypb.Empty)
+	out := new(DeleteTenantConfigResponse)
 	err := c.cc.Invoke(ctx, TenantConfigService_DeleteTenantConfig_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -482,21 +481,21 @@ type TenantConfigServiceServer interface {
 	// 唯一，冲突返回 ALREADY_EXISTS；value_type 白名单口径同全局配置。
 	// tenant_id 不取请求值，由 RLS 会话变量落值；id、created_by/
 	// updated_by 与时间戳在输入中被忽略。
-	CreateTenantConfig(context.Context, *CreateTenantConfigRequest) (*TenantConfig, error)
+	CreateTenantConfig(context.Context, *CreateTenantConfigRequest) (*CreateTenantConfigResponse, error)
 	// GetTenantConfig 按 id 查询单个租户配置。跨租户不可见等同不存在
 	//（NOT_FOUND）；已软删同样返回 NOT_FOUND。
-	GetTenantConfig(context.Context, *GetTenantConfigRequest) (*TenantConfig, error)
+	GetTenantConfig(context.Context, *GetTenantConfigRequest) (*GetTenantConfigResponse, error)
 	// ListTenantConfigs 按动态查询协议返回一页租户配置（仅本租户可见）。
 	// 协议错误返回 INVALID_ARGUMENT。
-	ListTenantConfigs(context.Context, *ListTenantConfigsRequest) (*TenantConfigSet, error)
+	ListTenantConfigs(context.Context, *ListTenantConfigsRequest) (*ListTenantConfigsResponse, error)
 	// UpdateTenantConfig 覆盖可变字段（name、status、value、remark）。
 	// config_key、value_type 与 tenant_id 创建后不可变，在输入中被忽略。
 	// 跨租户或已软删目标返回 NOT_FOUND。
-	UpdateTenantConfig(context.Context, *UpdateTenantConfigRequest) (*TenantConfig, error)
+	UpdateTenantConfig(context.Context, *UpdateTenantConfigRequest) (*UpdateTenantConfigResponse, error)
 	// DeleteTenantConfig 软删除租户配置（deleted_at 置位）。跨租户或已
 	// 软删目标返回 NOT_FOUND（RLS 天然不可见）。软删后租户内 config_key
 	// 可复用。
-	DeleteTenantConfig(context.Context, *DeleteTenantConfigRequest) (*emptypb.Empty, error)
+	DeleteTenantConfig(context.Context, *DeleteTenantConfigRequest) (*DeleteTenantConfigResponse, error)
 	mustEmbedUnimplementedTenantConfigServiceServer()
 }
 
@@ -507,19 +506,19 @@ type TenantConfigServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedTenantConfigServiceServer struct{}
 
-func (UnimplementedTenantConfigServiceServer) CreateTenantConfig(context.Context, *CreateTenantConfigRequest) (*TenantConfig, error) {
+func (UnimplementedTenantConfigServiceServer) CreateTenantConfig(context.Context, *CreateTenantConfigRequest) (*CreateTenantConfigResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateTenantConfig not implemented")
 }
-func (UnimplementedTenantConfigServiceServer) GetTenantConfig(context.Context, *GetTenantConfigRequest) (*TenantConfig, error) {
+func (UnimplementedTenantConfigServiceServer) GetTenantConfig(context.Context, *GetTenantConfigRequest) (*GetTenantConfigResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetTenantConfig not implemented")
 }
-func (UnimplementedTenantConfigServiceServer) ListTenantConfigs(context.Context, *ListTenantConfigsRequest) (*TenantConfigSet, error) {
+func (UnimplementedTenantConfigServiceServer) ListTenantConfigs(context.Context, *ListTenantConfigsRequest) (*ListTenantConfigsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListTenantConfigs not implemented")
 }
-func (UnimplementedTenantConfigServiceServer) UpdateTenantConfig(context.Context, *UpdateTenantConfigRequest) (*TenantConfig, error) {
+func (UnimplementedTenantConfigServiceServer) UpdateTenantConfig(context.Context, *UpdateTenantConfigRequest) (*UpdateTenantConfigResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method UpdateTenantConfig not implemented")
 }
-func (UnimplementedTenantConfigServiceServer) DeleteTenantConfig(context.Context, *DeleteTenantConfigRequest) (*emptypb.Empty, error) {
+func (UnimplementedTenantConfigServiceServer) DeleteTenantConfig(context.Context, *DeleteTenantConfigRequest) (*DeleteTenantConfigResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteTenantConfig not implemented")
 }
 func (UnimplementedTenantConfigServiceServer) mustEmbedUnimplementedTenantConfigServiceServer() {}
@@ -694,20 +693,20 @@ type FeatureFlagServiceClient interface {
 	// 冲突返回 ALREADY_EXISTS；name/flag_key 必填（TrimSpace 后落库，长度
 	// 按 trim 后计），description/remark 各不超过 512。tenant_id 不取请求
 	// 值；id、created_by/updated_by 与时间戳在输入中被忽略。
-	CreateFeatureFlag(ctx context.Context, in *CreateFeatureFlagRequest, opts ...grpc.CallOption) (*FeatureFlag, error)
+	CreateFeatureFlag(ctx context.Context, in *CreateFeatureFlagRequest, opts ...grpc.CallOption) (*CreateFeatureFlagResponse, error)
 	// GetFeatureFlag 按 id 查询单个功能开关。跨租户不可见等同不存在
 	//（NOT_FOUND）；已软删同样返回 NOT_FOUND。
-	GetFeatureFlag(ctx context.Context, in *GetFeatureFlagRequest, opts ...grpc.CallOption) (*FeatureFlag, error)
+	GetFeatureFlag(ctx context.Context, in *GetFeatureFlagRequest, opts ...grpc.CallOption) (*GetFeatureFlagResponse, error)
 	// ListFeatureFlags 按动态查询协议返回一页功能开关（仅本租户可见）。
 	// 协议错误返回 INVALID_ARGUMENT。
-	ListFeatureFlags(ctx context.Context, in *ListFeatureFlagsRequest, opts ...grpc.CallOption) (*FeatureFlagSet, error)
+	ListFeatureFlags(ctx context.Context, in *ListFeatureFlagsRequest, opts ...grpc.CallOption) (*ListFeatureFlagsResponse, error)
 	// UpdateFeatureFlag 覆盖可变字段（name、description、is_enabled、
 	// remark、status）。flag_key 与 tenant_id 创建后不可变，在输入中被
 	// 忽略。跨租户或已软删目标返回 NOT_FOUND。
-	UpdateFeatureFlag(ctx context.Context, in *UpdateFeatureFlagRequest, opts ...grpc.CallOption) (*FeatureFlag, error)
+	UpdateFeatureFlag(ctx context.Context, in *UpdateFeatureFlagRequest, opts ...grpc.CallOption) (*UpdateFeatureFlagResponse, error)
 	// DeleteFeatureFlag 软删除功能开关（deleted_at 置位）。跨租户或已软删
 	// 目标返回 NOT_FOUND（RLS 天然不可见）。软删后租户内 flag_key 可复用。
-	DeleteFeatureFlag(ctx context.Context, in *DeleteFeatureFlagRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	DeleteFeatureFlag(ctx context.Context, in *DeleteFeatureFlagRequest, opts ...grpc.CallOption) (*DeleteFeatureFlagResponse, error)
 }
 
 type featureFlagServiceClient struct {
@@ -718,9 +717,9 @@ func NewFeatureFlagServiceClient(cc grpc.ClientConnInterface) FeatureFlagService
 	return &featureFlagServiceClient{cc}
 }
 
-func (c *featureFlagServiceClient) CreateFeatureFlag(ctx context.Context, in *CreateFeatureFlagRequest, opts ...grpc.CallOption) (*FeatureFlag, error) {
+func (c *featureFlagServiceClient) CreateFeatureFlag(ctx context.Context, in *CreateFeatureFlagRequest, opts ...grpc.CallOption) (*CreateFeatureFlagResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(FeatureFlag)
+	out := new(CreateFeatureFlagResponse)
 	err := c.cc.Invoke(ctx, FeatureFlagService_CreateFeatureFlag_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -728,9 +727,9 @@ func (c *featureFlagServiceClient) CreateFeatureFlag(ctx context.Context, in *Cr
 	return out, nil
 }
 
-func (c *featureFlagServiceClient) GetFeatureFlag(ctx context.Context, in *GetFeatureFlagRequest, opts ...grpc.CallOption) (*FeatureFlag, error) {
+func (c *featureFlagServiceClient) GetFeatureFlag(ctx context.Context, in *GetFeatureFlagRequest, opts ...grpc.CallOption) (*GetFeatureFlagResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(FeatureFlag)
+	out := new(GetFeatureFlagResponse)
 	err := c.cc.Invoke(ctx, FeatureFlagService_GetFeatureFlag_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -738,9 +737,9 @@ func (c *featureFlagServiceClient) GetFeatureFlag(ctx context.Context, in *GetFe
 	return out, nil
 }
 
-func (c *featureFlagServiceClient) ListFeatureFlags(ctx context.Context, in *ListFeatureFlagsRequest, opts ...grpc.CallOption) (*FeatureFlagSet, error) {
+func (c *featureFlagServiceClient) ListFeatureFlags(ctx context.Context, in *ListFeatureFlagsRequest, opts ...grpc.CallOption) (*ListFeatureFlagsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(FeatureFlagSet)
+	out := new(ListFeatureFlagsResponse)
 	err := c.cc.Invoke(ctx, FeatureFlagService_ListFeatureFlags_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -748,9 +747,9 @@ func (c *featureFlagServiceClient) ListFeatureFlags(ctx context.Context, in *Lis
 	return out, nil
 }
 
-func (c *featureFlagServiceClient) UpdateFeatureFlag(ctx context.Context, in *UpdateFeatureFlagRequest, opts ...grpc.CallOption) (*FeatureFlag, error) {
+func (c *featureFlagServiceClient) UpdateFeatureFlag(ctx context.Context, in *UpdateFeatureFlagRequest, opts ...grpc.CallOption) (*UpdateFeatureFlagResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(FeatureFlag)
+	out := new(UpdateFeatureFlagResponse)
 	err := c.cc.Invoke(ctx, FeatureFlagService_UpdateFeatureFlag_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -758,9 +757,9 @@ func (c *featureFlagServiceClient) UpdateFeatureFlag(ctx context.Context, in *Up
 	return out, nil
 }
 
-func (c *featureFlagServiceClient) DeleteFeatureFlag(ctx context.Context, in *DeleteFeatureFlagRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+func (c *featureFlagServiceClient) DeleteFeatureFlag(ctx context.Context, in *DeleteFeatureFlagRequest, opts ...grpc.CallOption) (*DeleteFeatureFlagResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(emptypb.Empty)
+	out := new(DeleteFeatureFlagResponse)
 	err := c.cc.Invoke(ctx, FeatureFlagService_DeleteFeatureFlag_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -789,20 +788,20 @@ type FeatureFlagServiceServer interface {
 	// 冲突返回 ALREADY_EXISTS；name/flag_key 必填（TrimSpace 后落库，长度
 	// 按 trim 后计），description/remark 各不超过 512。tenant_id 不取请求
 	// 值；id、created_by/updated_by 与时间戳在输入中被忽略。
-	CreateFeatureFlag(context.Context, *CreateFeatureFlagRequest) (*FeatureFlag, error)
+	CreateFeatureFlag(context.Context, *CreateFeatureFlagRequest) (*CreateFeatureFlagResponse, error)
 	// GetFeatureFlag 按 id 查询单个功能开关。跨租户不可见等同不存在
 	//（NOT_FOUND）；已软删同样返回 NOT_FOUND。
-	GetFeatureFlag(context.Context, *GetFeatureFlagRequest) (*FeatureFlag, error)
+	GetFeatureFlag(context.Context, *GetFeatureFlagRequest) (*GetFeatureFlagResponse, error)
 	// ListFeatureFlags 按动态查询协议返回一页功能开关（仅本租户可见）。
 	// 协议错误返回 INVALID_ARGUMENT。
-	ListFeatureFlags(context.Context, *ListFeatureFlagsRequest) (*FeatureFlagSet, error)
+	ListFeatureFlags(context.Context, *ListFeatureFlagsRequest) (*ListFeatureFlagsResponse, error)
 	// UpdateFeatureFlag 覆盖可变字段（name、description、is_enabled、
 	// remark、status）。flag_key 与 tenant_id 创建后不可变，在输入中被
 	// 忽略。跨租户或已软删目标返回 NOT_FOUND。
-	UpdateFeatureFlag(context.Context, *UpdateFeatureFlagRequest) (*FeatureFlag, error)
+	UpdateFeatureFlag(context.Context, *UpdateFeatureFlagRequest) (*UpdateFeatureFlagResponse, error)
 	// DeleteFeatureFlag 软删除功能开关（deleted_at 置位）。跨租户或已软删
 	// 目标返回 NOT_FOUND（RLS 天然不可见）。软删后租户内 flag_key 可复用。
-	DeleteFeatureFlag(context.Context, *DeleteFeatureFlagRequest) (*emptypb.Empty, error)
+	DeleteFeatureFlag(context.Context, *DeleteFeatureFlagRequest) (*DeleteFeatureFlagResponse, error)
 	mustEmbedUnimplementedFeatureFlagServiceServer()
 }
 
@@ -813,19 +812,19 @@ type FeatureFlagServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedFeatureFlagServiceServer struct{}
 
-func (UnimplementedFeatureFlagServiceServer) CreateFeatureFlag(context.Context, *CreateFeatureFlagRequest) (*FeatureFlag, error) {
+func (UnimplementedFeatureFlagServiceServer) CreateFeatureFlag(context.Context, *CreateFeatureFlagRequest) (*CreateFeatureFlagResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateFeatureFlag not implemented")
 }
-func (UnimplementedFeatureFlagServiceServer) GetFeatureFlag(context.Context, *GetFeatureFlagRequest) (*FeatureFlag, error) {
+func (UnimplementedFeatureFlagServiceServer) GetFeatureFlag(context.Context, *GetFeatureFlagRequest) (*GetFeatureFlagResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetFeatureFlag not implemented")
 }
-func (UnimplementedFeatureFlagServiceServer) ListFeatureFlags(context.Context, *ListFeatureFlagsRequest) (*FeatureFlagSet, error) {
+func (UnimplementedFeatureFlagServiceServer) ListFeatureFlags(context.Context, *ListFeatureFlagsRequest) (*ListFeatureFlagsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListFeatureFlags not implemented")
 }
-func (UnimplementedFeatureFlagServiceServer) UpdateFeatureFlag(context.Context, *UpdateFeatureFlagRequest) (*FeatureFlag, error) {
+func (UnimplementedFeatureFlagServiceServer) UpdateFeatureFlag(context.Context, *UpdateFeatureFlagRequest) (*UpdateFeatureFlagResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method UpdateFeatureFlag not implemented")
 }
-func (UnimplementedFeatureFlagServiceServer) DeleteFeatureFlag(context.Context, *DeleteFeatureFlagRequest) (*emptypb.Empty, error) {
+func (UnimplementedFeatureFlagServiceServer) DeleteFeatureFlag(context.Context, *DeleteFeatureFlagRequest) (*DeleteFeatureFlagResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteFeatureFlag not implemented")
 }
 func (UnimplementedFeatureFlagServiceServer) mustEmbedUnimplementedFeatureFlagServiceServer() {}
@@ -1004,20 +1003,20 @@ type TranslationServiceClient interface {
 	// ≤10，value 必填（TrimSpace 后非空，落库 trim 后的值），remark ≤512。
 	// tenant_id 不取请求值；id、created_by/updated_by 与时间戳在输入中被
 	// 忽略。
-	CreateTranslation(ctx context.Context, in *CreateTranslationRequest, opts ...grpc.CallOption) (*Translation, error)
+	CreateTranslation(ctx context.Context, in *CreateTranslationRequest, opts ...grpc.CallOption) (*CreateTranslationResponse, error)
 	// GetTranslation 按 id 查询单个翻译。跨租户不可见等同不存在
 	//（NOT_FOUND）；已软删同样返回 NOT_FOUND。
-	GetTranslation(ctx context.Context, in *GetTranslationRequest, opts ...grpc.CallOption) (*Translation, error)
+	GetTranslation(ctx context.Context, in *GetTranslationRequest, opts ...grpc.CallOption) (*GetTranslationResponse, error)
 	// ListTranslations 按动态查询协议返回一页翻译（仅本租户可见）。
 	// 协议错误返回 INVALID_ARGUMENT。
-	ListTranslations(ctx context.Context, in *ListTranslationsRequest, opts ...grpc.CallOption) (*TranslationSet, error)
+	ListTranslations(ctx context.Context, in *ListTranslationsRequest, opts ...grpc.CallOption) (*ListTranslationsResponse, error)
 	// UpdateTranslation 覆盖可变字段（status、value、remark）。table_name、
 	// row_id、column_name、locale 与 tenant_id 创建后不可变，在输入中被
 	// 忽略。跨租户或已软删目标返回 NOT_FOUND。
-	UpdateTranslation(ctx context.Context, in *UpdateTranslationRequest, opts ...grpc.CallOption) (*Translation, error)
+	UpdateTranslation(ctx context.Context, in *UpdateTranslationRequest, opts ...grpc.CallOption) (*UpdateTranslationResponse, error)
 	// DeleteTranslation 软删除翻译（deleted_at 置位）。跨租户或已软删目标
 	// 返回 NOT_FOUND（RLS 天然不可见）。软删后同一身份四元组可复用。
-	DeleteTranslation(ctx context.Context, in *DeleteTranslationRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	DeleteTranslation(ctx context.Context, in *DeleteTranslationRequest, opts ...grpc.CallOption) (*DeleteTranslationResponse, error)
 }
 
 type translationServiceClient struct {
@@ -1028,9 +1027,9 @@ func NewTranslationServiceClient(cc grpc.ClientConnInterface) TranslationService
 	return &translationServiceClient{cc}
 }
 
-func (c *translationServiceClient) CreateTranslation(ctx context.Context, in *CreateTranslationRequest, opts ...grpc.CallOption) (*Translation, error) {
+func (c *translationServiceClient) CreateTranslation(ctx context.Context, in *CreateTranslationRequest, opts ...grpc.CallOption) (*CreateTranslationResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(Translation)
+	out := new(CreateTranslationResponse)
 	err := c.cc.Invoke(ctx, TranslationService_CreateTranslation_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -1038,9 +1037,9 @@ func (c *translationServiceClient) CreateTranslation(ctx context.Context, in *Cr
 	return out, nil
 }
 
-func (c *translationServiceClient) GetTranslation(ctx context.Context, in *GetTranslationRequest, opts ...grpc.CallOption) (*Translation, error) {
+func (c *translationServiceClient) GetTranslation(ctx context.Context, in *GetTranslationRequest, opts ...grpc.CallOption) (*GetTranslationResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(Translation)
+	out := new(GetTranslationResponse)
 	err := c.cc.Invoke(ctx, TranslationService_GetTranslation_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -1048,9 +1047,9 @@ func (c *translationServiceClient) GetTranslation(ctx context.Context, in *GetTr
 	return out, nil
 }
 
-func (c *translationServiceClient) ListTranslations(ctx context.Context, in *ListTranslationsRequest, opts ...grpc.CallOption) (*TranslationSet, error) {
+func (c *translationServiceClient) ListTranslations(ctx context.Context, in *ListTranslationsRequest, opts ...grpc.CallOption) (*ListTranslationsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(TranslationSet)
+	out := new(ListTranslationsResponse)
 	err := c.cc.Invoke(ctx, TranslationService_ListTranslations_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -1058,9 +1057,9 @@ func (c *translationServiceClient) ListTranslations(ctx context.Context, in *Lis
 	return out, nil
 }
 
-func (c *translationServiceClient) UpdateTranslation(ctx context.Context, in *UpdateTranslationRequest, opts ...grpc.CallOption) (*Translation, error) {
+func (c *translationServiceClient) UpdateTranslation(ctx context.Context, in *UpdateTranslationRequest, opts ...grpc.CallOption) (*UpdateTranslationResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(Translation)
+	out := new(UpdateTranslationResponse)
 	err := c.cc.Invoke(ctx, TranslationService_UpdateTranslation_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -1068,9 +1067,9 @@ func (c *translationServiceClient) UpdateTranslation(ctx context.Context, in *Up
 	return out, nil
 }
 
-func (c *translationServiceClient) DeleteTranslation(ctx context.Context, in *DeleteTranslationRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+func (c *translationServiceClient) DeleteTranslation(ctx context.Context, in *DeleteTranslationRequest, opts ...grpc.CallOption) (*DeleteTranslationResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(emptypb.Empty)
+	out := new(DeleteTranslationResponse)
 	err := c.cc.Invoke(ctx, TranslationService_DeleteTranslation_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -1103,20 +1102,20 @@ type TranslationServiceServer interface {
 	// ≤10，value 必填（TrimSpace 后非空，落库 trim 后的值），remark ≤512。
 	// tenant_id 不取请求值；id、created_by/updated_by 与时间戳在输入中被
 	// 忽略。
-	CreateTranslation(context.Context, *CreateTranslationRequest) (*Translation, error)
+	CreateTranslation(context.Context, *CreateTranslationRequest) (*CreateTranslationResponse, error)
 	// GetTranslation 按 id 查询单个翻译。跨租户不可见等同不存在
 	//（NOT_FOUND）；已软删同样返回 NOT_FOUND。
-	GetTranslation(context.Context, *GetTranslationRequest) (*Translation, error)
+	GetTranslation(context.Context, *GetTranslationRequest) (*GetTranslationResponse, error)
 	// ListTranslations 按动态查询协议返回一页翻译（仅本租户可见）。
 	// 协议错误返回 INVALID_ARGUMENT。
-	ListTranslations(context.Context, *ListTranslationsRequest) (*TranslationSet, error)
+	ListTranslations(context.Context, *ListTranslationsRequest) (*ListTranslationsResponse, error)
 	// UpdateTranslation 覆盖可变字段（status、value、remark）。table_name、
 	// row_id、column_name、locale 与 tenant_id 创建后不可变，在输入中被
 	// 忽略。跨租户或已软删目标返回 NOT_FOUND。
-	UpdateTranslation(context.Context, *UpdateTranslationRequest) (*Translation, error)
+	UpdateTranslation(context.Context, *UpdateTranslationRequest) (*UpdateTranslationResponse, error)
 	// DeleteTranslation 软删除翻译（deleted_at 置位）。跨租户或已软删目标
 	// 返回 NOT_FOUND（RLS 天然不可见）。软删后同一身份四元组可复用。
-	DeleteTranslation(context.Context, *DeleteTranslationRequest) (*emptypb.Empty, error)
+	DeleteTranslation(context.Context, *DeleteTranslationRequest) (*DeleteTranslationResponse, error)
 	mustEmbedUnimplementedTranslationServiceServer()
 }
 
@@ -1127,19 +1126,19 @@ type TranslationServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedTranslationServiceServer struct{}
 
-func (UnimplementedTranslationServiceServer) CreateTranslation(context.Context, *CreateTranslationRequest) (*Translation, error) {
+func (UnimplementedTranslationServiceServer) CreateTranslation(context.Context, *CreateTranslationRequest) (*CreateTranslationResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateTranslation not implemented")
 }
-func (UnimplementedTranslationServiceServer) GetTranslation(context.Context, *GetTranslationRequest) (*Translation, error) {
+func (UnimplementedTranslationServiceServer) GetTranslation(context.Context, *GetTranslationRequest) (*GetTranslationResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetTranslation not implemented")
 }
-func (UnimplementedTranslationServiceServer) ListTranslations(context.Context, *ListTranslationsRequest) (*TranslationSet, error) {
+func (UnimplementedTranslationServiceServer) ListTranslations(context.Context, *ListTranslationsRequest) (*ListTranslationsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListTranslations not implemented")
 }
-func (UnimplementedTranslationServiceServer) UpdateTranslation(context.Context, *UpdateTranslationRequest) (*Translation, error) {
+func (UnimplementedTranslationServiceServer) UpdateTranslation(context.Context, *UpdateTranslationRequest) (*UpdateTranslationResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method UpdateTranslation not implemented")
 }
-func (UnimplementedTranslationServiceServer) DeleteTranslation(context.Context, *DeleteTranslationRequest) (*emptypb.Empty, error) {
+func (UnimplementedTranslationServiceServer) DeleteTranslation(context.Context, *DeleteTranslationRequest) (*DeleteTranslationResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteTranslation not implemented")
 }
 func (UnimplementedTranslationServiceServer) mustEmbedUnimplementedTranslationServiceServer() {}

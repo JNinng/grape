@@ -964,7 +964,7 @@ describe('ReplayPage four-facet evidence view', () => {
   it('shows_a_permission_message_for_the_backend_denied_reason', async () => {
     // 后端权限拒绝 reason 为 PERM_ACCESS_DENIED：浮层给友好「无权限」文案，
     // 不透出原始英文 reason。
-    mockLoadChunkDetail.mockRejectedValue(new ApiError('permission denied', 'PERM_ACCESS_DENIED'))
+    mockLoadChunkDetail.mockRejectedValue(new ApiError('permission denied', 'ERROR_REASON_PERM_ACCESS_DENIED'))
     const user = userEvent.setup()
     renderReplay()
     await screen.findByText('answer')

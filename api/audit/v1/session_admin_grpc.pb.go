@@ -11,7 +11,6 @@ import (
 	grpc "google.golang.org/grpc"
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
-	emptypb "google.golang.org/protobuf/types/known/emptypb"
 )
 
 // This is a compile-time assertion to ensure that this generated file
@@ -38,10 +37,10 @@ type SessionAdminServiceClient interface {
 	// ListSessions 按动态查询协议返回一页租户内会话（更新时间倒序缺省）。
 	// 过滤表达式非法、字段未知、操作符不允许、条件冲突、跨表游标均返回
 	// INVALID_ARGUMENT。
-	ListSessions(ctx context.Context, in *ListSessionsRequest, opts ...grpc.CallOption) (*SessionAdminSet, error)
+	ListSessions(ctx context.Context, in *ListSessionsRequest, opts ...grpc.CallOption) (*ListSessionsResponse, error)
 	// RevokeSession 按租户内会话 ID 主动撤销（幂等）：已撤销、已过期被清理
 	// 或不存在的会话同样返回成功，不泄露存在性。
-	RevokeSession(ctx context.Context, in *RevokeSessionRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	RevokeSession(ctx context.Context, in *RevokeSessionRequest, opts ...grpc.CallOption) (*RevokeSessionResponse, error)
 }
 
 type sessionAdminServiceClient struct {
@@ -52,9 +51,9 @@ func NewSessionAdminServiceClient(cc grpc.ClientConnInterface) SessionAdminServi
 	return &sessionAdminServiceClient{cc}
 }
 
-func (c *sessionAdminServiceClient) ListSessions(ctx context.Context, in *ListSessionsRequest, opts ...grpc.CallOption) (*SessionAdminSet, error) {
+func (c *sessionAdminServiceClient) ListSessions(ctx context.Context, in *ListSessionsRequest, opts ...grpc.CallOption) (*ListSessionsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(SessionAdminSet)
+	out := new(ListSessionsResponse)
 	err := c.cc.Invoke(ctx, SessionAdminService_ListSessions_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -62,9 +61,9 @@ func (c *sessionAdminServiceClient) ListSessions(ctx context.Context, in *ListSe
 	return out, nil
 }
 
-func (c *sessionAdminServiceClient) RevokeSession(ctx context.Context, in *RevokeSessionRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+func (c *sessionAdminServiceClient) RevokeSession(ctx context.Context, in *RevokeSessionRequest, opts ...grpc.CallOption) (*RevokeSessionResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(emptypb.Empty)
+	out := new(RevokeSessionResponse)
 	err := c.cc.Invoke(ctx, SessionAdminService_RevokeSession_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -86,10 +85,10 @@ type SessionAdminServiceServer interface {
 	// ListSessions 按动态查询协议返回一页租户内会话（更新时间倒序缺省）。
 	// 过滤表达式非法、字段未知、操作符不允许、条件冲突、跨表游标均返回
 	// INVALID_ARGUMENT。
-	ListSessions(context.Context, *ListSessionsRequest) (*SessionAdminSet, error)
+	ListSessions(context.Context, *ListSessionsRequest) (*ListSessionsResponse, error)
 	// RevokeSession 按租户内会话 ID 主动撤销（幂等）：已撤销、已过期被清理
 	// 或不存在的会话同样返回成功，不泄露存在性。
-	RevokeSession(context.Context, *RevokeSessionRequest) (*emptypb.Empty, error)
+	RevokeSession(context.Context, *RevokeSessionRequest) (*RevokeSessionResponse, error)
 	mustEmbedUnimplementedSessionAdminServiceServer()
 }
 
@@ -100,10 +99,10 @@ type SessionAdminServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedSessionAdminServiceServer struct{}
 
-func (UnimplementedSessionAdminServiceServer) ListSessions(context.Context, *ListSessionsRequest) (*SessionAdminSet, error) {
+func (UnimplementedSessionAdminServiceServer) ListSessions(context.Context, *ListSessionsRequest) (*ListSessionsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListSessions not implemented")
 }
-func (UnimplementedSessionAdminServiceServer) RevokeSession(context.Context, *RevokeSessionRequest) (*emptypb.Empty, error) {
+func (UnimplementedSessionAdminServiceServer) RevokeSession(context.Context, *RevokeSessionRequest) (*RevokeSessionResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method RevokeSession not implemented")
 }
 func (UnimplementedSessionAdminServiceServer) mustEmbedUnimplementedSessionAdminServiceServer() {}

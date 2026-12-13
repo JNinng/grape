@@ -24,7 +24,7 @@ func NewPermissionService(uc *biz.PermissionUsecase) *PermissionService {
 // GetMyPermissions 返回当前认证用户持有的全部功能权限码（去重升序）。
 // 用户无效（会话存续期间被禁用/删除）时返回空集合——判定函数对无效
 // 用户恒返回不持有，空集是正常返回而非错误。
-func (s *PermissionService) GetMyPermissions(ctx context.Context, req *permv1.GetMyPermissionsRequest) (*permv1.GetMyPermissionsReply, error) {
+func (s *PermissionService) GetMyPermissions(ctx context.Context, req *permv1.GetMyPermissionsRequest) (*permv1.GetMyPermissionsResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -36,5 +36,5 @@ func (s *PermissionService) GetMyPermissions(ctx context.Context, req *permv1.Ge
 	if codes == nil {
 		codes = []string{}
 	}
-	return &permv1.GetMyPermissionsReply{Codes: codes}, nil
+	return &permv1.GetMyPermissionsResponse{Codes: codes}, nil
 }

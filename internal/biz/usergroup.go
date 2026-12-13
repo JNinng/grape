@@ -15,11 +15,11 @@ import (
 
 var (
 	// ErrUserGroupNotFound 表示目标用户组不存在（含跨租户不可见：RLS 之外等同不存在）。
-	ErrUserGroupNotFound = kratoserrors.NotFound(v1.ErrorReason_USER_GROUP_NOT_FOUND.String(), "user group not found")
+	ErrUserGroupNotFound = kratoserrors.NotFound(v1.ErrorReason_ERROR_REASON_USER_GROUP_NOT_FOUND.String(), "user group not found")
 	// ErrUserGroupInvalidArgument 表示用户组请求参数非法（成员引用未知用户等）。
-	ErrUserGroupInvalidArgument = kratoserrors.BadRequest(v1.ErrorReason_USER_GROUP_INVALID_ARGUMENT.String(), "invalid user group argument")
+	ErrUserGroupInvalidArgument = kratoserrors.BadRequest(v1.ErrorReason_ERROR_REASON_USER_GROUP_INVALID_ARGUMENT.String(), "invalid user group argument")
 	// ErrUserGroupAlreadyExists 表示租户内组编码/组名唯一约束冲突（未删除用户组间）。
-	ErrUserGroupAlreadyExists = kratoserrors.Conflict(v1.ErrorReason_USER_GROUP_ALREADY_EXISTS.String(), "user group already exists")
+	ErrUserGroupAlreadyExists = kratoserrors.Conflict(v1.ErrorReason_ERROR_REASON_USER_GROUP_ALREADY_EXISTS.String(), "user group already exists")
 )
 
 // UserGroup 是用户组领域模型。用户组是租户内资源：租户边界由存储层 RLS

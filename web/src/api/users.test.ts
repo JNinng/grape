@@ -60,14 +60,16 @@ describe('createUser', () => {
   it('posts_the_whole_request_message_and_parses_the_protojson_user', async () => {
     fetchMock.mockResolvedValue(
       jsonResponse(200, {
-        id: '11',
-        status: 1,
-        name: 'bob',
-        nickname: 'Bob',
-        locale: 'zh-CN',
-        createdBy: '7',
-        updatedBy: '7',
-        createdAt: '2026-01-01T00:00:00Z',
+        user: {
+          id: '11',
+          status: 1,
+          name: 'bob',
+          nickname: 'Bob',
+          locale: 'zh-CN',
+          createdBy: '7',
+          updatedBy: '7',
+          createdAt: '2026-01-01T00:00:00Z',
+        },
       }),
     )
 
@@ -84,7 +86,7 @@ describe('createUser', () => {
   })
 
   it('omits_unset_optional_fields_from_the_nested_user', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, { id: '1' }))
+    fetchMock.mockResolvedValue(jsonResponse(200, { user: { id: '1' } }))
 
     await createUser(
       { name: 'bob', nickname: 'Bob', email: 'b@x.io', remark: undefined, locale: 'zh-CN' },
@@ -98,7 +100,7 @@ describe('createUser', () => {
   })
 
   it('passes_the_selected_ownership_triple_to_the_nested_user', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, { id: '1' }))
+    fetchMock.mockResolvedValue(jsonResponse(200, { user: { id: '1' } }))
 
     await createUser(
       { name: 'bob', nickname: 'Bob', ownerUserId: '7', ownerDeptId: '3', ownerUserGroupId: '5' },
@@ -124,11 +126,13 @@ describe('fetchUser', () => {
   it('gets_the_user_by_id_path', async () => {
     fetchMock.mockResolvedValue(
       jsonResponse(200, {
-        id: '42',
-        name: 'carol',
-        nickname: 'Carol',
-        locale: 'zh-CN',
-        ownerDeptId: '3',
+        user: {
+          id: '42',
+          name: 'carol',
+          nickname: 'Carol',
+          locale: 'zh-CN',
+          ownerDeptId: '3',
+        },
       }),
     )
 
@@ -204,7 +208,9 @@ describe('listUsers', () => {
 
 describe('updateUser', () => {
   it('puts_the_user_message_with_required_status', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, { id: '1', status: 0, name: 'bob', nickname: 'Bob', locale: 'zh-CN' }))
+    fetchMock.mockResolvedValue(
+      jsonResponse(200, { user: { id: '1', status: 0, name: 'bob', nickname: 'Bob', locale: 'zh-CN' } }),
+    )
 
     const user = await updateUser({ id: '1', status: 0, name: 'bob', nickname: 'Bob' })
 
@@ -283,7 +289,7 @@ describe('assignRoles', () => {
 
 describe('transferUserOwner', () => {
   it('posts_the_full_triple_with_present_ids', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, { id: '1', ownerDeptId: '3', locale: 'zh-CN' }))
+    fetchMock.mockResolvedValue(jsonResponse(200, { user: { id: '1', ownerDeptId: '3', locale: 'zh-CN' } }))
 
     const user = await transferUserOwner('1', {
       ownerUserId: '8',
@@ -301,7 +307,7 @@ describe('transferUserOwner', () => {
   })
 
   it('keeps_explicit_nulls_so_unset_fields_clear_the_ownership', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, { id: '1', locale: 'zh-CN' }))
+    fetchMock.mockResolvedValue(jsonResponse(200, { user: { id: '1', locale: 'zh-CN' } }))
 
     await transferUserOwner('1', { ownerUserId: null })
 
@@ -319,7 +325,7 @@ describe('transferUserOwner', () => {
 
 describe('my profile', () => {
   it('gets_the_profile_without_a_user_id', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, { id: '11', name: 'alice', nickname: 'Alice', locale: 'zh-CN' }))
+    fetchMock.mockResolvedValue(jsonResponse(200, { user: { id: '11', name: 'alice', nickname: 'Alice', locale: 'zh-CN' } }))
 
     const user = await getMyProfile()
 
@@ -329,7 +335,7 @@ describe('my profile', () => {
   })
 
   it('puts_the_editable_fields_and_omits_blank_optionals', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, { id: '11', nickname: 'Alice', locale: 'zh-CN' }))
+    fetchMock.mockResolvedValue(jsonResponse(200, { user: { id: '11', nickname: 'Alice', locale: 'zh-CN' } }))
 
     await updateMyProfile({ nickname: 'Alice', email: undefined, phone: undefined, remark: 'note', locale: 'zh-CN' })
 
@@ -354,12 +360,12 @@ describe('my profile', () => {
 
   it('surfaces_the_password_mismatch_reason', async () => {
     fetchMock.mockResolvedValue(
-      jsonResponse(400, { reason: 'USER_PASSWORD_MISMATCH', message: 'password mismatch' }),
+      jsonResponse(400, { reason: 'ERROR_REASON_USER_PASSWORD_MISMATCH', message: 'password mismatch' }),
     )
 
     await expect(changeMyPassword('wrong-pass', 'new-pass')).rejects.toMatchObject({
       message: 'password mismatch',
-      reason: 'USER_PASSWORD_MISMATCH',
+      reason: 'ERROR_REASON_USER_PASSWORD_MISMATCH',
     })
   })
 })

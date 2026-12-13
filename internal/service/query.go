@@ -27,7 +27,7 @@ func NewQueryService(uc *biz.QueryUsecase) *QueryService {
 
 // GetListSchema 返回资源的 List 能力 schema。schema 是确定性纯函数，
 // 内容 hash 可作 ETag；资源未收录映射为 INVALID_ARGUMENT。
-func (s *QueryService) GetListSchema(ctx context.Context, req *queryv1.GetListSchemaRequest) (*queryv1.ListSchema, error) {
+func (s *QueryService) GetListSchema(ctx context.Context, req *queryv1.GetListSchemaRequest) (*queryv1.GetListSchemaResponse, error) {
 	if _, err := authOf(ctx); err != nil {
 		return nil, err
 	}
@@ -40,7 +40,7 @@ func (s *QueryService) GetListSchema(ctx context.Context, req *queryv1.GetListSc
 
 // toProtoListSchema 将存储层 schema 契约转换为 DTO。字段键、操作符、枚举名
 // 与展示注解（desc/options）直接透传，前端渲染的唯一事实源是存储层 schema。
-func toProtoListSchema(s dynq.ResourceSchema) (*queryv1.ListSchema, error) {
+func toProtoListSchema(s dynq.ResourceSchema) (*queryv1.GetListSchemaResponse, error) {
 	fields := make([]*queryv1.ListSchemaField, 0, len(s.Fields))
 	for _, f := range s.Fields {
 		pf := &queryv1.ListSchemaField{
@@ -75,7 +75,7 @@ func toProtoListSchema(s dynq.ResourceSchema) (*queryv1.ListSchema, error) {
 	for _, o := range s.DefaultSort {
 		sorts = append(sorts, &queryv1.ListSchemaSort{Field: string(o.Field), Desc: o.Desc})
 	}
-	return &queryv1.ListSchema{
+	return &queryv1.GetListSchemaResponse{
 		Resource:    s.Resource,
 		Hash:        s.Hash(),
 		Fields:      fields,

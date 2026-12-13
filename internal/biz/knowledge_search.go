@@ -22,9 +22,9 @@ import (
 // 后两者由入口层按 ErrEmbedderDisabled / ErrVectorStoreDisabled 判定映射，
 // 用例本身原样透传设施错误。
 var (
-	ErrKnowledgeSearchInvalidArgument = kratoserrors.BadRequest(knowledgev1.ErrorReason_SEARCH_INVALID_ARGUMENT.String(), "invalid knowledge search argument")
-	ErrKnowledgeSearchUnavailable     = kratoserrors.ServiceUnavailable(knowledgev1.ErrorReason_SEARCH_UNAVAILABLE.String(), "knowledge search is unavailable")
-	ErrKnowledgeSearchFailed          = kratoserrors.InternalServer(knowledgev1.ErrorReason_SEARCH_FAILED.String(), "knowledge search failed")
+	ErrKnowledgeSearchInvalidArgument = kratoserrors.BadRequest(knowledgev1.ErrorReason_ERROR_REASON_SEARCH_INVALID_ARGUMENT.String(), "invalid knowledge search argument")
+	ErrKnowledgeSearchUnavailable     = kratoserrors.ServiceUnavailable(knowledgev1.ErrorReason_ERROR_REASON_SEARCH_UNAVAILABLE.String(), "knowledge search is unavailable")
+	ErrKnowledgeSearchFailed          = kratoserrors.InternalServer(knowledgev1.ErrorReason_ERROR_REASON_SEARCH_FAILED.String(), "knowledge search failed")
 )
 
 // 检索入参边界：查询限短（embedding 输入无必要过长）；top_k 缺省 5，

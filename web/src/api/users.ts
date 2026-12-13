@@ -90,7 +90,7 @@ export async function createUser(user: CreateUserInput, password: string): Promi
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as UserDTO
+  return ((await res.json()) as { user: UserDTO }).user
 }
 
 // fetchUser 调用 GET /v1/users/{id}：数据范围不可见等同不存在（404 语义）。
@@ -99,7 +99,7 @@ export async function fetchUser(id: string): Promise<UserDTO> {
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as UserDTO
+  return ((await res.json()) as { user: UserDTO }).user
 }
 
 // listUsers 调用 POST /v1/users/list（body: "query"，Query 消息即体）。
@@ -128,7 +128,7 @@ export async function updateUser(user: UpdateUserInput): Promise<UserDTO> {
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as UserDTO
+  return ((await res.json()) as { user: UserDTO }).user
 }
 
 // setUserPassword 调用 POST /v1/users/password；密码不出现在任何读接口。
@@ -182,7 +182,7 @@ export async function transferUserOwner(id: string, to: OwnerTripleInput): Promi
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as UserDTO
+  return ((await res.json()) as { user: UserDTO }).user
 }
 
 // UpdateMyProfileInput 对齐 user.v1.UpdateMyProfileRequest：覆盖语义，
@@ -201,7 +201,7 @@ export async function getMyProfile(): Promise<UserDTO> {
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as UserDTO
+  return ((await res.json()) as { user: UserDTO }).user
 }
 
 // updateMyProfile 调用 PUT /v1/profile：覆盖当前用户可编辑资料。
@@ -214,7 +214,7 @@ export async function updateMyProfile(input: UpdateMyProfileInput): Promise<User
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as UserDTO
+  return ((await res.json()) as { user: UserDTO }).user
 }
 
 // changeMyPassword 调用 POST /v1/profile/password：先校验当前口令；

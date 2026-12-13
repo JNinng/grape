@@ -9,7 +9,6 @@ package v1
 import (
 	context "context"
 	http "github.com/go-kratos/kratos/v3/transport/http"
-	emptypb "google.golang.org/protobuf/types/known/emptypb"
 )
 
 // This is a compile-time assertion to ensure that this generated file
@@ -30,30 +29,30 @@ type DeptServiceHTTPServer interface {
 	// CreateDept CreateDept 创建部门。parent_id 缺省表示创建根部门；父部门不存在、
 	// 已删除或跨租户返回 INVALID_ARGUMENT；租户内部门名唯一，冲突返回
 	// ALREADY_EXISTS。闭包路径由触发器自动建立。
-	CreateDept(context.Context, *CreateDeptRequest) (*Dept, error)
+	CreateDept(context.Context, *CreateDeptRequest) (*CreateDeptResponse, error)
 	// DeleteDept DeleteDept 软删除部门（deleted_at 置位）。存在未删除的直接子部门时
 	// 拒绝（HAS_CHILDREN），需自叶向根逐层删除；软删除同时移除该部门的
 	// 闭包路径（触发器维护），子树内部关系保留。
-	DeleteDept(context.Context, *DeleteDeptRequest) (*emptypb.Empty, error)
+	DeleteDept(context.Context, *DeleteDeptRequest) (*DeleteDeptResponse, error)
 	// GetDept GetDept 按 id 查询单个部门。跨租户不可见等同不存在（NOT_FOUND）。
-	GetDept(context.Context, *GetDeptRequest) (*Dept, error)
+	GetDept(context.Context, *GetDeptRequest) (*GetDeptResponse, error)
 	// GetDeptTree GetDeptTree 返回租户内全部部门的树形结构。声明在 GetDept 之前：
 	// HTTP 路由按声明顺序注册，静态路径 /v1/depts/tree 必须先于
 	// /v1/depts/{id} 的路径参数路由，否则 "tree" 会被当作 id 解析。
-	GetDeptTree(context.Context, *GetDeptTreeRequest) (*DeptTreeReply, error)
+	GetDeptTree(context.Context, *GetDeptTreeRequest) (*GetDeptTreeResponse, error)
 	// ListDepts ListDepts 按动态查询协议返回一页部门（平铺列表，供检索与分页表格）。
 	// 过滤表达式非法、字段未知、操作符不允许、条件冲突、跨表游标均返回
 	// INVALID_ARGUMENT。树形展示请用 GetDeptTree。
-	ListDepts(context.Context, *ListDeptsRequest) (*DeptSet, error)
+	ListDepts(context.Context, *ListDeptsRequest) (*ListDeptsResponse, error)
 	// MoveDept MoveDept 移动部门到新父级：校验父级有效且不在被移动部门的子树内
 	//（防环），违反返回 INVALID_ARGUMENT；闭包路径由触发器在同一事务内
 	// 重写。parent_id 传 null（缺省）表示移为根部门。
-	MoveDept(context.Context, *MoveDeptRequest) (*Dept, error)
+	MoveDept(context.Context, *MoveDeptRequest) (*MoveDeptResponse, error)
 	// UpdateDept UpdateDept 覆盖可变字段（name、status、parent_id、owner_user_id、
 	// owner_user_group_id）。PUT 覆盖语义：请求须携带完整的可变字段集合；
 	// parent_id 变更等价于移动（校验父级与防环，闭包路径由触发器在同一事务
 	// 内重写；null 表示移为根部门），owner_user_group_id 传 null 表示清空。
-	UpdateDept(context.Context, *UpdateDeptRequest) (*Dept, error)
+	UpdateDept(context.Context, *UpdateDeptRequest) (*UpdateDeptResponse, error)
 }
 
 func RegisterDeptServiceHTTPServer(s *http.Server, srv DeptServiceHTTPServer) {
@@ -81,7 +80,7 @@ func _DeptService_GetDeptTree0_HTTP_Handler(srv DeptServiceHTTPServer) func(ctx 
 		if err != nil {
 			return err
 		}
-		reply := out.(*DeptTreeReply)
+		reply := out.(*GetDeptTreeResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -100,7 +99,7 @@ func _DeptService_CreateDept0_HTTP_Handler(srv DeptServiceHTTPServer) func(ctx h
 		if err != nil {
 			return err
 		}
-		reply := out.(*Dept)
+		reply := out.(*CreateDeptResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -122,7 +121,7 @@ func _DeptService_GetDept0_HTTP_Handler(srv DeptServiceHTTPServer) func(ctx http
 		if err != nil {
 			return err
 		}
-		reply := out.(*Dept)
+		reply := out.(*GetDeptResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -144,7 +143,7 @@ func _DeptService_ListDepts0_HTTP_Handler(srv DeptServiceHTTPServer) func(ctx ht
 		if err != nil {
 			return err
 		}
-		reply := out.(*DeptSet)
+		reply := out.(*ListDeptsResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -166,7 +165,7 @@ func _DeptService_UpdateDept0_HTTP_Handler(srv DeptServiceHTTPServer) func(ctx h
 		if err != nil {
 			return err
 		}
-		reply := out.(*Dept)
+		reply := out.(*UpdateDeptResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -185,7 +184,7 @@ func _DeptService_MoveDept0_HTTP_Handler(srv DeptServiceHTTPServer) func(ctx htt
 		if err != nil {
 			return err
 		}
-		reply := out.(*Dept)
+		reply := out.(*MoveDeptResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -207,7 +206,7 @@ func _DeptService_DeleteDept0_HTTP_Handler(srv DeptServiceHTTPServer) func(ctx h
 		if err != nil {
 			return err
 		}
-		reply := out.(*emptypb.Empty)
+		reply := out.(*DeleteDeptResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -216,30 +215,30 @@ type DeptServiceHTTPClient interface {
 	// CreateDept CreateDept 创建部门。parent_id 缺省表示创建根部门；父部门不存在、
 	// 已删除或跨租户返回 INVALID_ARGUMENT；租户内部门名唯一，冲突返回
 	// ALREADY_EXISTS。闭包路径由触发器自动建立。
-	CreateDept(ctx context.Context, req *CreateDeptRequest, opts ...http.CallOption) (rsp *Dept, err error)
+	CreateDept(ctx context.Context, req *CreateDeptRequest, opts ...http.CallOption) (rsp *CreateDeptResponse, err error)
 	// DeleteDept DeleteDept 软删除部门（deleted_at 置位）。存在未删除的直接子部门时
 	// 拒绝（HAS_CHILDREN），需自叶向根逐层删除；软删除同时移除该部门的
 	// 闭包路径（触发器维护），子树内部关系保留。
-	DeleteDept(ctx context.Context, req *DeleteDeptRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
+	DeleteDept(ctx context.Context, req *DeleteDeptRequest, opts ...http.CallOption) (rsp *DeleteDeptResponse, err error)
 	// GetDept GetDept 按 id 查询单个部门。跨租户不可见等同不存在（NOT_FOUND）。
-	GetDept(ctx context.Context, req *GetDeptRequest, opts ...http.CallOption) (rsp *Dept, err error)
+	GetDept(ctx context.Context, req *GetDeptRequest, opts ...http.CallOption) (rsp *GetDeptResponse, err error)
 	// GetDeptTree GetDeptTree 返回租户内全部部门的树形结构。声明在 GetDept 之前：
 	// HTTP 路由按声明顺序注册，静态路径 /v1/depts/tree 必须先于
 	// /v1/depts/{id} 的路径参数路由，否则 "tree" 会被当作 id 解析。
-	GetDeptTree(ctx context.Context, req *GetDeptTreeRequest, opts ...http.CallOption) (rsp *DeptTreeReply, err error)
+	GetDeptTree(ctx context.Context, req *GetDeptTreeRequest, opts ...http.CallOption) (rsp *GetDeptTreeResponse, err error)
 	// ListDepts ListDepts 按动态查询协议返回一页部门（平铺列表，供检索与分页表格）。
 	// 过滤表达式非法、字段未知、操作符不允许、条件冲突、跨表游标均返回
 	// INVALID_ARGUMENT。树形展示请用 GetDeptTree。
-	ListDepts(ctx context.Context, req *ListDeptsRequest, opts ...http.CallOption) (rsp *DeptSet, err error)
+	ListDepts(ctx context.Context, req *ListDeptsRequest, opts ...http.CallOption) (rsp *ListDeptsResponse, err error)
 	// MoveDept MoveDept 移动部门到新父级：校验父级有效且不在被移动部门的子树内
 	//（防环），违反返回 INVALID_ARGUMENT；闭包路径由触发器在同一事务内
 	// 重写。parent_id 传 null（缺省）表示移为根部门。
-	MoveDept(ctx context.Context, req *MoveDeptRequest, opts ...http.CallOption) (rsp *Dept, err error)
+	MoveDept(ctx context.Context, req *MoveDeptRequest, opts ...http.CallOption) (rsp *MoveDeptResponse, err error)
 	// UpdateDept UpdateDept 覆盖可变字段（name、status、parent_id、owner_user_id、
 	// owner_user_group_id）。PUT 覆盖语义：请求须携带完整的可变字段集合；
 	// parent_id 变更等价于移动（校验父级与防环，闭包路径由触发器在同一事务
 	// 内重写；null 表示移为根部门），owner_user_group_id 传 null 表示清空。
-	UpdateDept(ctx context.Context, req *UpdateDeptRequest, opts ...http.CallOption) (rsp *Dept, err error)
+	UpdateDept(ctx context.Context, req *UpdateDeptRequest, opts ...http.CallOption) (rsp *UpdateDeptResponse, err error)
 }
 
 type DeptServiceHTTPClientImpl struct {
@@ -253,8 +252,8 @@ func NewDeptServiceHTTPClient(client *http.Client) DeptServiceHTTPClient {
 // CreateDept CreateDept 创建部门。parent_id 缺省表示创建根部门；父部门不存在、
 // 已删除或跨租户返回 INVALID_ARGUMENT；租户内部门名唯一，冲突返回
 // ALREADY_EXISTS。闭包路径由触发器自动建立。
-func (c *DeptServiceHTTPClientImpl) CreateDept(ctx context.Context, in *CreateDeptRequest, opts ...http.CallOption) (*Dept, error) {
-	var out Dept
+func (c *DeptServiceHTTPClientImpl) CreateDept(ctx context.Context, in *CreateDeptRequest, opts ...http.CallOption) (*CreateDeptResponse, error) {
+	var out CreateDeptResponse
 	pattern := "/v1/depts/create"
 	path := http.BuildPath(pattern, in)
 	opts = append([]http.CallOption{
@@ -273,8 +272,8 @@ func (c *DeptServiceHTTPClientImpl) CreateDept(ctx context.Context, in *CreateDe
 // DeleteDept DeleteDept 软删除部门（deleted_at 置位）。存在未删除的直接子部门时
 // 拒绝（HAS_CHILDREN），需自叶向根逐层删除；软删除同时移除该部门的
 // 闭包路径（触发器维护），子树内部关系保留。
-func (c *DeptServiceHTTPClientImpl) DeleteDept(ctx context.Context, in *DeleteDeptRequest, opts ...http.CallOption) (*emptypb.Empty, error) {
-	var out emptypb.Empty
+func (c *DeptServiceHTTPClientImpl) DeleteDept(ctx context.Context, in *DeleteDeptRequest, opts ...http.CallOption) (*DeleteDeptResponse, error) {
+	var out DeleteDeptResponse
 	pattern := "/v1/depts/{id}"
 	path := http.BuildPath(pattern, in, http.WithQueryParams())
 	opts = append([]http.CallOption{
@@ -290,8 +289,8 @@ func (c *DeptServiceHTTPClientImpl) DeleteDept(ctx context.Context, in *DeleteDe
 }
 
 // GetDept GetDept 按 id 查询单个部门。跨租户不可见等同不存在（NOT_FOUND）。
-func (c *DeptServiceHTTPClientImpl) GetDept(ctx context.Context, in *GetDeptRequest, opts ...http.CallOption) (*Dept, error) {
-	var out Dept
+func (c *DeptServiceHTTPClientImpl) GetDept(ctx context.Context, in *GetDeptRequest, opts ...http.CallOption) (*GetDeptResponse, error) {
+	var out GetDeptResponse
 	pattern := "/v1/depts/{id}"
 	path := http.BuildPath(pattern, in, http.WithQueryParams())
 	opts = append([]http.CallOption{
@@ -309,8 +308,8 @@ func (c *DeptServiceHTTPClientImpl) GetDept(ctx context.Context, in *GetDeptRequ
 // GetDeptTree GetDeptTree 返回租户内全部部门的树形结构。声明在 GetDept 之前：
 // HTTP 路由按声明顺序注册，静态路径 /v1/depts/tree 必须先于
 // /v1/depts/{id} 的路径参数路由，否则 "tree" 会被当作 id 解析。
-func (c *DeptServiceHTTPClientImpl) GetDeptTree(ctx context.Context, in *GetDeptTreeRequest, opts ...http.CallOption) (*DeptTreeReply, error) {
-	var out DeptTreeReply
+func (c *DeptServiceHTTPClientImpl) GetDeptTree(ctx context.Context, in *GetDeptTreeRequest, opts ...http.CallOption) (*GetDeptTreeResponse, error) {
+	var out GetDeptTreeResponse
 	pattern := "/v1/depts/tree"
 	path := http.BuildPath(pattern, in, http.WithQueryParams())
 	opts = append([]http.CallOption{
@@ -328,8 +327,8 @@ func (c *DeptServiceHTTPClientImpl) GetDeptTree(ctx context.Context, in *GetDept
 // ListDepts ListDepts 按动态查询协议返回一页部门（平铺列表，供检索与分页表格）。
 // 过滤表达式非法、字段未知、操作符不允许、条件冲突、跨表游标均返回
 // INVALID_ARGUMENT。树形展示请用 GetDeptTree。
-func (c *DeptServiceHTTPClientImpl) ListDepts(ctx context.Context, in *ListDeptsRequest, opts ...http.CallOption) (*DeptSet, error) {
-	var out DeptSet
+func (c *DeptServiceHTTPClientImpl) ListDepts(ctx context.Context, in *ListDeptsRequest, opts ...http.CallOption) (*ListDeptsResponse, error) {
+	var out ListDeptsResponse
 	pattern := "/v1/depts/list"
 	path := http.BuildPath(pattern, in, http.WithQueryParams(), http.WithOmitFields("query"))
 	opts = append([]http.CallOption{
@@ -348,8 +347,8 @@ func (c *DeptServiceHTTPClientImpl) ListDepts(ctx context.Context, in *ListDepts
 // MoveDept MoveDept 移动部门到新父级：校验父级有效且不在被移动部门的子树内
 //（防环），违反返回 INVALID_ARGUMENT；闭包路径由触发器在同一事务内
 // 重写。parent_id 传 null（缺省）表示移为根部门。
-func (c *DeptServiceHTTPClientImpl) MoveDept(ctx context.Context, in *MoveDeptRequest, opts ...http.CallOption) (*Dept, error) {
-	var out Dept
+func (c *DeptServiceHTTPClientImpl) MoveDept(ctx context.Context, in *MoveDeptRequest, opts ...http.CallOption) (*MoveDeptResponse, error) {
+	var out MoveDeptResponse
 	pattern := "/v1/depts/move"
 	path := http.BuildPath(pattern, in)
 	opts = append([]http.CallOption{
@@ -369,8 +368,8 @@ func (c *DeptServiceHTTPClientImpl) MoveDept(ctx context.Context, in *MoveDeptRe
 // owner_user_group_id）。PUT 覆盖语义：请求须携带完整的可变字段集合；
 // parent_id 变更等价于移动（校验父级与防环，闭包路径由触发器在同一事务
 // 内重写；null 表示移为根部门），owner_user_group_id 传 null 表示清空。
-func (c *DeptServiceHTTPClientImpl) UpdateDept(ctx context.Context, in *UpdateDeptRequest, opts ...http.CallOption) (*Dept, error) {
-	var out Dept
+func (c *DeptServiceHTTPClientImpl) UpdateDept(ctx context.Context, in *UpdateDeptRequest, opts ...http.CallOption) (*UpdateDeptResponse, error) {
+	var out UpdateDeptResponse
 	pattern := "/v1/depts/update"
 	path := http.BuildPath(pattern, in, http.WithQueryParams(), http.WithOmitFields("dept"))
 	opts = append([]http.CallOption{

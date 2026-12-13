@@ -76,7 +76,7 @@ func fileIdentifyError(err error) error {
 		return err
 	}
 	return kratoserrors.BadRequest(
-		knowledgev1.ErrorReason_FILE_TYPE_UNSUPPORTED.String(), err.Error())
+		knowledgev1.ErrorReason_ERROR_REASON_FILE_TYPE_UNSUPPORTED.String(), err.Error())
 }
 
 // UploadDocument 摄取上传文件为 kind=file 条目。识别在介质成立前完成

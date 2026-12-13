@@ -23,7 +23,7 @@ type PermissionServiceHTTPServer interface {
 	// GetMyPermissions GetMyPermissions 返回当前认证用户持有的全部功能权限码（去重升序，
 	// 如 sys:user:create）。用户无效（会话存续期间被禁用/删除）时返回
 	// 空集合，不报错——判定函数对无效用户恒返回不持有。
-	GetMyPermissions(context.Context, *GetMyPermissionsRequest) (*GetMyPermissionsReply, error)
+	GetMyPermissions(context.Context, *GetMyPermissionsRequest) (*GetMyPermissionsResponse, error)
 }
 
 func RegisterPermissionServiceHTTPServer(s *http.Server, srv PermissionServiceHTTPServer) {
@@ -45,7 +45,7 @@ func _PermissionService_GetMyPermissions0_HTTP_Handler(srv PermissionServiceHTTP
 		if err != nil {
 			return err
 		}
-		reply := out.(*GetMyPermissionsReply)
+		reply := out.(*GetMyPermissionsResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -54,7 +54,7 @@ type PermissionServiceHTTPClient interface {
 	// GetMyPermissions GetMyPermissions 返回当前认证用户持有的全部功能权限码（去重升序，
 	// 如 sys:user:create）。用户无效（会话存续期间被禁用/删除）时返回
 	// 空集合，不报错——判定函数对无效用户恒返回不持有。
-	GetMyPermissions(ctx context.Context, req *GetMyPermissionsRequest, opts ...http.CallOption) (rsp *GetMyPermissionsReply, err error)
+	GetMyPermissions(ctx context.Context, req *GetMyPermissionsRequest, opts ...http.CallOption) (rsp *GetMyPermissionsResponse, err error)
 }
 
 type PermissionServiceHTTPClientImpl struct {
@@ -68,8 +68,8 @@ func NewPermissionServiceHTTPClient(client *http.Client) PermissionServiceHTTPCl
 // GetMyPermissions GetMyPermissions 返回当前认证用户持有的全部功能权限码（去重升序，
 // 如 sys:user:create）。用户无效（会话存续期间被禁用/删除）时返回
 // 空集合，不报错——判定函数对无效用户恒返回不持有。
-func (c *PermissionServiceHTTPClientImpl) GetMyPermissions(ctx context.Context, in *GetMyPermissionsRequest, opts ...http.CallOption) (*GetMyPermissionsReply, error) {
-	var out GetMyPermissionsReply
+func (c *PermissionServiceHTTPClientImpl) GetMyPermissions(ctx context.Context, in *GetMyPermissionsRequest, opts ...http.CallOption) (*GetMyPermissionsResponse, error) {
+	var out GetMyPermissionsResponse
 	pattern := "/v1/permissions/mine"
 	path := http.BuildPath(pattern, in, http.WithQueryParams())
 	opts = append([]http.CallOption{

@@ -4,7 +4,6 @@ package org.v1;
 
 import "google/api/annotations.proto";
 import "google/api/field_behavior.proto";
-import "google/protobuf/empty.proto";
 import "google/protobuf/timestamp.proto";
 import "query/v1/query.proto";
 
@@ -23,7 +22,7 @@ option java_outer_classname = "UserGroupProto";
 service UserGroupService {
   // CreateUserGroup 创建用户组。租户内 code 与 name 各自唯一（未删除组间），
   // 冲突返回 ALREADY_EXISTS。组长 owner_user_id 可省略。
-  rpc CreateUserGroup (CreateUserGroupRequest) returns (UserGroup) {
+  rpc CreateUserGroup (CreateUserGroupRequest) returns (CreateUserGroupResponse) {
     option (google.api.http) = {
       post: "/v1/user-groups/create"
       body: "*"
@@ -31,7 +30,7 @@ service UserGroupService {
   }
 
   // GetUserGroup 按 id 查询单个用户组。跨租户不可见等同不存在（NOT_FOUND）。
-  rpc GetUserGroup (GetUserGroupRequest) returns (UserGroup) {
+  rpc GetUserGroup (GetUserGroupRequest) returns (GetUserGroupResponse) {
     option (google.api.http) = {
       get: "/v1/user-groups/{id}"
     };
@@ -40,7 +39,7 @@ service UserGroupService {
   // ListUserGroups 按动态查询协议返回一页用户组（平铺列表，供检索与
   // 分页表格）。过滤表达式非法、字段未知、操作符不允许、条件冲突、
   // 跨表游标均返回 INVALID_ARGUMENT。
-  rpc ListUserGroups (ListUserGroupsRequest) returns (UserGroupSet) {
+  rpc ListUserGroups (ListUserGroupsRequest) returns (ListUserGroupsResponse) {
     option (google.api.http) = {
       post: "/v1/user-groups/list"
       body: "query"
@@ -50,7 +49,7 @@ service UserGroupService {
   // UpdateUserGroup 覆盖可变字段（name、status、remark）。code 与
   // owner_user_id 是身份/归属列，在输入中被忽略：组编码创建后不变，
   // 组长变更走部署面专项口径（管理 API 不提供）。
-  rpc UpdateUserGroup (UpdateUserGroupRequest) returns (UserGroup) {
+  rpc UpdateUserGroup (UpdateUserGroupRequest) returns (UpdateUserGroupResponse) {
     option (google.api.http) = {
       put: "/v1/user-groups/update"
       body: "group"
@@ -61,7 +60,7 @@ service UserGroupService {
   // 保留：映射表无外键级联，残留行被权限推导与成员列表的组表/用户表
   // 活跃过滤排除，不产生可见副作用；code 与 name 的唯一约束限定未删除
   // 组间，软删后可复用。
-  rpc DeleteUserGroup (DeleteUserGroupRequest) returns (google.protobuf.Empty) {
+  rpc DeleteUserGroup (DeleteUserGroupRequest) returns (DeleteUserGroupResponse) {
     option (google.api.http) = {
       delete: "/v1/user-groups/{id}"
     };
@@ -70,7 +69,7 @@ service UserGroupService {
   // ListUserGroupMembers 分页返回组成员（联结用户表展示姓名/昵称/状态，
   // 按添加时间升序、user_id 升序稳定排序）。组不存在或跨租户返回
   // NOT_FOUND；已软删用户不出现在成员列表。
-  rpc ListUserGroupMembers (ListUserGroupMembersRequest) returns (UserGroupMemberSet) {
+  rpc ListUserGroupMembers (ListUserGroupMembersRequest) returns (ListUserGroupMembersResponse) {
     option (google.api.http) = {
       get: "/v1/user-groups/{id}/members"
     };
@@ -79,7 +78,7 @@ service UserGroupService {
   // AddUserGroupMembers 批量添加成员：目标用户必须存在且未删除（含跨
   // 租户用户——RLS 之外等同不存在），任一未知返回 INVALID_ARGUMENT 且
   // 整批不写入。已是成员的用户跳过（幂等），返回实际新增条数。
-  rpc AddUserGroupMembers (AddUserGroupMembersRequest) returns (AddUserGroupMembersReply) {
+  rpc AddUserGroupMembers (AddUserGroupMembersRequest) returns (AddUserGroupMembersResponse) {
     option (google.api.http) = {
       post: "/v1/user-groups/add-members"
       body: "*"
@@ -89,7 +88,7 @@ service UserGroupService {
   // RemoveUserGroupMembers 批量移除成员（物理删除映射行）。目标组必须
   // 存在（NOT_FOUND）；移除非成员或已不存在的用户不算错误（幂等），
   // 返回实际移除条数。
-  rpc RemoveUserGroupMembers (RemoveUserGroupMembersRequest) returns (RemoveUserGroupMembersReply) {
+  rpc RemoveUserGroupMembers (RemoveUserGroupMembersRequest) returns (RemoveUserGroupMembersResponse) {
     option (google.api.http) = {
       post: "/v1/user-groups/remove-members"
       body: "*"
@@ -123,8 +122,8 @@ message UserGroup {
   google.protobuf.Timestamp deleted_at = 11;
 }
 
-// UserGroupSet 是 ListUserGroups 返回的分页集合。
-message UserGroupSet {
+// ListUserGroupsResponse 是 ListUserGroups 返回的分页集合。
+message ListUserGroupsResponse {
   // 本页用户组，顺序遵循查询中的 sort；零命中时键省略（空集合不输出），客户端按空数组处理。
   repeated UserGroup items = 1;
   // 匹配的总行数。include_total 设为 false 时不出现，JSON 响应中未设置时键省略。
@@ -154,8 +153,8 @@ message UserGroupMember {
   google.protobuf.Timestamp added_at = 6;
 }
 
-// UserGroupMemberSet 是 ListUserGroupMembers 返回的分页集合。
-message UserGroupMemberSet {
+// ListUserGroupMembersResponse 是 ListUserGroupMembers 返回的分页集合。
+message ListUserGroupMembersResponse {
   // 本页成员，按添加时间升序（同刻按 user_id 升序）；零命中时键省略（空
   // 集合不输出），客户端按空数组处理。
   repeated UserGroupMember items = 1;
@@ -215,8 +214,31 @@ message AddUserGroupMembersRequest {
   repeated int64 user_ids = 2 [(google.api.field_behavior) = REQUIRED];
 }
 
-// AddUserGroupMembersReply 是 UserGroupService.AddUserGroupMembers 的输出。
-message AddUserGroupMembersReply {
+// CreateUserGroupResponse 是 UserGroupService.CreateUserGroup 的输出。
+message CreateUserGroupResponse {
+  // 创建后的用户组。
+  UserGroup group = 1;
+}
+
+// GetUserGroupResponse 是 UserGroupService.GetUserGroup 的输出。
+message GetUserGroupResponse {
+  // 目标用户组。
+  UserGroup group = 1;
+}
+
+// UpdateUserGroupResponse 是 UserGroupService.UpdateUserGroup 的输出。
+message UpdateUserGroupResponse {
+  // 更新后的用户组。
+  UserGroup group = 1;
+}
+
+// DeleteUserGroupResponse 是 UserGroupService.DeleteUserGroup 的输出：
+// 无字段。
+message DeleteUserGroupResponse {
+}
+
+// AddUserGroupMembersResponse 是 UserGroupService.AddUserGroupMembers 的输出。
+message AddUserGroupMembersResponse {
   // 实际新增的映射条数（已是成员的用户跳过）。
   int64 added = 1;
 }
@@ -230,9 +252,9 @@ message RemoveUserGroupMembersRequest {
   repeated int64 user_ids = 2 [(google.api.field_behavior) = REQUIRED];
 }
 
-// RemoveUserGroupMembersReply 是 UserGroupService.RemoveUserGroupMembers
+// RemoveUserGroupMembersResponse 是 UserGroupService.RemoveUserGroupMembers
 // 的输出。
-message RemoveUserGroupMembersReply {
+message RemoveUserGroupMembersResponse {
   // 实际移除的映射条数（非成员返回 0，不报错）。
   int64 removed = 1;
 }

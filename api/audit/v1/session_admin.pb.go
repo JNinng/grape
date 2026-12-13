@@ -10,7 +10,6 @@ import (
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
-	emptypb "google.golang.org/protobuf/types/known/emptypb"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	v1 "grape/api/query/v1"
 	reflect "reflect"
@@ -181,8 +180,46 @@ func (x *SessionAdmin) GetUpdatedAt() *timestamppb.Timestamp {
 	return nil
 }
 
-// SessionAdminSet 是 ListSessions 返回的分页集合。
-type SessionAdminSet struct {
+// RevokeSessionResponse 是 SessionAdminService.RevokeSession 的输出：
+// 无字段（撤销幂等，目标不存在同样按成功返回）。
+type RevokeSessionResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RevokeSessionResponse) Reset() {
+	*x = RevokeSessionResponse{}
+	mi := &file_audit_v1_session_admin_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RevokeSessionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RevokeSessionResponse) ProtoMessage() {}
+
+func (x *RevokeSessionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_audit_v1_session_admin_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RevokeSessionResponse.ProtoReflect.Descriptor instead.
+func (*RevokeSessionResponse) Descriptor() ([]byte, []int) {
+	return file_audit_v1_session_admin_proto_rawDescGZIP(), []int{1}
+}
+
+// ListSessionsResponse 是 ListSessions 返回的分页集合。
+type ListSessionsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// 本页会话，顺序遵循查询中的 sort；零命中时键省略（空集合不输出），客户端按空数组处理。
 	Items []*SessionAdmin `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
@@ -198,21 +235,21 @@ type SessionAdminSet struct {
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *SessionAdminSet) Reset() {
-	*x = SessionAdminSet{}
-	mi := &file_audit_v1_session_admin_proto_msgTypes[1]
+func (x *ListSessionsResponse) Reset() {
+	*x = ListSessionsResponse{}
+	mi := &file_audit_v1_session_admin_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *SessionAdminSet) String() string {
+func (x *ListSessionsResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*SessionAdminSet) ProtoMessage() {}
+func (*ListSessionsResponse) ProtoMessage() {}
 
-func (x *SessionAdminSet) ProtoReflect() protoreflect.Message {
-	mi := &file_audit_v1_session_admin_proto_msgTypes[1]
+func (x *ListSessionsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_audit_v1_session_admin_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -223,40 +260,40 @@ func (x *SessionAdminSet) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use SessionAdminSet.ProtoReflect.Descriptor instead.
-func (*SessionAdminSet) Descriptor() ([]byte, []int) {
-	return file_audit_v1_session_admin_proto_rawDescGZIP(), []int{1}
+// Deprecated: Use ListSessionsResponse.ProtoReflect.Descriptor instead.
+func (*ListSessionsResponse) Descriptor() ([]byte, []int) {
+	return file_audit_v1_session_admin_proto_rawDescGZIP(), []int{2}
 }
 
-func (x *SessionAdminSet) GetItems() []*SessionAdmin {
+func (x *ListSessionsResponse) GetItems() []*SessionAdmin {
 	if x != nil {
 		return x.Items
 	}
 	return nil
 }
 
-func (x *SessionAdminSet) GetTotal() int64 {
+func (x *ListSessionsResponse) GetTotal() int64 {
 	if x != nil && x.Total != nil {
 		return *x.Total
 	}
 	return 0
 }
 
-func (x *SessionAdminSet) GetHasMore() bool {
+func (x *ListSessionsResponse) GetHasMore() bool {
 	if x != nil {
 		return x.HasMore
 	}
 	return false
 }
 
-func (x *SessionAdminSet) GetNextCursor() string {
+func (x *ListSessionsResponse) GetNextCursor() string {
 	if x != nil {
 		return x.NextCursor
 	}
 	return ""
 }
 
-func (x *SessionAdminSet) GetPage() int32 {
+func (x *ListSessionsResponse) GetPage() int32 {
 	if x != nil {
 		return x.Page
 	}
@@ -274,7 +311,7 @@ type ListSessionsRequest struct {
 
 func (x *ListSessionsRequest) Reset() {
 	*x = ListSessionsRequest{}
-	mi := &file_audit_v1_session_admin_proto_msgTypes[2]
+	mi := &file_audit_v1_session_admin_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -286,7 +323,7 @@ func (x *ListSessionsRequest) String() string {
 func (*ListSessionsRequest) ProtoMessage() {}
 
 func (x *ListSessionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_audit_v1_session_admin_proto_msgTypes[2]
+	mi := &file_audit_v1_session_admin_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -299,7 +336,7 @@ func (x *ListSessionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSessionsRequest.ProtoReflect.Descriptor instead.
 func (*ListSessionsRequest) Descriptor() ([]byte, []int) {
-	return file_audit_v1_session_admin_proto_rawDescGZIP(), []int{2}
+	return file_audit_v1_session_admin_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *ListSessionsRequest) GetQuery() *v1.Query {
@@ -320,7 +357,7 @@ type RevokeSessionRequest struct {
 
 func (x *RevokeSessionRequest) Reset() {
 	*x = RevokeSessionRequest{}
-	mi := &file_audit_v1_session_admin_proto_msgTypes[3]
+	mi := &file_audit_v1_session_admin_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -332,7 +369,7 @@ func (x *RevokeSessionRequest) String() string {
 func (*RevokeSessionRequest) ProtoMessage() {}
 
 func (x *RevokeSessionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_audit_v1_session_admin_proto_msgTypes[3]
+	mi := &file_audit_v1_session_admin_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -345,7 +382,7 @@ func (x *RevokeSessionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevokeSessionRequest.ProtoReflect.Descriptor instead.
 func (*RevokeSessionRequest) Descriptor() ([]byte, []int) {
-	return file_audit_v1_session_admin_proto_rawDescGZIP(), []int{3}
+	return file_audit_v1_session_admin_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *RevokeSessionRequest) GetId() int64 {
@@ -359,7 +396,7 @@ var File_audit_v1_session_admin_proto protoreflect.FileDescriptor
 
 const file_audit_v1_session_admin_proto_rawDesc = "" +
 	"\n" +
-	"\x1caudit/v1/session_admin.proto\x12\baudit.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x14query/v1/query.proto\"\xd6\x04\n" +
+	"\x1caudit/v1/session_admin.proto\x12\baudit.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x14query/v1/query.proto\"\xd6\x04\n" +
 	"\fSessionAdmin\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x16\n" +
 	"\x06status\x18\x02 \x01(\x05R\x06status\x12\x17\n" +
@@ -384,8 +421,9 @@ const file_audit_v1_session_admin_proto_rawDesc = "" +
 	"\n" +
 	"updated_at\x18\r \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAtB\x0e\n" +
 	"\f_device_infoB\r\n" +
-	"\v_ip_address\"\xb4\x01\n" +
-	"\x0fSessionAdminSet\x12,\n" +
+	"\v_ip_address\"\x17\n" +
+	"\x15RevokeSessionResponse\"\xb9\x01\n" +
+	"\x14ListSessionsResponse\x12,\n" +
 	"\x05items\x18\x01 \x03(\v2\x16.audit.v1.SessionAdminR\x05items\x12\x19\n" +
 	"\x05total\x18\x02 \x01(\x03H\x00R\x05total\x88\x01\x01\x12\x19\n" +
 	"\bhas_more\x18\x03 \x01(\bR\ahasMore\x12\x1f\n" +
@@ -396,10 +434,10 @@ const file_audit_v1_session_admin_proto_rawDesc = "" +
 	"\x13ListSessionsRequest\x12%\n" +
 	"\x05query\x18\x01 \x01(\v2\x0f.query.v1.QueryR\x05query\"+\n" +
 	"\x14RevokeSessionRequest\x12\x13\n" +
-	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id2\xea\x01\n" +
-	"\x13SessionAdminService\x12j\n" +
-	"\fListSessions\x12\x1d.audit.v1.ListSessionsRequest\x1a\x19.audit.v1.SessionAdminSet\" \x82\xd3\xe4\x93\x02\x1a:\x05query\"\x11/v1/sessions/list\x12g\n" +
-	"\rRevokeSession\x12\x1e.audit.v1.RevokeSessionRequest\x1a\x16.google.protobuf.Empty\"\x1e\x82\xd3\xe4\x93\x02\x18:\x01*\"\x13/v1/sessions/revokeBG\n" +
+	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id2\xf8\x01\n" +
+	"\x13SessionAdminService\x12o\n" +
+	"\fListSessions\x12\x1d.audit.v1.ListSessionsRequest\x1a\x1e.audit.v1.ListSessionsResponse\" \x82\xd3\xe4\x93\x02\x1a:\x05query\"\x11/v1/sessions/list\x12p\n" +
+	"\rRevokeSession\x12\x1e.audit.v1.RevokeSessionRequest\x1a\x1f.audit.v1.RevokeSessionResponse\"\x1e\x82\xd3\xe4\x93\x02\x18:\x01*\"\x13/v1/sessions/revokeBG\n" +
 	"\x19io.grpc.examples.audit.v1B\x11SessionAdminProtoP\x01Z\x15grape/api/audit/v1;v1b\x06proto3"
 
 var (
@@ -414,28 +452,28 @@ func file_audit_v1_session_admin_proto_rawDescGZIP() []byte {
 	return file_audit_v1_session_admin_proto_rawDescData
 }
 
-var file_audit_v1_session_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_audit_v1_session_admin_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_audit_v1_session_admin_proto_goTypes = []any{
 	(*SessionAdmin)(nil),          // 0: audit.v1.SessionAdmin
-	(*SessionAdminSet)(nil),       // 1: audit.v1.SessionAdminSet
-	(*ListSessionsRequest)(nil),   // 2: audit.v1.ListSessionsRequest
-	(*RevokeSessionRequest)(nil),  // 3: audit.v1.RevokeSessionRequest
-	(*timestamppb.Timestamp)(nil), // 4: google.protobuf.Timestamp
-	(*v1.Query)(nil),              // 5: query.v1.Query
-	(*emptypb.Empty)(nil),         // 6: google.protobuf.Empty
+	(*RevokeSessionResponse)(nil), // 1: audit.v1.RevokeSessionResponse
+	(*ListSessionsResponse)(nil),  // 2: audit.v1.ListSessionsResponse
+	(*ListSessionsRequest)(nil),   // 3: audit.v1.ListSessionsRequest
+	(*RevokeSessionRequest)(nil),  // 4: audit.v1.RevokeSessionRequest
+	(*timestamppb.Timestamp)(nil), // 5: google.protobuf.Timestamp
+	(*v1.Query)(nil),              // 6: query.v1.Query
 }
 var file_audit_v1_session_admin_proto_depIdxs = []int32{
-	4, // 0: audit.v1.SessionAdmin.expires_at:type_name -> google.protobuf.Timestamp
-	4, // 1: audit.v1.SessionAdmin.refresh_expires_at:type_name -> google.protobuf.Timestamp
-	4, // 2: audit.v1.SessionAdmin.last_activity_at:type_name -> google.protobuf.Timestamp
-	4, // 3: audit.v1.SessionAdmin.created_at:type_name -> google.protobuf.Timestamp
-	4, // 4: audit.v1.SessionAdmin.updated_at:type_name -> google.protobuf.Timestamp
-	0, // 5: audit.v1.SessionAdminSet.items:type_name -> audit.v1.SessionAdmin
-	5, // 6: audit.v1.ListSessionsRequest.query:type_name -> query.v1.Query
-	2, // 7: audit.v1.SessionAdminService.ListSessions:input_type -> audit.v1.ListSessionsRequest
-	3, // 8: audit.v1.SessionAdminService.RevokeSession:input_type -> audit.v1.RevokeSessionRequest
-	1, // 9: audit.v1.SessionAdminService.ListSessions:output_type -> audit.v1.SessionAdminSet
-	6, // 10: audit.v1.SessionAdminService.RevokeSession:output_type -> google.protobuf.Empty
+	5, // 0: audit.v1.SessionAdmin.expires_at:type_name -> google.protobuf.Timestamp
+	5, // 1: audit.v1.SessionAdmin.refresh_expires_at:type_name -> google.protobuf.Timestamp
+	5, // 2: audit.v1.SessionAdmin.last_activity_at:type_name -> google.protobuf.Timestamp
+	5, // 3: audit.v1.SessionAdmin.created_at:type_name -> google.protobuf.Timestamp
+	5, // 4: audit.v1.SessionAdmin.updated_at:type_name -> google.protobuf.Timestamp
+	0, // 5: audit.v1.ListSessionsResponse.items:type_name -> audit.v1.SessionAdmin
+	6, // 6: audit.v1.ListSessionsRequest.query:type_name -> query.v1.Query
+	3, // 7: audit.v1.SessionAdminService.ListSessions:input_type -> audit.v1.ListSessionsRequest
+	4, // 8: audit.v1.SessionAdminService.RevokeSession:input_type -> audit.v1.RevokeSessionRequest
+	2, // 9: audit.v1.SessionAdminService.ListSessions:output_type -> audit.v1.ListSessionsResponse
+	1, // 10: audit.v1.SessionAdminService.RevokeSession:output_type -> audit.v1.RevokeSessionResponse
 	9, // [9:11] is the sub-list for method output_type
 	7, // [7:9] is the sub-list for method input_type
 	7, // [7:7] is the sub-list for extension type_name
@@ -449,14 +487,14 @@ func file_audit_v1_session_admin_proto_init() {
 		return
 	}
 	file_audit_v1_session_admin_proto_msgTypes[0].OneofWrappers = []any{}
-	file_audit_v1_session_admin_proto_msgTypes[1].OneofWrappers = []any{}
+	file_audit_v1_session_admin_proto_msgTypes[2].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_audit_v1_session_admin_proto_rawDesc), len(file_audit_v1_session_admin_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   4,
+			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

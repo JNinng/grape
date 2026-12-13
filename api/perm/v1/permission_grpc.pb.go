@@ -35,7 +35,7 @@ type PermissionServiceClient interface {
 	// GetMyPermissions 返回当前认证用户持有的全部功能权限码（去重升序，
 	// 如 sys:user:create）。用户无效（会话存续期间被禁用/删除）时返回
 	// 空集合，不报错——判定函数对无效用户恒返回不持有。
-	GetMyPermissions(ctx context.Context, in *GetMyPermissionsRequest, opts ...grpc.CallOption) (*GetMyPermissionsReply, error)
+	GetMyPermissions(ctx context.Context, in *GetMyPermissionsRequest, opts ...grpc.CallOption) (*GetMyPermissionsResponse, error)
 }
 
 type permissionServiceClient struct {
@@ -46,9 +46,9 @@ func NewPermissionServiceClient(cc grpc.ClientConnInterface) PermissionServiceCl
 	return &permissionServiceClient{cc}
 }
 
-func (c *permissionServiceClient) GetMyPermissions(ctx context.Context, in *GetMyPermissionsRequest, opts ...grpc.CallOption) (*GetMyPermissionsReply, error) {
+func (c *permissionServiceClient) GetMyPermissions(ctx context.Context, in *GetMyPermissionsRequest, opts ...grpc.CallOption) (*GetMyPermissionsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(GetMyPermissionsReply)
+	out := new(GetMyPermissionsResponse)
 	err := c.cc.Invoke(ctx, PermissionService_GetMyPermissions_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -69,7 +69,7 @@ type PermissionServiceServer interface {
 	// GetMyPermissions 返回当前认证用户持有的全部功能权限码（去重升序，
 	// 如 sys:user:create）。用户无效（会话存续期间被禁用/删除）时返回
 	// 空集合，不报错——判定函数对无效用户恒返回不持有。
-	GetMyPermissions(context.Context, *GetMyPermissionsRequest) (*GetMyPermissionsReply, error)
+	GetMyPermissions(context.Context, *GetMyPermissionsRequest) (*GetMyPermissionsResponse, error)
 	mustEmbedUnimplementedPermissionServiceServer()
 }
 
@@ -80,7 +80,7 @@ type PermissionServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedPermissionServiceServer struct{}
 
-func (UnimplementedPermissionServiceServer) GetMyPermissions(context.Context, *GetMyPermissionsRequest) (*GetMyPermissionsReply, error) {
+func (UnimplementedPermissionServiceServer) GetMyPermissions(context.Context, *GetMyPermissionsRequest) (*GetMyPermissionsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetMyPermissions not implemented")
 }
 func (UnimplementedPermissionServiceServer) mustEmbedUnimplementedPermissionServiceServer() {}

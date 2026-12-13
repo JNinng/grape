@@ -9,7 +9,6 @@ package v1
 import (
 	context "context"
 	http "github.com/go-kratos/kratos/v3/transport/http"
-	emptypb "google.golang.org/protobuf/types/known/emptypb"
 )
 
 // This is a compile-time assertion to ensure that this generated file
@@ -31,33 +30,33 @@ type UserGroupServiceHTTPServer interface {
 	// AddUserGroupMembers AddUserGroupMembers 批量添加成员：目标用户必须存在且未删除（含跨
 	// 租户用户——RLS 之外等同不存在），任一未知返回 INVALID_ARGUMENT 且
 	// 整批不写入。已是成员的用户跳过（幂等），返回实际新增条数。
-	AddUserGroupMembers(context.Context, *AddUserGroupMembersRequest) (*AddUserGroupMembersReply, error)
+	AddUserGroupMembers(context.Context, *AddUserGroupMembersRequest) (*AddUserGroupMembersResponse, error)
 	// CreateUserGroup CreateUserGroup 创建用户组。租户内 code 与 name 各自唯一（未删除组间），
 	// 冲突返回 ALREADY_EXISTS。组长 owner_user_id 可省略。
-	CreateUserGroup(context.Context, *CreateUserGroupRequest) (*UserGroup, error)
+	CreateUserGroup(context.Context, *CreateUserGroupRequest) (*CreateUserGroupResponse, error)
 	// DeleteUserGroup DeleteUserGroup 软删除用户组（deleted_at 置位）。成员映射行随物理
 	// 保留：映射表无外键级联，残留行被权限推导与成员列表的组表/用户表
 	// 活跃过滤排除，不产生可见副作用；code 与 name 的唯一约束限定未删除
 	// 组间，软删后可复用。
-	DeleteUserGroup(context.Context, *DeleteUserGroupRequest) (*emptypb.Empty, error)
+	DeleteUserGroup(context.Context, *DeleteUserGroupRequest) (*DeleteUserGroupResponse, error)
 	// GetUserGroup GetUserGroup 按 id 查询单个用户组。跨租户不可见等同不存在（NOT_FOUND）。
-	GetUserGroup(context.Context, *GetUserGroupRequest) (*UserGroup, error)
+	GetUserGroup(context.Context, *GetUserGroupRequest) (*GetUserGroupResponse, error)
 	// ListUserGroupMembers ListUserGroupMembers 分页返回组成员（联结用户表展示姓名/昵称/状态，
 	// 按添加时间升序、user_id 升序稳定排序）。组不存在或跨租户返回
 	// NOT_FOUND；已软删用户不出现在成员列表。
-	ListUserGroupMembers(context.Context, *ListUserGroupMembersRequest) (*UserGroupMemberSet, error)
+	ListUserGroupMembers(context.Context, *ListUserGroupMembersRequest) (*ListUserGroupMembersResponse, error)
 	// ListUserGroups ListUserGroups 按动态查询协议返回一页用户组（平铺列表，供检索与
 	// 分页表格）。过滤表达式非法、字段未知、操作符不允许、条件冲突、
 	// 跨表游标均返回 INVALID_ARGUMENT。
-	ListUserGroups(context.Context, *ListUserGroupsRequest) (*UserGroupSet, error)
+	ListUserGroups(context.Context, *ListUserGroupsRequest) (*ListUserGroupsResponse, error)
 	// RemoveUserGroupMembers RemoveUserGroupMembers 批量移除成员（物理删除映射行）。目标组必须
 	// 存在（NOT_FOUND）；移除非成员或已不存在的用户不算错误（幂等），
 	// 返回实际移除条数。
-	RemoveUserGroupMembers(context.Context, *RemoveUserGroupMembersRequest) (*RemoveUserGroupMembersReply, error)
+	RemoveUserGroupMembers(context.Context, *RemoveUserGroupMembersRequest) (*RemoveUserGroupMembersResponse, error)
 	// UpdateUserGroup UpdateUserGroup 覆盖可变字段（name、status、remark）。code 与
 	// owner_user_id 是身份/归属列，在输入中被忽略：组编码创建后不变，
 	// 组长变更走部署面专项口径（管理 API 不提供）。
-	UpdateUserGroup(context.Context, *UpdateUserGroupRequest) (*UserGroup, error)
+	UpdateUserGroup(context.Context, *UpdateUserGroupRequest) (*UpdateUserGroupResponse, error)
 }
 
 func RegisterUserGroupServiceHTTPServer(s *http.Server, srv UserGroupServiceHTTPServer) {
@@ -86,7 +85,7 @@ func _UserGroupService_CreateUserGroup0_HTTP_Handler(srv UserGroupServiceHTTPSer
 		if err != nil {
 			return err
 		}
-		reply := out.(*UserGroup)
+		reply := out.(*CreateUserGroupResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -108,7 +107,7 @@ func _UserGroupService_GetUserGroup0_HTTP_Handler(srv UserGroupServiceHTTPServer
 		if err != nil {
 			return err
 		}
-		reply := out.(*UserGroup)
+		reply := out.(*GetUserGroupResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -130,7 +129,7 @@ func _UserGroupService_ListUserGroups0_HTTP_Handler(srv UserGroupServiceHTTPServ
 		if err != nil {
 			return err
 		}
-		reply := out.(*UserGroupSet)
+		reply := out.(*ListUserGroupsResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -152,7 +151,7 @@ func _UserGroupService_UpdateUserGroup0_HTTP_Handler(srv UserGroupServiceHTTPSer
 		if err != nil {
 			return err
 		}
-		reply := out.(*UserGroup)
+		reply := out.(*UpdateUserGroupResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -174,7 +173,7 @@ func _UserGroupService_DeleteUserGroup0_HTTP_Handler(srv UserGroupServiceHTTPSer
 		if err != nil {
 			return err
 		}
-		reply := out.(*emptypb.Empty)
+		reply := out.(*DeleteUserGroupResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -196,7 +195,7 @@ func _UserGroupService_ListUserGroupMembers0_HTTP_Handler(srv UserGroupServiceHT
 		if err != nil {
 			return err
 		}
-		reply := out.(*UserGroupMemberSet)
+		reply := out.(*ListUserGroupMembersResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -215,7 +214,7 @@ func _UserGroupService_AddUserGroupMembers0_HTTP_Handler(srv UserGroupServiceHTT
 		if err != nil {
 			return err
 		}
-		reply := out.(*AddUserGroupMembersReply)
+		reply := out.(*AddUserGroupMembersResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -234,7 +233,7 @@ func _UserGroupService_RemoveUserGroupMembers0_HTTP_Handler(srv UserGroupService
 		if err != nil {
 			return err
 		}
-		reply := out.(*RemoveUserGroupMembersReply)
+		reply := out.(*RemoveUserGroupMembersResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -243,33 +242,33 @@ type UserGroupServiceHTTPClient interface {
 	// AddUserGroupMembers AddUserGroupMembers 批量添加成员：目标用户必须存在且未删除（含跨
 	// 租户用户——RLS 之外等同不存在），任一未知返回 INVALID_ARGUMENT 且
 	// 整批不写入。已是成员的用户跳过（幂等），返回实际新增条数。
-	AddUserGroupMembers(ctx context.Context, req *AddUserGroupMembersRequest, opts ...http.CallOption) (rsp *AddUserGroupMembersReply, err error)
+	AddUserGroupMembers(ctx context.Context, req *AddUserGroupMembersRequest, opts ...http.CallOption) (rsp *AddUserGroupMembersResponse, err error)
 	// CreateUserGroup CreateUserGroup 创建用户组。租户内 code 与 name 各自唯一（未删除组间），
 	// 冲突返回 ALREADY_EXISTS。组长 owner_user_id 可省略。
-	CreateUserGroup(ctx context.Context, req *CreateUserGroupRequest, opts ...http.CallOption) (rsp *UserGroup, err error)
+	CreateUserGroup(ctx context.Context, req *CreateUserGroupRequest, opts ...http.CallOption) (rsp *CreateUserGroupResponse, err error)
 	// DeleteUserGroup DeleteUserGroup 软删除用户组（deleted_at 置位）。成员映射行随物理
 	// 保留：映射表无外键级联，残留行被权限推导与成员列表的组表/用户表
 	// 活跃过滤排除，不产生可见副作用；code 与 name 的唯一约束限定未删除
 	// 组间，软删后可复用。
-	DeleteUserGroup(ctx context.Context, req *DeleteUserGroupRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
+	DeleteUserGroup(ctx context.Context, req *DeleteUserGroupRequest, opts ...http.CallOption) (rsp *DeleteUserGroupResponse, err error)
 	// GetUserGroup GetUserGroup 按 id 查询单个用户组。跨租户不可见等同不存在（NOT_FOUND）。
-	GetUserGroup(ctx context.Context, req *GetUserGroupRequest, opts ...http.CallOption) (rsp *UserGroup, err error)
+	GetUserGroup(ctx context.Context, req *GetUserGroupRequest, opts ...http.CallOption) (rsp *GetUserGroupResponse, err error)
 	// ListUserGroupMembers ListUserGroupMembers 分页返回组成员（联结用户表展示姓名/昵称/状态，
 	// 按添加时间升序、user_id 升序稳定排序）。组不存在或跨租户返回
 	// NOT_FOUND；已软删用户不出现在成员列表。
-	ListUserGroupMembers(ctx context.Context, req *ListUserGroupMembersRequest, opts ...http.CallOption) (rsp *UserGroupMemberSet, err error)
+	ListUserGroupMembers(ctx context.Context, req *ListUserGroupMembersRequest, opts ...http.CallOption) (rsp *ListUserGroupMembersResponse, err error)
 	// ListUserGroups ListUserGroups 按动态查询协议返回一页用户组（平铺列表，供检索与
 	// 分页表格）。过滤表达式非法、字段未知、操作符不允许、条件冲突、
 	// 跨表游标均返回 INVALID_ARGUMENT。
-	ListUserGroups(ctx context.Context, req *ListUserGroupsRequest, opts ...http.CallOption) (rsp *UserGroupSet, err error)
+	ListUserGroups(ctx context.Context, req *ListUserGroupsRequest, opts ...http.CallOption) (rsp *ListUserGroupsResponse, err error)
 	// RemoveUserGroupMembers RemoveUserGroupMembers 批量移除成员（物理删除映射行）。目标组必须
 	// 存在（NOT_FOUND）；移除非成员或已不存在的用户不算错误（幂等），
 	// 返回实际移除条数。
-	RemoveUserGroupMembers(ctx context.Context, req *RemoveUserGroupMembersRequest, opts ...http.CallOption) (rsp *RemoveUserGroupMembersReply, err error)
+	RemoveUserGroupMembers(ctx context.Context, req *RemoveUserGroupMembersRequest, opts ...http.CallOption) (rsp *RemoveUserGroupMembersResponse, err error)
 	// UpdateUserGroup UpdateUserGroup 覆盖可变字段（name、status、remark）。code 与
 	// owner_user_id 是身份/归属列，在输入中被忽略：组编码创建后不变，
 	// 组长变更走部署面专项口径（管理 API 不提供）。
-	UpdateUserGroup(ctx context.Context, req *UpdateUserGroupRequest, opts ...http.CallOption) (rsp *UserGroup, err error)
+	UpdateUserGroup(ctx context.Context, req *UpdateUserGroupRequest, opts ...http.CallOption) (rsp *UpdateUserGroupResponse, err error)
 }
 
 type UserGroupServiceHTTPClientImpl struct {
@@ -283,8 +282,8 @@ func NewUserGroupServiceHTTPClient(client *http.Client) UserGroupServiceHTTPClie
 // AddUserGroupMembers AddUserGroupMembers 批量添加成员：目标用户必须存在且未删除（含跨
 // 租户用户——RLS 之外等同不存在），任一未知返回 INVALID_ARGUMENT 且
 // 整批不写入。已是成员的用户跳过（幂等），返回实际新增条数。
-func (c *UserGroupServiceHTTPClientImpl) AddUserGroupMembers(ctx context.Context, in *AddUserGroupMembersRequest, opts ...http.CallOption) (*AddUserGroupMembersReply, error) {
-	var out AddUserGroupMembersReply
+func (c *UserGroupServiceHTTPClientImpl) AddUserGroupMembers(ctx context.Context, in *AddUserGroupMembersRequest, opts ...http.CallOption) (*AddUserGroupMembersResponse, error) {
+	var out AddUserGroupMembersResponse
 	pattern := "/v1/user-groups/add-members"
 	path := http.BuildPath(pattern, in)
 	opts = append([]http.CallOption{
@@ -302,8 +301,8 @@ func (c *UserGroupServiceHTTPClientImpl) AddUserGroupMembers(ctx context.Context
 
 // CreateUserGroup CreateUserGroup 创建用户组。租户内 code 与 name 各自唯一（未删除组间），
 // 冲突返回 ALREADY_EXISTS。组长 owner_user_id 可省略。
-func (c *UserGroupServiceHTTPClientImpl) CreateUserGroup(ctx context.Context, in *CreateUserGroupRequest, opts ...http.CallOption) (*UserGroup, error) {
-	var out UserGroup
+func (c *UserGroupServiceHTTPClientImpl) CreateUserGroup(ctx context.Context, in *CreateUserGroupRequest, opts ...http.CallOption) (*CreateUserGroupResponse, error) {
+	var out CreateUserGroupResponse
 	pattern := "/v1/user-groups/create"
 	path := http.BuildPath(pattern, in)
 	opts = append([]http.CallOption{
@@ -323,8 +322,8 @@ func (c *UserGroupServiceHTTPClientImpl) CreateUserGroup(ctx context.Context, in
 // 保留：映射表无外键级联，残留行被权限推导与成员列表的组表/用户表
 // 活跃过滤排除，不产生可见副作用；code 与 name 的唯一约束限定未删除
 // 组间，软删后可复用。
-func (c *UserGroupServiceHTTPClientImpl) DeleteUserGroup(ctx context.Context, in *DeleteUserGroupRequest, opts ...http.CallOption) (*emptypb.Empty, error) {
-	var out emptypb.Empty
+func (c *UserGroupServiceHTTPClientImpl) DeleteUserGroup(ctx context.Context, in *DeleteUserGroupRequest, opts ...http.CallOption) (*DeleteUserGroupResponse, error) {
+	var out DeleteUserGroupResponse
 	pattern := "/v1/user-groups/{id}"
 	path := http.BuildPath(pattern, in, http.WithQueryParams())
 	opts = append([]http.CallOption{
@@ -340,8 +339,8 @@ func (c *UserGroupServiceHTTPClientImpl) DeleteUserGroup(ctx context.Context, in
 }
 
 // GetUserGroup GetUserGroup 按 id 查询单个用户组。跨租户不可见等同不存在（NOT_FOUND）。
-func (c *UserGroupServiceHTTPClientImpl) GetUserGroup(ctx context.Context, in *GetUserGroupRequest, opts ...http.CallOption) (*UserGroup, error) {
-	var out UserGroup
+func (c *UserGroupServiceHTTPClientImpl) GetUserGroup(ctx context.Context, in *GetUserGroupRequest, opts ...http.CallOption) (*GetUserGroupResponse, error) {
+	var out GetUserGroupResponse
 	pattern := "/v1/user-groups/{id}"
 	path := http.BuildPath(pattern, in, http.WithQueryParams())
 	opts = append([]http.CallOption{
@@ -359,8 +358,8 @@ func (c *UserGroupServiceHTTPClientImpl) GetUserGroup(ctx context.Context, in *G
 // ListUserGroupMembers ListUserGroupMembers 分页返回组成员（联结用户表展示姓名/昵称/状态，
 // 按添加时间升序、user_id 升序稳定排序）。组不存在或跨租户返回
 // NOT_FOUND；已软删用户不出现在成员列表。
-func (c *UserGroupServiceHTTPClientImpl) ListUserGroupMembers(ctx context.Context, in *ListUserGroupMembersRequest, opts ...http.CallOption) (*UserGroupMemberSet, error) {
-	var out UserGroupMemberSet
+func (c *UserGroupServiceHTTPClientImpl) ListUserGroupMembers(ctx context.Context, in *ListUserGroupMembersRequest, opts ...http.CallOption) (*ListUserGroupMembersResponse, error) {
+	var out ListUserGroupMembersResponse
 	pattern := "/v1/user-groups/{id}/members"
 	path := http.BuildPath(pattern, in, http.WithQueryParams())
 	opts = append([]http.CallOption{
@@ -378,8 +377,8 @@ func (c *UserGroupServiceHTTPClientImpl) ListUserGroupMembers(ctx context.Contex
 // ListUserGroups ListUserGroups 按动态查询协议返回一页用户组（平铺列表，供检索与
 // 分页表格）。过滤表达式非法、字段未知、操作符不允许、条件冲突、
 // 跨表游标均返回 INVALID_ARGUMENT。
-func (c *UserGroupServiceHTTPClientImpl) ListUserGroups(ctx context.Context, in *ListUserGroupsRequest, opts ...http.CallOption) (*UserGroupSet, error) {
-	var out UserGroupSet
+func (c *UserGroupServiceHTTPClientImpl) ListUserGroups(ctx context.Context, in *ListUserGroupsRequest, opts ...http.CallOption) (*ListUserGroupsResponse, error) {
+	var out ListUserGroupsResponse
 	pattern := "/v1/user-groups/list"
 	path := http.BuildPath(pattern, in, http.WithQueryParams(), http.WithOmitFields("query"))
 	opts = append([]http.CallOption{
@@ -398,8 +397,8 @@ func (c *UserGroupServiceHTTPClientImpl) ListUserGroups(ctx context.Context, in 
 // RemoveUserGroupMembers RemoveUserGroupMembers 批量移除成员（物理删除映射行）。目标组必须
 // 存在（NOT_FOUND）；移除非成员或已不存在的用户不算错误（幂等），
 // 返回实际移除条数。
-func (c *UserGroupServiceHTTPClientImpl) RemoveUserGroupMembers(ctx context.Context, in *RemoveUserGroupMembersRequest, opts ...http.CallOption) (*RemoveUserGroupMembersReply, error) {
-	var out RemoveUserGroupMembersReply
+func (c *UserGroupServiceHTTPClientImpl) RemoveUserGroupMembers(ctx context.Context, in *RemoveUserGroupMembersRequest, opts ...http.CallOption) (*RemoveUserGroupMembersResponse, error) {
+	var out RemoveUserGroupMembersResponse
 	pattern := "/v1/user-groups/remove-members"
 	path := http.BuildPath(pattern, in)
 	opts = append([]http.CallOption{
@@ -418,8 +417,8 @@ func (c *UserGroupServiceHTTPClientImpl) RemoveUserGroupMembers(ctx context.Cont
 // UpdateUserGroup UpdateUserGroup 覆盖可变字段（name、status、remark）。code 与
 // owner_user_id 是身份/归属列，在输入中被忽略：组编码创建后不变，
 // 组长变更走部署面专项口径（管理 API 不提供）。
-func (c *UserGroupServiceHTTPClientImpl) UpdateUserGroup(ctx context.Context, in *UpdateUserGroupRequest, opts ...http.CallOption) (*UserGroup, error) {
-	var out UserGroup
+func (c *UserGroupServiceHTTPClientImpl) UpdateUserGroup(ctx context.Context, in *UpdateUserGroupRequest, opts ...http.CallOption) (*UpdateUserGroupResponse, error) {
+	var out UpdateUserGroupResponse
 	pattern := "/v1/user-groups/update"
 	path := http.BuildPath(pattern, in, http.WithQueryParams(), http.WithOmitFields("group"))
 	opts = append([]http.CallOption{

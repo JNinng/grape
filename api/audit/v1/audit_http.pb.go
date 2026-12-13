@@ -25,17 +25,17 @@ const OperationAuditServiceListOperationLogs = "/audit.v1.AuditService/ListOpera
 type AuditServiceHTTPServer interface {
 	// GetLoginLog GetLoginLog 按 id 查询单条登录日志。跨租户不可见等同不存在
 	//（NOT_FOUND）。
-	GetLoginLog(context.Context, *GetLoginLogRequest) (*LoginLog, error)
+	GetLoginLog(context.Context, *GetLoginLogRequest) (*GetLoginLogResponse, error)
 	// GetOperationLog GetOperationLog 按 id 查询单条操作日志（含操作前后数据快照）。
 	// 跨租户不可见等同不存在（NOT_FOUND）。
-	GetOperationLog(context.Context, *GetOperationLogRequest) (*OperationLog, error)
+	GetOperationLog(context.Context, *GetOperationLogRequest) (*GetOperationLogResponse, error)
 	// ListLoginLogs ListLoginLogs 按动态查询协议返回一页登录日志（时间倒序缺省排序）。
 	// 过滤表达式非法、字段未知、操作符不允许、条件冲突、跨表游标均返回
 	// INVALID_ARGUMENT。
-	ListLoginLogs(context.Context, *ListLoginLogsRequest) (*LoginLogSet, error)
+	ListLoginLogs(context.Context, *ListLoginLogsRequest) (*ListLoginLogsResponse, error)
 	// ListOperationLogs ListOperationLogs 按动态查询协议返回一页操作日志。协议错误返回
 	// INVALID_ARGUMENT。
-	ListOperationLogs(context.Context, *ListOperationLogsRequest) (*OperationLogSet, error)
+	ListOperationLogs(context.Context, *ListOperationLogsRequest) (*ListOperationLogsResponse, error)
 }
 
 func RegisterAuditServiceHTTPServer(s *http.Server, srv AuditServiceHTTPServer) {
@@ -63,7 +63,7 @@ func _AuditService_ListLoginLogs0_HTTP_Handler(srv AuditServiceHTTPServer) func(
 		if err != nil {
 			return err
 		}
-		reply := out.(*LoginLogSet)
+		reply := out.(*ListLoginLogsResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -85,7 +85,7 @@ func _AuditService_GetLoginLog0_HTTP_Handler(srv AuditServiceHTTPServer) func(ct
 		if err != nil {
 			return err
 		}
-		reply := out.(*LoginLog)
+		reply := out.(*GetLoginLogResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -107,7 +107,7 @@ func _AuditService_ListOperationLogs0_HTTP_Handler(srv AuditServiceHTTPServer) f
 		if err != nil {
 			return err
 		}
-		reply := out.(*OperationLogSet)
+		reply := out.(*ListOperationLogsResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -129,7 +129,7 @@ func _AuditService_GetOperationLog0_HTTP_Handler(srv AuditServiceHTTPServer) fun
 		if err != nil {
 			return err
 		}
-		reply := out.(*OperationLog)
+		reply := out.(*GetOperationLogResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -137,17 +137,17 @@ func _AuditService_GetOperationLog0_HTTP_Handler(srv AuditServiceHTTPServer) fun
 type AuditServiceHTTPClient interface {
 	// GetLoginLog GetLoginLog 按 id 查询单条登录日志。跨租户不可见等同不存在
 	//（NOT_FOUND）。
-	GetLoginLog(ctx context.Context, req *GetLoginLogRequest, opts ...http.CallOption) (rsp *LoginLog, err error)
+	GetLoginLog(ctx context.Context, req *GetLoginLogRequest, opts ...http.CallOption) (rsp *GetLoginLogResponse, err error)
 	// GetOperationLog GetOperationLog 按 id 查询单条操作日志（含操作前后数据快照）。
 	// 跨租户不可见等同不存在（NOT_FOUND）。
-	GetOperationLog(ctx context.Context, req *GetOperationLogRequest, opts ...http.CallOption) (rsp *OperationLog, err error)
+	GetOperationLog(ctx context.Context, req *GetOperationLogRequest, opts ...http.CallOption) (rsp *GetOperationLogResponse, err error)
 	// ListLoginLogs ListLoginLogs 按动态查询协议返回一页登录日志（时间倒序缺省排序）。
 	// 过滤表达式非法、字段未知、操作符不允许、条件冲突、跨表游标均返回
 	// INVALID_ARGUMENT。
-	ListLoginLogs(ctx context.Context, req *ListLoginLogsRequest, opts ...http.CallOption) (rsp *LoginLogSet, err error)
+	ListLoginLogs(ctx context.Context, req *ListLoginLogsRequest, opts ...http.CallOption) (rsp *ListLoginLogsResponse, err error)
 	// ListOperationLogs ListOperationLogs 按动态查询协议返回一页操作日志。协议错误返回
 	// INVALID_ARGUMENT。
-	ListOperationLogs(ctx context.Context, req *ListOperationLogsRequest, opts ...http.CallOption) (rsp *OperationLogSet, err error)
+	ListOperationLogs(ctx context.Context, req *ListOperationLogsRequest, opts ...http.CallOption) (rsp *ListOperationLogsResponse, err error)
 }
 
 type AuditServiceHTTPClientImpl struct {
@@ -160,8 +160,8 @@ func NewAuditServiceHTTPClient(client *http.Client) AuditServiceHTTPClient {
 
 // GetLoginLog GetLoginLog 按 id 查询单条登录日志。跨租户不可见等同不存在
 //（NOT_FOUND）。
-func (c *AuditServiceHTTPClientImpl) GetLoginLog(ctx context.Context, in *GetLoginLogRequest, opts ...http.CallOption) (*LoginLog, error) {
-	var out LoginLog
+func (c *AuditServiceHTTPClientImpl) GetLoginLog(ctx context.Context, in *GetLoginLogRequest, opts ...http.CallOption) (*GetLoginLogResponse, error) {
+	var out GetLoginLogResponse
 	pattern := "/v1/audit/login-logs/{id}"
 	path := http.BuildPath(pattern, in, http.WithQueryParams())
 	opts = append([]http.CallOption{
@@ -178,8 +178,8 @@ func (c *AuditServiceHTTPClientImpl) GetLoginLog(ctx context.Context, in *GetLog
 
 // GetOperationLog GetOperationLog 按 id 查询单条操作日志（含操作前后数据快照）。
 // 跨租户不可见等同不存在（NOT_FOUND）。
-func (c *AuditServiceHTTPClientImpl) GetOperationLog(ctx context.Context, in *GetOperationLogRequest, opts ...http.CallOption) (*OperationLog, error) {
-	var out OperationLog
+func (c *AuditServiceHTTPClientImpl) GetOperationLog(ctx context.Context, in *GetOperationLogRequest, opts ...http.CallOption) (*GetOperationLogResponse, error) {
+	var out GetOperationLogResponse
 	pattern := "/v1/audit/operation-logs/{id}"
 	path := http.BuildPath(pattern, in, http.WithQueryParams())
 	opts = append([]http.CallOption{
@@ -197,8 +197,8 @@ func (c *AuditServiceHTTPClientImpl) GetOperationLog(ctx context.Context, in *Ge
 // ListLoginLogs ListLoginLogs 按动态查询协议返回一页登录日志（时间倒序缺省排序）。
 // 过滤表达式非法、字段未知、操作符不允许、条件冲突、跨表游标均返回
 // INVALID_ARGUMENT。
-func (c *AuditServiceHTTPClientImpl) ListLoginLogs(ctx context.Context, in *ListLoginLogsRequest, opts ...http.CallOption) (*LoginLogSet, error) {
-	var out LoginLogSet
+func (c *AuditServiceHTTPClientImpl) ListLoginLogs(ctx context.Context, in *ListLoginLogsRequest, opts ...http.CallOption) (*ListLoginLogsResponse, error) {
+	var out ListLoginLogsResponse
 	pattern := "/v1/audit/login-logs/list"
 	path := http.BuildPath(pattern, in, http.WithQueryParams(), http.WithOmitFields("query"))
 	opts = append([]http.CallOption{
@@ -216,8 +216,8 @@ func (c *AuditServiceHTTPClientImpl) ListLoginLogs(ctx context.Context, in *List
 
 // ListOperationLogs ListOperationLogs 按动态查询协议返回一页操作日志。协议错误返回
 // INVALID_ARGUMENT。
-func (c *AuditServiceHTTPClientImpl) ListOperationLogs(ctx context.Context, in *ListOperationLogsRequest, opts ...http.CallOption) (*OperationLogSet, error) {
-	var out OperationLogSet
+func (c *AuditServiceHTTPClientImpl) ListOperationLogs(ctx context.Context, in *ListOperationLogsRequest, opts ...http.CallOption) (*ListOperationLogsResponse, error) {
+	var out ListOperationLogsResponse
 	pattern := "/v1/audit/operation-logs/list"
 	path := http.BuildPath(pattern, in, http.WithQueryParams(), http.WithOmitFields("query"))
 	opts = append([]http.CallOption{

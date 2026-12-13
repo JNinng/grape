@@ -115,7 +115,7 @@ describe('fetchMenuTree', () => {
 
 describe('createMenu', () => {
   it('posts_the_whole_request_message_with_the_menu_payload', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, menuReply()))
+    fetchMock.mockResolvedValue(jsonResponse(200, { menu: menuReply() }))
 
     const menu = await createMenu({
       name: '菜单管理',
@@ -133,7 +133,7 @@ describe('createMenu', () => {
   })
 
   it('keeps_an_explicit_parent_and_omits_unset_optional_fields', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, menuReply()))
+    fetchMock.mockResolvedValue(jsonResponse(200, { menu: menuReply() }))
 
     await createMenu({
       name: '菜单查询',
@@ -168,7 +168,7 @@ describe('createMenu', () => {
 
 describe('updateMenu', () => {
   it('puts_the_menu_message_with_mutable_fields_only', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, menuReply()))
+    fetchMock.mockResolvedValue(jsonResponse(200, { menu: menuReply() }))
 
     await updateMenu({
       id: '214',
@@ -187,7 +187,7 @@ describe('updateMenu', () => {
 
 describe('moveMenu', () => {
   it('puts_the_move_request_with_the_new_parent', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, menuReply()))
+    fetchMock.mockResolvedValue(jsonResponse(200, { menu: menuReply() }))
 
     await moveMenu('215', '201')
 
@@ -197,7 +197,7 @@ describe('moveMenu', () => {
   })
 
   it('omits_the_parent_key_to_move_to_the_root', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, menuReply()))
+    fetchMock.mockResolvedValue(jsonResponse(200, { menu: menuReply() }))
 
     await moveMenu('215', undefined)
 
@@ -224,7 +224,7 @@ describe('deleteMenu', () => {
 
 describe('fetchMenu', () => {
   it('gets_the_menu_by_id_path', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, menuReply()))
+    fetchMock.mockResolvedValue(jsonResponse(200, { menu: menuReply() }))
 
     const menu = await fetchMenu('214')
 

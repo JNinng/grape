@@ -161,8 +161,54 @@ func (x *LoginLog) GetCreatedAt() *timestamppb.Timestamp {
 	return nil
 }
 
-// LoginLogSet 是 ListLoginLogs 返回的分页集合。
-type LoginLogSet struct {
+// GetLoginLogResponse 是 AuditService.GetLoginLog 的输出。
+type GetLoginLogResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 目标登录日志。
+	LoginLog      *LoginLog `protobuf:"bytes,1,opt,name=login_log,json=loginLog,proto3" json:"login_log,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetLoginLogResponse) Reset() {
+	*x = GetLoginLogResponse{}
+	mi := &file_audit_v1_audit_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetLoginLogResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetLoginLogResponse) ProtoMessage() {}
+
+func (x *GetLoginLogResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_audit_v1_audit_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetLoginLogResponse.ProtoReflect.Descriptor instead.
+func (*GetLoginLogResponse) Descriptor() ([]byte, []int) {
+	return file_audit_v1_audit_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *GetLoginLogResponse) GetLoginLog() *LoginLog {
+	if x != nil {
+		return x.LoginLog
+	}
+	return nil
+}
+
+// ListLoginLogsResponse 是 ListLoginLogs 返回的分页集合。
+type ListLoginLogsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// 本页登录日志，顺序遵循查询中的 sort；零命中时键省略（空集合不输出），客户端按空数组处理。
 	Items []*LoginLog `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
@@ -178,21 +224,21 @@ type LoginLogSet struct {
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *LoginLogSet) Reset() {
-	*x = LoginLogSet{}
-	mi := &file_audit_v1_audit_proto_msgTypes[1]
+func (x *ListLoginLogsResponse) Reset() {
+	*x = ListLoginLogsResponse{}
+	mi := &file_audit_v1_audit_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *LoginLogSet) String() string {
+func (x *ListLoginLogsResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*LoginLogSet) ProtoMessage() {}
+func (*ListLoginLogsResponse) ProtoMessage() {}
 
-func (x *LoginLogSet) ProtoReflect() protoreflect.Message {
-	mi := &file_audit_v1_audit_proto_msgTypes[1]
+func (x *ListLoginLogsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_audit_v1_audit_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -203,40 +249,40 @@ func (x *LoginLogSet) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use LoginLogSet.ProtoReflect.Descriptor instead.
-func (*LoginLogSet) Descriptor() ([]byte, []int) {
-	return file_audit_v1_audit_proto_rawDescGZIP(), []int{1}
+// Deprecated: Use ListLoginLogsResponse.ProtoReflect.Descriptor instead.
+func (*ListLoginLogsResponse) Descriptor() ([]byte, []int) {
+	return file_audit_v1_audit_proto_rawDescGZIP(), []int{2}
 }
 
-func (x *LoginLogSet) GetItems() []*LoginLog {
+func (x *ListLoginLogsResponse) GetItems() []*LoginLog {
 	if x != nil {
 		return x.Items
 	}
 	return nil
 }
 
-func (x *LoginLogSet) GetTotal() int64 {
+func (x *ListLoginLogsResponse) GetTotal() int64 {
 	if x != nil && x.Total != nil {
 		return *x.Total
 	}
 	return 0
 }
 
-func (x *LoginLogSet) GetHasMore() bool {
+func (x *ListLoginLogsResponse) GetHasMore() bool {
 	if x != nil {
 		return x.HasMore
 	}
 	return false
 }
 
-func (x *LoginLogSet) GetNextCursor() string {
+func (x *ListLoginLogsResponse) GetNextCursor() string {
 	if x != nil {
 		return x.NextCursor
 	}
 	return ""
 }
 
-func (x *LoginLogSet) GetPage() int32 {
+func (x *ListLoginLogsResponse) GetPage() int32 {
 	if x != nil {
 		return x.Page
 	}
@@ -254,7 +300,7 @@ type GetLoginLogRequest struct {
 
 func (x *GetLoginLogRequest) Reset() {
 	*x = GetLoginLogRequest{}
-	mi := &file_audit_v1_audit_proto_msgTypes[2]
+	mi := &file_audit_v1_audit_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -266,7 +312,7 @@ func (x *GetLoginLogRequest) String() string {
 func (*GetLoginLogRequest) ProtoMessage() {}
 
 func (x *GetLoginLogRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_audit_v1_audit_proto_msgTypes[2]
+	mi := &file_audit_v1_audit_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -279,7 +325,7 @@ func (x *GetLoginLogRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetLoginLogRequest.ProtoReflect.Descriptor instead.
 func (*GetLoginLogRequest) Descriptor() ([]byte, []int) {
-	return file_audit_v1_audit_proto_rawDescGZIP(), []int{2}
+	return file_audit_v1_audit_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *GetLoginLogRequest) GetId() int64 {
@@ -300,7 +346,7 @@ type ListLoginLogsRequest struct {
 
 func (x *ListLoginLogsRequest) Reset() {
 	*x = ListLoginLogsRequest{}
-	mi := &file_audit_v1_audit_proto_msgTypes[3]
+	mi := &file_audit_v1_audit_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -312,7 +358,7 @@ func (x *ListLoginLogsRequest) String() string {
 func (*ListLoginLogsRequest) ProtoMessage() {}
 
 func (x *ListLoginLogsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_audit_v1_audit_proto_msgTypes[3]
+	mi := &file_audit_v1_audit_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -325,7 +371,7 @@ func (x *ListLoginLogsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListLoginLogsRequest.ProtoReflect.Descriptor instead.
 func (*ListLoginLogsRequest) Descriptor() ([]byte, []int) {
-	return file_audit_v1_audit_proto_rawDescGZIP(), []int{3}
+	return file_audit_v1_audit_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *ListLoginLogsRequest) GetQuery() *v1.Query {
@@ -384,7 +430,7 @@ type OperationLog struct {
 
 func (x *OperationLog) Reset() {
 	*x = OperationLog{}
-	mi := &file_audit_v1_audit_proto_msgTypes[4]
+	mi := &file_audit_v1_audit_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -396,7 +442,7 @@ func (x *OperationLog) String() string {
 func (*OperationLog) ProtoMessage() {}
 
 func (x *OperationLog) ProtoReflect() protoreflect.Message {
-	mi := &file_audit_v1_audit_proto_msgTypes[4]
+	mi := &file_audit_v1_audit_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -409,7 +455,7 @@ func (x *OperationLog) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OperationLog.ProtoReflect.Descriptor instead.
 func (*OperationLog) Descriptor() ([]byte, []int) {
-	return file_audit_v1_audit_proto_rawDescGZIP(), []int{4}
+	return file_audit_v1_audit_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *OperationLog) GetId() int64 {
@@ -545,8 +591,54 @@ func (x *OperationLog) GetCreatedAt() *timestamppb.Timestamp {
 	return nil
 }
 
-// OperationLogSet 是 ListOperationLogs 返回的分页集合。
-type OperationLogSet struct {
+// GetOperationLogResponse 是 AuditService.GetOperationLog 的输出。
+type GetOperationLogResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 目标操作日志。
+	OperationLog  *OperationLog `protobuf:"bytes,1,opt,name=operation_log,json=operationLog,proto3" json:"operation_log,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetOperationLogResponse) Reset() {
+	*x = GetOperationLogResponse{}
+	mi := &file_audit_v1_audit_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetOperationLogResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetOperationLogResponse) ProtoMessage() {}
+
+func (x *GetOperationLogResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_audit_v1_audit_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetOperationLogResponse.ProtoReflect.Descriptor instead.
+func (*GetOperationLogResponse) Descriptor() ([]byte, []int) {
+	return file_audit_v1_audit_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *GetOperationLogResponse) GetOperationLog() *OperationLog {
+	if x != nil {
+		return x.OperationLog
+	}
+	return nil
+}
+
+// ListOperationLogsResponse 是 ListOperationLogs 返回的分页集合。
+type ListOperationLogsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// 本页操作日志，顺序遵循查询中的 sort；零命中时键省略（空集合不输出），客户端按空数组处理。
 	Items []*OperationLog `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
@@ -562,21 +654,21 @@ type OperationLogSet struct {
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *OperationLogSet) Reset() {
-	*x = OperationLogSet{}
-	mi := &file_audit_v1_audit_proto_msgTypes[5]
+func (x *ListOperationLogsResponse) Reset() {
+	*x = ListOperationLogsResponse{}
+	mi := &file_audit_v1_audit_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *OperationLogSet) String() string {
+func (x *ListOperationLogsResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*OperationLogSet) ProtoMessage() {}
+func (*ListOperationLogsResponse) ProtoMessage() {}
 
-func (x *OperationLogSet) ProtoReflect() protoreflect.Message {
-	mi := &file_audit_v1_audit_proto_msgTypes[5]
+func (x *ListOperationLogsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_audit_v1_audit_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -587,40 +679,40 @@ func (x *OperationLogSet) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use OperationLogSet.ProtoReflect.Descriptor instead.
-func (*OperationLogSet) Descriptor() ([]byte, []int) {
-	return file_audit_v1_audit_proto_rawDescGZIP(), []int{5}
+// Deprecated: Use ListOperationLogsResponse.ProtoReflect.Descriptor instead.
+func (*ListOperationLogsResponse) Descriptor() ([]byte, []int) {
+	return file_audit_v1_audit_proto_rawDescGZIP(), []int{7}
 }
 
-func (x *OperationLogSet) GetItems() []*OperationLog {
+func (x *ListOperationLogsResponse) GetItems() []*OperationLog {
 	if x != nil {
 		return x.Items
 	}
 	return nil
 }
 
-func (x *OperationLogSet) GetTotal() int64 {
+func (x *ListOperationLogsResponse) GetTotal() int64 {
 	if x != nil && x.Total != nil {
 		return *x.Total
 	}
 	return 0
 }
 
-func (x *OperationLogSet) GetHasMore() bool {
+func (x *ListOperationLogsResponse) GetHasMore() bool {
 	if x != nil {
 		return x.HasMore
 	}
 	return false
 }
 
-func (x *OperationLogSet) GetNextCursor() string {
+func (x *ListOperationLogsResponse) GetNextCursor() string {
 	if x != nil {
 		return x.NextCursor
 	}
 	return ""
 }
 
-func (x *OperationLogSet) GetPage() int32 {
+func (x *ListOperationLogsResponse) GetPage() int32 {
 	if x != nil {
 		return x.Page
 	}
@@ -638,7 +730,7 @@ type GetOperationLogRequest struct {
 
 func (x *GetOperationLogRequest) Reset() {
 	*x = GetOperationLogRequest{}
-	mi := &file_audit_v1_audit_proto_msgTypes[6]
+	mi := &file_audit_v1_audit_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -650,7 +742,7 @@ func (x *GetOperationLogRequest) String() string {
 func (*GetOperationLogRequest) ProtoMessage() {}
 
 func (x *GetOperationLogRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_audit_v1_audit_proto_msgTypes[6]
+	mi := &file_audit_v1_audit_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -663,7 +755,7 @@ func (x *GetOperationLogRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetOperationLogRequest.ProtoReflect.Descriptor instead.
 func (*GetOperationLogRequest) Descriptor() ([]byte, []int) {
-	return file_audit_v1_audit_proto_rawDescGZIP(), []int{6}
+	return file_audit_v1_audit_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *GetOperationLogRequest) GetId() int64 {
@@ -684,7 +776,7 @@ type ListOperationLogsRequest struct {
 
 func (x *ListOperationLogsRequest) Reset() {
 	*x = ListOperationLogsRequest{}
-	mi := &file_audit_v1_audit_proto_msgTypes[7]
+	mi := &file_audit_v1_audit_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -696,7 +788,7 @@ func (x *ListOperationLogsRequest) String() string {
 func (*ListOperationLogsRequest) ProtoMessage() {}
 
 func (x *ListOperationLogsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_audit_v1_audit_proto_msgTypes[7]
+	mi := &file_audit_v1_audit_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -709,7 +801,7 @@ func (x *ListOperationLogsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListOperationLogsRequest.ProtoReflect.Descriptor instead.
 func (*ListOperationLogsRequest) Descriptor() ([]byte, []int) {
-	return file_audit_v1_audit_proto_rawDescGZIP(), []int{7}
+	return file_audit_v1_audit_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *ListOperationLogsRequest) GetQuery() *v1.Query {
@@ -745,8 +837,10 @@ const file_audit_v1_audit_proto_rawDesc = "" +
 	"created_at\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAtB\r\n" +
 	"\v_ip_addressB\r\n" +
 	"\v_user_agentB\x11\n" +
-	"\x0f_failure_reason\"\xac\x01\n" +
-	"\vLoginLogSet\x12(\n" +
+	"\x0f_failure_reason\"F\n" +
+	"\x13GetLoginLogResponse\x12/\n" +
+	"\tlogin_log\x18\x01 \x01(\v2\x12.audit.v1.LoginLogR\bloginLog\"\xb6\x01\n" +
+	"\x15ListLoginLogsResponse\x12(\n" +
 	"\x05items\x18\x01 \x03(\v2\x12.audit.v1.LoginLogR\x05items\x12\x19\n" +
 	"\x05total\x18\x02 \x01(\x03H\x00R\x05total\x88\x01\x01\x12\x19\n" +
 	"\bhas_more\x18\x03 \x01(\bR\ahasMore\x12\x1f\n" +
@@ -804,8 +898,10 @@ const file_audit_v1_audit_proto_rawDesc = "" +
 	"\f_duration_msB\x0e\n" +
 	"\f_result_codeB\r\n" +
 	"\v_result_msgB\r\n" +
-	"\v_request_id\"\xb4\x01\n" +
-	"\x0fOperationLogSet\x12,\n" +
+	"\v_request_id\"V\n" +
+	"\x17GetOperationLogResponse\x12;\n" +
+	"\roperation_log\x18\x01 \x01(\v2\x16.audit.v1.OperationLogR\foperationLog\"\xbe\x01\n" +
+	"\x19ListOperationLogsResponse\x12,\n" +
 	"\x05items\x18\x01 \x03(\v2\x16.audit.v1.OperationLogR\x05items\x12\x19\n" +
 	"\x05total\x18\x02 \x01(\x03H\x00R\x05total\x88\x01\x01\x12\x19\n" +
 	"\bhas_more\x18\x03 \x01(\bR\ahasMore\x12\x1f\n" +
@@ -816,12 +912,12 @@ const file_audit_v1_audit_proto_rawDesc = "" +
 	"\x16GetOperationLogRequest\x12\x13\n" +
 	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\"A\n" +
 	"\x18ListOperationLogsRequest\x12%\n" +
-	"\x05query\x18\x01 \x01(\v2\x0f.query.v1.QueryR\x05query2\xdb\x03\n" +
-	"\fAuditService\x12p\n" +
-	"\rListLoginLogs\x12\x1e.audit.v1.ListLoginLogsRequest\x1a\x15.audit.v1.LoginLogSet\"(\x82\xd3\xe4\x93\x02\":\x05query\"\x19/v1/audit/login-logs/list\x12b\n" +
-	"\vGetLoginLog\x12\x1c.audit.v1.GetLoginLogRequest\x1a\x12.audit.v1.LoginLog\"!\x82\xd3\xe4\x93\x02\x1b\x12\x19/v1/audit/login-logs/{id}\x12\x80\x01\n" +
-	"\x11ListOperationLogs\x12\".audit.v1.ListOperationLogsRequest\x1a\x19.audit.v1.OperationLogSet\",\x82\xd3\xe4\x93\x02&:\x05query\"\x1d/v1/audit/operation-logs/list\x12r\n" +
-	"\x0fGetOperationLog\x12 .audit.v1.GetOperationLogRequest\x1a\x16.audit.v1.OperationLog\"%\x82\xd3\xe4\x93\x02\x1f\x12\x1d/v1/audit/operation-logs/{id}B@\n" +
+	"\x05query\x18\x01 \x01(\v2\x0f.query.v1.QueryR\x05query2\x85\x04\n" +
+	"\fAuditService\x12z\n" +
+	"\rListLoginLogs\x12\x1e.audit.v1.ListLoginLogsRequest\x1a\x1f.audit.v1.ListLoginLogsResponse\"(\x82\xd3\xe4\x93\x02\":\x05query\"\x19/v1/audit/login-logs/list\x12m\n" +
+	"\vGetLoginLog\x12\x1c.audit.v1.GetLoginLogRequest\x1a\x1d.audit.v1.GetLoginLogResponse\"!\x82\xd3\xe4\x93\x02\x1b\x12\x19/v1/audit/login-logs/{id}\x12\x8a\x01\n" +
+	"\x11ListOperationLogs\x12\".audit.v1.ListOperationLogsRequest\x1a#.audit.v1.ListOperationLogsResponse\",\x82\xd3\xe4\x93\x02&:\x05query\"\x1d/v1/audit/operation-logs/list\x12}\n" +
+	"\x0fGetOperationLog\x12 .audit.v1.GetOperationLogRequest\x1a!.audit.v1.GetOperationLogResponse\"%\x82\xd3\xe4\x93\x02\x1f\x12\x1d/v1/audit/operation-logs/{id}B@\n" +
 	"\x19io.grpc.examples.audit.v1B\n" +
 	"AuditProtoP\x01Z\x15grape/api/audit/v1;v1b\x06proto3"
 
@@ -837,44 +933,48 @@ func file_audit_v1_audit_proto_rawDescGZIP() []byte {
 	return file_audit_v1_audit_proto_rawDescData
 }
 
-var file_audit_v1_audit_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
+var file_audit_v1_audit_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
 var file_audit_v1_audit_proto_goTypes = []any{
-	(*LoginLog)(nil),                 // 0: audit.v1.LoginLog
-	(*LoginLogSet)(nil),              // 1: audit.v1.LoginLogSet
-	(*GetLoginLogRequest)(nil),       // 2: audit.v1.GetLoginLogRequest
-	(*ListLoginLogsRequest)(nil),     // 3: audit.v1.ListLoginLogsRequest
-	(*OperationLog)(nil),             // 4: audit.v1.OperationLog
-	(*OperationLogSet)(nil),          // 5: audit.v1.OperationLogSet
-	(*GetOperationLogRequest)(nil),   // 6: audit.v1.GetOperationLogRequest
-	(*ListOperationLogsRequest)(nil), // 7: audit.v1.ListOperationLogsRequest
-	(*timestamppb.Timestamp)(nil),    // 8: google.protobuf.Timestamp
-	(*v1.Query)(nil),                 // 9: query.v1.Query
-	(*structpb.Struct)(nil),          // 10: google.protobuf.Struct
+	(*LoginLog)(nil),                  // 0: audit.v1.LoginLog
+	(*GetLoginLogResponse)(nil),       // 1: audit.v1.GetLoginLogResponse
+	(*ListLoginLogsResponse)(nil),     // 2: audit.v1.ListLoginLogsResponse
+	(*GetLoginLogRequest)(nil),        // 3: audit.v1.GetLoginLogRequest
+	(*ListLoginLogsRequest)(nil),      // 4: audit.v1.ListLoginLogsRequest
+	(*OperationLog)(nil),              // 5: audit.v1.OperationLog
+	(*GetOperationLogResponse)(nil),   // 6: audit.v1.GetOperationLogResponse
+	(*ListOperationLogsResponse)(nil), // 7: audit.v1.ListOperationLogsResponse
+	(*GetOperationLogRequest)(nil),    // 8: audit.v1.GetOperationLogRequest
+	(*ListOperationLogsRequest)(nil),  // 9: audit.v1.ListOperationLogsRequest
+	(*timestamppb.Timestamp)(nil),     // 10: google.protobuf.Timestamp
+	(*v1.Query)(nil),                  // 11: query.v1.Query
+	(*structpb.Struct)(nil),           // 12: google.protobuf.Struct
 }
 var file_audit_v1_audit_proto_depIdxs = []int32{
-	8,  // 0: audit.v1.LoginLog.login_at:type_name -> google.protobuf.Timestamp
-	8,  // 1: audit.v1.LoginLog.created_at:type_name -> google.protobuf.Timestamp
-	0,  // 2: audit.v1.LoginLogSet.items:type_name -> audit.v1.LoginLog
-	9,  // 3: audit.v1.ListLoginLogsRequest.query:type_name -> query.v1.Query
-	10, // 4: audit.v1.OperationLog.old_value:type_name -> google.protobuf.Struct
-	10, // 5: audit.v1.OperationLog.new_value:type_name -> google.protobuf.Struct
-	8,  // 6: audit.v1.OperationLog.operated_at:type_name -> google.protobuf.Timestamp
-	8,  // 7: audit.v1.OperationLog.created_at:type_name -> google.protobuf.Timestamp
-	4,  // 8: audit.v1.OperationLogSet.items:type_name -> audit.v1.OperationLog
-	9,  // 9: audit.v1.ListOperationLogsRequest.query:type_name -> query.v1.Query
-	3,  // 10: audit.v1.AuditService.ListLoginLogs:input_type -> audit.v1.ListLoginLogsRequest
-	2,  // 11: audit.v1.AuditService.GetLoginLog:input_type -> audit.v1.GetLoginLogRequest
-	7,  // 12: audit.v1.AuditService.ListOperationLogs:input_type -> audit.v1.ListOperationLogsRequest
-	6,  // 13: audit.v1.AuditService.GetOperationLog:input_type -> audit.v1.GetOperationLogRequest
-	1,  // 14: audit.v1.AuditService.ListLoginLogs:output_type -> audit.v1.LoginLogSet
-	0,  // 15: audit.v1.AuditService.GetLoginLog:output_type -> audit.v1.LoginLog
-	5,  // 16: audit.v1.AuditService.ListOperationLogs:output_type -> audit.v1.OperationLogSet
-	4,  // 17: audit.v1.AuditService.GetOperationLog:output_type -> audit.v1.OperationLog
-	14, // [14:18] is the sub-list for method output_type
-	10, // [10:14] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	10, // 0: audit.v1.LoginLog.login_at:type_name -> google.protobuf.Timestamp
+	10, // 1: audit.v1.LoginLog.created_at:type_name -> google.protobuf.Timestamp
+	0,  // 2: audit.v1.GetLoginLogResponse.login_log:type_name -> audit.v1.LoginLog
+	0,  // 3: audit.v1.ListLoginLogsResponse.items:type_name -> audit.v1.LoginLog
+	11, // 4: audit.v1.ListLoginLogsRequest.query:type_name -> query.v1.Query
+	12, // 5: audit.v1.OperationLog.old_value:type_name -> google.protobuf.Struct
+	12, // 6: audit.v1.OperationLog.new_value:type_name -> google.protobuf.Struct
+	10, // 7: audit.v1.OperationLog.operated_at:type_name -> google.protobuf.Timestamp
+	10, // 8: audit.v1.OperationLog.created_at:type_name -> google.protobuf.Timestamp
+	5,  // 9: audit.v1.GetOperationLogResponse.operation_log:type_name -> audit.v1.OperationLog
+	5,  // 10: audit.v1.ListOperationLogsResponse.items:type_name -> audit.v1.OperationLog
+	11, // 11: audit.v1.ListOperationLogsRequest.query:type_name -> query.v1.Query
+	4,  // 12: audit.v1.AuditService.ListLoginLogs:input_type -> audit.v1.ListLoginLogsRequest
+	3,  // 13: audit.v1.AuditService.GetLoginLog:input_type -> audit.v1.GetLoginLogRequest
+	9,  // 14: audit.v1.AuditService.ListOperationLogs:input_type -> audit.v1.ListOperationLogsRequest
+	8,  // 15: audit.v1.AuditService.GetOperationLog:input_type -> audit.v1.GetOperationLogRequest
+	2,  // 16: audit.v1.AuditService.ListLoginLogs:output_type -> audit.v1.ListLoginLogsResponse
+	1,  // 17: audit.v1.AuditService.GetLoginLog:output_type -> audit.v1.GetLoginLogResponse
+	7,  // 18: audit.v1.AuditService.ListOperationLogs:output_type -> audit.v1.ListOperationLogsResponse
+	6,  // 19: audit.v1.AuditService.GetOperationLog:output_type -> audit.v1.GetOperationLogResponse
+	16, // [16:20] is the sub-list for method output_type
+	12, // [12:16] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_audit_v1_audit_proto_init() }
@@ -883,16 +983,16 @@ func file_audit_v1_audit_proto_init() {
 		return
 	}
 	file_audit_v1_audit_proto_msgTypes[0].OneofWrappers = []any{}
-	file_audit_v1_audit_proto_msgTypes[1].OneofWrappers = []any{}
-	file_audit_v1_audit_proto_msgTypes[4].OneofWrappers = []any{}
+	file_audit_v1_audit_proto_msgTypes[2].OneofWrappers = []any{}
 	file_audit_v1_audit_proto_msgTypes[5].OneofWrappers = []any{}
+	file_audit_v1_audit_proto_msgTypes[7].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_audit_v1_audit_proto_rawDesc), len(file_audit_v1_audit_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   8,
+			NumMessages:   10,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

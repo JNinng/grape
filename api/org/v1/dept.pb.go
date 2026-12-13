@@ -10,7 +10,6 @@ import (
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
-	emptypb "google.golang.org/protobuf/types/known/emptypb"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	v1 "grape/api/query/v1"
 	reflect "reflect"
@@ -162,8 +161,8 @@ func (x *Dept) GetDeletedAt() *timestamppb.Timestamp {
 	return nil
 }
 
-// DeptSet 是 ListDepts 返回的分页集合。
-type DeptSet struct {
+// ListDeptsResponse 是 ListDepts 返回的分页集合。
+type ListDeptsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// 本页部门，顺序遵循查询中的 sort；零命中时键省略（空集合不输出），客户端按空数组处理。
 	Items []*Dept `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
@@ -179,20 +178,20 @@ type DeptSet struct {
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *DeptSet) Reset() {
-	*x = DeptSet{}
+func (x *ListDeptsResponse) Reset() {
+	*x = ListDeptsResponse{}
 	mi := &file_org_v1_dept_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *DeptSet) String() string {
+func (x *ListDeptsResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*DeptSet) ProtoMessage() {}
+func (*ListDeptsResponse) ProtoMessage() {}
 
-func (x *DeptSet) ProtoReflect() protoreflect.Message {
+func (x *ListDeptsResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_org_v1_dept_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -204,40 +203,40 @@ func (x *DeptSet) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use DeptSet.ProtoReflect.Descriptor instead.
-func (*DeptSet) Descriptor() ([]byte, []int) {
+// Deprecated: Use ListDeptsResponse.ProtoReflect.Descriptor instead.
+func (*ListDeptsResponse) Descriptor() ([]byte, []int) {
 	return file_org_v1_dept_proto_rawDescGZIP(), []int{1}
 }
 
-func (x *DeptSet) GetItems() []*Dept {
+func (x *ListDeptsResponse) GetItems() []*Dept {
 	if x != nil {
 		return x.Items
 	}
 	return nil
 }
 
-func (x *DeptSet) GetTotal() int64 {
+func (x *ListDeptsResponse) GetTotal() int64 {
 	if x != nil && x.Total != nil {
 		return *x.Total
 	}
 	return 0
 }
 
-func (x *DeptSet) GetHasMore() bool {
+func (x *ListDeptsResponse) GetHasMore() bool {
 	if x != nil {
 		return x.HasMore
 	}
 	return false
 }
 
-func (x *DeptSet) GetNextCursor() string {
+func (x *ListDeptsResponse) GetNextCursor() string {
 	if x != nil {
 		return x.NextCursor
 	}
 	return ""
 }
 
-func (x *DeptSet) GetPage() int32 {
+func (x *ListDeptsResponse) GetPage() int32 {
 	if x != nil {
 		return x.Page
 	}
@@ -338,8 +337,8 @@ func (*GetDeptTreeRequest) Descriptor() ([]byte, []int) {
 	return file_org_v1_dept_proto_rawDescGZIP(), []int{3}
 }
 
-// DeptTreeReply 是 DeptService.GetDeptTree 的输出。
-type DeptTreeReply struct {
+// GetDeptTreeResponse 是 DeptService.GetDeptTree 的输出。
+type GetDeptTreeResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// 根节点集合（parent_id 为空的部门）；无根节点时键省略（空集合不输出），
 	// 客户端按空数组处理。
@@ -351,20 +350,20 @@ type DeptTreeReply struct {
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *DeptTreeReply) Reset() {
-	*x = DeptTreeReply{}
+func (x *GetDeptTreeResponse) Reset() {
+	*x = GetDeptTreeResponse{}
 	mi := &file_org_v1_dept_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *DeptTreeReply) String() string {
+func (x *GetDeptTreeResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*DeptTreeReply) ProtoMessage() {}
+func (*GetDeptTreeResponse) ProtoMessage() {}
 
-func (x *DeptTreeReply) ProtoReflect() protoreflect.Message {
+func (x *GetDeptTreeResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_org_v1_dept_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -376,23 +375,244 @@ func (x *DeptTreeReply) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use DeptTreeReply.ProtoReflect.Descriptor instead.
-func (*DeptTreeReply) Descriptor() ([]byte, []int) {
+// Deprecated: Use GetDeptTreeResponse.ProtoReflect.Descriptor instead.
+func (*GetDeptTreeResponse) Descriptor() ([]byte, []int) {
 	return file_org_v1_dept_proto_rawDescGZIP(), []int{4}
 }
 
-func (x *DeptTreeReply) GetRoots() []*DeptTreeNode {
+func (x *GetDeptTreeResponse) GetRoots() []*DeptTreeNode {
 	if x != nil {
 		return x.Roots
 	}
 	return nil
 }
 
-func (x *DeptTreeReply) GetTotal() int64 {
+func (x *GetDeptTreeResponse) GetTotal() int64 {
 	if x != nil {
 		return x.Total
 	}
 	return 0
+}
+
+// CreateDeptResponse 是 DeptService.CreateDept 的输出。
+type CreateDeptResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 创建后的部门。
+	Dept          *Dept `protobuf:"bytes,1,opt,name=dept,proto3" json:"dept,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateDeptResponse) Reset() {
+	*x = CreateDeptResponse{}
+	mi := &file_org_v1_dept_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateDeptResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateDeptResponse) ProtoMessage() {}
+
+func (x *CreateDeptResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_org_v1_dept_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateDeptResponse.ProtoReflect.Descriptor instead.
+func (*CreateDeptResponse) Descriptor() ([]byte, []int) {
+	return file_org_v1_dept_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *CreateDeptResponse) GetDept() *Dept {
+	if x != nil {
+		return x.Dept
+	}
+	return nil
+}
+
+// GetDeptResponse 是 DeptService.GetDept 的输出。
+type GetDeptResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 目标部门。
+	Dept          *Dept `protobuf:"bytes,1,opt,name=dept,proto3" json:"dept,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetDeptResponse) Reset() {
+	*x = GetDeptResponse{}
+	mi := &file_org_v1_dept_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetDeptResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetDeptResponse) ProtoMessage() {}
+
+func (x *GetDeptResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_org_v1_dept_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetDeptResponse.ProtoReflect.Descriptor instead.
+func (*GetDeptResponse) Descriptor() ([]byte, []int) {
+	return file_org_v1_dept_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *GetDeptResponse) GetDept() *Dept {
+	if x != nil {
+		return x.Dept
+	}
+	return nil
+}
+
+// UpdateDeptResponse 是 DeptService.UpdateDept 的输出。
+type UpdateDeptResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 更新（含移动）后的部门。
+	Dept          *Dept `protobuf:"bytes,1,opt,name=dept,proto3" json:"dept,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateDeptResponse) Reset() {
+	*x = UpdateDeptResponse{}
+	mi := &file_org_v1_dept_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateDeptResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateDeptResponse) ProtoMessage() {}
+
+func (x *UpdateDeptResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_org_v1_dept_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateDeptResponse.ProtoReflect.Descriptor instead.
+func (*UpdateDeptResponse) Descriptor() ([]byte, []int) {
+	return file_org_v1_dept_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *UpdateDeptResponse) GetDept() *Dept {
+	if x != nil {
+		return x.Dept
+	}
+	return nil
+}
+
+// MoveDeptResponse 是 DeptService.MoveDept 的输出。
+type MoveDeptResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 移动后的部门。
+	Dept          *Dept `protobuf:"bytes,1,opt,name=dept,proto3" json:"dept,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MoveDeptResponse) Reset() {
+	*x = MoveDeptResponse{}
+	mi := &file_org_v1_dept_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MoveDeptResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MoveDeptResponse) ProtoMessage() {}
+
+func (x *MoveDeptResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_org_v1_dept_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MoveDeptResponse.ProtoReflect.Descriptor instead.
+func (*MoveDeptResponse) Descriptor() ([]byte, []int) {
+	return file_org_v1_dept_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *MoveDeptResponse) GetDept() *Dept {
+	if x != nil {
+		return x.Dept
+	}
+	return nil
+}
+
+// DeleteDeptResponse 是 DeptService.DeleteDept 的输出：无字段。
+type DeleteDeptResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteDeptResponse) Reset() {
+	*x = DeleteDeptResponse{}
+	mi := &file_org_v1_dept_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteDeptResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteDeptResponse) ProtoMessage() {}
+
+func (x *DeleteDeptResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_org_v1_dept_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteDeptResponse.ProtoReflect.Descriptor instead.
+func (*DeleteDeptResponse) Descriptor() ([]byte, []int) {
+	return file_org_v1_dept_proto_rawDescGZIP(), []int{9}
 }
 
 // CreateDeptRequest 是 DeptService.CreateDept 的输入。
@@ -406,7 +626,7 @@ type CreateDeptRequest struct {
 
 func (x *CreateDeptRequest) Reset() {
 	*x = CreateDeptRequest{}
-	mi := &file_org_v1_dept_proto_msgTypes[5]
+	mi := &file_org_v1_dept_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -418,7 +638,7 @@ func (x *CreateDeptRequest) String() string {
 func (*CreateDeptRequest) ProtoMessage() {}
 
 func (x *CreateDeptRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_org_v1_dept_proto_msgTypes[5]
+	mi := &file_org_v1_dept_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -431,7 +651,7 @@ func (x *CreateDeptRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateDeptRequest.ProtoReflect.Descriptor instead.
 func (*CreateDeptRequest) Descriptor() ([]byte, []int) {
-	return file_org_v1_dept_proto_rawDescGZIP(), []int{5}
+	return file_org_v1_dept_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *CreateDeptRequest) GetDept() *Dept {
@@ -452,7 +672,7 @@ type GetDeptRequest struct {
 
 func (x *GetDeptRequest) Reset() {
 	*x = GetDeptRequest{}
-	mi := &file_org_v1_dept_proto_msgTypes[6]
+	mi := &file_org_v1_dept_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -464,7 +684,7 @@ func (x *GetDeptRequest) String() string {
 func (*GetDeptRequest) ProtoMessage() {}
 
 func (x *GetDeptRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_org_v1_dept_proto_msgTypes[6]
+	mi := &file_org_v1_dept_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -477,7 +697,7 @@ func (x *GetDeptRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDeptRequest.ProtoReflect.Descriptor instead.
 func (*GetDeptRequest) Descriptor() ([]byte, []int) {
-	return file_org_v1_dept_proto_rawDescGZIP(), []int{6}
+	return file_org_v1_dept_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *GetDeptRequest) GetId() int64 {
@@ -498,7 +718,7 @@ type ListDeptsRequest struct {
 
 func (x *ListDeptsRequest) Reset() {
 	*x = ListDeptsRequest{}
-	mi := &file_org_v1_dept_proto_msgTypes[7]
+	mi := &file_org_v1_dept_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -510,7 +730,7 @@ func (x *ListDeptsRequest) String() string {
 func (*ListDeptsRequest) ProtoMessage() {}
 
 func (x *ListDeptsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_org_v1_dept_proto_msgTypes[7]
+	mi := &file_org_v1_dept_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -523,7 +743,7 @@ func (x *ListDeptsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListDeptsRequest.ProtoReflect.Descriptor instead.
 func (*ListDeptsRequest) Descriptor() ([]byte, []int) {
-	return file_org_v1_dept_proto_rawDescGZIP(), []int{7}
+	return file_org_v1_dept_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *ListDeptsRequest) GetQuery() *v1.Query {
@@ -545,7 +765,7 @@ type UpdateDeptRequest struct {
 
 func (x *UpdateDeptRequest) Reset() {
 	*x = UpdateDeptRequest{}
-	mi := &file_org_v1_dept_proto_msgTypes[8]
+	mi := &file_org_v1_dept_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -557,7 +777,7 @@ func (x *UpdateDeptRequest) String() string {
 func (*UpdateDeptRequest) ProtoMessage() {}
 
 func (x *UpdateDeptRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_org_v1_dept_proto_msgTypes[8]
+	mi := &file_org_v1_dept_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -570,7 +790,7 @@ func (x *UpdateDeptRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateDeptRequest.ProtoReflect.Descriptor instead.
 func (*UpdateDeptRequest) Descriptor() ([]byte, []int) {
-	return file_org_v1_dept_proto_rawDescGZIP(), []int{8}
+	return file_org_v1_dept_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *UpdateDeptRequest) GetDept() *Dept {
@@ -594,7 +814,7 @@ type MoveDeptRequest struct {
 
 func (x *MoveDeptRequest) Reset() {
 	*x = MoveDeptRequest{}
-	mi := &file_org_v1_dept_proto_msgTypes[9]
+	mi := &file_org_v1_dept_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -606,7 +826,7 @@ func (x *MoveDeptRequest) String() string {
 func (*MoveDeptRequest) ProtoMessage() {}
 
 func (x *MoveDeptRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_org_v1_dept_proto_msgTypes[9]
+	mi := &file_org_v1_dept_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -619,7 +839,7 @@ func (x *MoveDeptRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MoveDeptRequest.ProtoReflect.Descriptor instead.
 func (*MoveDeptRequest) Descriptor() ([]byte, []int) {
-	return file_org_v1_dept_proto_rawDescGZIP(), []int{9}
+	return file_org_v1_dept_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *MoveDeptRequest) GetId() int64 {
@@ -647,7 +867,7 @@ type DeleteDeptRequest struct {
 
 func (x *DeleteDeptRequest) Reset() {
 	*x = DeleteDeptRequest{}
-	mi := &file_org_v1_dept_proto_msgTypes[10]
+	mi := &file_org_v1_dept_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -659,7 +879,7 @@ func (x *DeleteDeptRequest) String() string {
 func (*DeleteDeptRequest) ProtoMessage() {}
 
 func (x *DeleteDeptRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_org_v1_dept_proto_msgTypes[10]
+	mi := &file_org_v1_dept_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -672,7 +892,7 @@ func (x *DeleteDeptRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteDeptRequest.ProtoReflect.Descriptor instead.
 func (*DeleteDeptRequest) Descriptor() ([]byte, []int) {
-	return file_org_v1_dept_proto_rawDescGZIP(), []int{10}
+	return file_org_v1_dept_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *DeleteDeptRequest) GetId() int64 {
@@ -686,7 +906,7 @@ var File_org_v1_dept_proto protoreflect.FileDescriptor
 
 const file_org_v1_dept_proto_rawDesc = "" +
 	"\n" +
-	"\x11org/v1/dept.proto\x12\x06org.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x14query/v1/query.proto\"\xe1\x03\n" +
+	"\x11org/v1/dept.proto\x12\x06org.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x14query/v1/query.proto\"\xe1\x03\n" +
 	"\x04Dept\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1b\n" +
 	"\x06status\x18\x02 \x01(\x05H\x00R\x06status\x88\x01\x01\x12\x12\n" +
@@ -708,8 +928,8 @@ const file_org_v1_dept_proto_rawDesc = "" +
 	"\a_statusB\f\n" +
 	"\n" +
 	"_parent_idB\x16\n" +
-	"\x14_owner_user_group_id\"\xa2\x01\n" +
-	"\aDeptSet\x12\"\n" +
+	"\x14_owner_user_group_id\"\xac\x01\n" +
+	"\x11ListDeptsResponse\x12\"\n" +
 	"\x05items\x18\x01 \x03(\v2\f.org.v1.DeptR\x05items\x12\x19\n" +
 	"\x05total\x18\x02 \x01(\x03H\x00R\x05total\x88\x01\x01\x12\x19\n" +
 	"\bhas_more\x18\x03 \x01(\bR\ahasMore\x12\x1f\n" +
@@ -720,10 +940,19 @@ const file_org_v1_dept_proto_rawDesc = "" +
 	"\fDeptTreeNode\x12 \n" +
 	"\x04dept\x18\x01 \x01(\v2\f.org.v1.DeptR\x04dept\x120\n" +
 	"\bchildren\x18\x02 \x03(\v2\x14.org.v1.DeptTreeNodeR\bchildren\"\x14\n" +
-	"\x12GetDeptTreeRequest\"Q\n" +
-	"\rDeptTreeReply\x12*\n" +
+	"\x12GetDeptTreeRequest\"W\n" +
+	"\x13GetDeptTreeResponse\x12*\n" +
 	"\x05roots\x18\x01 \x03(\v2\x14.org.v1.DeptTreeNodeR\x05roots\x12\x14\n" +
-	"\x05total\x18\x02 \x01(\x03R\x05total\":\n" +
+	"\x05total\x18\x02 \x01(\x03R\x05total\"6\n" +
+	"\x12CreateDeptResponse\x12 \n" +
+	"\x04dept\x18\x01 \x01(\v2\f.org.v1.DeptR\x04dept\"3\n" +
+	"\x0fGetDeptResponse\x12 \n" +
+	"\x04dept\x18\x01 \x01(\v2\f.org.v1.DeptR\x04dept\"6\n" +
+	"\x12UpdateDeptResponse\x12 \n" +
+	"\x04dept\x18\x01 \x01(\v2\f.org.v1.DeptR\x04dept\"4\n" +
+	"\x10MoveDeptResponse\x12 \n" +
+	"\x04dept\x18\x01 \x01(\v2\f.org.v1.DeptR\x04dept\"\x14\n" +
+	"\x12DeleteDeptResponse\":\n" +
 	"\x11CreateDeptRequest\x12%\n" +
 	"\x04dept\x18\x01 \x01(\v2\f.org.v1.DeptB\x03\xe0A\x02R\x04dept\"%\n" +
 	"\x0eGetDeptRequest\x12\x13\n" +
@@ -738,18 +967,18 @@ const file_org_v1_dept_proto_rawDesc = "" +
 	"\n" +
 	"_parent_id\"(\n" +
 	"\x11DeleteDeptRequest\x12\x13\n" +
-	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id2\xd9\x04\n" +
-	"\vDeptService\x12X\n" +
-	"\vGetDeptTree\x12\x1a.org.v1.GetDeptTreeRequest\x1a\x15.org.v1.DeptTreeReply\"\x16\x82\xd3\xe4\x93\x02\x10\x12\x0e/v1/depts/tree\x12R\n" +
+	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id2\xa0\x05\n" +
+	"\vDeptService\x12^\n" +
+	"\vGetDeptTree\x12\x1a.org.v1.GetDeptTreeRequest\x1a\x1b.org.v1.GetDeptTreeResponse\"\x16\x82\xd3\xe4\x93\x02\x10\x12\x0e/v1/depts/tree\x12`\n" +
 	"\n" +
-	"CreateDept\x12\x19.org.v1.CreateDeptRequest\x1a\f.org.v1.Dept\"\x1b\x82\xd3\xe4\x93\x02\x15:\x01*\"\x10/v1/depts/create\x12G\n" +
-	"\aGetDept\x12\x16.org.v1.GetDeptRequest\x1a\f.org.v1.Dept\"\x16\x82\xd3\xe4\x93\x02\x10\x12\x0e/v1/depts/{id}\x12U\n" +
-	"\tListDepts\x12\x18.org.v1.ListDeptsRequest\x1a\x0f.org.v1.DeptSet\"\x1d\x82\xd3\xe4\x93\x02\x17:\x05query\"\x0e/v1/depts/list\x12U\n" +
+	"CreateDept\x12\x19.org.v1.CreateDeptRequest\x1a\x1a.org.v1.CreateDeptResponse\"\x1b\x82\xd3\xe4\x93\x02\x15:\x01*\"\x10/v1/depts/create\x12R\n" +
+	"\aGetDept\x12\x16.org.v1.GetDeptRequest\x1a\x17.org.v1.GetDeptResponse\"\x16\x82\xd3\xe4\x93\x02\x10\x12\x0e/v1/depts/{id}\x12_\n" +
+	"\tListDepts\x12\x18.org.v1.ListDeptsRequest\x1a\x19.org.v1.ListDeptsResponse\"\x1d\x82\xd3\xe4\x93\x02\x17:\x05query\"\x0e/v1/depts/list\x12c\n" +
 	"\n" +
-	"UpdateDept\x12\x19.org.v1.UpdateDeptRequest\x1a\f.org.v1.Dept\"\x1e\x82\xd3\xe4\x93\x02\x18:\x04dept\x1a\x10/v1/depts/update\x12L\n" +
-	"\bMoveDept\x12\x17.org.v1.MoveDeptRequest\x1a\f.org.v1.Dept\"\x19\x82\xd3\xe4\x93\x02\x13:\x01*\"\x0e/v1/depts/move\x12W\n" +
+	"UpdateDept\x12\x19.org.v1.UpdateDeptRequest\x1a\x1a.org.v1.UpdateDeptResponse\"\x1e\x82\xd3\xe4\x93\x02\x18:\x04dept\x1a\x10/v1/depts/update\x12X\n" +
+	"\bMoveDept\x12\x17.org.v1.MoveDeptRequest\x1a\x18.org.v1.MoveDeptResponse\"\x19\x82\xd3\xe4\x93\x02\x13:\x01*\"\x0e/v1/depts/move\x12[\n" +
 	"\n" +
-	"DeleteDept\x12\x19.org.v1.DeleteDeptRequest\x1a\x16.google.protobuf.Empty\"\x16\x82\xd3\xe4\x93\x02\x10*\x0e/v1/depts/{id}B;\n" +
+	"DeleteDept\x12\x19.org.v1.DeleteDeptRequest\x1a\x1a.org.v1.DeleteDeptResponse\"\x16\x82\xd3\xe4\x93\x02\x10*\x0e/v1/depts/{id}B;\n" +
 	"\x17io.grpc.examples.org.v1B\tDeptProtoP\x01Z\x13grape/api/org/v1;v1b\x06proto3"
 
 var (
@@ -764,53 +993,61 @@ func file_org_v1_dept_proto_rawDescGZIP() []byte {
 	return file_org_v1_dept_proto_rawDescData
 }
 
-var file_org_v1_dept_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
+var file_org_v1_dept_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
 var file_org_v1_dept_proto_goTypes = []any{
 	(*Dept)(nil),                  // 0: org.v1.Dept
-	(*DeptSet)(nil),               // 1: org.v1.DeptSet
+	(*ListDeptsResponse)(nil),     // 1: org.v1.ListDeptsResponse
 	(*DeptTreeNode)(nil),          // 2: org.v1.DeptTreeNode
 	(*GetDeptTreeRequest)(nil),    // 3: org.v1.GetDeptTreeRequest
-	(*DeptTreeReply)(nil),         // 4: org.v1.DeptTreeReply
-	(*CreateDeptRequest)(nil),     // 5: org.v1.CreateDeptRequest
-	(*GetDeptRequest)(nil),        // 6: org.v1.GetDeptRequest
-	(*ListDeptsRequest)(nil),      // 7: org.v1.ListDeptsRequest
-	(*UpdateDeptRequest)(nil),     // 8: org.v1.UpdateDeptRequest
-	(*MoveDeptRequest)(nil),       // 9: org.v1.MoveDeptRequest
-	(*DeleteDeptRequest)(nil),     // 10: org.v1.DeleteDeptRequest
-	(*timestamppb.Timestamp)(nil), // 11: google.protobuf.Timestamp
-	(*v1.Query)(nil),              // 12: query.v1.Query
-	(*emptypb.Empty)(nil),         // 13: google.protobuf.Empty
+	(*GetDeptTreeResponse)(nil),   // 4: org.v1.GetDeptTreeResponse
+	(*CreateDeptResponse)(nil),    // 5: org.v1.CreateDeptResponse
+	(*GetDeptResponse)(nil),       // 6: org.v1.GetDeptResponse
+	(*UpdateDeptResponse)(nil),    // 7: org.v1.UpdateDeptResponse
+	(*MoveDeptResponse)(nil),      // 8: org.v1.MoveDeptResponse
+	(*DeleteDeptResponse)(nil),    // 9: org.v1.DeleteDeptResponse
+	(*CreateDeptRequest)(nil),     // 10: org.v1.CreateDeptRequest
+	(*GetDeptRequest)(nil),        // 11: org.v1.GetDeptRequest
+	(*ListDeptsRequest)(nil),      // 12: org.v1.ListDeptsRequest
+	(*UpdateDeptRequest)(nil),     // 13: org.v1.UpdateDeptRequest
+	(*MoveDeptRequest)(nil),       // 14: org.v1.MoveDeptRequest
+	(*DeleteDeptRequest)(nil),     // 15: org.v1.DeleteDeptRequest
+	(*timestamppb.Timestamp)(nil), // 16: google.protobuf.Timestamp
+	(*v1.Query)(nil),              // 17: query.v1.Query
 }
 var file_org_v1_dept_proto_depIdxs = []int32{
-	11, // 0: org.v1.Dept.created_at:type_name -> google.protobuf.Timestamp
-	11, // 1: org.v1.Dept.updated_at:type_name -> google.protobuf.Timestamp
-	11, // 2: org.v1.Dept.deleted_at:type_name -> google.protobuf.Timestamp
-	0,  // 3: org.v1.DeptSet.items:type_name -> org.v1.Dept
+	16, // 0: org.v1.Dept.created_at:type_name -> google.protobuf.Timestamp
+	16, // 1: org.v1.Dept.updated_at:type_name -> google.protobuf.Timestamp
+	16, // 2: org.v1.Dept.deleted_at:type_name -> google.protobuf.Timestamp
+	0,  // 3: org.v1.ListDeptsResponse.items:type_name -> org.v1.Dept
 	0,  // 4: org.v1.DeptTreeNode.dept:type_name -> org.v1.Dept
 	2,  // 5: org.v1.DeptTreeNode.children:type_name -> org.v1.DeptTreeNode
-	2,  // 6: org.v1.DeptTreeReply.roots:type_name -> org.v1.DeptTreeNode
-	0,  // 7: org.v1.CreateDeptRequest.dept:type_name -> org.v1.Dept
-	12, // 8: org.v1.ListDeptsRequest.query:type_name -> query.v1.Query
-	0,  // 9: org.v1.UpdateDeptRequest.dept:type_name -> org.v1.Dept
-	3,  // 10: org.v1.DeptService.GetDeptTree:input_type -> org.v1.GetDeptTreeRequest
-	5,  // 11: org.v1.DeptService.CreateDept:input_type -> org.v1.CreateDeptRequest
-	6,  // 12: org.v1.DeptService.GetDept:input_type -> org.v1.GetDeptRequest
-	7,  // 13: org.v1.DeptService.ListDepts:input_type -> org.v1.ListDeptsRequest
-	8,  // 14: org.v1.DeptService.UpdateDept:input_type -> org.v1.UpdateDeptRequest
-	9,  // 15: org.v1.DeptService.MoveDept:input_type -> org.v1.MoveDeptRequest
-	10, // 16: org.v1.DeptService.DeleteDept:input_type -> org.v1.DeleteDeptRequest
-	4,  // 17: org.v1.DeptService.GetDeptTree:output_type -> org.v1.DeptTreeReply
-	0,  // 18: org.v1.DeptService.CreateDept:output_type -> org.v1.Dept
-	0,  // 19: org.v1.DeptService.GetDept:output_type -> org.v1.Dept
-	1,  // 20: org.v1.DeptService.ListDepts:output_type -> org.v1.DeptSet
-	0,  // 21: org.v1.DeptService.UpdateDept:output_type -> org.v1.Dept
-	0,  // 22: org.v1.DeptService.MoveDept:output_type -> org.v1.Dept
-	13, // 23: org.v1.DeptService.DeleteDept:output_type -> google.protobuf.Empty
-	17, // [17:24] is the sub-list for method output_type
-	10, // [10:17] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	2,  // 6: org.v1.GetDeptTreeResponse.roots:type_name -> org.v1.DeptTreeNode
+	0,  // 7: org.v1.CreateDeptResponse.dept:type_name -> org.v1.Dept
+	0,  // 8: org.v1.GetDeptResponse.dept:type_name -> org.v1.Dept
+	0,  // 9: org.v1.UpdateDeptResponse.dept:type_name -> org.v1.Dept
+	0,  // 10: org.v1.MoveDeptResponse.dept:type_name -> org.v1.Dept
+	0,  // 11: org.v1.CreateDeptRequest.dept:type_name -> org.v1.Dept
+	17, // 12: org.v1.ListDeptsRequest.query:type_name -> query.v1.Query
+	0,  // 13: org.v1.UpdateDeptRequest.dept:type_name -> org.v1.Dept
+	3,  // 14: org.v1.DeptService.GetDeptTree:input_type -> org.v1.GetDeptTreeRequest
+	10, // 15: org.v1.DeptService.CreateDept:input_type -> org.v1.CreateDeptRequest
+	11, // 16: org.v1.DeptService.GetDept:input_type -> org.v1.GetDeptRequest
+	12, // 17: org.v1.DeptService.ListDepts:input_type -> org.v1.ListDeptsRequest
+	13, // 18: org.v1.DeptService.UpdateDept:input_type -> org.v1.UpdateDeptRequest
+	14, // 19: org.v1.DeptService.MoveDept:input_type -> org.v1.MoveDeptRequest
+	15, // 20: org.v1.DeptService.DeleteDept:input_type -> org.v1.DeleteDeptRequest
+	4,  // 21: org.v1.DeptService.GetDeptTree:output_type -> org.v1.GetDeptTreeResponse
+	5,  // 22: org.v1.DeptService.CreateDept:output_type -> org.v1.CreateDeptResponse
+	6,  // 23: org.v1.DeptService.GetDept:output_type -> org.v1.GetDeptResponse
+	1,  // 24: org.v1.DeptService.ListDepts:output_type -> org.v1.ListDeptsResponse
+	7,  // 25: org.v1.DeptService.UpdateDept:output_type -> org.v1.UpdateDeptResponse
+	8,  // 26: org.v1.DeptService.MoveDept:output_type -> org.v1.MoveDeptResponse
+	9,  // 27: org.v1.DeptService.DeleteDept:output_type -> org.v1.DeleteDeptResponse
+	21, // [21:28] is the sub-list for method output_type
+	14, // [14:21] is the sub-list for method input_type
+	14, // [14:14] is the sub-list for extension type_name
+	14, // [14:14] is the sub-list for extension extendee
+	0,  // [0:14] is the sub-list for field type_name
 }
 
 func init() { file_org_v1_dept_proto_init() }
@@ -820,14 +1057,14 @@ func file_org_v1_dept_proto_init() {
 	}
 	file_org_v1_dept_proto_msgTypes[0].OneofWrappers = []any{}
 	file_org_v1_dept_proto_msgTypes[1].OneofWrappers = []any{}
-	file_org_v1_dept_proto_msgTypes[9].OneofWrappers = []any{}
+	file_org_v1_dept_proto_msgTypes[14].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_org_v1_dept_proto_rawDesc), len(file_org_v1_dept_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   11,
+			NumMessages:   16,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

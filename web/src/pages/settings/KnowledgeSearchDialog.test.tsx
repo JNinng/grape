@@ -29,7 +29,7 @@ function library(id: string, name: string): LibraryDTO {
 
 function hit(overrides: Partial<SearchHitDTO> = {}): SearchHitDTO {
   return {
-    documentId: '200#0#a1b2c3d4',
+    chunkId: '200#0#a1b2c3d4',
     sourceId: '200',
     sourceName: '员工手册',
     anchor: 'runes 0-12',
@@ -209,7 +209,7 @@ describe('KnowledgeSearchDialog', () => {
   })
 
   it('search_failure_shows_error_message', async () => {
-    mockSearchDocuments.mockRejectedValue(new ApiError('knowledge search is unavailable', 'SEARCH_UNAVAILABLE'))
+    mockSearchDocuments.mockRejectedValue(new ApiError('knowledge search is unavailable', 'ERROR_REASON_SEARCH_UNAVAILABLE'))
     const user = userEvent.setup()
     const { dialog } = renderDialog()
     await user.type(within(dialog).getByLabelText('查询'), '年假')
@@ -247,7 +247,7 @@ describe('KnowledgeSearchDialog', () => {
   })
 
   it('view_source_failure_shows_error_and_keeps_results', async () => {
-    mockGetDocument.mockRejectedValue(new ApiError('knowledge document not found', 'DOCUMENT_NOT_FOUND'))
+    mockGetDocument.mockRejectedValue(new ApiError('knowledge document not found', 'ERROR_REASON_DOCUMENT_NOT_FOUND'))
     const user = userEvent.setup()
     const { dialog } = renderDialog()
     await user.type(within(dialog).getByLabelText('查询'), '年假')

@@ -10,7 +10,6 @@ import (
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
-	emptypb "google.golang.org/protobuf/types/known/emptypb"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	v1 "grape/api/query/v1"
 	reflect "reflect"
@@ -212,8 +211,8 @@ func (x *Tenant) GetTenantId() string {
 	return ""
 }
 
-// TenantSet 是 ListTenantsSuper 返回的分页集合。
-type TenantSet struct {
+// ListTenantsSuperResponse 是 ListTenantsSuper 返回的分页集合。
+type ListTenantsSuperResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// 本页租户，顺序遵循查询中的 sort；零命中时键省略（空集合不输出），客户端按空数组处理。
 	Items []*Tenant `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
@@ -229,20 +228,20 @@ type TenantSet struct {
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *TenantSet) Reset() {
-	*x = TenantSet{}
+func (x *ListTenantsSuperResponse) Reset() {
+	*x = ListTenantsSuperResponse{}
 	mi := &file_tenant_v1_tenant_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *TenantSet) String() string {
+func (x *ListTenantsSuperResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*TenantSet) ProtoMessage() {}
+func (*ListTenantsSuperResponse) ProtoMessage() {}
 
-func (x *TenantSet) ProtoReflect() protoreflect.Message {
+func (x *ListTenantsSuperResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_tenant_v1_tenant_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -254,44 +253,312 @@ func (x *TenantSet) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use TenantSet.ProtoReflect.Descriptor instead.
-func (*TenantSet) Descriptor() ([]byte, []int) {
+// Deprecated: Use ListTenantsSuperResponse.ProtoReflect.Descriptor instead.
+func (*ListTenantsSuperResponse) Descriptor() ([]byte, []int) {
 	return file_tenant_v1_tenant_proto_rawDescGZIP(), []int{1}
 }
 
-func (x *TenantSet) GetItems() []*Tenant {
+func (x *ListTenantsSuperResponse) GetItems() []*Tenant {
 	if x != nil {
 		return x.Items
 	}
 	return nil
 }
 
-func (x *TenantSet) GetTotal() int64 {
+func (x *ListTenantsSuperResponse) GetTotal() int64 {
 	if x != nil && x.Total != nil {
 		return *x.Total
 	}
 	return 0
 }
 
-func (x *TenantSet) GetHasMore() bool {
+func (x *ListTenantsSuperResponse) GetHasMore() bool {
 	if x != nil {
 		return x.HasMore
 	}
 	return false
 }
 
-func (x *TenantSet) GetNextCursor() string {
+func (x *ListTenantsSuperResponse) GetNextCursor() string {
 	if x != nil {
 		return x.NextCursor
 	}
 	return ""
 }
 
-func (x *TenantSet) GetPage() int32 {
+func (x *ListTenantsSuperResponse) GetPage() int32 {
 	if x != nil {
 		return x.Page
 	}
 	return 0
+}
+
+// CreateTenantSuperResponse 是 TenantService.CreateTenantSuper 的输出。
+type CreateTenantSuperResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 创建后的租户。
+	Tenant        *Tenant `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateTenantSuperResponse) Reset() {
+	*x = CreateTenantSuperResponse{}
+	mi := &file_tenant_v1_tenant_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateTenantSuperResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateTenantSuperResponse) ProtoMessage() {}
+
+func (x *CreateTenantSuperResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_tenant_v1_tenant_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateTenantSuperResponse.ProtoReflect.Descriptor instead.
+func (*CreateTenantSuperResponse) Descriptor() ([]byte, []int) {
+	return file_tenant_v1_tenant_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *CreateTenantSuperResponse) GetTenant() *Tenant {
+	if x != nil {
+		return x.Tenant
+	}
+	return nil
+}
+
+// GetTenantSuperResponse 是 TenantService.GetTenantSuper 的输出。
+type GetTenantSuperResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 目标租户。
+	Tenant        *Tenant `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetTenantSuperResponse) Reset() {
+	*x = GetTenantSuperResponse{}
+	mi := &file_tenant_v1_tenant_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetTenantSuperResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetTenantSuperResponse) ProtoMessage() {}
+
+func (x *GetTenantSuperResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_tenant_v1_tenant_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetTenantSuperResponse.ProtoReflect.Descriptor instead.
+func (*GetTenantSuperResponse) Descriptor() ([]byte, []int) {
+	return file_tenant_v1_tenant_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *GetTenantSuperResponse) GetTenant() *Tenant {
+	if x != nil {
+		return x.Tenant
+	}
+	return nil
+}
+
+// UpdateTenantSuperResponse 是 TenantService.UpdateTenantSuper 的输出。
+type UpdateTenantSuperResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 更新后的租户。
+	Tenant        *Tenant `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateTenantSuperResponse) Reset() {
+	*x = UpdateTenantSuperResponse{}
+	mi := &file_tenant_v1_tenant_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateTenantSuperResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateTenantSuperResponse) ProtoMessage() {}
+
+func (x *UpdateTenantSuperResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_tenant_v1_tenant_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateTenantSuperResponse.ProtoReflect.Descriptor instead.
+func (*UpdateTenantSuperResponse) Descriptor() ([]byte, []int) {
+	return file_tenant_v1_tenant_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *UpdateTenantSuperResponse) GetTenant() *Tenant {
+	if x != nil {
+		return x.Tenant
+	}
+	return nil
+}
+
+// DeleteTenantSuperResponse 是 TenantService.DeleteTenantSuper 的输出：
+// 无字段。
+type DeleteTenantSuperResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteTenantSuperResponse) Reset() {
+	*x = DeleteTenantSuperResponse{}
+	mi := &file_tenant_v1_tenant_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteTenantSuperResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteTenantSuperResponse) ProtoMessage() {}
+
+func (x *DeleteTenantSuperResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_tenant_v1_tenant_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteTenantSuperResponse.ProtoReflect.Descriptor instead.
+func (*DeleteTenantSuperResponse) Descriptor() ([]byte, []int) {
+	return file_tenant_v1_tenant_proto_rawDescGZIP(), []int{5}
+}
+
+// DisableTenantSuperResponse 是 TenantService.DisableTenantSuper 的输出。
+type DisableTenantSuperResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 停用后的租户。
+	Tenant        *Tenant `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DisableTenantSuperResponse) Reset() {
+	*x = DisableTenantSuperResponse{}
+	mi := &file_tenant_v1_tenant_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DisableTenantSuperResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DisableTenantSuperResponse) ProtoMessage() {}
+
+func (x *DisableTenantSuperResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_tenant_v1_tenant_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DisableTenantSuperResponse.ProtoReflect.Descriptor instead.
+func (*DisableTenantSuperResponse) Descriptor() ([]byte, []int) {
+	return file_tenant_v1_tenant_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *DisableTenantSuperResponse) GetTenant() *Tenant {
+	if x != nil {
+		return x.Tenant
+	}
+	return nil
+}
+
+// RestoreTenantSuperResponse 是 TenantService.RestoreTenantSuper 的输出。
+type RestoreTenantSuperResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 恢复后的租户。
+	Tenant        *Tenant `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RestoreTenantSuperResponse) Reset() {
+	*x = RestoreTenantSuperResponse{}
+	mi := &file_tenant_v1_tenant_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RestoreTenantSuperResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RestoreTenantSuperResponse) ProtoMessage() {}
+
+func (x *RestoreTenantSuperResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_tenant_v1_tenant_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RestoreTenantSuperResponse.ProtoReflect.Descriptor instead.
+func (*RestoreTenantSuperResponse) Descriptor() ([]byte, []int) {
+	return file_tenant_v1_tenant_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *RestoreTenantSuperResponse) GetTenant() *Tenant {
+	if x != nil {
+		return x.Tenant
+	}
+	return nil
 }
 
 // CreateTenantSuperRequest 是 TenantService.CreateTenantSuper 的输入。
@@ -306,7 +573,7 @@ type CreateTenantSuperRequest struct {
 
 func (x *CreateTenantSuperRequest) Reset() {
 	*x = CreateTenantSuperRequest{}
-	mi := &file_tenant_v1_tenant_proto_msgTypes[2]
+	mi := &file_tenant_v1_tenant_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -318,7 +585,7 @@ func (x *CreateTenantSuperRequest) String() string {
 func (*CreateTenantSuperRequest) ProtoMessage() {}
 
 func (x *CreateTenantSuperRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tenant_v1_tenant_proto_msgTypes[2]
+	mi := &file_tenant_v1_tenant_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -331,7 +598,7 @@ func (x *CreateTenantSuperRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateTenantSuperRequest.ProtoReflect.Descriptor instead.
 func (*CreateTenantSuperRequest) Descriptor() ([]byte, []int) {
-	return file_tenant_v1_tenant_proto_rawDescGZIP(), []int{2}
+	return file_tenant_v1_tenant_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *CreateTenantSuperRequest) GetTenant() *Tenant {
@@ -352,7 +619,7 @@ type GetTenantSuperRequest struct {
 
 func (x *GetTenantSuperRequest) Reset() {
 	*x = GetTenantSuperRequest{}
-	mi := &file_tenant_v1_tenant_proto_msgTypes[3]
+	mi := &file_tenant_v1_tenant_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -364,7 +631,7 @@ func (x *GetTenantSuperRequest) String() string {
 func (*GetTenantSuperRequest) ProtoMessage() {}
 
 func (x *GetTenantSuperRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tenant_v1_tenant_proto_msgTypes[3]
+	mi := &file_tenant_v1_tenant_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -377,7 +644,7 @@ func (x *GetTenantSuperRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTenantSuperRequest.ProtoReflect.Descriptor instead.
 func (*GetTenantSuperRequest) Descriptor() ([]byte, []int) {
-	return file_tenant_v1_tenant_proto_rawDescGZIP(), []int{3}
+	return file_tenant_v1_tenant_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *GetTenantSuperRequest) GetId() string {
@@ -398,7 +665,7 @@ type ListTenantsSuperRequest struct {
 
 func (x *ListTenantsSuperRequest) Reset() {
 	*x = ListTenantsSuperRequest{}
-	mi := &file_tenant_v1_tenant_proto_msgTypes[4]
+	mi := &file_tenant_v1_tenant_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -410,7 +677,7 @@ func (x *ListTenantsSuperRequest) String() string {
 func (*ListTenantsSuperRequest) ProtoMessage() {}
 
 func (x *ListTenantsSuperRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tenant_v1_tenant_proto_msgTypes[4]
+	mi := &file_tenant_v1_tenant_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -423,7 +690,7 @@ func (x *ListTenantsSuperRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListTenantsSuperRequest.ProtoReflect.Descriptor instead.
 func (*ListTenantsSuperRequest) Descriptor() ([]byte, []int) {
-	return file_tenant_v1_tenant_proto_rawDescGZIP(), []int{4}
+	return file_tenant_v1_tenant_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *ListTenantsSuperRequest) GetQuery() *v1.Query {
@@ -445,7 +712,7 @@ type UpdateTenantSuperRequest struct {
 
 func (x *UpdateTenantSuperRequest) Reset() {
 	*x = UpdateTenantSuperRequest{}
-	mi := &file_tenant_v1_tenant_proto_msgTypes[5]
+	mi := &file_tenant_v1_tenant_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -457,7 +724,7 @@ func (x *UpdateTenantSuperRequest) String() string {
 func (*UpdateTenantSuperRequest) ProtoMessage() {}
 
 func (x *UpdateTenantSuperRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tenant_v1_tenant_proto_msgTypes[5]
+	mi := &file_tenant_v1_tenant_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -470,7 +737,7 @@ func (x *UpdateTenantSuperRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateTenantSuperRequest.ProtoReflect.Descriptor instead.
 func (*UpdateTenantSuperRequest) Descriptor() ([]byte, []int) {
-	return file_tenant_v1_tenant_proto_rawDescGZIP(), []int{5}
+	return file_tenant_v1_tenant_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *UpdateTenantSuperRequest) GetTenant() *Tenant {
@@ -491,7 +758,7 @@ type DeleteTenantSuperRequest struct {
 
 func (x *DeleteTenantSuperRequest) Reset() {
 	*x = DeleteTenantSuperRequest{}
-	mi := &file_tenant_v1_tenant_proto_msgTypes[6]
+	mi := &file_tenant_v1_tenant_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -503,7 +770,7 @@ func (x *DeleteTenantSuperRequest) String() string {
 func (*DeleteTenantSuperRequest) ProtoMessage() {}
 
 func (x *DeleteTenantSuperRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tenant_v1_tenant_proto_msgTypes[6]
+	mi := &file_tenant_v1_tenant_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -516,7 +783,7 @@ func (x *DeleteTenantSuperRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteTenantSuperRequest.ProtoReflect.Descriptor instead.
 func (*DeleteTenantSuperRequest) Descriptor() ([]byte, []int) {
-	return file_tenant_v1_tenant_proto_rawDescGZIP(), []int{6}
+	return file_tenant_v1_tenant_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *DeleteTenantSuperRequest) GetId() string {
@@ -537,7 +804,7 @@ type DisableTenantSuperRequest struct {
 
 func (x *DisableTenantSuperRequest) Reset() {
 	*x = DisableTenantSuperRequest{}
-	mi := &file_tenant_v1_tenant_proto_msgTypes[7]
+	mi := &file_tenant_v1_tenant_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -549,7 +816,7 @@ func (x *DisableTenantSuperRequest) String() string {
 func (*DisableTenantSuperRequest) ProtoMessage() {}
 
 func (x *DisableTenantSuperRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tenant_v1_tenant_proto_msgTypes[7]
+	mi := &file_tenant_v1_tenant_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -562,7 +829,7 @@ func (x *DisableTenantSuperRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DisableTenantSuperRequest.ProtoReflect.Descriptor instead.
 func (*DisableTenantSuperRequest) Descriptor() ([]byte, []int) {
-	return file_tenant_v1_tenant_proto_rawDescGZIP(), []int{7}
+	return file_tenant_v1_tenant_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *DisableTenantSuperRequest) GetId() string {
@@ -583,7 +850,7 @@ type RestoreTenantSuperRequest struct {
 
 func (x *RestoreTenantSuperRequest) Reset() {
 	*x = RestoreTenantSuperRequest{}
-	mi := &file_tenant_v1_tenant_proto_msgTypes[8]
+	mi := &file_tenant_v1_tenant_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -595,7 +862,7 @@ func (x *RestoreTenantSuperRequest) String() string {
 func (*RestoreTenantSuperRequest) ProtoMessage() {}
 
 func (x *RestoreTenantSuperRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tenant_v1_tenant_proto_msgTypes[8]
+	mi := &file_tenant_v1_tenant_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -608,7 +875,7 @@ func (x *RestoreTenantSuperRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RestoreTenantSuperRequest.ProtoReflect.Descriptor instead.
 func (*RestoreTenantSuperRequest) Descriptor() ([]byte, []int) {
-	return file_tenant_v1_tenant_proto_rawDescGZIP(), []int{8}
+	return file_tenant_v1_tenant_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *RestoreTenantSuperRequest) GetId() string {
@@ -622,7 +889,7 @@ var File_tenant_v1_tenant_proto protoreflect.FileDescriptor
 
 const file_tenant_v1_tenant_proto_rawDesc = "" +
 	"\n" +
-	"\x16tenant/v1/tenant.proto\x12\ttenant.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x14query/v1/query.proto\"\xb9\x05\n" +
+	"\x16tenant/v1/tenant.proto\x12\ttenant.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x14query/v1/query.proto\"\xb9\x05\n" +
 	"\x06Tenant\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
 	"\x06status\x18\x02 \x01(\x05H\x00R\x06status\x88\x01\x01\x12\x12\n" +
@@ -652,15 +919,26 @@ const file_tenant_v1_tenant_proto_rawDesc = "" +
 	"_parent_idB\x0f\n" +
 	"\r_contact_nameB\x10\n" +
 	"\x0e_contact_phoneB\x11\n" +
-	"\x0f_max_user_count\"\xa9\x01\n" +
-	"\tTenantSet\x12'\n" +
+	"\x0f_max_user_count\"\xb8\x01\n" +
+	"\x18ListTenantsSuperResponse\x12'\n" +
 	"\x05items\x18\x01 \x03(\v2\x11.tenant.v1.TenantR\x05items\x12\x19\n" +
 	"\x05total\x18\x02 \x01(\x03H\x00R\x05total\x88\x01\x01\x12\x19\n" +
 	"\bhas_more\x18\x03 \x01(\bR\ahasMore\x12\x1f\n" +
 	"\vnext_cursor\x18\x04 \x01(\tR\n" +
 	"nextCursor\x12\x12\n" +
 	"\x04page\x18\x05 \x01(\x05R\x04pageB\b\n" +
-	"\x06_total\"J\n" +
+	"\x06_total\"F\n" +
+	"\x19CreateTenantSuperResponse\x12)\n" +
+	"\x06tenant\x18\x01 \x01(\v2\x11.tenant.v1.TenantR\x06tenant\"C\n" +
+	"\x16GetTenantSuperResponse\x12)\n" +
+	"\x06tenant\x18\x01 \x01(\v2\x11.tenant.v1.TenantR\x06tenant\"F\n" +
+	"\x19UpdateTenantSuperResponse\x12)\n" +
+	"\x06tenant\x18\x01 \x01(\v2\x11.tenant.v1.TenantR\x06tenant\"\x1b\n" +
+	"\x19DeleteTenantSuperResponse\"G\n" +
+	"\x1aDisableTenantSuperResponse\x12)\n" +
+	"\x06tenant\x18\x01 \x01(\v2\x11.tenant.v1.TenantR\x06tenant\"G\n" +
+	"\x1aRestoreTenantSuperResponse\x12)\n" +
+	"\x06tenant\x18\x01 \x01(\v2\x11.tenant.v1.TenantR\x06tenant\"J\n" +
 	"\x18CreateTenantSuperRequest\x12.\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x11.tenant.v1.TenantB\x03\xe0A\x02R\x06tenant\",\n" +
 	"\x15GetTenantSuperRequest\x12\x13\n" +
@@ -674,15 +952,15 @@ const file_tenant_v1_tenant_proto_rawDesc = "" +
 	"\x19DisableTenantSuperRequest\x12\x13\n" +
 	"\x02id\x18\x01 \x01(\tB\x03\xe0A\x02R\x02id\"0\n" +
 	"\x19RestoreTenantSuperRequest\x12\x13\n" +
-	"\x02id\x18\x01 \x01(\tB\x03\xe0A\x02R\x02id2\x8a\x06\n" +
-	"\rTenantService\x12j\n" +
-	"\x11CreateTenantSuper\x12#.tenant.v1.CreateTenantSuperRequest\x1a\x11.tenant.v1.Tenant\"\x1d\x82\xd3\xe4\x93\x02\x17:\x01*\"\x12/v1/tenants/create\x12_\n" +
-	"\x0eGetTenantSuper\x12 .tenant.v1.GetTenantSuperRequest\x1a\x11.tenant.v1.Tenant\"\x18\x82\xd3\xe4\x93\x02\x12\x12\x10/v1/tenants/{id}\x12m\n" +
-	"\x10ListTenantsSuper\x12\".tenant.v1.ListTenantsSuperRequest\x1a\x14.tenant.v1.TenantSet\"\x1f\x82\xd3\xe4\x93\x02\x19:\x05query\"\x10/v1/tenants/list\x12o\n" +
-	"\x11UpdateTenantSuper\x12#.tenant.v1.UpdateTenantSuperRequest\x1a\x11.tenant.v1.Tenant\"\"\x82\xd3\xe4\x93\x02\x1c:\x06tenant\x1a\x12/v1/tenants/update\x12j\n" +
-	"\x11DeleteTenantSuper\x12#.tenant.v1.DeleteTenantSuperRequest\x1a\x16.google.protobuf.Empty\"\x18\x82\xd3\xe4\x93\x02\x12*\x10/v1/tenants/{id}\x12o\n" +
-	"\x12DisableTenantSuper\x12$.tenant.v1.DisableTenantSuperRequest\x1a\x11.tenant.v1.Tenant\" \x82\xd3\xe4\x93\x02\x1a\"\x18/v1/tenants/{id}/disable\x12o\n" +
-	"\x12RestoreTenantSuper\x12$.tenant.v1.RestoreTenantSuperRequest\x1a\x11.tenant.v1.Tenant\" \x82\xd3\xe4\x93\x02\x1a\"\x18/v1/tenants/{id}/restoreBC\n" +
+	"\x02id\x18\x01 \x01(\tB\x03\xe0A\x02R\x02id2\x88\a\n" +
+	"\rTenantService\x12}\n" +
+	"\x11CreateTenantSuper\x12#.tenant.v1.CreateTenantSuperRequest\x1a$.tenant.v1.CreateTenantSuperResponse\"\x1d\x82\xd3\xe4\x93\x02\x17:\x01*\"\x12/v1/tenants/create\x12o\n" +
+	"\x0eGetTenantSuper\x12 .tenant.v1.GetTenantSuperRequest\x1a!.tenant.v1.GetTenantSuperResponse\"\x18\x82\xd3\xe4\x93\x02\x12\x12\x10/v1/tenants/{id}\x12|\n" +
+	"\x10ListTenantsSuper\x12\".tenant.v1.ListTenantsSuperRequest\x1a#.tenant.v1.ListTenantsSuperResponse\"\x1f\x82\xd3\xe4\x93\x02\x19:\x05query\"\x10/v1/tenants/list\x12\x82\x01\n" +
+	"\x11UpdateTenantSuper\x12#.tenant.v1.UpdateTenantSuperRequest\x1a$.tenant.v1.UpdateTenantSuperResponse\"\"\x82\xd3\xe4\x93\x02\x1c:\x06tenant\x1a\x12/v1/tenants/update\x12x\n" +
+	"\x11DeleteTenantSuper\x12#.tenant.v1.DeleteTenantSuperRequest\x1a$.tenant.v1.DeleteTenantSuperResponse\"\x18\x82\xd3\xe4\x93\x02\x12*\x10/v1/tenants/{id}\x12\x83\x01\n" +
+	"\x12DisableTenantSuper\x12$.tenant.v1.DisableTenantSuperRequest\x1a%.tenant.v1.DisableTenantSuperResponse\" \x82\xd3\xe4\x93\x02\x1a\"\x18/v1/tenants/{id}/disable\x12\x83\x01\n" +
+	"\x12RestoreTenantSuper\x12$.tenant.v1.RestoreTenantSuperRequest\x1a%.tenant.v1.RestoreTenantSuperResponse\" \x82\xd3\xe4\x93\x02\x1a\"\x18/v1/tenants/{id}/restoreBC\n" +
 	"\x1aio.grpc.examples.tenant.v1B\vTenantProtoP\x01Z\x16grape/api/tenant/v1;v1b\x06proto3"
 
 var (
@@ -697,49 +975,59 @@ func file_tenant_v1_tenant_proto_rawDescGZIP() []byte {
 	return file_tenant_v1_tenant_proto_rawDescData
 }
 
-var file_tenant_v1_tenant_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
+var file_tenant_v1_tenant_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
 var file_tenant_v1_tenant_proto_goTypes = []any{
-	(*Tenant)(nil),                    // 0: tenant.v1.Tenant
-	(*TenantSet)(nil),                 // 1: tenant.v1.TenantSet
-	(*CreateTenantSuperRequest)(nil),  // 2: tenant.v1.CreateTenantSuperRequest
-	(*GetTenantSuperRequest)(nil),     // 3: tenant.v1.GetTenantSuperRequest
-	(*ListTenantsSuperRequest)(nil),   // 4: tenant.v1.ListTenantsSuperRequest
-	(*UpdateTenantSuperRequest)(nil),  // 5: tenant.v1.UpdateTenantSuperRequest
-	(*DeleteTenantSuperRequest)(nil),  // 6: tenant.v1.DeleteTenantSuperRequest
-	(*DisableTenantSuperRequest)(nil), // 7: tenant.v1.DisableTenantSuperRequest
-	(*RestoreTenantSuperRequest)(nil), // 8: tenant.v1.RestoreTenantSuperRequest
-	(*timestamppb.Timestamp)(nil),     // 9: google.protobuf.Timestamp
-	(*v1.Query)(nil),                  // 10: query.v1.Query
-	(*emptypb.Empty)(nil),             // 11: google.protobuf.Empty
+	(*Tenant)(nil),                     // 0: tenant.v1.Tenant
+	(*ListTenantsSuperResponse)(nil),   // 1: tenant.v1.ListTenantsSuperResponse
+	(*CreateTenantSuperResponse)(nil),  // 2: tenant.v1.CreateTenantSuperResponse
+	(*GetTenantSuperResponse)(nil),     // 3: tenant.v1.GetTenantSuperResponse
+	(*UpdateTenantSuperResponse)(nil),  // 4: tenant.v1.UpdateTenantSuperResponse
+	(*DeleteTenantSuperResponse)(nil),  // 5: tenant.v1.DeleteTenantSuperResponse
+	(*DisableTenantSuperResponse)(nil), // 6: tenant.v1.DisableTenantSuperResponse
+	(*RestoreTenantSuperResponse)(nil), // 7: tenant.v1.RestoreTenantSuperResponse
+	(*CreateTenantSuperRequest)(nil),   // 8: tenant.v1.CreateTenantSuperRequest
+	(*GetTenantSuperRequest)(nil),      // 9: tenant.v1.GetTenantSuperRequest
+	(*ListTenantsSuperRequest)(nil),    // 10: tenant.v1.ListTenantsSuperRequest
+	(*UpdateTenantSuperRequest)(nil),   // 11: tenant.v1.UpdateTenantSuperRequest
+	(*DeleteTenantSuperRequest)(nil),   // 12: tenant.v1.DeleteTenantSuperRequest
+	(*DisableTenantSuperRequest)(nil),  // 13: tenant.v1.DisableTenantSuperRequest
+	(*RestoreTenantSuperRequest)(nil),  // 14: tenant.v1.RestoreTenantSuperRequest
+	(*timestamppb.Timestamp)(nil),      // 15: google.protobuf.Timestamp
+	(*v1.Query)(nil),                   // 16: query.v1.Query
 }
 var file_tenant_v1_tenant_proto_depIdxs = []int32{
-	9,  // 0: tenant.v1.Tenant.expired_at:type_name -> google.protobuf.Timestamp
-	9,  // 1: tenant.v1.Tenant.created_at:type_name -> google.protobuf.Timestamp
-	9,  // 2: tenant.v1.Tenant.updated_at:type_name -> google.protobuf.Timestamp
-	9,  // 3: tenant.v1.Tenant.deleted_at:type_name -> google.protobuf.Timestamp
-	0,  // 4: tenant.v1.TenantSet.items:type_name -> tenant.v1.Tenant
-	0,  // 5: tenant.v1.CreateTenantSuperRequest.tenant:type_name -> tenant.v1.Tenant
-	10, // 6: tenant.v1.ListTenantsSuperRequest.query:type_name -> query.v1.Query
-	0,  // 7: tenant.v1.UpdateTenantSuperRequest.tenant:type_name -> tenant.v1.Tenant
-	2,  // 8: tenant.v1.TenantService.CreateTenantSuper:input_type -> tenant.v1.CreateTenantSuperRequest
-	3,  // 9: tenant.v1.TenantService.GetTenantSuper:input_type -> tenant.v1.GetTenantSuperRequest
-	4,  // 10: tenant.v1.TenantService.ListTenantsSuper:input_type -> tenant.v1.ListTenantsSuperRequest
-	5,  // 11: tenant.v1.TenantService.UpdateTenantSuper:input_type -> tenant.v1.UpdateTenantSuperRequest
-	6,  // 12: tenant.v1.TenantService.DeleteTenantSuper:input_type -> tenant.v1.DeleteTenantSuperRequest
-	7,  // 13: tenant.v1.TenantService.DisableTenantSuper:input_type -> tenant.v1.DisableTenantSuperRequest
-	8,  // 14: tenant.v1.TenantService.RestoreTenantSuper:input_type -> tenant.v1.RestoreTenantSuperRequest
-	0,  // 15: tenant.v1.TenantService.CreateTenantSuper:output_type -> tenant.v1.Tenant
-	0,  // 16: tenant.v1.TenantService.GetTenantSuper:output_type -> tenant.v1.Tenant
-	1,  // 17: tenant.v1.TenantService.ListTenantsSuper:output_type -> tenant.v1.TenantSet
-	0,  // 18: tenant.v1.TenantService.UpdateTenantSuper:output_type -> tenant.v1.Tenant
-	11, // 19: tenant.v1.TenantService.DeleteTenantSuper:output_type -> google.protobuf.Empty
-	0,  // 20: tenant.v1.TenantService.DisableTenantSuper:output_type -> tenant.v1.Tenant
-	0,  // 21: tenant.v1.TenantService.RestoreTenantSuper:output_type -> tenant.v1.Tenant
-	15, // [15:22] is the sub-list for method output_type
-	8,  // [8:15] is the sub-list for method input_type
-	8,  // [8:8] is the sub-list for extension type_name
-	8,  // [8:8] is the sub-list for extension extendee
-	0,  // [0:8] is the sub-list for field type_name
+	15, // 0: tenant.v1.Tenant.expired_at:type_name -> google.protobuf.Timestamp
+	15, // 1: tenant.v1.Tenant.created_at:type_name -> google.protobuf.Timestamp
+	15, // 2: tenant.v1.Tenant.updated_at:type_name -> google.protobuf.Timestamp
+	15, // 3: tenant.v1.Tenant.deleted_at:type_name -> google.protobuf.Timestamp
+	0,  // 4: tenant.v1.ListTenantsSuperResponse.items:type_name -> tenant.v1.Tenant
+	0,  // 5: tenant.v1.CreateTenantSuperResponse.tenant:type_name -> tenant.v1.Tenant
+	0,  // 6: tenant.v1.GetTenantSuperResponse.tenant:type_name -> tenant.v1.Tenant
+	0,  // 7: tenant.v1.UpdateTenantSuperResponse.tenant:type_name -> tenant.v1.Tenant
+	0,  // 8: tenant.v1.DisableTenantSuperResponse.tenant:type_name -> tenant.v1.Tenant
+	0,  // 9: tenant.v1.RestoreTenantSuperResponse.tenant:type_name -> tenant.v1.Tenant
+	0,  // 10: tenant.v1.CreateTenantSuperRequest.tenant:type_name -> tenant.v1.Tenant
+	16, // 11: tenant.v1.ListTenantsSuperRequest.query:type_name -> query.v1.Query
+	0,  // 12: tenant.v1.UpdateTenantSuperRequest.tenant:type_name -> tenant.v1.Tenant
+	8,  // 13: tenant.v1.TenantService.CreateTenantSuper:input_type -> tenant.v1.CreateTenantSuperRequest
+	9,  // 14: tenant.v1.TenantService.GetTenantSuper:input_type -> tenant.v1.GetTenantSuperRequest
+	10, // 15: tenant.v1.TenantService.ListTenantsSuper:input_type -> tenant.v1.ListTenantsSuperRequest
+	11, // 16: tenant.v1.TenantService.UpdateTenantSuper:input_type -> tenant.v1.UpdateTenantSuperRequest
+	12, // 17: tenant.v1.TenantService.DeleteTenantSuper:input_type -> tenant.v1.DeleteTenantSuperRequest
+	13, // 18: tenant.v1.TenantService.DisableTenantSuper:input_type -> tenant.v1.DisableTenantSuperRequest
+	14, // 19: tenant.v1.TenantService.RestoreTenantSuper:input_type -> tenant.v1.RestoreTenantSuperRequest
+	2,  // 20: tenant.v1.TenantService.CreateTenantSuper:output_type -> tenant.v1.CreateTenantSuperResponse
+	3,  // 21: tenant.v1.TenantService.GetTenantSuper:output_type -> tenant.v1.GetTenantSuperResponse
+	1,  // 22: tenant.v1.TenantService.ListTenantsSuper:output_type -> tenant.v1.ListTenantsSuperResponse
+	4,  // 23: tenant.v1.TenantService.UpdateTenantSuper:output_type -> tenant.v1.UpdateTenantSuperResponse
+	5,  // 24: tenant.v1.TenantService.DeleteTenantSuper:output_type -> tenant.v1.DeleteTenantSuperResponse
+	6,  // 25: tenant.v1.TenantService.DisableTenantSuper:output_type -> tenant.v1.DisableTenantSuperResponse
+	7,  // 26: tenant.v1.TenantService.RestoreTenantSuper:output_type -> tenant.v1.RestoreTenantSuperResponse
+	20, // [20:27] is the sub-list for method output_type
+	13, // [13:20] is the sub-list for method input_type
+	13, // [13:13] is the sub-list for extension type_name
+	13, // [13:13] is the sub-list for extension extendee
+	0,  // [0:13] is the sub-list for field type_name
 }
 
 func init() { file_tenant_v1_tenant_proto_init() }
@@ -755,7 +1043,7 @@ func file_tenant_v1_tenant_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_tenant_v1_tenant_proto_rawDesc), len(file_tenant_v1_tenant_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   9,
+			NumMessages:   15,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

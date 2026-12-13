@@ -11,7 +11,7 @@ import (
 // ErrPermissionDenied 表示入口层功能权限码判定不通过：当前用户（角色 →
 // 菜单 → 权限码链）不持有端点声明的权限码。存在性不敏感的明确拒绝
 // （403），与行级判定的 NotFound 口径（不可见即 404）分工。
-var ErrPermissionDenied = kratoserrors.Forbidden(v1.ErrorReason_PERM_ACCESS_DENIED.String(), "permission denied")
+var ErrPermissionDenied = kratoserrors.Forbidden(v1.ErrorReason_ERROR_REASON_PERM_ACCESS_DENIED.String(), "permission denied")
 
 // 管理面功能权限码常量：<资源>:<操作> 形态，与生产种子菜单的权限点
 // 一一对应。码只被入口层（middleware 的操作码表）与测试引用，业务用例

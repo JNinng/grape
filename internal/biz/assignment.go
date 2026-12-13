@@ -17,7 +17,7 @@ import (
 // ErrUserRoleSetChanged 表示目标用户的角色集合在加载后已被他人改动：
 // expected_version 与当前可管理集合不一致，调用方应重载后重新提交
 // （Conflict 409）；不与「不可分配」的 403 混用。
-var ErrUserRoleSetChanged = kratoserrors.Conflict(v1.ErrorReason_USER_ROLE_SET_CHANGED.String(), "user role set changed")
+var ErrUserRoleSetChanged = kratoserrors.Conflict(v1.ErrorReason_ERROR_REASON_USER_ROLE_SET_CHANGED.String(), "user role set changed")
 
 // 选项查询的缺省与上限；入参越界由 NormalizeOptionQuery 归一化。
 const (

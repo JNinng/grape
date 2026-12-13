@@ -98,8 +98,8 @@ func TestTenantServiceReadsIdentityFromContext(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get tenant: %v", err)
 	}
-	if out.GetId() != "t-test-02" {
-		t.Fatalf("tenant id = %q, want t-test-02", out.GetId())
+	if out.GetTenant().GetId() != "t-test-02" {
+		t.Fatalf("tenant id = %q, want t-test-02", out.GetTenant().GetId())
 	}
 	if repo.callsCount != 1 || repo.gotAuth != auth || repo.gotID != "t-test-02" {
 		t.Fatalf("repo call = (%+v, %q, %d), want (%+v, t-test-02, 1)", repo.gotAuth, repo.gotID, repo.callsCount, auth)
@@ -173,8 +173,8 @@ func TestTenantServiceCreateDefaultsParentAndStatus(t *testing.T) {
 	if repo.created.DefaultLocale != biz.DefaultTenantLocale {
 		t.Fatalf("default locale = %q, want %q", repo.created.DefaultLocale, biz.DefaultTenantLocale)
 	}
-	if out.GetTenantId() != "" {
-		t.Fatalf("out tenant id = %q, want empty (server value not echoed by fake)", out.GetTenantId())
+	if out.GetTenant().GetTenantId() != "" {
+		t.Fatalf("out tenant id = %q, want empty (server value not echoed by fake)", out.GetTenant().GetTenantId())
 	}
 }
 
@@ -381,22 +381,22 @@ func TestTenantServiceGetMapsTimestampsAndOptionals(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get tenant: %v", err)
 	}
-	if out.GetCreatedAt().AsTime() != created || out.GetUpdatedAt().AsTime() != updated || out.GetDeletedAt().AsTime() != deleted {
+	if out.GetTenant().GetCreatedAt().AsTime() != created || out.GetTenant().GetUpdatedAt().AsTime() != updated || out.GetTenant().GetDeletedAt().AsTime() != deleted {
 		t.Fatalf("timestamps = (%v, %v, %v), want (%v, %v, %v)",
-			out.GetCreatedAt().AsTime(), out.GetUpdatedAt().AsTime(), out.GetDeletedAt().AsTime(), created, updated, deleted)
+			out.GetTenant().GetCreatedAt().AsTime(), out.GetTenant().GetUpdatedAt().AsTime(), out.GetTenant().GetDeletedAt().AsTime(), created, updated, deleted)
 	}
-	if out.GetExpiredAt().AsTime() != expired {
-		t.Fatalf("expired_at = %v, want %v", out.GetExpiredAt().AsTime(), expired)
+	if out.GetTenant().GetExpiredAt().AsTime() != expired {
+		t.Fatalf("expired_at = %v, want %v", out.GetTenant().GetExpiredAt().AsTime(), expired)
 	}
-	if out.GetParentId() != parent || out.GetContactName() != contactName || out.GetContactPhone() != contactPhone {
+	if out.GetTenant().GetParentId() != parent || out.GetTenant().GetContactName() != contactName || out.GetTenant().GetContactPhone() != contactPhone {
 		t.Fatalf("optionals = (%q, %q, %q), want (%q, %q, %q)",
-			out.GetParentId(), out.GetContactName(), out.GetContactPhone(), parent, contactName, contactPhone)
+			out.GetTenant().GetParentId(), out.GetTenant().GetContactName(), out.GetTenant().GetContactPhone(), parent, contactName, contactPhone)
 	}
-	if out.GetMaxUserCount() != maxUsers {
-		t.Fatalf("max_user_count = %d, want %d", out.GetMaxUserCount(), maxUsers)
+	if out.GetTenant().GetMaxUserCount() != maxUsers {
+		t.Fatalf("max_user_count = %d, want %d", out.GetTenant().GetMaxUserCount(), maxUsers)
 	}
-	if out.GetStatus() != biz.TenantStatusEnabled || out.GetTenantId() != "t-super-01" {
-		t.Fatalf("status/tenant = (%d, %q), want (1, t-super-01)", out.GetStatus(), out.GetTenantId())
+	if out.GetTenant().GetStatus() != biz.TenantStatusEnabled || out.GetTenant().GetTenantId() != "t-super-01" {
+		t.Fatalf("status/tenant = (%d, %q), want (1, t-super-01)", out.GetTenant().GetStatus(), out.GetTenant().GetTenantId())
 	}
 }
 
@@ -422,15 +422,15 @@ func TestTenantServiceDisableRestoreForwardID(t *testing.T) {
 	if err != nil {
 		t.Fatalf("disable tenant: %v", err)
 	}
-	if disabled.GetStatus() != biz.TenantStatusDisabled {
-		t.Fatalf("disabled status = %d, want 0", disabled.GetStatus())
+	if disabled.GetTenant().GetStatus() != biz.TenantStatusDisabled {
+		t.Fatalf("disabled status = %d, want 0", disabled.GetTenant().GetStatus())
 	}
 	restored, err := svc.RestoreTenantSuper(biz.WithIdentity(context.Background(), auth), &tenantv1.RestoreTenantSuperRequest{Id: "t-test-02"})
 	if err != nil {
 		t.Fatalf("restore tenant: %v", err)
 	}
-	if restored.GetStatus() != biz.TenantStatusEnabled {
-		t.Fatalf("restored status = %d, want 1", restored.GetStatus())
+	if restored.GetTenant().GetStatus() != biz.TenantStatusEnabled {
+		t.Fatalf("restored status = %d, want 1", restored.GetTenant().GetStatus())
 	}
 	if len(repo.disabled) != 1 || repo.disabled[0] != "t-test-02" {
 		t.Fatalf("disabled = %v, want [t-test-02]", repo.disabled)

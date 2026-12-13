@@ -177,7 +177,7 @@ export function KnowledgeSearchDialog({
             {hits && hits.length > 0 ? (
               <ul aria-label="检索结果" className="grid max-h-96 gap-2 overflow-y-auto">
                 {hits.map((hit) => (
-                  <li key={hit.documentId} className="rounded-lg border border-border p-3">
+                  <li key={hit.chunkId} className="rounded-lg border border-border p-3">
                     <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
                       <span className="min-w-0 truncate">
                         <span className="font-medium text-foreground">{hit.sourceName || '未命名来源'}</span>

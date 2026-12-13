@@ -128,7 +128,7 @@ M ∩ 操作人可见部门集合 ≠ ∅；命中口径
    按 `fn_can_revoke_role` 判定并软删（放宽角色/目标状态校验），
    `DeleteUserRoles` 在 SQL 内再判一次，受影响行数不等同样回滚。
 4. 版本 `sha256("<user_id>|<升序 manageable ID 逗号列表>")`，与
-   `expected_version` 不一致返回 Conflict（`USER_ROLE_SET_CHANGED`），
+   `expected_version` 不一致返回 Conflict（`ERROR_REASON_USER_ROLE_SET_CHANGED`），
    客户端应重载而非重试。
 5. 自锁保护：目标为操作者本人时，最终集合（locked ∪ desired）至少保留
    一个携带 `sys:user:assign-role` 的有效角色，否则 Forbidden。
@@ -173,7 +173,7 @@ M ∩ 操作人可见部门集合 ≠ ∅；命中口径
 | 看得见但业务授权不允许（分配角色、转归属到不可达对象） | Forbidden（`ErrUserAccessDenied`） | 存在性不敏感，明确拒绝 |
 | 整组替换触及 locked、新增不可分配、撤销不可撤销或触发自锁 | Forbidden（`ErrUserAccessDenied`） | 存在性不敏感；整批回滚，不产生部分写入 |
 | 分配类接口的目标不存在或已软删 | NotFound（按 ID 锁定/判定无行） | 分配不要求目标可见，但目标必须存在 |
-| 整组替换的 `expected_version` 不一致 | Conflict（`USER_ROLE_SET_CHANGED`） | 并发改动要求重载，不是权限拒绝；不自动重试写入 |
+| 整组替换的 `expected_version` 不一致 | Conflict（`ERROR_REASON_USER_ROLE_SET_CHANGED`） | 并发改动要求重载，不是权限拒绝；不自动重试写入 |
 | `expected_version` 缺失/空串、`user_id`/`role_ids` 非正 | InvalidArgument（`ErrUserInvalidArgument`） | 请求参数非法 |
 | OptionQuery 越界（page<1、page_size<1 或 >100） | 归一化后正常返回 | page→1、page_size→20/100 |
 | 只读判定返回 false | 不是错误 | 调用方按布尔值处理 |
@@ -214,7 +214,7 @@ update/delete`；平台行写面另设 `sys:model:platform:create/update/delete`
 - 与行无关，可缓存；失效用 `sys_perm_version`（租户级 + 用户级版本）。
 - 平台信任边界：`sys:config:global:*` 写码只应由平台根租户持有，且写路径
   强制校验调用方租户为根租户（`parent_id IS NULL`）——子租户即使自造或
-  持有写码也返回 403（`CONFIG_PLATFORM_REQUIRED`）。读端点不设此守卫。
+  持有写码也返回 403（`ERROR_REASON_CONFIG_PLATFORM_REQUIRED`）。读端点不设此守卫。
 - 权限码可空：传值则在取行时一并校验，NULL 只校验数据范围；空串按无此
   权限处理。仓储缺省传 NULL；入口层强制功能权限时把码透传到仓储参数。
 - 取行查询内的权限码拒绝表现为 NotFound；不与 `@scope` 合并成一层。

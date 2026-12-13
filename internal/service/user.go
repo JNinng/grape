@@ -10,7 +10,6 @@ import (
 	userv1 "grape/api/user/v1"
 	"grape/internal/biz"
 
-	"google.golang.org/protobuf/types/known/emptypb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -38,7 +37,7 @@ func authOf(ctx context.Context) (biz.Identity, error) {
 }
 
 // CreateUser 创建用户并设置初始密码。
-func (s *UserService) CreateUser(ctx context.Context, req *userv1.CreateUserRequest) (*userv1.User, error) {
+func (s *UserService) CreateUser(ctx context.Context, req *userv1.CreateUserRequest) (*userv1.CreateUserResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -63,11 +62,11 @@ func (s *UserService) CreateUser(ctx context.Context, req *userv1.CreateUserRequ
 	if err != nil {
 		return nil, err
 	}
-	return toProtoUser(out), nil
+	return &userv1.CreateUserResponse{User: toProtoUser(out)}, nil
 }
 
 // GetUser 按 id 查询用户。
-func (s *UserService) GetUser(ctx context.Context, req *userv1.GetUserRequest) (*userv1.User, error) {
+func (s *UserService) GetUser(ctx context.Context, req *userv1.GetUserRequest) (*userv1.GetUserResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -76,11 +75,11 @@ func (s *UserService) GetUser(ctx context.Context, req *userv1.GetUserRequest) (
 	if err != nil {
 		return nil, err
 	}
-	return toProtoUser(out), nil
+	return &userv1.GetUserResponse{User: toProtoUser(out)}, nil
 }
 
 // GetMyProfile 返回当前认证用户的个人资料；目标恒取认证身份。
-func (s *UserService) GetMyProfile(ctx context.Context, _ *userv1.GetMyProfileRequest) (*userv1.User, error) {
+func (s *UserService) GetMyProfile(ctx context.Context, _ *userv1.GetMyProfileRequest) (*userv1.GetMyProfileResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -89,11 +88,11 @@ func (s *UserService) GetMyProfile(ctx context.Context, _ *userv1.GetMyProfileRe
 	if err != nil {
 		return nil, err
 	}
-	return toProtoUser(out), nil
+	return &userv1.GetMyProfileResponse{User: toProtoUser(out)}, nil
 }
 
 // UpdateMyProfile 覆盖当前认证用户的可编辑资料（昵称/邮箱/手机号/备注/语言）。
-func (s *UserService) UpdateMyProfile(ctx context.Context, req *userv1.UpdateMyProfileRequest) (*userv1.User, error) {
+func (s *UserService) UpdateMyProfile(ctx context.Context, req *userv1.UpdateMyProfileRequest) (*userv1.UpdateMyProfileResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -108,11 +107,11 @@ func (s *UserService) UpdateMyProfile(ctx context.Context, req *userv1.UpdateMyP
 	if err != nil {
 		return nil, err
 	}
-	return toProtoUser(out), nil
+	return &userv1.UpdateMyProfileResponse{User: toProtoUser(out)}, nil
 }
 
 // ChangeMyPassword 校验当前口令后替换为新口令。
-func (s *UserService) ChangeMyPassword(ctx context.Context, req *userv1.ChangeMyPasswordRequest) (*emptypb.Empty, error) {
+func (s *UserService) ChangeMyPassword(ctx context.Context, req *userv1.ChangeMyPasswordRequest) (*userv1.ChangeMyPasswordResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -120,11 +119,11 @@ func (s *UserService) ChangeMyPassword(ctx context.Context, req *userv1.ChangeMy
 	if err := s.uc.ChangeMyPassword(ctx, auth, req.GetOldPassword(), req.GetNewPassword()); err != nil {
 		return nil, err
 	}
-	return &emptypb.Empty{}, nil
+	return &userv1.ChangeMyPasswordResponse{}, nil
 }
 
 // ListUsers 按动态查询协议返回一页用户；协议非法映射为 INVALID_ARGUMENT。
-func (s *UserService) ListUsers(ctx context.Context, req *userv1.ListUsersRequest) (*userv1.UserSet, error) {
+func (s *UserService) ListUsers(ctx context.Context, req *userv1.ListUsersRequest) (*userv1.ListUsersResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -141,7 +140,7 @@ func (s *UserService) ListUsers(ctx context.Context, req *userv1.ListUsersReques
 	for _, u := range out.Items {
 		items = append(items, toProtoUser(u))
 	}
-	return &userv1.UserSet{
+	return &userv1.ListUsersResponse{
 		Items:      items,
 		Total:      out.Total,
 		HasMore:    out.HasMore,
@@ -152,7 +151,7 @@ func (s *UserService) ListUsers(ctx context.Context, req *userv1.ListUsersReques
 
 // UpdateUser 覆盖可变字段；status 必填（optional 传达禁用语义），
 // 归属三元组在输入中被忽略。
-func (s *UserService) UpdateUser(ctx context.Context, req *userv1.UpdateUserRequest) (*userv1.User, error) {
+func (s *UserService) UpdateUser(ctx context.Context, req *userv1.UpdateUserRequest) (*userv1.UpdateUserResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -174,11 +173,11 @@ func (s *UserService) UpdateUser(ctx context.Context, req *userv1.UpdateUserRequ
 	if err != nil {
 		return nil, err
 	}
-	return toProtoUser(out), nil
+	return &userv1.UpdateUserResponse{User: toProtoUser(out)}, nil
 }
 
 // SetUserPassword 设置新密码。
-func (s *UserService) SetUserPassword(ctx context.Context, req *userv1.SetUserPasswordRequest) (*emptypb.Empty, error) {
+func (s *UserService) SetUserPassword(ctx context.Context, req *userv1.SetUserPasswordRequest) (*userv1.SetUserPasswordResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -186,11 +185,11 @@ func (s *UserService) SetUserPassword(ctx context.Context, req *userv1.SetUserPa
 	if err := s.uc.SetUserPassword(ctx, auth, req.GetId(), req.GetPassword()); err != nil {
 		return nil, err
 	}
-	return &emptypb.Empty{}, nil
+	return &userv1.SetUserPasswordResponse{}, nil
 }
 
 // DeleteUser 软删除用户。
-func (s *UserService) DeleteUser(ctx context.Context, req *userv1.DeleteUserRequest) (*emptypb.Empty, error) {
+func (s *UserService) DeleteUser(ctx context.Context, req *userv1.DeleteUserRequest) (*userv1.DeleteUserResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -198,11 +197,11 @@ func (s *UserService) DeleteUser(ctx context.Context, req *userv1.DeleteUserRequ
 	if err := s.uc.DeleteUser(ctx, auth, req.GetId()); err != nil {
 		return nil, err
 	}
-	return &emptypb.Empty{}, nil
+	return &userv1.DeleteUserResponse{}, nil
 }
 
 // AssignRoles 批量分配角色。
-func (s *UserService) AssignRoles(ctx context.Context, req *userv1.AssignRolesRequest) (*userv1.AssignRolesReply, error) {
+func (s *UserService) AssignRoles(ctx context.Context, req *userv1.AssignRolesRequest) (*userv1.AssignRolesResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -211,11 +210,11 @@ func (s *UserService) AssignRoles(ctx context.Context, req *userv1.AssignRolesRe
 	if err != nil {
 		return nil, err
 	}
-	return &userv1.AssignRolesReply{Added: added}, nil
+	return &userv1.AssignRolesResponse{Added: added}, nil
 }
 
 // TransferUserOwner 修改归属三元组。
-func (s *UserService) TransferUserOwner(ctx context.Context, req *userv1.TransferUserOwnerRequest) (*userv1.User, error) {
+func (s *UserService) TransferUserOwner(ctx context.Context, req *userv1.TransferUserOwnerRequest) (*userv1.TransferUserOwnerResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -228,24 +227,25 @@ func (s *UserService) TransferUserOwner(ctx context.Context, req *userv1.Transfe
 	if err != nil {
 		return nil, err
 	}
-	return toProtoUser(out), nil
+	return &userv1.TransferUserOwnerResponse{User: toProtoUser(out)}, nil
 }
 
 // ListAssignableRoles 返回目标用户可分配且尚未拥有的活跃角色。
-func (s *UserService) ListAssignableRoles(ctx context.Context, req *userv1.ListAssignableRolesRequest) (*queryv1.OptionSet, error) {
+func (s *UserService) ListAssignableRoles(ctx context.Context, req *userv1.ListAssignableRolesRequest) (*userv1.ListAssignableRolesResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
 	}
-	out, err := s.assignment.ListAssignableRoles(ctx, auth, req.GetTargetUserId(), optionQueryOf(req.GetQuery()))
+	set, err := s.assignment.ListAssignableRoles(ctx, auth, req.GetTargetUserId(), optionQueryOf(req.GetQuery()))
 	if err != nil {
 		return nil, err
 	}
-	return toProtoOptionSet(out), nil
+	items := protoOptionItems(set.Items)
+	return &userv1.ListAssignableRolesResponse{Items: items, HasMore: set.HasMore, Total: set.Total, Page: set.Page}, nil
 }
 
 // ListUserRoles 返回目标用户当前可管理角色集合与版本。
-func (s *UserService) ListUserRoles(ctx context.Context, req *userv1.ListUserRolesRequest) (*userv1.UserRoleSet, error) {
+func (s *UserService) ListUserRoles(ctx context.Context, req *userv1.ListUserRolesRequest) (*userv1.ListUserRolesResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -254,11 +254,11 @@ func (s *UserService) ListUserRoles(ctx context.Context, req *userv1.ListUserRol
 	if err != nil {
 		return nil, err
 	}
-	return toProtoUserRoleSet(out), nil
+	return toProtoUserRoles(out), nil
 }
 
 // SetUserRoles 以「管理范围内整组替换」写入角色集合；版本不一致返回 409。
-func (s *UserService) SetUserRoles(ctx context.Context, req *userv1.SetUserRolesRequest) (*userv1.UserRoleSet, error) {
+func (s *UserService) SetUserRoles(ctx context.Context, req *userv1.SetUserRolesRequest) (*userv1.SetUserRolesResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -271,46 +271,54 @@ func (s *UserService) SetUserRoles(ctx context.Context, req *userv1.SetUserRoles
 	if err != nil {
 		return nil, err
 	}
-	return toProtoUserRoleSet(out), nil
+	list := toProtoUserRoles(out)
+	return &userv1.SetUserRolesResponse{
+		Items:          list.Items,
+		UnmanagedCount: list.UnmanagedCount,
+		Version:        list.Version,
+	}, nil
 }
 
 // ListOwnerUserOptions 返回归属用户候选。
-func (s *UserService) ListOwnerUserOptions(ctx context.Context, req *userv1.ListOwnerOptionsRequest) (*queryv1.OptionSet, error) {
+func (s *UserService) ListOwnerUserOptions(ctx context.Context, req *userv1.ListOwnerUserOptionsRequest) (*userv1.ListOwnerUserOptionsResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
 	}
-	out, err := s.assignment.ListOwnerUserOptions(ctx, auth, optionQueryOf(req.GetQuery()))
+	set, err := s.assignment.ListOwnerUserOptions(ctx, auth, optionQueryOf(req.GetQuery()))
 	if err != nil {
 		return nil, err
 	}
-	return toProtoOptionSet(out), nil
+	items := protoOptionItems(set.Items)
+	return &userv1.ListOwnerUserOptionsResponse{Items: items, HasMore: set.HasMore, Total: set.Total, Page: set.Page}, nil
 }
 
 // ListOwnerDeptOptions 返回归属部门候选。
-func (s *UserService) ListOwnerDeptOptions(ctx context.Context, req *userv1.ListOwnerOptionsRequest) (*queryv1.OptionSet, error) {
+func (s *UserService) ListOwnerDeptOptions(ctx context.Context, req *userv1.ListOwnerDeptOptionsRequest) (*userv1.ListOwnerDeptOptionsResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
 	}
-	out, err := s.assignment.ListOwnerDeptOptions(ctx, auth, optionQueryOf(req.GetQuery()))
+	set, err := s.assignment.ListOwnerDeptOptions(ctx, auth, optionQueryOf(req.GetQuery()))
 	if err != nil {
 		return nil, err
 	}
-	return toProtoOptionSet(out), nil
+	items := protoOptionItems(set.Items)
+	return &userv1.ListOwnerDeptOptionsResponse{Items: items, HasMore: set.HasMore, Total: set.Total, Page: set.Page}, nil
 }
 
 // ListOwnerGroupOptions 返回归属用户组候选。
-func (s *UserService) ListOwnerGroupOptions(ctx context.Context, req *userv1.ListOwnerOptionsRequest) (*queryv1.OptionSet, error) {
+func (s *UserService) ListOwnerGroupOptions(ctx context.Context, req *userv1.ListOwnerGroupOptionsRequest) (*userv1.ListOwnerGroupOptionsResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
 	}
-	out, err := s.assignment.ListOwnerGroupOptions(ctx, auth, optionQueryOf(req.GetQuery()))
+	set, err := s.assignment.ListOwnerGroupOptions(ctx, auth, optionQueryOf(req.GetQuery()))
 	if err != nil {
 		return nil, err
 	}
-	return toProtoOptionSet(out), nil
+	items := protoOptionItems(set.Items)
+	return &userv1.ListOwnerGroupOptionsResponse{Items: items, HasMore: set.HasMore, Total: set.Total, Page: set.Page}, nil
 }
 
 // optionQueryOf 把 DTO 选项查询转换为领域入参；未设置即零值（由用例
@@ -326,30 +334,21 @@ func optionQueryOf(q *queryv1.OptionQuery) biz.OptionQuery {
 	}
 }
 
-// toProtoOptionSet 渲染选项分页信封：int64 ID 转十进制字符串（前端不丢
-// 精度）；total v1 恒不设置。
-func toProtoOptionSet(set *biz.OptionSet) *queryv1.OptionSet {
-	items := make([]*queryv1.Option, 0, len(set.Items))
-	for _, o := range set.Items {
-		items = append(items, toProtoOption(o))
+// protoOptionItems 渲染候选项列表：int64 ID 转十进制字符串（前端不丢精度）。
+func protoOptionItems(items []*biz.Option) []*queryv1.Option {
+	out := make([]*queryv1.Option, 0, len(items))
+	for _, o := range items {
+		out = append(out, toProtoOption(o))
 	}
-	return &queryv1.OptionSet{
-		Items:   items,
-		HasMore: set.HasMore,
-		Total:   set.Total,
-		Page:    set.Page,
-	}
+	return out
 }
 
-// toProtoUserRoleSet 渲染角色集合：条目同 Option 口径，unmanaged_count
-// 只暴露数量。
-func toProtoUserRoleSet(set *biz.UserRoleSet) *userv1.UserRoleSet {
-	items := make([]*queryv1.Option, 0, len(set.Items))
-	for _, o := range set.Items {
-		items = append(items, toProtoOption(o))
-	}
-	return &userv1.UserRoleSet{
-		Items:          items,
+// toProtoUserRoles 渲染 ListUserRoles 响应：条目同 Option 口径，
+// unmanaged_count 只暴露数量（SetUserRoles 的 Set 变体字段同形，由调用处
+// 就地转换）。
+func toProtoUserRoles(set *biz.UserRoleSet) *userv1.ListUserRolesResponse {
+	return &userv1.ListUserRolesResponse{
+		Items:          protoOptionItems(set.Items),
 		UnmanagedCount: set.UnmanagedCount,
 		Version:        set.Version,
 	}

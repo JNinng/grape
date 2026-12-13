@@ -36,7 +36,7 @@ type AgentModelCallServiceClient interface {
 	// ListModelCalls 按动态查询协议返回一页模型调用留痕（时间倒序缺省排序）。
 	// 过滤表达式非法、字段未知、操作符不允许、条件冲突、跨表游标均返回
 	// INVALID_ARGUMENT。
-	ListModelCalls(ctx context.Context, in *ListModelCallsRequest, opts ...grpc.CallOption) (*ModelCallLogSet, error)
+	ListModelCalls(ctx context.Context, in *ListModelCallsRequest, opts ...grpc.CallOption) (*ListModelCallsResponse, error)
 }
 
 type agentModelCallServiceClient struct {
@@ -47,9 +47,9 @@ func NewAgentModelCallServiceClient(cc grpc.ClientConnInterface) AgentModelCallS
 	return &agentModelCallServiceClient{cc}
 }
 
-func (c *agentModelCallServiceClient) ListModelCalls(ctx context.Context, in *ListModelCallsRequest, opts ...grpc.CallOption) (*ModelCallLogSet, error) {
+func (c *agentModelCallServiceClient) ListModelCalls(ctx context.Context, in *ListModelCallsRequest, opts ...grpc.CallOption) (*ListModelCallsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ModelCallLogSet)
+	out := new(ListModelCallsResponse)
 	err := c.cc.Invoke(ctx, AgentModelCallService_ListModelCalls_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -71,7 +71,7 @@ type AgentModelCallServiceServer interface {
 	// ListModelCalls 按动态查询协议返回一页模型调用留痕（时间倒序缺省排序）。
 	// 过滤表达式非法、字段未知、操作符不允许、条件冲突、跨表游标均返回
 	// INVALID_ARGUMENT。
-	ListModelCalls(context.Context, *ListModelCallsRequest) (*ModelCallLogSet, error)
+	ListModelCalls(context.Context, *ListModelCallsRequest) (*ListModelCallsResponse, error)
 	mustEmbedUnimplementedAgentModelCallServiceServer()
 }
 
@@ -82,7 +82,7 @@ type AgentModelCallServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedAgentModelCallServiceServer struct{}
 
-func (UnimplementedAgentModelCallServiceServer) ListModelCalls(context.Context, *ListModelCallsRequest) (*ModelCallLogSet, error) {
+func (UnimplementedAgentModelCallServiceServer) ListModelCalls(context.Context, *ListModelCallsRequest) (*ListModelCallsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListModelCalls not implemented")
 }
 func (UnimplementedAgentModelCallServiceServer) mustEmbedUnimplementedAgentModelCallServiceServer() {}

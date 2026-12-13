@@ -13,9 +13,9 @@ import (
 
 var (
 	// ErrAuditLogNotFound 表示目标日志行不存在（含跨租户不可见：RLS 之外等同不存在）。
-	ErrAuditLogNotFound = kratoserrors.NotFound(v1.ErrorReason_AUDIT_LOG_NOT_FOUND.String(), "audit log not found")
+	ErrAuditLogNotFound = kratoserrors.NotFound(v1.ErrorReason_ERROR_REASON_AUDIT_LOG_NOT_FOUND.String(), "audit log not found")
 	// ErrAuditLogInvalidArgument 表示审计日志查询请求参数非法（动态查询协议非法、ID 非正等）。
-	ErrAuditLogInvalidArgument = kratoserrors.BadRequest(v1.ErrorReason_AUDIT_LOG_INVALID_ARGUMENT.String(), "invalid audit log argument")
+	ErrAuditLogInvalidArgument = kratoserrors.BadRequest(v1.ErrorReason_ERROR_REASON_AUDIT_LOG_INVALID_ARGUMENT.String(), "invalid audit log argument")
 )
 
 // LoginLog 是登录日志领域模型。登录日志与操作日志均为追加写入

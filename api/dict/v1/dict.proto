@@ -4,7 +4,6 @@ package dict.v1;
 
 import "google/api/annotations.proto";
 import "google/api/field_behavior.proto";
-import "google/protobuf/empty.proto";
 import "google/protobuf/timestamp.proto";
 import "query/v1/query.proto";
 
@@ -27,7 +26,7 @@ option java_outer_classname = "DictProto";
 service DictService {
   // CreateDictType 创建字典类型。租户内 code 唯一（未删除类型间），冲突
   // 返回 ALREADY_EXISTS。
-  rpc CreateDictType (CreateDictTypeRequest) returns (DictType) {
+  rpc CreateDictType (CreateDictTypeRequest) returns (CreateDictTypeResponse) {
     option (google.api.http) = {
       post: "/v1/dict-types/create"
       body: "*"
@@ -36,7 +35,7 @@ service DictService {
 
   // GetDictType 按 id 查询单个字典类型。跨租户不可见等同不存在
   //（NOT_FOUND）。
-  rpc GetDictType (GetDictTypeRequest) returns (DictType) {
+  rpc GetDictType (GetDictTypeRequest) returns (GetDictTypeResponse) {
     option (google.api.http) = {
       get: "/v1/dict-types/{id}"
     };
@@ -45,7 +44,7 @@ service DictService {
   // ListDictTypes 按动态查询协议返回一页字典类型（供检索与分页表格）。
   // 过滤表达式非法、字段未知、操作符不允许、条件冲突、跨表游标均返回
   // INVALID_ARGUMENT。
-  rpc ListDictTypes (ListDictTypesRequest) returns (DictTypeSet) {
+  rpc ListDictTypes (ListDictTypesRequest) returns (ListDictTypesResponse) {
     option (google.api.http) = {
       post: "/v1/dict-types/list"
       body: "query"
@@ -54,7 +53,7 @@ service DictService {
 
   // UpdateDictType 覆盖可变字段（name、status、remark）。code 是身份列，
   // 在输入中被忽略。
-  rpc UpdateDictType (UpdateDictTypeRequest) returns (DictType) {
+  rpc UpdateDictType (UpdateDictTypeRequest) returns (UpdateDictTypeResponse) {
     option (google.api.http) = {
       put: "/v1/dict-types/update"
       body: "dict_type"
@@ -64,7 +63,7 @@ service DictService {
   // DeleteDictType 软删除字典类型（deleted_at 置位）。存在未删除字典数据
   // 返回 HAS_DATA（先清空该类型下的数据）；目标不存在或跨租户返回
   // NOT_FOUND。唯一约束限定未删除行间，软删后 code 可复用。
-  rpc DeleteDictType (DeleteDictTypeRequest) returns (google.protobuf.Empty) {
+  rpc DeleteDictType (DeleteDictTypeRequest) returns (DeleteDictTypeResponse) {
     option (google.api.http) = {
       delete: "/v1/dict-types/{id}"
     };
@@ -73,7 +72,7 @@ service DictService {
   // CreateDictData 创建字典数据。宿主字典类型必须存在且未删除，未知返回
   // INVALID_ARGUMENT 且不写入；同类型下 value 唯一（未删除数据间），冲突
   // 返回 ALREADY_EXISTS。value_type 限定 string/integer/boolean/float/json。
-  rpc CreateDictData (CreateDictDataRequest) returns (DictData) {
+  rpc CreateDictData (CreateDictDataRequest) returns (CreateDictDataResponse) {
     option (google.api.http) = {
       post: "/v1/dict-data/create"
       body: "*"
@@ -82,7 +81,7 @@ service DictService {
 
   // GetDictData 按 id 查询单个字典数据。跨租户不可见等同不存在
   //（NOT_FOUND）。
-  rpc GetDictData (GetDictDataRequest) returns (DictData) {
+  rpc GetDictData (GetDictDataRequest) returns (GetDictDataResponse) {
     option (google.api.http) = {
       get: "/v1/dict-data/{id}"
     };
@@ -92,7 +91,7 @@ service DictService {
   // INVALID_ARGUMENT。注意：整型过滤值是 JSON number，newID() 发号的主键
   // 超出 JS 安全整数范围（2^53），按 dictTypeId 过滤大 id 宿主请改走
   // ListDictTypeDatas（宿主 id 在路径参数，无数字精度问题）。
-  rpc ListDictDatas (ListDictDatasRequest) returns (DictDataSet) {
+  rpc ListDictDatas (ListDictDatasRequest) returns (ListDictDatasResponse) {
     option (google.api.http) = {
       post: "/v1/dict-data/list"
       body: "query"
@@ -104,7 +103,7 @@ service DictService {
   // 分页，按 sort_order 升序（同序按 id 升序）稳定排序，不接动态查询协议
   //——动态协议的整型过滤值是 JSON number，对 newID() 发号的大 id 宿主有
   // 精度限制。宿主不存在或跨租户返回 NOT_FOUND。
-  rpc ListDictTypeDatas (ListDictTypeDatasRequest) returns (DictDataSet) {
+  rpc ListDictTypeDatas (ListDictTypeDatasRequest) returns (ListDictTypeDatasResponse) {
     option (google.api.http) = {
       get: "/v1/dict-types/{id}/data"
     };
@@ -113,7 +112,7 @@ service DictService {
   // UpdateDictData 覆盖可变字段（label、status、sort_order、remark）。
   // value/value_type 与宿主归属 dict_type_id 是身份/值语义/归属列，在输入
   // 中被忽略。
-  rpc UpdateDictData (UpdateDictDataRequest) returns (DictData) {
+  rpc UpdateDictData (UpdateDictDataRequest) returns (UpdateDictDataResponse) {
     option (google.api.http) = {
       put: "/v1/dict-data/update"
       body: "dict_data"
@@ -123,7 +122,7 @@ service DictService {
   // DeleteDictData 软删除字典数据（deleted_at 置位）。目标不存在或跨租户
   // 返回 NOT_FOUND；宿主类型不受影响。同类型下 value 唯一约束限定未删除
   // 行间，软删后可复用。
-  rpc DeleteDictData (DeleteDictDataRequest) returns (google.protobuf.Empty) {
+  rpc DeleteDictData (DeleteDictDataRequest) returns (DeleteDictDataResponse) {
     option (google.api.http) = {
       delete: "/v1/dict-data/{id}"
     };
@@ -155,8 +154,8 @@ message DictType {
   google.protobuf.Timestamp deleted_at = 10;
 }
 
-// DictTypeSet 是 ListDictTypes 返回的分页集合。
-message DictTypeSet {
+// ListDictTypesResponse 是 ListDictTypes 返回的分页集合。
+message ListDictTypesResponse {
   // 本页字典类型，顺序遵循查询中的 sort；零命中时键省略（空集合不输出），客户端按空数组处理。
   repeated DictType items = 1;
   // 匹配的总行数。include_total 设为 false 时不出现，JSON 响应中未设置时键省略。
@@ -200,10 +199,9 @@ message DictData {
   google.protobuf.Timestamp deleted_at = 13;
 }
 
-// DictDataSet 是 ListDictDatas / ListDictTypeDatas 共用的分页集合：
-// 前者为动态协议信封（page/next_cursor 按 mode 填充），后者为固定 offset
-// 模式（page 填归一化后的实际页码，next_cursor 恒空）。
-message DictDataSet {
+// ListDictDatasResponse 是 ListDictDatas 返回的分页集合：动态协议信封
+//（page/next_cursor 按 mode 填充）。
+message ListDictDatasResponse {
   // 本页字典数据，顺序遵循查询中的 sort；零命中时键省略（空集合不输出），客户端按空数组处理。
   repeated DictData items = 1;
   // 匹配的总行数。include_total 设为 false 时不出现，JSON 响应中未设置时键省略。
@@ -214,6 +212,66 @@ message DictDataSet {
   string next_cursor = 4;
   // offset 模式下的当前页码；游标模式下为 0，JSON 响应中为 0 时键省略。
   int32 page = 5;
+}
+
+// ListDictTypeDatasResponse 是 ListDictTypeDatas 返回的分页集合：固定
+// offset 模式（page 填归一化后的实际页码，next_cursor 恒空）。
+message ListDictTypeDatasResponse {
+  // 本页字典数据，按 sort_order 升序（同序按 id 升序）；零命中时键省略
+  //（空集合不输出），客户端按空数组处理。
+  repeated DictData items = 1;
+  // 匹配的总行数。include_total 设为 false 时不出现，JSON 响应中未设置时键省略。
+  optional int64 total = 2;
+  // 是否还有后续页；JSON 响应中为 false 时键省略，客户端按 false 处理。
+  bool has_more = 3;
+  // 游标模式下一页的游标；末页及无更多结果时为空，JSON 响应中为空串时键省略。
+  string next_cursor = 4;
+  // offset 模式下的当前页码；游标模式下为 0，JSON 响应中为 0 时键省略。
+  int32 page = 5;
+}
+
+// CreateDictTypeResponse 是 DictService.CreateDictType 的输出。
+message CreateDictTypeResponse {
+  // 创建后的字典类型。
+  DictType dict_type = 1;
+}
+
+// GetDictTypeResponse 是 DictService.GetDictType 的输出。
+message GetDictTypeResponse {
+  // 目标字典类型。
+  DictType dict_type = 1;
+}
+
+// UpdateDictTypeResponse 是 DictService.UpdateDictType 的输出。
+message UpdateDictTypeResponse {
+  // 更新后的字典类型。
+  DictType dict_type = 1;
+}
+
+// DeleteDictTypeResponse 是 DictService.DeleteDictType 的输出：无字段。
+message DeleteDictTypeResponse {
+}
+
+// CreateDictDataResponse 是 DictService.CreateDictData 的输出。
+message CreateDictDataResponse {
+  // 创建后的字典数据。
+  DictData dict_data = 1;
+}
+
+// GetDictDataResponse 是 DictService.GetDictData 的输出。
+message GetDictDataResponse {
+  // 目标字典数据。
+  DictData dict_data = 1;
+}
+
+// UpdateDictDataResponse 是 DictService.UpdateDictData 的输出。
+message UpdateDictDataResponse {
+  // 更新后的字典数据。
+  DictData dict_data = 1;
+}
+
+// DeleteDictDataResponse 是 DictService.DeleteDictData 的输出：无字段。
+message DeleteDictDataResponse {
 }
 
 // CreateDictTypeRequest 是 DictService.CreateDictType 的输入。

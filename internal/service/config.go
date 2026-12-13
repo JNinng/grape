@@ -6,7 +6,6 @@ import (
 	configv1 "grape/api/config/v1"
 	"grape/internal/biz"
 
-	"google.golang.org/protobuf/types/known/emptypb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -26,7 +25,7 @@ func NewConfigService(uc *biz.ConfigUsecase) *ConfigService {
 }
 
 // CreateConfigSuper 创建全局配置（super 面）。
-func (s *ConfigService) CreateConfigSuper(ctx context.Context, req *configv1.CreateConfigSuperRequest) (*configv1.Config, error) {
+func (s *ConfigService) CreateConfigSuper(ctx context.Context, req *configv1.CreateConfigSuperRequest) (*configv1.CreateConfigSuperResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -50,11 +49,11 @@ func (s *ConfigService) CreateConfigSuper(ctx context.Context, req *configv1.Cre
 	if err != nil {
 		return nil, err
 	}
-	return toProtoConfig(out), nil
+	return &configv1.CreateConfigSuperResponse{Config: toProtoConfig(out)}, nil
 }
 
 // GetConfig 按 id 查询全局配置。
-func (s *ConfigService) GetConfig(ctx context.Context, req *configv1.GetConfigRequest) (*configv1.Config, error) {
+func (s *ConfigService) GetConfig(ctx context.Context, req *configv1.GetConfigRequest) (*configv1.GetConfigResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -63,12 +62,12 @@ func (s *ConfigService) GetConfig(ctx context.Context, req *configv1.GetConfigRe
 	if err != nil {
 		return nil, err
 	}
-	return toProtoConfig(out), nil
+	return &configv1.GetConfigResponse{Config: toProtoConfig(out)}, nil
 }
 
 // ListConfigs 按动态查询协议返回一页全局配置；协议非法映射为
 // INVALID_ARGUMENT。
-func (s *ConfigService) ListConfigs(ctx context.Context, req *configv1.ListConfigsRequest) (*configv1.ConfigSet, error) {
+func (s *ConfigService) ListConfigs(ctx context.Context, req *configv1.ListConfigsRequest) (*configv1.ListConfigsResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -85,7 +84,7 @@ func (s *ConfigService) ListConfigs(ctx context.Context, req *configv1.ListConfi
 	for _, c := range out.Items {
 		items = append(items, toProtoConfig(c))
 	}
-	return &configv1.ConfigSet{
+	return &configv1.ListConfigsResponse{
 		Items:      items,
 		Total:      out.Total,
 		HasMore:    out.HasMore,
@@ -97,7 +96,7 @@ func (s *ConfigService) ListConfigs(ctx context.Context, req *configv1.ListConfi
 // UpdateConfigSuper 覆盖可变字段（name、status、value、remark）；status
 // 必填（optional 传达禁用语义），config_key/value_type 在输入中被忽略
 // （身份/值语义列）。
-func (s *ConfigService) UpdateConfigSuper(ctx context.Context, req *configv1.UpdateConfigSuperRequest) (*configv1.Config, error) {
+func (s *ConfigService) UpdateConfigSuper(ctx context.Context, req *configv1.UpdateConfigSuperRequest) (*configv1.UpdateConfigSuperResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -116,11 +115,11 @@ func (s *ConfigService) UpdateConfigSuper(ctx context.Context, req *configv1.Upd
 	if err != nil {
 		return nil, err
 	}
-	return toProtoConfig(out), nil
+	return &configv1.UpdateConfigSuperResponse{Config: toProtoConfig(out)}, nil
 }
 
 // DeleteConfigSuper 软删除全局配置。
-func (s *ConfigService) DeleteConfigSuper(ctx context.Context, req *configv1.DeleteConfigSuperRequest) (*emptypb.Empty, error) {
+func (s *ConfigService) DeleteConfigSuper(ctx context.Context, req *configv1.DeleteConfigSuperRequest) (*configv1.DeleteConfigSuperResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -128,7 +127,7 @@ func (s *ConfigService) DeleteConfigSuper(ctx context.Context, req *configv1.Del
 	if err := s.uc.DeleteConfigSuper(ctx, auth, req.GetId()); err != nil {
 		return nil, err
 	}
-	return &emptypb.Empty{}, nil
+	return &configv1.DeleteConfigSuperResponse{}, nil
 }
 
 // TenantConfigService 是租户配置（sys_tenant_config）的传输层适配器。
@@ -145,7 +144,7 @@ func NewTenantConfigService(uc *biz.TenantConfigUsecase) *TenantConfigService {
 }
 
 // CreateTenantConfig 创建租户配置；tenant_id 在输入中被忽略。
-func (s *TenantConfigService) CreateTenantConfig(ctx context.Context, req *configv1.CreateTenantConfigRequest) (*configv1.TenantConfig, error) {
+func (s *TenantConfigService) CreateTenantConfig(ctx context.Context, req *configv1.CreateTenantConfigRequest) (*configv1.CreateTenantConfigResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -169,11 +168,11 @@ func (s *TenantConfigService) CreateTenantConfig(ctx context.Context, req *confi
 	if err != nil {
 		return nil, err
 	}
-	return toProtoTenantConfig(out), nil
+	return &configv1.CreateTenantConfigResponse{TenantConfig: toProtoTenantConfig(out)}, nil
 }
 
 // GetTenantConfig 按 id 查询租户配置。
-func (s *TenantConfigService) GetTenantConfig(ctx context.Context, req *configv1.GetTenantConfigRequest) (*configv1.TenantConfig, error) {
+func (s *TenantConfigService) GetTenantConfig(ctx context.Context, req *configv1.GetTenantConfigRequest) (*configv1.GetTenantConfigResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -182,12 +181,12 @@ func (s *TenantConfigService) GetTenantConfig(ctx context.Context, req *configv1
 	if err != nil {
 		return nil, err
 	}
-	return toProtoTenantConfig(out), nil
+	return &configv1.GetTenantConfigResponse{TenantConfig: toProtoTenantConfig(out)}, nil
 }
 
 // ListTenantConfigs 按动态查询协议返回一页租户配置；协议非法映射为
 // INVALID_ARGUMENT。
-func (s *TenantConfigService) ListTenantConfigs(ctx context.Context, req *configv1.ListTenantConfigsRequest) (*configv1.TenantConfigSet, error) {
+func (s *TenantConfigService) ListTenantConfigs(ctx context.Context, req *configv1.ListTenantConfigsRequest) (*configv1.ListTenantConfigsResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -204,7 +203,7 @@ func (s *TenantConfigService) ListTenantConfigs(ctx context.Context, req *config
 	for _, c := range out.Items {
 		items = append(items, toProtoTenantConfig(c))
 	}
-	return &configv1.TenantConfigSet{
+	return &configv1.ListTenantConfigsResponse{
 		Items:      items,
 		Total:      out.Total,
 		HasMore:    out.HasMore,
@@ -215,7 +214,7 @@ func (s *TenantConfigService) ListTenantConfigs(ctx context.Context, req *config
 
 // UpdateTenantConfig 覆盖可变字段（name、status、value、remark）；
 // status 必填，config_key/value_type 与 tenant_id 在输入中被忽略。
-func (s *TenantConfigService) UpdateTenantConfig(ctx context.Context, req *configv1.UpdateTenantConfigRequest) (*configv1.TenantConfig, error) {
+func (s *TenantConfigService) UpdateTenantConfig(ctx context.Context, req *configv1.UpdateTenantConfigRequest) (*configv1.UpdateTenantConfigResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -234,11 +233,11 @@ func (s *TenantConfigService) UpdateTenantConfig(ctx context.Context, req *confi
 	if err != nil {
 		return nil, err
 	}
-	return toProtoTenantConfig(out), nil
+	return &configv1.UpdateTenantConfigResponse{TenantConfig: toProtoTenantConfig(out)}, nil
 }
 
 // DeleteTenantConfig 软删除租户配置。
-func (s *TenantConfigService) DeleteTenantConfig(ctx context.Context, req *configv1.DeleteTenantConfigRequest) (*emptypb.Empty, error) {
+func (s *TenantConfigService) DeleteTenantConfig(ctx context.Context, req *configv1.DeleteTenantConfigRequest) (*configv1.DeleteTenantConfigResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -246,7 +245,7 @@ func (s *TenantConfigService) DeleteTenantConfig(ctx context.Context, req *confi
 	if err := s.uc.DeleteTenantConfig(ctx, auth, req.GetId()); err != nil {
 		return nil, err
 	}
-	return &emptypb.Empty{}, nil
+	return &configv1.DeleteTenantConfigResponse{}, nil
 }
 
 // toProtoConfig 将全局配置领域模型转换为 DTO。
@@ -302,7 +301,7 @@ func NewFeatureFlagService(uc *biz.FeatureFlagUsecase) *FeatureFlagService {
 // CreateFeatureFlag 创建功能开关；flag_key 与 tenant_id 不取请求值
 // （前者创建时写入、后者由服务端按认证身份落值）。is_enabled 未设置即
 // false，显式设置按值透传。
-func (s *FeatureFlagService) CreateFeatureFlag(ctx context.Context, req *configv1.CreateFeatureFlagRequest) (*configv1.FeatureFlag, error) {
+func (s *FeatureFlagService) CreateFeatureFlag(ctx context.Context, req *configv1.CreateFeatureFlagRequest) (*configv1.CreateFeatureFlagResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -326,11 +325,11 @@ func (s *FeatureFlagService) CreateFeatureFlag(ctx context.Context, req *configv
 	if err != nil {
 		return nil, err
 	}
-	return toProtoFeatureFlag(out), nil
+	return &configv1.CreateFeatureFlagResponse{FeatureFlag: toProtoFeatureFlag(out)}, nil
 }
 
 // GetFeatureFlag 按 id 查询功能开关。
-func (s *FeatureFlagService) GetFeatureFlag(ctx context.Context, req *configv1.GetFeatureFlagRequest) (*configv1.FeatureFlag, error) {
+func (s *FeatureFlagService) GetFeatureFlag(ctx context.Context, req *configv1.GetFeatureFlagRequest) (*configv1.GetFeatureFlagResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -339,12 +338,12 @@ func (s *FeatureFlagService) GetFeatureFlag(ctx context.Context, req *configv1.G
 	if err != nil {
 		return nil, err
 	}
-	return toProtoFeatureFlag(out), nil
+	return &configv1.GetFeatureFlagResponse{FeatureFlag: toProtoFeatureFlag(out)}, nil
 }
 
 // ListFeatureFlags 按动态查询协议返回一页功能开关；协议非法映射为
 // INVALID_ARGUMENT。
-func (s *FeatureFlagService) ListFeatureFlags(ctx context.Context, req *configv1.ListFeatureFlagsRequest) (*configv1.FeatureFlagSet, error) {
+func (s *FeatureFlagService) ListFeatureFlags(ctx context.Context, req *configv1.ListFeatureFlagsRequest) (*configv1.ListFeatureFlagsResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -361,7 +360,7 @@ func (s *FeatureFlagService) ListFeatureFlags(ctx context.Context, req *configv1
 	for _, f := range out.Items {
 		items = append(items, toProtoFeatureFlag(f))
 	}
-	return &configv1.FeatureFlagSet{
+	return &configv1.ListFeatureFlagsResponse{
 		Items:      items,
 		Total:      out.Total,
 		HasMore:    out.HasMore,
@@ -373,7 +372,7 @@ func (s *FeatureFlagService) ListFeatureFlags(ctx context.Context, req *configv1
 // UpdateFeatureFlag 覆盖可变字段（name、description、is_enabled、remark、
 // status）；status 必填，flag_key 与 tenant_id 在输入中被忽略（身份/归属
 // 列）。
-func (s *FeatureFlagService) UpdateFeatureFlag(ctx context.Context, req *configv1.UpdateFeatureFlagRequest) (*configv1.FeatureFlag, error) {
+func (s *FeatureFlagService) UpdateFeatureFlag(ctx context.Context, req *configv1.UpdateFeatureFlagRequest) (*configv1.UpdateFeatureFlagResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -393,11 +392,11 @@ func (s *FeatureFlagService) UpdateFeatureFlag(ctx context.Context, req *configv
 	if err != nil {
 		return nil, err
 	}
-	return toProtoFeatureFlag(out), nil
+	return &configv1.UpdateFeatureFlagResponse{FeatureFlag: toProtoFeatureFlag(out)}, nil
 }
 
 // DeleteFeatureFlag 软删除功能开关。
-func (s *FeatureFlagService) DeleteFeatureFlag(ctx context.Context, req *configv1.DeleteFeatureFlagRequest) (*emptypb.Empty, error) {
+func (s *FeatureFlagService) DeleteFeatureFlag(ctx context.Context, req *configv1.DeleteFeatureFlagRequest) (*configv1.DeleteFeatureFlagResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -405,7 +404,7 @@ func (s *FeatureFlagService) DeleteFeatureFlag(ctx context.Context, req *configv
 	if err := s.uc.DeleteFeatureFlag(ctx, auth, req.GetId()); err != nil {
 		return nil, err
 	}
-	return &emptypb.Empty{}, nil
+	return &configv1.DeleteFeatureFlagResponse{}, nil
 }
 
 // TranslationService 是通用翻译（sys_translation）的传输层适配器。翻译是
@@ -423,7 +422,7 @@ func NewTranslationService(uc *biz.TranslationUsecase) *TranslationService {
 
 // CreateTranslation 创建翻译；身份四元组创建时写入，tenant_id 不取请求
 // 值；value 原样透传（trim 与必填校验在用例层落地）。
-func (s *TranslationService) CreateTranslation(ctx context.Context, req *configv1.CreateTranslationRequest) (*configv1.Translation, error) {
+func (s *TranslationService) CreateTranslation(ctx context.Context, req *configv1.CreateTranslationRequest) (*configv1.CreateTranslationResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -448,11 +447,11 @@ func (s *TranslationService) CreateTranslation(ctx context.Context, req *configv
 	if err != nil {
 		return nil, err
 	}
-	return toProtoTranslation(out), nil
+	return &configv1.CreateTranslationResponse{Translation: toProtoTranslation(out)}, nil
 }
 
 // GetTranslation 按 id 查询翻译。
-func (s *TranslationService) GetTranslation(ctx context.Context, req *configv1.GetTranslationRequest) (*configv1.Translation, error) {
+func (s *TranslationService) GetTranslation(ctx context.Context, req *configv1.GetTranslationRequest) (*configv1.GetTranslationResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -461,12 +460,12 @@ func (s *TranslationService) GetTranslation(ctx context.Context, req *configv1.G
 	if err != nil {
 		return nil, err
 	}
-	return toProtoTranslation(out), nil
+	return &configv1.GetTranslationResponse{Translation: toProtoTranslation(out)}, nil
 }
 
 // ListTranslations 按动态查询协议返回一页翻译；协议非法映射为
 // INVALID_ARGUMENT。
-func (s *TranslationService) ListTranslations(ctx context.Context, req *configv1.ListTranslationsRequest) (*configv1.TranslationSet, error) {
+func (s *TranslationService) ListTranslations(ctx context.Context, req *configv1.ListTranslationsRequest) (*configv1.ListTranslationsResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -483,7 +482,7 @@ func (s *TranslationService) ListTranslations(ctx context.Context, req *configv1
 	for _, t := range out.Items {
 		items = append(items, toProtoTranslation(t))
 	}
-	return &configv1.TranslationSet{
+	return &configv1.ListTranslationsResponse{
 		Items:      items,
 		Total:      out.Total,
 		HasMore:    out.HasMore,
@@ -494,7 +493,7 @@ func (s *TranslationService) ListTranslations(ctx context.Context, req *configv1
 
 // UpdateTranslation 覆盖可变字段（status、value、remark）；status 必填，
 // 身份四元组与 tenant_id 在输入中被忽略；value 原样透传。
-func (s *TranslationService) UpdateTranslation(ctx context.Context, req *configv1.UpdateTranslationRequest) (*configv1.Translation, error) {
+func (s *TranslationService) UpdateTranslation(ctx context.Context, req *configv1.UpdateTranslationRequest) (*configv1.UpdateTranslationResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -512,11 +511,11 @@ func (s *TranslationService) UpdateTranslation(ctx context.Context, req *configv
 	if err != nil {
 		return nil, err
 	}
-	return toProtoTranslation(out), nil
+	return &configv1.UpdateTranslationResponse{Translation: toProtoTranslation(out)}, nil
 }
 
 // DeleteTranslation 软删除翻译。
-func (s *TranslationService) DeleteTranslation(ctx context.Context, req *configv1.DeleteTranslationRequest) (*emptypb.Empty, error) {
+func (s *TranslationService) DeleteTranslation(ctx context.Context, req *configv1.DeleteTranslationRequest) (*configv1.DeleteTranslationResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -524,7 +523,7 @@ func (s *TranslationService) DeleteTranslation(ctx context.Context, req *configv
 	if err := s.uc.DeleteTranslation(ctx, auth, req.GetId()); err != nil {
 		return nil, err
 	}
-	return &emptypb.Empty{}, nil
+	return &configv1.DeleteTranslationResponse{}, nil
 }
 
 // toProtoFeatureFlag 将功能开关领域模型转换为 DTO。

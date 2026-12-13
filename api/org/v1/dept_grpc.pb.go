@@ -11,7 +11,6 @@ import (
 	grpc "google.golang.org/grpc"
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
-	emptypb "google.golang.org/protobuf/types/known/emptypb"
 )
 
 // This is a compile-time assertion to ensure that this generated file
@@ -42,30 +41,30 @@ type DeptServiceClient interface {
 	// GetDeptTree 返回租户内全部部门的树形结构。声明在 GetDept 之前：
 	// HTTP 路由按声明顺序注册，静态路径 /v1/depts/tree 必须先于
 	// /v1/depts/{id} 的路径参数路由，否则 "tree" 会被当作 id 解析。
-	GetDeptTree(ctx context.Context, in *GetDeptTreeRequest, opts ...grpc.CallOption) (*DeptTreeReply, error)
+	GetDeptTree(ctx context.Context, in *GetDeptTreeRequest, opts ...grpc.CallOption) (*GetDeptTreeResponse, error)
 	// CreateDept 创建部门。parent_id 缺省表示创建根部门；父部门不存在、
 	// 已删除或跨租户返回 INVALID_ARGUMENT；租户内部门名唯一，冲突返回
 	// ALREADY_EXISTS。闭包路径由触发器自动建立。
-	CreateDept(ctx context.Context, in *CreateDeptRequest, opts ...grpc.CallOption) (*Dept, error)
+	CreateDept(ctx context.Context, in *CreateDeptRequest, opts ...grpc.CallOption) (*CreateDeptResponse, error)
 	// GetDept 按 id 查询单个部门。跨租户不可见等同不存在（NOT_FOUND）。
-	GetDept(ctx context.Context, in *GetDeptRequest, opts ...grpc.CallOption) (*Dept, error)
+	GetDept(ctx context.Context, in *GetDeptRequest, opts ...grpc.CallOption) (*GetDeptResponse, error)
 	// ListDepts 按动态查询协议返回一页部门（平铺列表，供检索与分页表格）。
 	// 过滤表达式非法、字段未知、操作符不允许、条件冲突、跨表游标均返回
 	// INVALID_ARGUMENT。树形展示请用 GetDeptTree。
-	ListDepts(ctx context.Context, in *ListDeptsRequest, opts ...grpc.CallOption) (*DeptSet, error)
+	ListDepts(ctx context.Context, in *ListDeptsRequest, opts ...grpc.CallOption) (*ListDeptsResponse, error)
 	// UpdateDept 覆盖可变字段（name、status、parent_id、owner_user_id、
 	// owner_user_group_id）。PUT 覆盖语义：请求须携带完整的可变字段集合；
 	// parent_id 变更等价于移动（校验父级与防环，闭包路径由触发器在同一事务
 	// 内重写；null 表示移为根部门），owner_user_group_id 传 null 表示清空。
-	UpdateDept(ctx context.Context, in *UpdateDeptRequest, opts ...grpc.CallOption) (*Dept, error)
+	UpdateDept(ctx context.Context, in *UpdateDeptRequest, opts ...grpc.CallOption) (*UpdateDeptResponse, error)
 	// MoveDept 移动部门到新父级：校验父级有效且不在被移动部门的子树内
 	//（防环），违反返回 INVALID_ARGUMENT；闭包路径由触发器在同一事务内
 	// 重写。parent_id 传 null（缺省）表示移为根部门。
-	MoveDept(ctx context.Context, in *MoveDeptRequest, opts ...grpc.CallOption) (*Dept, error)
+	MoveDept(ctx context.Context, in *MoveDeptRequest, opts ...grpc.CallOption) (*MoveDeptResponse, error)
 	// DeleteDept 软删除部门（deleted_at 置位）。存在未删除的直接子部门时
 	// 拒绝（HAS_CHILDREN），需自叶向根逐层删除；软删除同时移除该部门的
 	// 闭包路径（触发器维护），子树内部关系保留。
-	DeleteDept(ctx context.Context, in *DeleteDeptRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	DeleteDept(ctx context.Context, in *DeleteDeptRequest, opts ...grpc.CallOption) (*DeleteDeptResponse, error)
 }
 
 type deptServiceClient struct {
@@ -76,9 +75,9 @@ func NewDeptServiceClient(cc grpc.ClientConnInterface) DeptServiceClient {
 	return &deptServiceClient{cc}
 }
 
-func (c *deptServiceClient) GetDeptTree(ctx context.Context, in *GetDeptTreeRequest, opts ...grpc.CallOption) (*DeptTreeReply, error) {
+func (c *deptServiceClient) GetDeptTree(ctx context.Context, in *GetDeptTreeRequest, opts ...grpc.CallOption) (*GetDeptTreeResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(DeptTreeReply)
+	out := new(GetDeptTreeResponse)
 	err := c.cc.Invoke(ctx, DeptService_GetDeptTree_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -86,9 +85,9 @@ func (c *deptServiceClient) GetDeptTree(ctx context.Context, in *GetDeptTreeRequ
 	return out, nil
 }
 
-func (c *deptServiceClient) CreateDept(ctx context.Context, in *CreateDeptRequest, opts ...grpc.CallOption) (*Dept, error) {
+func (c *deptServiceClient) CreateDept(ctx context.Context, in *CreateDeptRequest, opts ...grpc.CallOption) (*CreateDeptResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(Dept)
+	out := new(CreateDeptResponse)
 	err := c.cc.Invoke(ctx, DeptService_CreateDept_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -96,9 +95,9 @@ func (c *deptServiceClient) CreateDept(ctx context.Context, in *CreateDeptReques
 	return out, nil
 }
 
-func (c *deptServiceClient) GetDept(ctx context.Context, in *GetDeptRequest, opts ...grpc.CallOption) (*Dept, error) {
+func (c *deptServiceClient) GetDept(ctx context.Context, in *GetDeptRequest, opts ...grpc.CallOption) (*GetDeptResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(Dept)
+	out := new(GetDeptResponse)
 	err := c.cc.Invoke(ctx, DeptService_GetDept_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -106,9 +105,9 @@ func (c *deptServiceClient) GetDept(ctx context.Context, in *GetDeptRequest, opt
 	return out, nil
 }
 
-func (c *deptServiceClient) ListDepts(ctx context.Context, in *ListDeptsRequest, opts ...grpc.CallOption) (*DeptSet, error) {
+func (c *deptServiceClient) ListDepts(ctx context.Context, in *ListDeptsRequest, opts ...grpc.CallOption) (*ListDeptsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(DeptSet)
+	out := new(ListDeptsResponse)
 	err := c.cc.Invoke(ctx, DeptService_ListDepts_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -116,9 +115,9 @@ func (c *deptServiceClient) ListDepts(ctx context.Context, in *ListDeptsRequest,
 	return out, nil
 }
 
-func (c *deptServiceClient) UpdateDept(ctx context.Context, in *UpdateDeptRequest, opts ...grpc.CallOption) (*Dept, error) {
+func (c *deptServiceClient) UpdateDept(ctx context.Context, in *UpdateDeptRequest, opts ...grpc.CallOption) (*UpdateDeptResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(Dept)
+	out := new(UpdateDeptResponse)
 	err := c.cc.Invoke(ctx, DeptService_UpdateDept_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -126,9 +125,9 @@ func (c *deptServiceClient) UpdateDept(ctx context.Context, in *UpdateDeptReques
 	return out, nil
 }
 
-func (c *deptServiceClient) MoveDept(ctx context.Context, in *MoveDeptRequest, opts ...grpc.CallOption) (*Dept, error) {
+func (c *deptServiceClient) MoveDept(ctx context.Context, in *MoveDeptRequest, opts ...grpc.CallOption) (*MoveDeptResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(Dept)
+	out := new(MoveDeptResponse)
 	err := c.cc.Invoke(ctx, DeptService_MoveDept_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -136,9 +135,9 @@ func (c *deptServiceClient) MoveDept(ctx context.Context, in *MoveDeptRequest, o
 	return out, nil
 }
 
-func (c *deptServiceClient) DeleteDept(ctx context.Context, in *DeleteDeptRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+func (c *deptServiceClient) DeleteDept(ctx context.Context, in *DeleteDeptRequest, opts ...grpc.CallOption) (*DeleteDeptResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(emptypb.Empty)
+	out := new(DeleteDeptResponse)
 	err := c.cc.Invoke(ctx, DeptService_DeleteDept_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -159,30 +158,30 @@ type DeptServiceServer interface {
 	// GetDeptTree 返回租户内全部部门的树形结构。声明在 GetDept 之前：
 	// HTTP 路由按声明顺序注册，静态路径 /v1/depts/tree 必须先于
 	// /v1/depts/{id} 的路径参数路由，否则 "tree" 会被当作 id 解析。
-	GetDeptTree(context.Context, *GetDeptTreeRequest) (*DeptTreeReply, error)
+	GetDeptTree(context.Context, *GetDeptTreeRequest) (*GetDeptTreeResponse, error)
 	// CreateDept 创建部门。parent_id 缺省表示创建根部门；父部门不存在、
 	// 已删除或跨租户返回 INVALID_ARGUMENT；租户内部门名唯一，冲突返回
 	// ALREADY_EXISTS。闭包路径由触发器自动建立。
-	CreateDept(context.Context, *CreateDeptRequest) (*Dept, error)
+	CreateDept(context.Context, *CreateDeptRequest) (*CreateDeptResponse, error)
 	// GetDept 按 id 查询单个部门。跨租户不可见等同不存在（NOT_FOUND）。
-	GetDept(context.Context, *GetDeptRequest) (*Dept, error)
+	GetDept(context.Context, *GetDeptRequest) (*GetDeptResponse, error)
 	// ListDepts 按动态查询协议返回一页部门（平铺列表，供检索与分页表格）。
 	// 过滤表达式非法、字段未知、操作符不允许、条件冲突、跨表游标均返回
 	// INVALID_ARGUMENT。树形展示请用 GetDeptTree。
-	ListDepts(context.Context, *ListDeptsRequest) (*DeptSet, error)
+	ListDepts(context.Context, *ListDeptsRequest) (*ListDeptsResponse, error)
 	// UpdateDept 覆盖可变字段（name、status、parent_id、owner_user_id、
 	// owner_user_group_id）。PUT 覆盖语义：请求须携带完整的可变字段集合；
 	// parent_id 变更等价于移动（校验父级与防环，闭包路径由触发器在同一事务
 	// 内重写；null 表示移为根部门），owner_user_group_id 传 null 表示清空。
-	UpdateDept(context.Context, *UpdateDeptRequest) (*Dept, error)
+	UpdateDept(context.Context, *UpdateDeptRequest) (*UpdateDeptResponse, error)
 	// MoveDept 移动部门到新父级：校验父级有效且不在被移动部门的子树内
 	//（防环），违反返回 INVALID_ARGUMENT；闭包路径由触发器在同一事务内
 	// 重写。parent_id 传 null（缺省）表示移为根部门。
-	MoveDept(context.Context, *MoveDeptRequest) (*Dept, error)
+	MoveDept(context.Context, *MoveDeptRequest) (*MoveDeptResponse, error)
 	// DeleteDept 软删除部门（deleted_at 置位）。存在未删除的直接子部门时
 	// 拒绝（HAS_CHILDREN），需自叶向根逐层删除；软删除同时移除该部门的
 	// 闭包路径（触发器维护），子树内部关系保留。
-	DeleteDept(context.Context, *DeleteDeptRequest) (*emptypb.Empty, error)
+	DeleteDept(context.Context, *DeleteDeptRequest) (*DeleteDeptResponse, error)
 	mustEmbedUnimplementedDeptServiceServer()
 }
 
@@ -193,25 +192,25 @@ type DeptServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedDeptServiceServer struct{}
 
-func (UnimplementedDeptServiceServer) GetDeptTree(context.Context, *GetDeptTreeRequest) (*DeptTreeReply, error) {
+func (UnimplementedDeptServiceServer) GetDeptTree(context.Context, *GetDeptTreeRequest) (*GetDeptTreeResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetDeptTree not implemented")
 }
-func (UnimplementedDeptServiceServer) CreateDept(context.Context, *CreateDeptRequest) (*Dept, error) {
+func (UnimplementedDeptServiceServer) CreateDept(context.Context, *CreateDeptRequest) (*CreateDeptResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateDept not implemented")
 }
-func (UnimplementedDeptServiceServer) GetDept(context.Context, *GetDeptRequest) (*Dept, error) {
+func (UnimplementedDeptServiceServer) GetDept(context.Context, *GetDeptRequest) (*GetDeptResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetDept not implemented")
 }
-func (UnimplementedDeptServiceServer) ListDepts(context.Context, *ListDeptsRequest) (*DeptSet, error) {
+func (UnimplementedDeptServiceServer) ListDepts(context.Context, *ListDeptsRequest) (*ListDeptsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListDepts not implemented")
 }
-func (UnimplementedDeptServiceServer) UpdateDept(context.Context, *UpdateDeptRequest) (*Dept, error) {
+func (UnimplementedDeptServiceServer) UpdateDept(context.Context, *UpdateDeptRequest) (*UpdateDeptResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method UpdateDept not implemented")
 }
-func (UnimplementedDeptServiceServer) MoveDept(context.Context, *MoveDeptRequest) (*Dept, error) {
+func (UnimplementedDeptServiceServer) MoveDept(context.Context, *MoveDeptRequest) (*MoveDeptResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method MoveDept not implemented")
 }
-func (UnimplementedDeptServiceServer) DeleteDept(context.Context, *DeleteDeptRequest) (*emptypb.Empty, error) {
+func (UnimplementedDeptServiceServer) DeleteDept(context.Context, *DeleteDeptRequest) (*DeleteDeptResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteDept not implemented")
 }
 func (UnimplementedDeptServiceServer) mustEmbedUnimplementedDeptServiceServer() {}

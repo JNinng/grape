@@ -101,8 +101,8 @@ func TestRoleServiceReadsIdentityFromContext(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get role: %v", err)
 	}
-	if out.GetId() != 5 {
-		t.Fatalf("role id = %d, want 5", out.GetId())
+	if out.GetRole().GetId() != 5 {
+		t.Fatalf("role id = %d, want 5", out.GetRole().GetId())
 	}
 	if repo.callsCount != 1 || repo.gotAuth != auth {
 		t.Fatalf("usecase auth = %+v (calls %d), want %+v once", repo.gotAuth, repo.callsCount, auth)
@@ -134,8 +134,8 @@ func TestRoleServiceCreateRoleMapsOptionalFieldsAndForcesServerColumns(t *testin
 	if err != nil {
 		t.Fatalf("create role: %v", err)
 	}
-	if out.GetId() != 9 {
-		t.Fatalf("created id = %d, want 9", out.GetId())
+	if out.GetRole().GetId() != 9 {
+		t.Fatalf("created id = %d, want 9", out.GetRole().GetId())
 	}
 	if repo.created == nil || repo.created.Name != "  ops  " || repo.created.Remark == nil || *repo.created.Remark != "ops role" {
 		t.Fatalf("created = (%s, %+v), want (  ops  , ops role)", repo.created.Name, repo.created.Remark)

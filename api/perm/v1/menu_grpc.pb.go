@@ -11,7 +11,6 @@ import (
 	grpc "google.golang.org/grpc"
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
-	emptypb "google.golang.org/protobuf/types/known/emptypb"
 )
 
 // This is a compile-time assertion to ensure that this generated file
@@ -52,27 +51,27 @@ type MenuServiceClient interface {
 	// GetMenuTree 返回当前租户内全部未删除菜单的树形结构：parent_id 为
 	// 空的是根，子节点顺序与平铺列表一致（sort_order 升序，同序按 id
 	// 升序）；父引用缺失的行按根挂载（防御性兜底）。total 为节点总数。
-	GetMenuTree(ctx context.Context, in *GetMenuTreeRequest, opts ...grpc.CallOption) (*MenuTreeReply, error)
+	GetMenuTree(ctx context.Context, in *GetMenuTreeRequest, opts ...grpc.CallOption) (*GetMenuTreeResponse, error)
 	// GetMenu 按 id 查询单个菜单。跨租户不可见等同不存在（NOT_FOUND）。
-	GetMenu(ctx context.Context, in *GetMenuRequest, opts ...grpc.CallOption) (*Menu, error)
+	GetMenu(ctx context.Context, in *GetMenuRequest, opts ...grpc.CallOption) (*GetMenuResponse, error)
 	// CreateMenuSuper 创建菜单（super 面：经部署面受控写函数写入）。父
 	// 菜单不存在/已删除/跨租户返回 INVALID_ARGUMENT 且不写入；permission_code
 	// 租户内未删除菜单间唯一，冲突返回 ALREADY_EXISTS。id、created_by/
 	// updated_by 与时间戳在输入中被忽略。
-	CreateMenuSuper(ctx context.Context, in *CreateMenuSuperRequest, opts ...grpc.CallOption) (*Menu, error)
+	CreateMenuSuper(ctx context.Context, in *CreateMenuSuperRequest, opts ...grpc.CallOption) (*CreateMenuSuperResponse, error)
 	// UpdateMenuSuper 覆盖可变字段（name、status、icon、route_path、
 	// component、permission_expr、sort_order、remark）。permission_code、
 	// menu_type 与 parent_id 是身份/类型/结构列，在输入中被忽略：
 	// 结构变更走 MoveMenuSuper。目标不存在或跨租户返回 NOT_FOUND。
-	UpdateMenuSuper(ctx context.Context, in *UpdateMenuSuperRequest, opts ...grpc.CallOption) (*Menu, error)
+	UpdateMenuSuper(ctx context.Context, in *UpdateMenuSuperRequest, opts ...grpc.CallOption) (*UpdateMenuSuperResponse, error)
 	// MoveMenuSuper 移动菜单到新父级（parent_id 未设置表示移为根）。
 	// 新父级不存在/已删除/跨租户返回 INVALID_ARGUMENT；移入自身子树
 	//（成环）返回 INVALID_ARGUMENT 且不写入。目标不存在返回 NOT_FOUND。
-	MoveMenuSuper(ctx context.Context, in *MoveMenuSuperRequest, opts ...grpc.CallOption) (*Menu, error)
+	MoveMenuSuper(ctx context.Context, in *MoveMenuSuperRequest, opts ...grpc.CallOption) (*MoveMenuSuperResponse, error)
 	// DeleteMenuSuper 软删除菜单（deleted_at 置位）。存在未删除直接子
 	// 菜单返回 HAS_CHILDREN（自叶向根逐层删）；目标不存在或跨租户返回
 	// NOT_FOUND。已授权该菜单的角色映射行物理残留，不再产生功能权限。
-	DeleteMenuSuper(ctx context.Context, in *DeleteMenuSuperRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	DeleteMenuSuper(ctx context.Context, in *DeleteMenuSuperRequest, opts ...grpc.CallOption) (*DeleteMenuSuperResponse, error)
 }
 
 type menuServiceClient struct {
@@ -83,9 +82,9 @@ func NewMenuServiceClient(cc grpc.ClientConnInterface) MenuServiceClient {
 	return &menuServiceClient{cc}
 }
 
-func (c *menuServiceClient) GetMenuTree(ctx context.Context, in *GetMenuTreeRequest, opts ...grpc.CallOption) (*MenuTreeReply, error) {
+func (c *menuServiceClient) GetMenuTree(ctx context.Context, in *GetMenuTreeRequest, opts ...grpc.CallOption) (*GetMenuTreeResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(MenuTreeReply)
+	out := new(GetMenuTreeResponse)
 	err := c.cc.Invoke(ctx, MenuService_GetMenuTree_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -93,9 +92,9 @@ func (c *menuServiceClient) GetMenuTree(ctx context.Context, in *GetMenuTreeRequ
 	return out, nil
 }
 
-func (c *menuServiceClient) GetMenu(ctx context.Context, in *GetMenuRequest, opts ...grpc.CallOption) (*Menu, error) {
+func (c *menuServiceClient) GetMenu(ctx context.Context, in *GetMenuRequest, opts ...grpc.CallOption) (*GetMenuResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(Menu)
+	out := new(GetMenuResponse)
 	err := c.cc.Invoke(ctx, MenuService_GetMenu_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -103,9 +102,9 @@ func (c *menuServiceClient) GetMenu(ctx context.Context, in *GetMenuRequest, opt
 	return out, nil
 }
 
-func (c *menuServiceClient) CreateMenuSuper(ctx context.Context, in *CreateMenuSuperRequest, opts ...grpc.CallOption) (*Menu, error) {
+func (c *menuServiceClient) CreateMenuSuper(ctx context.Context, in *CreateMenuSuperRequest, opts ...grpc.CallOption) (*CreateMenuSuperResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(Menu)
+	out := new(CreateMenuSuperResponse)
 	err := c.cc.Invoke(ctx, MenuService_CreateMenuSuper_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -113,9 +112,9 @@ func (c *menuServiceClient) CreateMenuSuper(ctx context.Context, in *CreateMenuS
 	return out, nil
 }
 
-func (c *menuServiceClient) UpdateMenuSuper(ctx context.Context, in *UpdateMenuSuperRequest, opts ...grpc.CallOption) (*Menu, error) {
+func (c *menuServiceClient) UpdateMenuSuper(ctx context.Context, in *UpdateMenuSuperRequest, opts ...grpc.CallOption) (*UpdateMenuSuperResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(Menu)
+	out := new(UpdateMenuSuperResponse)
 	err := c.cc.Invoke(ctx, MenuService_UpdateMenuSuper_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -123,9 +122,9 @@ func (c *menuServiceClient) UpdateMenuSuper(ctx context.Context, in *UpdateMenuS
 	return out, nil
 }
 
-func (c *menuServiceClient) MoveMenuSuper(ctx context.Context, in *MoveMenuSuperRequest, opts ...grpc.CallOption) (*Menu, error) {
+func (c *menuServiceClient) MoveMenuSuper(ctx context.Context, in *MoveMenuSuperRequest, opts ...grpc.CallOption) (*MoveMenuSuperResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(Menu)
+	out := new(MoveMenuSuperResponse)
 	err := c.cc.Invoke(ctx, MenuService_MoveMenuSuper_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -133,9 +132,9 @@ func (c *menuServiceClient) MoveMenuSuper(ctx context.Context, in *MoveMenuSuper
 	return out, nil
 }
 
-func (c *menuServiceClient) DeleteMenuSuper(ctx context.Context, in *DeleteMenuSuperRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+func (c *menuServiceClient) DeleteMenuSuper(ctx context.Context, in *DeleteMenuSuperRequest, opts ...grpc.CallOption) (*DeleteMenuSuperResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(emptypb.Empty)
+	out := new(DeleteMenuSuperResponse)
 	err := c.cc.Invoke(ctx, MenuService_DeleteMenuSuper_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -167,27 +166,27 @@ type MenuServiceServer interface {
 	// GetMenuTree 返回当前租户内全部未删除菜单的树形结构：parent_id 为
 	// 空的是根，子节点顺序与平铺列表一致（sort_order 升序，同序按 id
 	// 升序）；父引用缺失的行按根挂载（防御性兜底）。total 为节点总数。
-	GetMenuTree(context.Context, *GetMenuTreeRequest) (*MenuTreeReply, error)
+	GetMenuTree(context.Context, *GetMenuTreeRequest) (*GetMenuTreeResponse, error)
 	// GetMenu 按 id 查询单个菜单。跨租户不可见等同不存在（NOT_FOUND）。
-	GetMenu(context.Context, *GetMenuRequest) (*Menu, error)
+	GetMenu(context.Context, *GetMenuRequest) (*GetMenuResponse, error)
 	// CreateMenuSuper 创建菜单（super 面：经部署面受控写函数写入）。父
 	// 菜单不存在/已删除/跨租户返回 INVALID_ARGUMENT 且不写入；permission_code
 	// 租户内未删除菜单间唯一，冲突返回 ALREADY_EXISTS。id、created_by/
 	// updated_by 与时间戳在输入中被忽略。
-	CreateMenuSuper(context.Context, *CreateMenuSuperRequest) (*Menu, error)
+	CreateMenuSuper(context.Context, *CreateMenuSuperRequest) (*CreateMenuSuperResponse, error)
 	// UpdateMenuSuper 覆盖可变字段（name、status、icon、route_path、
 	// component、permission_expr、sort_order、remark）。permission_code、
 	// menu_type 与 parent_id 是身份/类型/结构列，在输入中被忽略：
 	// 结构变更走 MoveMenuSuper。目标不存在或跨租户返回 NOT_FOUND。
-	UpdateMenuSuper(context.Context, *UpdateMenuSuperRequest) (*Menu, error)
+	UpdateMenuSuper(context.Context, *UpdateMenuSuperRequest) (*UpdateMenuSuperResponse, error)
 	// MoveMenuSuper 移动菜单到新父级（parent_id 未设置表示移为根）。
 	// 新父级不存在/已删除/跨租户返回 INVALID_ARGUMENT；移入自身子树
 	//（成环）返回 INVALID_ARGUMENT 且不写入。目标不存在返回 NOT_FOUND。
-	MoveMenuSuper(context.Context, *MoveMenuSuperRequest) (*Menu, error)
+	MoveMenuSuper(context.Context, *MoveMenuSuperRequest) (*MoveMenuSuperResponse, error)
 	// DeleteMenuSuper 软删除菜单（deleted_at 置位）。存在未删除直接子
 	// 菜单返回 HAS_CHILDREN（自叶向根逐层删）；目标不存在或跨租户返回
 	// NOT_FOUND。已授权该菜单的角色映射行物理残留，不再产生功能权限。
-	DeleteMenuSuper(context.Context, *DeleteMenuSuperRequest) (*emptypb.Empty, error)
+	DeleteMenuSuper(context.Context, *DeleteMenuSuperRequest) (*DeleteMenuSuperResponse, error)
 	mustEmbedUnimplementedMenuServiceServer()
 }
 
@@ -198,22 +197,22 @@ type MenuServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedMenuServiceServer struct{}
 
-func (UnimplementedMenuServiceServer) GetMenuTree(context.Context, *GetMenuTreeRequest) (*MenuTreeReply, error) {
+func (UnimplementedMenuServiceServer) GetMenuTree(context.Context, *GetMenuTreeRequest) (*GetMenuTreeResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetMenuTree not implemented")
 }
-func (UnimplementedMenuServiceServer) GetMenu(context.Context, *GetMenuRequest) (*Menu, error) {
+func (UnimplementedMenuServiceServer) GetMenu(context.Context, *GetMenuRequest) (*GetMenuResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetMenu not implemented")
 }
-func (UnimplementedMenuServiceServer) CreateMenuSuper(context.Context, *CreateMenuSuperRequest) (*Menu, error) {
+func (UnimplementedMenuServiceServer) CreateMenuSuper(context.Context, *CreateMenuSuperRequest) (*CreateMenuSuperResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateMenuSuper not implemented")
 }
-func (UnimplementedMenuServiceServer) UpdateMenuSuper(context.Context, *UpdateMenuSuperRequest) (*Menu, error) {
+func (UnimplementedMenuServiceServer) UpdateMenuSuper(context.Context, *UpdateMenuSuperRequest) (*UpdateMenuSuperResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method UpdateMenuSuper not implemented")
 }
-func (UnimplementedMenuServiceServer) MoveMenuSuper(context.Context, *MoveMenuSuperRequest) (*Menu, error) {
+func (UnimplementedMenuServiceServer) MoveMenuSuper(context.Context, *MoveMenuSuperRequest) (*MoveMenuSuperResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method MoveMenuSuper not implemented")
 }
-func (UnimplementedMenuServiceServer) DeleteMenuSuper(context.Context, *DeleteMenuSuperRequest) (*emptypb.Empty, error) {
+func (UnimplementedMenuServiceServer) DeleteMenuSuper(context.Context, *DeleteMenuSuperRequest) (*DeleteMenuSuperResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteMenuSuper not implemented")
 }
 func (UnimplementedMenuServiceServer) mustEmbedUnimplementedMenuServiceServer() {}

@@ -73,7 +73,7 @@ function loadErrorMessage(err: unknown): string {
   if (
     reason === 'PERMISSION_DENIED' ||
     reason === 'FORBIDDEN' ||
-    reason === 'PERM_ACCESS_DENIED' ||
+    reason === 'ERROR_REASON_PERM_ACCESS_DENIED' ||
     reason.endsWith('_DENIED') ||
     reason.includes('PERMISSION')
   ) {

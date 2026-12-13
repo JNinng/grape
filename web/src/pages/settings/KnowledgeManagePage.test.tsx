@@ -307,7 +307,7 @@ describe('KnowledgeManagePage edit document', () => {
   })
 
   it('edit_document_detail_failure_shows_error', async () => {
-    mockGetDocument.mockRejectedValue(new ApiError('knowledge document not found', 'DOCUMENT_NOT_FOUND'))
+    mockGetDocument.mockRejectedValue(new ApiError('knowledge document not found', 'ERROR_REASON_DOCUMENT_NOT_FOUND'))
     const user = userEvent.setup()
     renderPage()
     const dialog = await openEditDocument(user)
@@ -315,7 +315,7 @@ describe('KnowledgeManagePage edit document', () => {
   })
 
   it('edit_document_detail_failure_keeps_save_disabled', async () => {
-    mockGetDocument.mockRejectedValue(new ApiError('knowledge document not found', 'DOCUMENT_NOT_FOUND'))
+    mockGetDocument.mockRejectedValue(new ApiError('knowledge document not found', 'ERROR_REASON_DOCUMENT_NOT_FOUND'))
     const user = userEvent.setup()
     renderPage()
     const dialog = await openEditDocument(user)

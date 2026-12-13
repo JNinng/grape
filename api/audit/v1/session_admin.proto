@@ -4,7 +4,6 @@ package audit.v1;
 
 import "google/api/annotations.proto";
 import "google/api/field_behavior.proto";
-import "google/protobuf/empty.proto";
 import "google/protobuf/timestamp.proto";
 import "query/v1/query.proto";
 
@@ -23,7 +22,7 @@ service SessionAdminService {
   // ListSessions 按动态查询协议返回一页租户内会话（更新时间倒序缺省）。
   // 过滤表达式非法、字段未知、操作符不允许、条件冲突、跨表游标均返回
   // INVALID_ARGUMENT。
-  rpc ListSessions (ListSessionsRequest) returns (SessionAdminSet) {
+  rpc ListSessions (ListSessionsRequest) returns (ListSessionsResponse) {
     option (google.api.http) = {
       post: "/v1/sessions/list"
       body: "query"
@@ -32,7 +31,7 @@ service SessionAdminService {
 
   // RevokeSession 按租户内会话 ID 主动撤销（幂等）：已撤销、已过期被清理
   // 或不存在的会话同样返回成功，不泄露存在性。
-  rpc RevokeSession (RevokeSessionRequest) returns (google.protobuf.Empty) {
+  rpc RevokeSession (RevokeSessionRequest) returns (RevokeSessionResponse) {
     option (google.api.http) = {
       post: "/v1/sessions/revoke"
       body: "*"
@@ -72,8 +71,13 @@ message SessionAdmin {
   google.protobuf.Timestamp updated_at = 13;
 }
 
-// SessionAdminSet 是 ListSessions 返回的分页集合。
-message SessionAdminSet {
+// RevokeSessionResponse 是 SessionAdminService.RevokeSession 的输出：
+// 无字段（撤销幂等，目标不存在同样按成功返回）。
+message RevokeSessionResponse {
+}
+
+// ListSessionsResponse 是 ListSessions 返回的分页集合。
+message ListSessionsResponse {
   // 本页会话，顺序遵循查询中的 sort；零命中时键省略（空集合不输出），客户端按空数组处理。
   repeated SessionAdmin items = 1;
   // 匹配的总行数。include_total 设为 false 时不出现，JSON 响应中未设置时键省略。

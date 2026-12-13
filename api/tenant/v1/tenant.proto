@@ -4,7 +4,6 @@ package tenant.v1;
 
 import "google/api/annotations.proto";
 import "google/api/field_behavior.proto";
-import "google/protobuf/empty.proto";
 import "google/protobuf/timestamp.proto";
 import "query/v1/query.proto";
 
@@ -51,7 +50,7 @@ service TenantService {
   // 64/32/10，default_locale 须为 BCP-47 基本形态（空则缺省 zh-CN）；
   // max_user_count 提供时必须 >0。status 只允许 0/1，创建缺省启用
   //（optional 缺失才缺省，显式非 0/1 值返回 INVALID_ARGUMENT）。
-  rpc CreateTenantSuper (CreateTenantSuperRequest) returns (Tenant) {
+  rpc CreateTenantSuper (CreateTenantSuperRequest) returns (CreateTenantSuperResponse) {
     option (google.api.http) = {
       post: "/v1/tenants/create"
       body: "*"
@@ -60,7 +59,7 @@ service TenantService {
 
   // GetTenantSuper 按 id 查询单个租户。目标不存在、已软删或不在调用方
   // 租户树内（RLS 不可见）均返回 NOT_FOUND。
-  rpc GetTenantSuper (GetTenantSuperRequest) returns (Tenant) {
+  rpc GetTenantSuper (GetTenantSuperRequest) returns (GetTenantSuperResponse) {
     option (google.api.http) = {
       get: "/v1/tenants/{id}"
     };
@@ -69,7 +68,7 @@ service TenantService {
   // ListTenantsSuper 按动态查询协议返回一页租户（调用方租户树可见
   // 部分）。过滤表达式非法、字段未知、操作符不允许、条件冲突、跨表
   // 游标均返回 INVALID_ARGUMENT。
-  rpc ListTenantsSuper (ListTenantsSuperRequest) returns (TenantSet) {
+  rpc ListTenantsSuper (ListTenantsSuperRequest) returns (ListTenantsSuperResponse) {
     option (google.api.http) = {
       post: "/v1/tenants/list"
       body: "query"
@@ -83,7 +82,7 @@ service TenantService {
   // ALREADY_EXISTS；目标不存在、已软删或树外不可见返回 NOT_FOUND。
   // 调用方自身租户的 status 变更（与当前值不同）返回 INVALID_ARGUMENT
   // ——自身停用/恢复须走 Disable/Restore；同值更新（如只改 name）放行。
-  rpc UpdateTenantSuper (UpdateTenantSuperRequest) returns (Tenant) {
+  rpc UpdateTenantSuper (UpdateTenantSuperRequest) returns (UpdateTenantSuperResponse) {
     option (google.api.http) = {
       put: "/v1/tenants/update"
       body: "tenant"
@@ -94,7 +93,7 @@ service TenantService {
   // 子租户时拒绝（TENANT_HAS_CHILDREN，需自叶向根逐层删）；禁止删除
   // 调用方自身租户（INVALID_ARGUMENT）。目标不存在、已软删或树外
   // 不可见返回 NOT_FOUND。
-  rpc DeleteTenantSuper (DeleteTenantSuperRequest) returns (google.protobuf.Empty) {
+  rpc DeleteTenantSuper (DeleteTenantSuperRequest) returns (DeleteTenantSuperResponse) {
     option (google.api.http) = {
       delete: "/v1/tenants/{id}"
     };
@@ -103,7 +102,7 @@ service TenantService {
   // DisableTenantSuper 停用租户（status 置 0，幂等目标状态写：已停用
   // 再停用不出错）。禁止停用调用方自身租户（INVALID_ARGUMENT）。
   // 目标不存在、已软删或树外不可见返回 NOT_FOUND。
-  rpc DisableTenantSuper (DisableTenantSuperRequest) returns (Tenant) {
+  rpc DisableTenantSuper (DisableTenantSuperRequest) returns (DisableTenantSuperResponse) {
     option (google.api.http) = {
       post: "/v1/tenants/{id}/disable"
     };
@@ -112,7 +111,7 @@ service TenantService {
   // RestoreTenantSuper 恢复租户（status 置 1，幂等目标状态写）。禁止
   // 恢复调用方自身租户（INVALID_ARGUMENT）。目标不存在、已软删或树外
   // 不可见返回 NOT_FOUND。
-  rpc RestoreTenantSuper (RestoreTenantSuperRequest) returns (Tenant) {
+  rpc RestoreTenantSuper (RestoreTenantSuperRequest) returns (RestoreTenantSuperResponse) {
     option (google.api.http) = {
       post: "/v1/tenants/{id}/restore"
     };
@@ -161,8 +160,8 @@ message Tenant {
   string tenant_id = 16;
 }
 
-// TenantSet 是 ListTenantsSuper 返回的分页集合。
-message TenantSet {
+// ListTenantsSuperResponse 是 ListTenantsSuper 返回的分页集合。
+message ListTenantsSuperResponse {
   // 本页租户，顺序遵循查询中的 sort；零命中时键省略（空集合不输出），客户端按空数组处理。
   repeated Tenant items = 1;
   // 匹配的总行数。include_total 设为 false 时不出现，JSON 响应中未设置时键省略。
@@ -173,6 +172,41 @@ message TenantSet {
   string next_cursor = 4;
   // offset 模式下的当前页码；游标模式下为 0，JSON 响应中为 0 时键省略。
   int32 page = 5;
+}
+
+// CreateTenantSuperResponse 是 TenantService.CreateTenantSuper 的输出。
+message CreateTenantSuperResponse {
+  // 创建后的租户。
+  Tenant tenant = 1;
+}
+
+// GetTenantSuperResponse 是 TenantService.GetTenantSuper 的输出。
+message GetTenantSuperResponse {
+  // 目标租户。
+  Tenant tenant = 1;
+}
+
+// UpdateTenantSuperResponse 是 TenantService.UpdateTenantSuper 的输出。
+message UpdateTenantSuperResponse {
+  // 更新后的租户。
+  Tenant tenant = 1;
+}
+
+// DeleteTenantSuperResponse 是 TenantService.DeleteTenantSuper 的输出：
+// 无字段。
+message DeleteTenantSuperResponse {
+}
+
+// DisableTenantSuperResponse 是 TenantService.DisableTenantSuper 的输出。
+message DisableTenantSuperResponse {
+  // 停用后的租户。
+  Tenant tenant = 1;
+}
+
+// RestoreTenantSuperResponse 是 TenantService.RestoreTenantSuper 的输出。
+message RestoreTenantSuperResponse {
+  // 恢复后的租户。
+  Tenant tenant = 1;
 }
 
 // CreateTenantSuperRequest 是 TenantService.CreateTenantSuper 的输入。

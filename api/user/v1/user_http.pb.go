@@ -9,8 +9,6 @@ package v1
 import (
 	context "context"
 	http "github.com/go-kratos/kratos/v3/transport/http"
-	emptypb "google.golang.org/protobuf/types/known/emptypb"
-	v1 "grape/api/query/v1"
 )
 
 // This is a compile-time assertion to ensure that this generated file
@@ -42,59 +40,59 @@ type UserServiceHTTPServer interface {
 	// 不存在返回 NOT_FOUND），再经库内批量判定（fn_can_assign_role：角色
 	// 可见性 + 目标部门范围 + 分配权限码），全部通过才写入映射；任一不通过
 	// 整批拒绝（FORBIDDEN）。已拥有的角色跳过，返回实际新增条数。
-	AssignRoles(context.Context, *AssignRolesRequest) (*AssignRolesReply, error)
+	AssignRoles(context.Context, *AssignRolesRequest) (*AssignRolesResponse, error)
 	// ChangeMyPassword ChangeMyPassword 校验当前口令后替换为新口令（服务端哈希后落库）。
 	// 当前口令不匹配返回 INVALID_ARGUMENT，不触发会话失效。
-	ChangeMyPassword(context.Context, *ChangeMyPasswordRequest) (*emptypb.Empty, error)
+	ChangeMyPassword(context.Context, *ChangeMyPasswordRequest) (*ChangeMyPasswordResponse, error)
 	// CreateUser CreateUser 创建用户并设置初始密码（服务端哈希后落库）。
 	// 请求携带的归属三元组经库内 fn_can_set_owner 校验（归属对象存在、
 	// 启用且在操作者可见范围内），不通过返回 FORBIDDEN。
 	// 租户内 name/email/phone 唯一，冲突返回 ALREADY_EXISTS。
-	CreateUser(context.Context, *CreateUserRequest) (*User, error)
+	CreateUser(context.Context, *CreateUserRequest) (*CreateUserResponse, error)
 	// DeleteUser DeleteUser 软删除用户（deleted_at 置位，租户内唯一键随之可复用）。
-	DeleteUser(context.Context, *DeleteUserRequest) (*emptypb.Empty, error)
+	DeleteUser(context.Context, *DeleteUserRequest) (*DeleteUserResponse, error)
 	// GetMyProfile GetMyProfile 返回当前认证用户的个人资料。目标恒取认证身份，请求不
 	// 携带定位参数，也不设功能权限码；只暴露个人中心可维护的字段。
-	GetMyProfile(context.Context, *GetMyProfileRequest) (*User, error)
+	GetMyProfile(context.Context, *GetMyProfileRequest) (*GetMyProfileResponse, error)
 	// GetUser GetUser 按 id 查询单个用户。数据范围不可见等同不存在。
-	GetUser(context.Context, *GetUserRequest) (*User, error)
+	GetUser(context.Context, *GetUserRequest) (*GetUserResponse, error)
 	// ListAssignableRoles ListAssignableRoles 返回目标用户可分配、且尚未拥有的活跃角色
 	//（操作者按 fn_can_assign_role 判定：角色可见性 + 目标部门范围 +
 	// 分配权限码）。分配不要求目标用户可见；目标不存在/软删返回
 	// NOT_FOUND。
-	ListAssignableRoles(context.Context, *ListAssignableRolesRequest) (*v1.OptionSet, error)
+	ListAssignableRoles(context.Context, *ListAssignableRolesRequest) (*ListAssignableRolesResponse, error)
 	// ListOwnerDeptOptions ListOwnerDeptOptions 返回归属部门候选（操作者可见范围内的活跃部门）。
-	ListOwnerDeptOptions(context.Context, *ListOwnerOptionsRequest) (*v1.OptionSet, error)
+	ListOwnerDeptOptions(context.Context, *ListOwnerDeptOptionsRequest) (*ListOwnerDeptOptionsResponse, error)
 	// ListOwnerGroupOptions ListOwnerGroupOptions 返回归属用户组候选（操作者可见范围内的活跃组）。
-	ListOwnerGroupOptions(context.Context, *ListOwnerOptionsRequest) (*v1.OptionSet, error)
+	ListOwnerGroupOptions(context.Context, *ListOwnerGroupOptionsRequest) (*ListOwnerGroupOptionsResponse, error)
 	// ListOwnerUserOptions ListOwnerUserOptions 返回归属用户候选（操作者可见范围内的活跃用户）。
-	ListOwnerUserOptions(context.Context, *ListOwnerOptionsRequest) (*v1.OptionSet, error)
+	ListOwnerUserOptions(context.Context, *ListOwnerUserOptionsRequest) (*ListOwnerUserOptionsResponse, error)
 	// ListUserRoles ListUserRoles 返回目标用户当前可管理范围的角色集合（locked 角色
 	// 只计数不暴露明细）与版本号；目标不存在/软删返回 NOT_FOUND
 	//（分配读面不要求目标可见）。
-	ListUserRoles(context.Context, *ListUserRolesRequest) (*UserRoleSet, error)
+	ListUserRoles(context.Context, *ListUserRolesRequest) (*ListUserRolesResponse, error)
 	// ListUsers ListUsers 按动态查询协议返回一页用户。过滤表达式非法、字段未知、
 	// 操作符不允许、条件冲突、跨表游标均返回 INVALID_ARGUMENT。
-	ListUsers(context.Context, *ListUsersRequest) (*UserSet, error)
+	ListUsers(context.Context, *ListUsersRequest) (*ListUsersResponse, error)
 	// SetUserPassword SetUserPassword 设置新密码（服务端哈希后落库）。
 	// 密码不出现在任何读接口的响应中。
-	SetUserPassword(context.Context, *SetUserPasswordRequest) (*emptypb.Empty, error)
+	SetUserPassword(context.Context, *SetUserPasswordRequest) (*SetUserPasswordResponse, error)
 	// SetUserRoles SetUserRoles 用「管理范围内的整组替换」写入目标用户的角色：请求
 	// 只表达调用方可管理范围内的目标集合，范围外（locked）角色原样保留；
 	// 新增按 fn_can_assign_role 判定，移除按 fn_can_revoke_role 软删（放宽
 	// 角色/目标状态校验）；任一拒绝、请求触及 locked 或版本不一致整批
 	// 回滚。目标按 ID 定位（分配不要求目标可见），不存在返回 NOT_FOUND。
-	SetUserRoles(context.Context, *SetUserRolesRequest) (*UserRoleSet, error)
+	SetUserRoles(context.Context, *SetUserRolesRequest) (*SetUserRolesResponse, error)
 	// TransferUserOwner TransferUserOwner 修改用户的归属三元组，两头校验：该用户本身
 	// 有权操作，且新归属的人/部门/组在可见范围内，否则 FORBIDDEN。
 	// 归属字段传 null 表示清掉该归属。
-	TransferUserOwner(context.Context, *TransferUserOwnerRequest) (*User, error)
+	TransferUserOwner(context.Context, *TransferUserOwnerRequest) (*TransferUserOwnerResponse, error)
 	// UpdateMyProfile UpdateMyProfile 覆盖当前认证用户的可编辑资料（昵称、邮箱、手机号、
 	// 备注、语言）。用户名、状态、归属三元组与时间戳不由本接口写入。
-	UpdateMyProfile(context.Context, *UpdateMyProfileRequest) (*User, error)
+	UpdateMyProfile(context.Context, *UpdateMyProfileRequest) (*UpdateMyProfileResponse, error)
 	// UpdateUser UpdateUser 覆盖可变字段（name、nickname、email、phone、remark、
 	// locale、status）。password、归属三元组与时间戳不由本接口写入。
-	UpdateUser(context.Context, *UpdateUserRequest) (*User, error)
+	UpdateUser(context.Context, *UpdateUserRequest) (*UpdateUserResponse, error)
 }
 
 func RegisterUserServiceHTTPServer(s *http.Server, srv UserServiceHTTPServer) {
@@ -132,7 +130,7 @@ func _UserService_CreateUser0_HTTP_Handler(srv UserServiceHTTPServer) func(ctx h
 		if err != nil {
 			return err
 		}
-		reply := out.(*User)
+		reply := out.(*CreateUserResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -154,7 +152,7 @@ func _UserService_GetUser0_HTTP_Handler(srv UserServiceHTTPServer) func(ctx http
 		if err != nil {
 			return err
 		}
-		reply := out.(*User)
+		reply := out.(*GetUserResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -176,7 +174,7 @@ func _UserService_ListUsers0_HTTP_Handler(srv UserServiceHTTPServer) func(ctx ht
 		if err != nil {
 			return err
 		}
-		reply := out.(*UserSet)
+		reply := out.(*ListUsersResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -198,7 +196,7 @@ func _UserService_UpdateUser0_HTTP_Handler(srv UserServiceHTTPServer) func(ctx h
 		if err != nil {
 			return err
 		}
-		reply := out.(*User)
+		reply := out.(*UpdateUserResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -217,7 +215,7 @@ func _UserService_SetUserPassword0_HTTP_Handler(srv UserServiceHTTPServer) func(
 		if err != nil {
 			return err
 		}
-		reply := out.(*emptypb.Empty)
+		reply := out.(*SetUserPasswordResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -239,7 +237,7 @@ func _UserService_DeleteUser0_HTTP_Handler(srv UserServiceHTTPServer) func(ctx h
 		if err != nil {
 			return err
 		}
-		reply := out.(*emptypb.Empty)
+		reply := out.(*DeleteUserResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -258,7 +256,7 @@ func _UserService_AssignRoles0_HTTP_Handler(srv UserServiceHTTPServer) func(ctx 
 		if err != nil {
 			return err
 		}
-		reply := out.(*AssignRolesReply)
+		reply := out.(*AssignRolesResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -277,7 +275,7 @@ func _UserService_TransferUserOwner0_HTTP_Handler(srv UserServiceHTTPServer) fun
 		if err != nil {
 			return err
 		}
-		reply := out.(*User)
+		reply := out.(*TransferUserOwnerResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -296,7 +294,7 @@ func _UserService_ListAssignableRoles0_HTTP_Handler(srv UserServiceHTTPServer) f
 		if err != nil {
 			return err
 		}
-		reply := out.(*v1.OptionSet)
+		reply := out.(*ListAssignableRolesResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -318,7 +316,7 @@ func _UserService_ListUserRoles0_HTTP_Handler(srv UserServiceHTTPServer) func(ct
 		if err != nil {
 			return err
 		}
-		reply := out.(*UserRoleSet)
+		reply := out.(*ListUserRolesResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -337,64 +335,64 @@ func _UserService_SetUserRoles0_HTTP_Handler(srv UserServiceHTTPServer) func(ctx
 		if err != nil {
 			return err
 		}
-		reply := out.(*UserRoleSet)
+		reply := out.(*SetUserRolesResponse)
 		return ctx.Result(200, reply)
 	}
 }
 
 func _UserService_ListOwnerUserOptions0_HTTP_Handler(srv UserServiceHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
-		var in ListOwnerOptionsRequest
+		var in ListOwnerUserOptionsRequest
 		if err := ctx.Bind(&in); err != nil {
 			return err
 		}
 		http.SetOperation(ctx, OperationUserServiceListOwnerUserOptions)
 		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
-			return srv.ListOwnerUserOptions(ctx, req.(*ListOwnerOptionsRequest))
+			return srv.ListOwnerUserOptions(ctx, req.(*ListOwnerUserOptionsRequest))
 		})
 		out, err := h(ctx, &in)
 		if err != nil {
 			return err
 		}
-		reply := out.(*v1.OptionSet)
+		reply := out.(*ListOwnerUserOptionsResponse)
 		return ctx.Result(200, reply)
 	}
 }
 
 func _UserService_ListOwnerDeptOptions0_HTTP_Handler(srv UserServiceHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
-		var in ListOwnerOptionsRequest
+		var in ListOwnerDeptOptionsRequest
 		if err := ctx.Bind(&in); err != nil {
 			return err
 		}
 		http.SetOperation(ctx, OperationUserServiceListOwnerDeptOptions)
 		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
-			return srv.ListOwnerDeptOptions(ctx, req.(*ListOwnerOptionsRequest))
+			return srv.ListOwnerDeptOptions(ctx, req.(*ListOwnerDeptOptionsRequest))
 		})
 		out, err := h(ctx, &in)
 		if err != nil {
 			return err
 		}
-		reply := out.(*v1.OptionSet)
+		reply := out.(*ListOwnerDeptOptionsResponse)
 		return ctx.Result(200, reply)
 	}
 }
 
 func _UserService_ListOwnerGroupOptions0_HTTP_Handler(srv UserServiceHTTPServer) func(ctx http.Context) error {
 	return func(ctx http.Context) error {
-		var in ListOwnerOptionsRequest
+		var in ListOwnerGroupOptionsRequest
 		if err := ctx.Bind(&in); err != nil {
 			return err
 		}
 		http.SetOperation(ctx, OperationUserServiceListOwnerGroupOptions)
 		h := ctx.Middleware(func(ctx context.Context, req interface{}) (interface{}, error) {
-			return srv.ListOwnerGroupOptions(ctx, req.(*ListOwnerOptionsRequest))
+			return srv.ListOwnerGroupOptions(ctx, req.(*ListOwnerGroupOptionsRequest))
 		})
 		out, err := h(ctx, &in)
 		if err != nil {
 			return err
 		}
-		reply := out.(*v1.OptionSet)
+		reply := out.(*ListOwnerGroupOptionsResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -413,7 +411,7 @@ func _UserService_GetMyProfile0_HTTP_Handler(srv UserServiceHTTPServer) func(ctx
 		if err != nil {
 			return err
 		}
-		reply := out.(*User)
+		reply := out.(*GetMyProfileResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -432,7 +430,7 @@ func _UserService_UpdateMyProfile0_HTTP_Handler(srv UserServiceHTTPServer) func(
 		if err != nil {
 			return err
 		}
-		reply := out.(*User)
+		reply := out.(*UpdateMyProfileResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -451,7 +449,7 @@ func _UserService_ChangeMyPassword0_HTTP_Handler(srv UserServiceHTTPServer) func
 		if err != nil {
 			return err
 		}
-		reply := out.(*emptypb.Empty)
+		reply := out.(*ChangeMyPasswordResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -461,59 +459,59 @@ type UserServiceHTTPClient interface {
 	// 不存在返回 NOT_FOUND），再经库内批量判定（fn_can_assign_role：角色
 	// 可见性 + 目标部门范围 + 分配权限码），全部通过才写入映射；任一不通过
 	// 整批拒绝（FORBIDDEN）。已拥有的角色跳过，返回实际新增条数。
-	AssignRoles(ctx context.Context, req *AssignRolesRequest, opts ...http.CallOption) (rsp *AssignRolesReply, err error)
+	AssignRoles(ctx context.Context, req *AssignRolesRequest, opts ...http.CallOption) (rsp *AssignRolesResponse, err error)
 	// ChangeMyPassword ChangeMyPassword 校验当前口令后替换为新口令（服务端哈希后落库）。
 	// 当前口令不匹配返回 INVALID_ARGUMENT，不触发会话失效。
-	ChangeMyPassword(ctx context.Context, req *ChangeMyPasswordRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
+	ChangeMyPassword(ctx context.Context, req *ChangeMyPasswordRequest, opts ...http.CallOption) (rsp *ChangeMyPasswordResponse, err error)
 	// CreateUser CreateUser 创建用户并设置初始密码（服务端哈希后落库）。
 	// 请求携带的归属三元组经库内 fn_can_set_owner 校验（归属对象存在、
 	// 启用且在操作者可见范围内），不通过返回 FORBIDDEN。
 	// 租户内 name/email/phone 唯一，冲突返回 ALREADY_EXISTS。
-	CreateUser(ctx context.Context, req *CreateUserRequest, opts ...http.CallOption) (rsp *User, err error)
+	CreateUser(ctx context.Context, req *CreateUserRequest, opts ...http.CallOption) (rsp *CreateUserResponse, err error)
 	// DeleteUser DeleteUser 软删除用户（deleted_at 置位，租户内唯一键随之可复用）。
-	DeleteUser(ctx context.Context, req *DeleteUserRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
+	DeleteUser(ctx context.Context, req *DeleteUserRequest, opts ...http.CallOption) (rsp *DeleteUserResponse, err error)
 	// GetMyProfile GetMyProfile 返回当前认证用户的个人资料。目标恒取认证身份，请求不
 	// 携带定位参数，也不设功能权限码；只暴露个人中心可维护的字段。
-	GetMyProfile(ctx context.Context, req *GetMyProfileRequest, opts ...http.CallOption) (rsp *User, err error)
+	GetMyProfile(ctx context.Context, req *GetMyProfileRequest, opts ...http.CallOption) (rsp *GetMyProfileResponse, err error)
 	// GetUser GetUser 按 id 查询单个用户。数据范围不可见等同不存在。
-	GetUser(ctx context.Context, req *GetUserRequest, opts ...http.CallOption) (rsp *User, err error)
+	GetUser(ctx context.Context, req *GetUserRequest, opts ...http.CallOption) (rsp *GetUserResponse, err error)
 	// ListAssignableRoles ListAssignableRoles 返回目标用户可分配、且尚未拥有的活跃角色
 	//（操作者按 fn_can_assign_role 判定：角色可见性 + 目标部门范围 +
 	// 分配权限码）。分配不要求目标用户可见；目标不存在/软删返回
 	// NOT_FOUND。
-	ListAssignableRoles(ctx context.Context, req *ListAssignableRolesRequest, opts ...http.CallOption) (rsp *v1.OptionSet, err error)
+	ListAssignableRoles(ctx context.Context, req *ListAssignableRolesRequest, opts ...http.CallOption) (rsp *ListAssignableRolesResponse, err error)
 	// ListOwnerDeptOptions ListOwnerDeptOptions 返回归属部门候选（操作者可见范围内的活跃部门）。
-	ListOwnerDeptOptions(ctx context.Context, req *ListOwnerOptionsRequest, opts ...http.CallOption) (rsp *v1.OptionSet, err error)
+	ListOwnerDeptOptions(ctx context.Context, req *ListOwnerDeptOptionsRequest, opts ...http.CallOption) (rsp *ListOwnerDeptOptionsResponse, err error)
 	// ListOwnerGroupOptions ListOwnerGroupOptions 返回归属用户组候选（操作者可见范围内的活跃组）。
-	ListOwnerGroupOptions(ctx context.Context, req *ListOwnerOptionsRequest, opts ...http.CallOption) (rsp *v1.OptionSet, err error)
+	ListOwnerGroupOptions(ctx context.Context, req *ListOwnerGroupOptionsRequest, opts ...http.CallOption) (rsp *ListOwnerGroupOptionsResponse, err error)
 	// ListOwnerUserOptions ListOwnerUserOptions 返回归属用户候选（操作者可见范围内的活跃用户）。
-	ListOwnerUserOptions(ctx context.Context, req *ListOwnerOptionsRequest, opts ...http.CallOption) (rsp *v1.OptionSet, err error)
+	ListOwnerUserOptions(ctx context.Context, req *ListOwnerUserOptionsRequest, opts ...http.CallOption) (rsp *ListOwnerUserOptionsResponse, err error)
 	// ListUserRoles ListUserRoles 返回目标用户当前可管理范围的角色集合（locked 角色
 	// 只计数不暴露明细）与版本号；目标不存在/软删返回 NOT_FOUND
 	//（分配读面不要求目标可见）。
-	ListUserRoles(ctx context.Context, req *ListUserRolesRequest, opts ...http.CallOption) (rsp *UserRoleSet, err error)
+	ListUserRoles(ctx context.Context, req *ListUserRolesRequest, opts ...http.CallOption) (rsp *ListUserRolesResponse, err error)
 	// ListUsers ListUsers 按动态查询协议返回一页用户。过滤表达式非法、字段未知、
 	// 操作符不允许、条件冲突、跨表游标均返回 INVALID_ARGUMENT。
-	ListUsers(ctx context.Context, req *ListUsersRequest, opts ...http.CallOption) (rsp *UserSet, err error)
+	ListUsers(ctx context.Context, req *ListUsersRequest, opts ...http.CallOption) (rsp *ListUsersResponse, err error)
 	// SetUserPassword SetUserPassword 设置新密码（服务端哈希后落库）。
 	// 密码不出现在任何读接口的响应中。
-	SetUserPassword(ctx context.Context, req *SetUserPasswordRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
+	SetUserPassword(ctx context.Context, req *SetUserPasswordRequest, opts ...http.CallOption) (rsp *SetUserPasswordResponse, err error)
 	// SetUserRoles SetUserRoles 用「管理范围内的整组替换」写入目标用户的角色：请求
 	// 只表达调用方可管理范围内的目标集合，范围外（locked）角色原样保留；
 	// 新增按 fn_can_assign_role 判定，移除按 fn_can_revoke_role 软删（放宽
 	// 角色/目标状态校验）；任一拒绝、请求触及 locked 或版本不一致整批
 	// 回滚。目标按 ID 定位（分配不要求目标可见），不存在返回 NOT_FOUND。
-	SetUserRoles(ctx context.Context, req *SetUserRolesRequest, opts ...http.CallOption) (rsp *UserRoleSet, err error)
+	SetUserRoles(ctx context.Context, req *SetUserRolesRequest, opts ...http.CallOption) (rsp *SetUserRolesResponse, err error)
 	// TransferUserOwner TransferUserOwner 修改用户的归属三元组，两头校验：该用户本身
 	// 有权操作，且新归属的人/部门/组在可见范围内，否则 FORBIDDEN。
 	// 归属字段传 null 表示清掉该归属。
-	TransferUserOwner(ctx context.Context, req *TransferUserOwnerRequest, opts ...http.CallOption) (rsp *User, err error)
+	TransferUserOwner(ctx context.Context, req *TransferUserOwnerRequest, opts ...http.CallOption) (rsp *TransferUserOwnerResponse, err error)
 	// UpdateMyProfile UpdateMyProfile 覆盖当前认证用户的可编辑资料（昵称、邮箱、手机号、
 	// 备注、语言）。用户名、状态、归属三元组与时间戳不由本接口写入。
-	UpdateMyProfile(ctx context.Context, req *UpdateMyProfileRequest, opts ...http.CallOption) (rsp *User, err error)
+	UpdateMyProfile(ctx context.Context, req *UpdateMyProfileRequest, opts ...http.CallOption) (rsp *UpdateMyProfileResponse, err error)
 	// UpdateUser UpdateUser 覆盖可变字段（name、nickname、email、phone、remark、
 	// locale、status）。password、归属三元组与时间戳不由本接口写入。
-	UpdateUser(ctx context.Context, req *UpdateUserRequest, opts ...http.CallOption) (rsp *User, err error)
+	UpdateUser(ctx context.Context, req *UpdateUserRequest, opts ...http.CallOption) (rsp *UpdateUserResponse, err error)
 }
 
 type UserServiceHTTPClientImpl struct {
@@ -528,8 +526,8 @@ func NewUserServiceHTTPClient(client *http.Client) UserServiceHTTPClient {
 // 不存在返回 NOT_FOUND），再经库内批量判定（fn_can_assign_role：角色
 // 可见性 + 目标部门范围 + 分配权限码），全部通过才写入映射；任一不通过
 // 整批拒绝（FORBIDDEN）。已拥有的角色跳过，返回实际新增条数。
-func (c *UserServiceHTTPClientImpl) AssignRoles(ctx context.Context, in *AssignRolesRequest, opts ...http.CallOption) (*AssignRolesReply, error) {
-	var out AssignRolesReply
+func (c *UserServiceHTTPClientImpl) AssignRoles(ctx context.Context, in *AssignRolesRequest, opts ...http.CallOption) (*AssignRolesResponse, error) {
+	var out AssignRolesResponse
 	pattern := "/v1/users/assign-roles"
 	path := http.BuildPath(pattern, in)
 	opts = append([]http.CallOption{
@@ -547,8 +545,8 @@ func (c *UserServiceHTTPClientImpl) AssignRoles(ctx context.Context, in *AssignR
 
 // ChangeMyPassword ChangeMyPassword 校验当前口令后替换为新口令（服务端哈希后落库）。
 // 当前口令不匹配返回 INVALID_ARGUMENT，不触发会话失效。
-func (c *UserServiceHTTPClientImpl) ChangeMyPassword(ctx context.Context, in *ChangeMyPasswordRequest, opts ...http.CallOption) (*emptypb.Empty, error) {
-	var out emptypb.Empty
+func (c *UserServiceHTTPClientImpl) ChangeMyPassword(ctx context.Context, in *ChangeMyPasswordRequest, opts ...http.CallOption) (*ChangeMyPasswordResponse, error) {
+	var out ChangeMyPasswordResponse
 	pattern := "/v1/profile/password"
 	path := http.BuildPath(pattern, in)
 	opts = append([]http.CallOption{
@@ -568,8 +566,8 @@ func (c *UserServiceHTTPClientImpl) ChangeMyPassword(ctx context.Context, in *Ch
 // 请求携带的归属三元组经库内 fn_can_set_owner 校验（归属对象存在、
 // 启用且在操作者可见范围内），不通过返回 FORBIDDEN。
 // 租户内 name/email/phone 唯一，冲突返回 ALREADY_EXISTS。
-func (c *UserServiceHTTPClientImpl) CreateUser(ctx context.Context, in *CreateUserRequest, opts ...http.CallOption) (*User, error) {
-	var out User
+func (c *UserServiceHTTPClientImpl) CreateUser(ctx context.Context, in *CreateUserRequest, opts ...http.CallOption) (*CreateUserResponse, error) {
+	var out CreateUserResponse
 	pattern := "/v1/users/create"
 	path := http.BuildPath(pattern, in)
 	opts = append([]http.CallOption{
@@ -586,8 +584,8 @@ func (c *UserServiceHTTPClientImpl) CreateUser(ctx context.Context, in *CreateUs
 }
 
 // DeleteUser DeleteUser 软删除用户（deleted_at 置位，租户内唯一键随之可复用）。
-func (c *UserServiceHTTPClientImpl) DeleteUser(ctx context.Context, in *DeleteUserRequest, opts ...http.CallOption) (*emptypb.Empty, error) {
-	var out emptypb.Empty
+func (c *UserServiceHTTPClientImpl) DeleteUser(ctx context.Context, in *DeleteUserRequest, opts ...http.CallOption) (*DeleteUserResponse, error) {
+	var out DeleteUserResponse
 	pattern := "/v1/users/{id}"
 	path := http.BuildPath(pattern, in, http.WithQueryParams())
 	opts = append([]http.CallOption{
@@ -604,8 +602,8 @@ func (c *UserServiceHTTPClientImpl) DeleteUser(ctx context.Context, in *DeleteUs
 
 // GetMyProfile GetMyProfile 返回当前认证用户的个人资料。目标恒取认证身份，请求不
 // 携带定位参数，也不设功能权限码；只暴露个人中心可维护的字段。
-func (c *UserServiceHTTPClientImpl) GetMyProfile(ctx context.Context, in *GetMyProfileRequest, opts ...http.CallOption) (*User, error) {
-	var out User
+func (c *UserServiceHTTPClientImpl) GetMyProfile(ctx context.Context, in *GetMyProfileRequest, opts ...http.CallOption) (*GetMyProfileResponse, error) {
+	var out GetMyProfileResponse
 	pattern := "/v1/profile"
 	path := http.BuildPath(pattern, in, http.WithQueryParams())
 	opts = append([]http.CallOption{
@@ -621,8 +619,8 @@ func (c *UserServiceHTTPClientImpl) GetMyProfile(ctx context.Context, in *GetMyP
 }
 
 // GetUser GetUser 按 id 查询单个用户。数据范围不可见等同不存在。
-func (c *UserServiceHTTPClientImpl) GetUser(ctx context.Context, in *GetUserRequest, opts ...http.CallOption) (*User, error) {
-	var out User
+func (c *UserServiceHTTPClientImpl) GetUser(ctx context.Context, in *GetUserRequest, opts ...http.CallOption) (*GetUserResponse, error) {
+	var out GetUserResponse
 	pattern := "/v1/users/{id}"
 	path := http.BuildPath(pattern, in, http.WithQueryParams())
 	opts = append([]http.CallOption{
@@ -641,8 +639,8 @@ func (c *UserServiceHTTPClientImpl) GetUser(ctx context.Context, in *GetUserRequ
 //（操作者按 fn_can_assign_role 判定：角色可见性 + 目标部门范围 +
 // 分配权限码）。分配不要求目标用户可见；目标不存在/软删返回
 // NOT_FOUND。
-func (c *UserServiceHTTPClientImpl) ListAssignableRoles(ctx context.Context, in *ListAssignableRolesRequest, opts ...http.CallOption) (*v1.OptionSet, error) {
-	var out v1.OptionSet
+func (c *UserServiceHTTPClientImpl) ListAssignableRoles(ctx context.Context, in *ListAssignableRolesRequest, opts ...http.CallOption) (*ListAssignableRolesResponse, error) {
+	var out ListAssignableRolesResponse
 	pattern := "/v1/users/assignable-roles"
 	path := http.BuildPath(pattern, in)
 	opts = append([]http.CallOption{
@@ -659,8 +657,8 @@ func (c *UserServiceHTTPClientImpl) ListAssignableRoles(ctx context.Context, in 
 }
 
 // ListOwnerDeptOptions ListOwnerDeptOptions 返回归属部门候选（操作者可见范围内的活跃部门）。
-func (c *UserServiceHTTPClientImpl) ListOwnerDeptOptions(ctx context.Context, in *ListOwnerOptionsRequest, opts ...http.CallOption) (*v1.OptionSet, error) {
-	var out v1.OptionSet
+func (c *UserServiceHTTPClientImpl) ListOwnerDeptOptions(ctx context.Context, in *ListOwnerDeptOptionsRequest, opts ...http.CallOption) (*ListOwnerDeptOptionsResponse, error) {
+	var out ListOwnerDeptOptionsResponse
 	pattern := "/v1/users/owner-dept-options"
 	path := http.BuildPath(pattern, in)
 	opts = append([]http.CallOption{
@@ -677,8 +675,8 @@ func (c *UserServiceHTTPClientImpl) ListOwnerDeptOptions(ctx context.Context, in
 }
 
 // ListOwnerGroupOptions ListOwnerGroupOptions 返回归属用户组候选（操作者可见范围内的活跃组）。
-func (c *UserServiceHTTPClientImpl) ListOwnerGroupOptions(ctx context.Context, in *ListOwnerOptionsRequest, opts ...http.CallOption) (*v1.OptionSet, error) {
-	var out v1.OptionSet
+func (c *UserServiceHTTPClientImpl) ListOwnerGroupOptions(ctx context.Context, in *ListOwnerGroupOptionsRequest, opts ...http.CallOption) (*ListOwnerGroupOptionsResponse, error) {
+	var out ListOwnerGroupOptionsResponse
 	pattern := "/v1/users/owner-group-options"
 	path := http.BuildPath(pattern, in)
 	opts = append([]http.CallOption{
@@ -695,8 +693,8 @@ func (c *UserServiceHTTPClientImpl) ListOwnerGroupOptions(ctx context.Context, i
 }
 
 // ListOwnerUserOptions ListOwnerUserOptions 返回归属用户候选（操作者可见范围内的活跃用户）。
-func (c *UserServiceHTTPClientImpl) ListOwnerUserOptions(ctx context.Context, in *ListOwnerOptionsRequest, opts ...http.CallOption) (*v1.OptionSet, error) {
-	var out v1.OptionSet
+func (c *UserServiceHTTPClientImpl) ListOwnerUserOptions(ctx context.Context, in *ListOwnerUserOptionsRequest, opts ...http.CallOption) (*ListOwnerUserOptionsResponse, error) {
+	var out ListOwnerUserOptionsResponse
 	pattern := "/v1/users/owner-user-options"
 	path := http.BuildPath(pattern, in)
 	opts = append([]http.CallOption{
@@ -715,8 +713,8 @@ func (c *UserServiceHTTPClientImpl) ListOwnerUserOptions(ctx context.Context, in
 // ListUserRoles ListUserRoles 返回目标用户当前可管理范围的角色集合（locked 角色
 // 只计数不暴露明细）与版本号；目标不存在/软删返回 NOT_FOUND
 //（分配读面不要求目标可见）。
-func (c *UserServiceHTTPClientImpl) ListUserRoles(ctx context.Context, in *ListUserRolesRequest, opts ...http.CallOption) (*UserRoleSet, error) {
-	var out UserRoleSet
+func (c *UserServiceHTTPClientImpl) ListUserRoles(ctx context.Context, in *ListUserRolesRequest, opts ...http.CallOption) (*ListUserRolesResponse, error) {
+	var out ListUserRolesResponse
 	pattern := "/v1/users/{user_id}/roles"
 	path := http.BuildPath(pattern, in, http.WithQueryParams())
 	opts = append([]http.CallOption{
@@ -733,8 +731,8 @@ func (c *UserServiceHTTPClientImpl) ListUserRoles(ctx context.Context, in *ListU
 
 // ListUsers ListUsers 按动态查询协议返回一页用户。过滤表达式非法、字段未知、
 // 操作符不允许、条件冲突、跨表游标均返回 INVALID_ARGUMENT。
-func (c *UserServiceHTTPClientImpl) ListUsers(ctx context.Context, in *ListUsersRequest, opts ...http.CallOption) (*UserSet, error) {
-	var out UserSet
+func (c *UserServiceHTTPClientImpl) ListUsers(ctx context.Context, in *ListUsersRequest, opts ...http.CallOption) (*ListUsersResponse, error) {
+	var out ListUsersResponse
 	pattern := "/v1/users/list"
 	path := http.BuildPath(pattern, in, http.WithQueryParams(), http.WithOmitFields("query"))
 	opts = append([]http.CallOption{
@@ -752,8 +750,8 @@ func (c *UserServiceHTTPClientImpl) ListUsers(ctx context.Context, in *ListUsers
 
 // SetUserPassword SetUserPassword 设置新密码（服务端哈希后落库）。
 // 密码不出现在任何读接口的响应中。
-func (c *UserServiceHTTPClientImpl) SetUserPassword(ctx context.Context, in *SetUserPasswordRequest, opts ...http.CallOption) (*emptypb.Empty, error) {
-	var out emptypb.Empty
+func (c *UserServiceHTTPClientImpl) SetUserPassword(ctx context.Context, in *SetUserPasswordRequest, opts ...http.CallOption) (*SetUserPasswordResponse, error) {
+	var out SetUserPasswordResponse
 	pattern := "/v1/users/password"
 	path := http.BuildPath(pattern, in)
 	opts = append([]http.CallOption{
@@ -774,8 +772,8 @@ func (c *UserServiceHTTPClientImpl) SetUserPassword(ctx context.Context, in *Set
 // 新增按 fn_can_assign_role 判定，移除按 fn_can_revoke_role 软删（放宽
 // 角色/目标状态校验）；任一拒绝、请求触及 locked 或版本不一致整批
 // 回滚。目标按 ID 定位（分配不要求目标可见），不存在返回 NOT_FOUND。
-func (c *UserServiceHTTPClientImpl) SetUserRoles(ctx context.Context, in *SetUserRolesRequest, opts ...http.CallOption) (*UserRoleSet, error) {
-	var out UserRoleSet
+func (c *UserServiceHTTPClientImpl) SetUserRoles(ctx context.Context, in *SetUserRolesRequest, opts ...http.CallOption) (*SetUserRolesResponse, error) {
+	var out SetUserRolesResponse
 	pattern := "/v1/users/set-roles"
 	path := http.BuildPath(pattern, in)
 	opts = append([]http.CallOption{
@@ -794,8 +792,8 @@ func (c *UserServiceHTTPClientImpl) SetUserRoles(ctx context.Context, in *SetUse
 // TransferUserOwner TransferUserOwner 修改用户的归属三元组，两头校验：该用户本身
 // 有权操作，且新归属的人/部门/组在可见范围内，否则 FORBIDDEN。
 // 归属字段传 null 表示清掉该归属。
-func (c *UserServiceHTTPClientImpl) TransferUserOwner(ctx context.Context, in *TransferUserOwnerRequest, opts ...http.CallOption) (*User, error) {
-	var out User
+func (c *UserServiceHTTPClientImpl) TransferUserOwner(ctx context.Context, in *TransferUserOwnerRequest, opts ...http.CallOption) (*TransferUserOwnerResponse, error) {
+	var out TransferUserOwnerResponse
 	pattern := "/v1/users/transfer-owner"
 	path := http.BuildPath(pattern, in)
 	opts = append([]http.CallOption{
@@ -813,8 +811,8 @@ func (c *UserServiceHTTPClientImpl) TransferUserOwner(ctx context.Context, in *T
 
 // UpdateMyProfile UpdateMyProfile 覆盖当前认证用户的可编辑资料（昵称、邮箱、手机号、
 // 备注、语言）。用户名、状态、归属三元组与时间戳不由本接口写入。
-func (c *UserServiceHTTPClientImpl) UpdateMyProfile(ctx context.Context, in *UpdateMyProfileRequest, opts ...http.CallOption) (*User, error) {
-	var out User
+func (c *UserServiceHTTPClientImpl) UpdateMyProfile(ctx context.Context, in *UpdateMyProfileRequest, opts ...http.CallOption) (*UpdateMyProfileResponse, error) {
+	var out UpdateMyProfileResponse
 	pattern := "/v1/profile"
 	path := http.BuildPath(pattern, in)
 	opts = append([]http.CallOption{
@@ -832,8 +830,8 @@ func (c *UserServiceHTTPClientImpl) UpdateMyProfile(ctx context.Context, in *Upd
 
 // UpdateUser UpdateUser 覆盖可变字段（name、nickname、email、phone、remark、
 // locale、status）。password、归属三元组与时间戳不由本接口写入。
-func (c *UserServiceHTTPClientImpl) UpdateUser(ctx context.Context, in *UpdateUserRequest, opts ...http.CallOption) (*User, error) {
-	var out User
+func (c *UserServiceHTTPClientImpl) UpdateUser(ctx context.Context, in *UpdateUserRequest, opts ...http.CallOption) (*UpdateUserResponse, error) {
+	var out UpdateUserResponse
 	pattern := "/v1/users/update"
 	path := http.BuildPath(pattern, in, http.WithQueryParams(), http.WithOmitFields("user"))
 	opts = append([]http.CallOption{

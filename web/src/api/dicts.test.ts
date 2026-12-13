@@ -86,7 +86,7 @@ function dataDTO(overrides: Record<string, unknown> = {}): Record<string, unknow
 
 describe('createDictType', () => {
   it('posts_the_wrapped_type_message_and_parses_the_protojson_type', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, typeDTO()))
+    fetchMock.mockResolvedValue(jsonResponse(200, { dictType: typeDTO() }))
 
     const typ = await createDictType({ name: '数据状态', code: 'sys_data_status' })
 
@@ -108,7 +108,7 @@ describe('createDictType', () => {
 
 describe('fetchDictType', () => {
   it('gets_the_type_by_id_path', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, typeDTO()))
+    fetchMock.mockResolvedValue(jsonResponse(200, { dictType: typeDTO() }))
 
     const typ = await fetchDictType('5')
 
@@ -151,7 +151,7 @@ describe('listDictTypes', () => {
 
 describe('updateDictType', () => {
   it('puts_the_type_body_with_only_mutable_fields', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, typeDTO({ name: '新名' })))
+    fetchMock.mockResolvedValue(jsonResponse(200, { dictType: typeDTO({ name: '新名' }) }))
 
     await updateDictType({ id: '5', status: 0, name: '新名', remark: 'r' })
 
@@ -161,7 +161,7 @@ describe('updateDictType', () => {
   })
 
   it('omits_remark_when_empty_after_trim_by_caller', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, typeDTO()))
+    fetchMock.mockResolvedValue(jsonResponse(200, { dictType: typeDTO() }))
 
     await updateDictType({ id: '5', status: 1, name: 'n' })
 
@@ -188,7 +188,7 @@ describe('deleteDictType', () => {
 
 describe('createDictData', () => {
   it('posts_the_wrapped_data_message_with_host_and_value_semantics', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, dataDTO()))
+    fetchMock.mockResolvedValue(jsonResponse(200, { dictData: dataDTO() }))
 
     const data = await createDictData({ dictTypeId: '5', label: '启用', value: '1', valueType: 'integer', sortOrder: 2 })
 
@@ -215,7 +215,7 @@ describe('createDictData', () => {
 
 describe('fetchDictData', () => {
   it('gets_the_data_by_id_path', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, dataDTO()))
+    fetchMock.mockResolvedValue(jsonResponse(200, { dictData: dataDTO() }))
 
     const data = await fetchDictData('9')
 
@@ -265,7 +265,7 @@ describe('listDictDatas', () => {
 
 describe('updateDictData', () => {
   it('puts_the_data_body_with_only_mutable_fields', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, dataDTO({ label: '新标签', sortOrder: 3 })))
+    fetchMock.mockResolvedValue(jsonResponse(200, { dictData: dataDTO({ label: '新标签', sortOrder: 3 }) }))
 
     await updateDictData({ id: '9', status: 1, label: '新标签', sortOrder: 3 })
 

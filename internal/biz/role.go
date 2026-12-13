@@ -16,14 +16,14 @@ import (
 var (
 	// ErrRoleNotFound 表示目标角色不存在（含跨租户不可见与软删后不可见：
 	// RLS 之外等同不存在）。
-	ErrRoleNotFound = kratoserrors.NotFound(v1.ErrorReason_ROLE_NOT_FOUND.String(), "role not found")
+	ErrRoleNotFound = kratoserrors.NotFound(v1.ErrorReason_ERROR_REASON_ROLE_NOT_FOUND.String(), "role not found")
 	// ErrRoleInvalidArgument 表示角色请求参数非法（数据范围取值越界、明细
 	// 引用未知用户/部门/用户组/菜单等）。
-	ErrRoleInvalidArgument = kratoserrors.BadRequest(v1.ErrorReason_ROLE_INVALID_ARGUMENT.String(), "invalid role argument")
+	ErrRoleInvalidArgument = kratoserrors.BadRequest(v1.ErrorReason_ERROR_REASON_ROLE_INVALID_ARGUMENT.String(), "invalid role argument")
 	// ErrRoleAlreadyExists 表示租户内角色编码/角色名唯一约束冲突（未删除角色间）。
-	ErrRoleAlreadyExists = kratoserrors.Conflict(v1.ErrorReason_ROLE_ALREADY_EXISTS.String(), "role already exists")
+	ErrRoleAlreadyExists = kratoserrors.Conflict(v1.ErrorReason_ERROR_REASON_ROLE_ALREADY_EXISTS.String(), "role already exists")
 	// ErrRolePresetUndeletable 表示系统预置角色（role_type=1）不可删除。
-	ErrRolePresetUndeletable = kratoserrors.Forbidden(v1.ErrorReason_ROLE_PRESET_UNDELETABLE.String(), "preset role cannot be deleted")
+	ErrRolePresetUndeletable = kratoserrors.Forbidden(v1.ErrorReason_ERROR_REASON_ROLE_PRESET_UNDELETABLE.String(), "preset role cannot be deleted")
 )
 
 // 角色数据状态：-1 只是创建入参的「未指定」哨兵（optional int32 的缺失

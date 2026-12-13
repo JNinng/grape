@@ -6,7 +6,6 @@ import (
 	permv1 "grape/api/perm/v1"
 	"grape/internal/biz"
 
-	"google.golang.org/protobuf/types/known/emptypb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -26,7 +25,7 @@ func NewRoleService(uc *biz.RoleUsecase) *RoleService {
 
 // CreateRole 创建角色。role_type、data_scope 与 scope_dept_id 在输入中
 // 被忽略（服务端定值/配置面维护）。
-func (s *RoleService) CreateRole(ctx context.Context, req *permv1.CreateRoleRequest) (*permv1.Role, error) {
+func (s *RoleService) CreateRole(ctx context.Context, req *permv1.CreateRoleRequest) (*permv1.CreateRoleResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -44,11 +43,11 @@ func (s *RoleService) CreateRole(ctx context.Context, req *permv1.CreateRoleRequ
 	if err != nil {
 		return nil, err
 	}
-	return toProtoRole(out), nil
+	return &permv1.CreateRoleResponse{Role: toProtoRole(out)}, nil
 }
 
 // GetRole 按 id 查询角色。
-func (s *RoleService) GetRole(ctx context.Context, req *permv1.GetRoleRequest) (*permv1.Role, error) {
+func (s *RoleService) GetRole(ctx context.Context, req *permv1.GetRoleRequest) (*permv1.GetRoleResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -57,11 +56,11 @@ func (s *RoleService) GetRole(ctx context.Context, req *permv1.GetRoleRequest) (
 	if err != nil {
 		return nil, err
 	}
-	return toProtoRole(out), nil
+	return &permv1.GetRoleResponse{Role: toProtoRole(out)}, nil
 }
 
 // ListRoles 按动态查询协议返回一页角色；协议非法映射为 INVALID_ARGUMENT。
-func (s *RoleService) ListRoles(ctx context.Context, req *permv1.ListRolesRequest) (*permv1.RoleSet, error) {
+func (s *RoleService) ListRoles(ctx context.Context, req *permv1.ListRolesRequest) (*permv1.ListRolesResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -78,7 +77,7 @@ func (s *RoleService) ListRoles(ctx context.Context, req *permv1.ListRolesReques
 	for _, r := range out.Items {
 		items = append(items, toProtoRole(r))
 	}
-	return &permv1.RoleSet{
+	return &permv1.ListRolesResponse{
 		Items:      items,
 		Total:      out.Total,
 		HasMore:    out.HasMore,
@@ -89,7 +88,7 @@ func (s *RoleService) ListRoles(ctx context.Context, req *permv1.ListRolesReques
 
 // UpdateRole 覆盖可变字段（name、status、remark）；status 必填（optional
 // 传达禁用语义），code/role_type/data_scope/scope_dept_id 在输入中被忽略。
-func (s *RoleService) UpdateRole(ctx context.Context, req *permv1.UpdateRoleRequest) (*permv1.Role, error) {
+func (s *RoleService) UpdateRole(ctx context.Context, req *permv1.UpdateRoleRequest) (*permv1.UpdateRoleResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -107,11 +106,11 @@ func (s *RoleService) UpdateRole(ctx context.Context, req *permv1.UpdateRoleRequ
 	if err != nil {
 		return nil, err
 	}
-	return toProtoRole(out), nil
+	return &permv1.UpdateRoleResponse{Role: toProtoRole(out)}, nil
 }
 
 // DeleteRole 软删除角色。
-func (s *RoleService) DeleteRole(ctx context.Context, req *permv1.DeleteRoleRequest) (*emptypb.Empty, error) {
+func (s *RoleService) DeleteRole(ctx context.Context, req *permv1.DeleteRoleRequest) (*permv1.DeleteRoleResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -119,11 +118,11 @@ func (s *RoleService) DeleteRole(ctx context.Context, req *permv1.DeleteRoleRequ
 	if err := s.uc.DeleteRole(ctx, auth, req.GetId()); err != nil {
 		return nil, err
 	}
-	return &emptypb.Empty{}, nil
+	return &permv1.DeleteRoleResponse{}, nil
 }
 
 // GetRoleDataScope 读取角色的数据范围配置。
-func (s *RoleService) GetRoleDataScope(ctx context.Context, req *permv1.GetRoleDataScopeRequest) (*permv1.RoleDataScope, error) {
+func (s *RoleService) GetRoleDataScope(ctx context.Context, req *permv1.GetRoleDataScopeRequest) (*permv1.GetRoleDataScopeResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -136,7 +135,7 @@ func (s *RoleService) GetRoleDataScope(ctx context.Context, req *permv1.GetRoleD
 }
 
 // SetRoleDataScope 设置角色的数据范围配置（整组替换）。
-func (s *RoleService) SetRoleDataScope(ctx context.Context, req *permv1.SetRoleDataScopeRequest) (*permv1.RoleDataScope, error) {
+func (s *RoleService) SetRoleDataScope(ctx context.Context, req *permv1.SetRoleDataScopeRequest) (*permv1.SetRoleDataScopeResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -155,12 +154,19 @@ func (s *RoleService) SetRoleDataScope(ctx context.Context, req *permv1.SetRoleD
 	if err != nil {
 		return nil, err
 	}
-	return toProtoRoleDataScope(out), nil
+	get := toProtoRoleDataScope(out)
+	return &permv1.SetRoleDataScopeResponse{
+		RoleId:         get.RoleId,
+		DataScope:      get.DataScope,
+		ScopeDeptId:    get.ScopeDeptId,
+		IdScopes:       get.IdScopes,
+		AllowedDeptIds: get.AllowedDeptIds,
+	}, nil
 }
 
 // ListRoleMenus 返回角色当前的有效授权菜单 ID 集合（停用/软删菜单的残留
 // 映射不出现在回显集合）。
-func (s *RoleService) ListRoleMenus(ctx context.Context, req *permv1.ListRoleMenusRequest) (*permv1.RoleMenuSet, error) {
+func (s *RoleService) ListRoleMenus(ctx context.Context, req *permv1.ListRoleMenusRequest) (*permv1.ListRoleMenusResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -173,7 +179,7 @@ func (s *RoleService) ListRoleMenus(ctx context.Context, req *permv1.ListRoleMen
 }
 
 // SetRoleMenus 设置角色的菜单授权（整组替换，差量同步）。
-func (s *RoleService) SetRoleMenus(ctx context.Context, req *permv1.SetRoleMenusRequest) (*permv1.RoleMenuSet, error) {
+func (s *RoleService) SetRoleMenus(ctx context.Context, req *permv1.SetRoleMenusRequest) (*permv1.SetRoleMenusResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -182,7 +188,7 @@ func (s *RoleService) SetRoleMenus(ctx context.Context, req *permv1.SetRoleMenus
 	if err != nil {
 		return nil, err
 	}
-	return toProtoRoleMenuSet(out), nil
+	return &permv1.SetRoleMenusResponse{MenuIds: toProtoRoleMenuSet(out).MenuIds}, nil
 }
 
 // toProtoRole 将领域模型转换为 DTO。
@@ -205,12 +211,12 @@ func toProtoRole(r *biz.Role) *permv1.Role {
 }
 
 // toProtoRoleDataScope 将数据范围配置转换为 DTO。
-func toProtoRoleDataScope(cfg *biz.RoleDataScope) *permv1.RoleDataScope {
+func toProtoRoleDataScope(cfg *biz.RoleDataScope) *permv1.GetRoleDataScopeResponse {
 	entries := make([]*permv1.RoleIDScopeEntry, 0, len(cfg.IDScopes))
 	for _, e := range cfg.IDScopes {
 		entries = append(entries, &permv1.RoleIDScopeEntry{Type: e.Type, DataId: e.DataID})
 	}
-	return &permv1.RoleDataScope{
+	return &permv1.GetRoleDataScopeResponse{
 		RoleId:         cfg.RoleID,
 		DataScope:      cfg.DataScope,
 		ScopeDeptId:    cfg.ScopeDeptID,
@@ -219,9 +225,10 @@ func toProtoRoleDataScope(cfg *biz.RoleDataScope) *permv1.RoleDataScope {
 	}
 }
 
-// toProtoRoleMenuSet 将授权菜单集合转换为 DTO。
-func toProtoRoleMenuSet(ids []int64) *permv1.RoleMenuSet {
-	return &permv1.RoleMenuSet{MenuIds: ids}
+// toProtoRoleMenuSet 将授权菜单集合转换为 List 变体 DTO（Set 变体字段同形，
+// 由调用处就地转换）。
+func toProtoRoleMenuSet(ids []int64) *permv1.ListRoleMenusResponse {
+	return &permv1.ListRoleMenusResponse{MenuIds: ids}
 }
 
 // normalizeRoleStatus 归一化创建入参的状态：optional 的缺失映射为 biz 的

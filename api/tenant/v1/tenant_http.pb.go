@@ -9,7 +9,6 @@ package v1
 import (
 	context "context"
 	http "github.com/go-kratos/kratos/v3/transport/http"
-	emptypb "google.golang.org/protobuf/types/known/emptypb"
 )
 
 // This is a compile-time assertion to ensure that this generated file
@@ -35,27 +34,27 @@ type TenantServiceHTTPServer interface {
 	// 64/32/10，default_locale 须为 BCP-47 基本形态（空则缺省 zh-CN）；
 	// max_user_count 提供时必须 >0。status 只允许 0/1，创建缺省启用
 	//（optional 缺失才缺省，显式非 0/1 值返回 INVALID_ARGUMENT）。
-	CreateTenantSuper(context.Context, *CreateTenantSuperRequest) (*Tenant, error)
+	CreateTenantSuper(context.Context, *CreateTenantSuperRequest) (*CreateTenantSuperResponse, error)
 	// DeleteTenantSuper DeleteTenantSuper 软删除租户（deleted_at 置位）。存在未删除的直接
 	// 子租户时拒绝（TENANT_HAS_CHILDREN，需自叶向根逐层删）；禁止删除
 	// 调用方自身租户（INVALID_ARGUMENT）。目标不存在、已软删或树外
 	// 不可见返回 NOT_FOUND。
-	DeleteTenantSuper(context.Context, *DeleteTenantSuperRequest) (*emptypb.Empty, error)
+	DeleteTenantSuper(context.Context, *DeleteTenantSuperRequest) (*DeleteTenantSuperResponse, error)
 	// DisableTenantSuper DisableTenantSuper 停用租户（status 置 0，幂等目标状态写：已停用
 	// 再停用不出错）。禁止停用调用方自身租户（INVALID_ARGUMENT）。
 	// 目标不存在、已软删或树外不可见返回 NOT_FOUND。
-	DisableTenantSuper(context.Context, *DisableTenantSuperRequest) (*Tenant, error)
+	DisableTenantSuper(context.Context, *DisableTenantSuperRequest) (*DisableTenantSuperResponse, error)
 	// GetTenantSuper GetTenantSuper 按 id 查询单个租户。目标不存在、已软删或不在调用方
 	// 租户树内（RLS 不可见）均返回 NOT_FOUND。
-	GetTenantSuper(context.Context, *GetTenantSuperRequest) (*Tenant, error)
+	GetTenantSuper(context.Context, *GetTenantSuperRequest) (*GetTenantSuperResponse, error)
 	// ListTenantsSuper ListTenantsSuper 按动态查询协议返回一页租户（调用方租户树可见
 	// 部分）。过滤表达式非法、字段未知、操作符不允许、条件冲突、跨表
 	// 游标均返回 INVALID_ARGUMENT。
-	ListTenantsSuper(context.Context, *ListTenantsSuperRequest) (*TenantSet, error)
+	ListTenantsSuper(context.Context, *ListTenantsSuperRequest) (*ListTenantsSuperResponse, error)
 	// RestoreTenantSuper RestoreTenantSuper 恢复租户（status 置 1，幂等目标状态写）。禁止
 	// 恢复调用方自身租户（INVALID_ARGUMENT）。目标不存在、已软删或树外
 	// 不可见返回 NOT_FOUND。
-	RestoreTenantSuper(context.Context, *RestoreTenantSuperRequest) (*Tenant, error)
+	RestoreTenantSuper(context.Context, *RestoreTenantSuperRequest) (*RestoreTenantSuperResponse, error)
 	// UpdateTenantSuper UpdateTenantSuper 覆盖可变字段（status、name、contact_name、
 	// contact_phone、expired_at、max_user_count、default_locale）。id 与
 	// tenant_id 只读；code 是身份列（创建后不可变），parent_id 是结构列
@@ -63,7 +62,7 @@ type TenantServiceHTTPServer interface {
 	// ALREADY_EXISTS；目标不存在、已软删或树外不可见返回 NOT_FOUND。
 	// 调用方自身租户的 status 变更（与当前值不同）返回 INVALID_ARGUMENT
 	// ——自身停用/恢复须走 Disable/Restore；同值更新（如只改 name）放行。
-	UpdateTenantSuper(context.Context, *UpdateTenantSuperRequest) (*Tenant, error)
+	UpdateTenantSuper(context.Context, *UpdateTenantSuperRequest) (*UpdateTenantSuperResponse, error)
 }
 
 func RegisterTenantServiceHTTPServer(s *http.Server, srv TenantServiceHTTPServer) {
@@ -91,7 +90,7 @@ func _TenantService_CreateTenantSuper0_HTTP_Handler(srv TenantServiceHTTPServer)
 		if err != nil {
 			return err
 		}
-		reply := out.(*Tenant)
+		reply := out.(*CreateTenantSuperResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -113,7 +112,7 @@ func _TenantService_GetTenantSuper0_HTTP_Handler(srv TenantServiceHTTPServer) fu
 		if err != nil {
 			return err
 		}
-		reply := out.(*Tenant)
+		reply := out.(*GetTenantSuperResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -135,7 +134,7 @@ func _TenantService_ListTenantsSuper0_HTTP_Handler(srv TenantServiceHTTPServer) 
 		if err != nil {
 			return err
 		}
-		reply := out.(*TenantSet)
+		reply := out.(*ListTenantsSuperResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -157,7 +156,7 @@ func _TenantService_UpdateTenantSuper0_HTTP_Handler(srv TenantServiceHTTPServer)
 		if err != nil {
 			return err
 		}
-		reply := out.(*Tenant)
+		reply := out.(*UpdateTenantSuperResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -179,7 +178,7 @@ func _TenantService_DeleteTenantSuper0_HTTP_Handler(srv TenantServiceHTTPServer)
 		if err != nil {
 			return err
 		}
-		reply := out.(*emptypb.Empty)
+		reply := out.(*DeleteTenantSuperResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -201,7 +200,7 @@ func _TenantService_DisableTenantSuper0_HTTP_Handler(srv TenantServiceHTTPServer
 		if err != nil {
 			return err
 		}
-		reply := out.(*Tenant)
+		reply := out.(*DisableTenantSuperResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -223,7 +222,7 @@ func _TenantService_RestoreTenantSuper0_HTTP_Handler(srv TenantServiceHTTPServer
 		if err != nil {
 			return err
 		}
-		reply := out.(*Tenant)
+		reply := out.(*RestoreTenantSuperResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -237,27 +236,27 @@ type TenantServiceHTTPClient interface {
 	// 64/32/10，default_locale 须为 BCP-47 基本形态（空则缺省 zh-CN）；
 	// max_user_count 提供时必须 >0。status 只允许 0/1，创建缺省启用
 	//（optional 缺失才缺省，显式非 0/1 值返回 INVALID_ARGUMENT）。
-	CreateTenantSuper(ctx context.Context, req *CreateTenantSuperRequest, opts ...http.CallOption) (rsp *Tenant, err error)
+	CreateTenantSuper(ctx context.Context, req *CreateTenantSuperRequest, opts ...http.CallOption) (rsp *CreateTenantSuperResponse, err error)
 	// DeleteTenantSuper DeleteTenantSuper 软删除租户（deleted_at 置位）。存在未删除的直接
 	// 子租户时拒绝（TENANT_HAS_CHILDREN，需自叶向根逐层删）；禁止删除
 	// 调用方自身租户（INVALID_ARGUMENT）。目标不存在、已软删或树外
 	// 不可见返回 NOT_FOUND。
-	DeleteTenantSuper(ctx context.Context, req *DeleteTenantSuperRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
+	DeleteTenantSuper(ctx context.Context, req *DeleteTenantSuperRequest, opts ...http.CallOption) (rsp *DeleteTenantSuperResponse, err error)
 	// DisableTenantSuper DisableTenantSuper 停用租户（status 置 0，幂等目标状态写：已停用
 	// 再停用不出错）。禁止停用调用方自身租户（INVALID_ARGUMENT）。
 	// 目标不存在、已软删或树外不可见返回 NOT_FOUND。
-	DisableTenantSuper(ctx context.Context, req *DisableTenantSuperRequest, opts ...http.CallOption) (rsp *Tenant, err error)
+	DisableTenantSuper(ctx context.Context, req *DisableTenantSuperRequest, opts ...http.CallOption) (rsp *DisableTenantSuperResponse, err error)
 	// GetTenantSuper GetTenantSuper 按 id 查询单个租户。目标不存在、已软删或不在调用方
 	// 租户树内（RLS 不可见）均返回 NOT_FOUND。
-	GetTenantSuper(ctx context.Context, req *GetTenantSuperRequest, opts ...http.CallOption) (rsp *Tenant, err error)
+	GetTenantSuper(ctx context.Context, req *GetTenantSuperRequest, opts ...http.CallOption) (rsp *GetTenantSuperResponse, err error)
 	// ListTenantsSuper ListTenantsSuper 按动态查询协议返回一页租户（调用方租户树可见
 	// 部分）。过滤表达式非法、字段未知、操作符不允许、条件冲突、跨表
 	// 游标均返回 INVALID_ARGUMENT。
-	ListTenantsSuper(ctx context.Context, req *ListTenantsSuperRequest, opts ...http.CallOption) (rsp *TenantSet, err error)
+	ListTenantsSuper(ctx context.Context, req *ListTenantsSuperRequest, opts ...http.CallOption) (rsp *ListTenantsSuperResponse, err error)
 	// RestoreTenantSuper RestoreTenantSuper 恢复租户（status 置 1，幂等目标状态写）。禁止
 	// 恢复调用方自身租户（INVALID_ARGUMENT）。目标不存在、已软删或树外
 	// 不可见返回 NOT_FOUND。
-	RestoreTenantSuper(ctx context.Context, req *RestoreTenantSuperRequest, opts ...http.CallOption) (rsp *Tenant, err error)
+	RestoreTenantSuper(ctx context.Context, req *RestoreTenantSuperRequest, opts ...http.CallOption) (rsp *RestoreTenantSuperResponse, err error)
 	// UpdateTenantSuper UpdateTenantSuper 覆盖可变字段（status、name、contact_name、
 	// contact_phone、expired_at、max_user_count、default_locale）。id 与
 	// tenant_id 只读；code 是身份列（创建后不可变），parent_id 是结构列
@@ -265,7 +264,7 @@ type TenantServiceHTTPClient interface {
 	// ALREADY_EXISTS；目标不存在、已软删或树外不可见返回 NOT_FOUND。
 	// 调用方自身租户的 status 变更（与当前值不同）返回 INVALID_ARGUMENT
 	// ——自身停用/恢复须走 Disable/Restore；同值更新（如只改 name）放行。
-	UpdateTenantSuper(ctx context.Context, req *UpdateTenantSuperRequest, opts ...http.CallOption) (rsp *Tenant, err error)
+	UpdateTenantSuper(ctx context.Context, req *UpdateTenantSuperRequest, opts ...http.CallOption) (rsp *UpdateTenantSuperResponse, err error)
 }
 
 type TenantServiceHTTPClientImpl struct {
@@ -284,8 +283,8 @@ func NewTenantServiceHTTPClient(client *http.Client) TenantServiceHTTPClient {
 // 64/32/10，default_locale 须为 BCP-47 基本形态（空则缺省 zh-CN）；
 // max_user_count 提供时必须 >0。status 只允许 0/1，创建缺省启用
 //（optional 缺失才缺省，显式非 0/1 值返回 INVALID_ARGUMENT）。
-func (c *TenantServiceHTTPClientImpl) CreateTenantSuper(ctx context.Context, in *CreateTenantSuperRequest, opts ...http.CallOption) (*Tenant, error) {
-	var out Tenant
+func (c *TenantServiceHTTPClientImpl) CreateTenantSuper(ctx context.Context, in *CreateTenantSuperRequest, opts ...http.CallOption) (*CreateTenantSuperResponse, error) {
+	var out CreateTenantSuperResponse
 	pattern := "/v1/tenants/create"
 	path := http.BuildPath(pattern, in)
 	opts = append([]http.CallOption{
@@ -305,8 +304,8 @@ func (c *TenantServiceHTTPClientImpl) CreateTenantSuper(ctx context.Context, in 
 // 子租户时拒绝（TENANT_HAS_CHILDREN，需自叶向根逐层删）；禁止删除
 // 调用方自身租户（INVALID_ARGUMENT）。目标不存在、已软删或树外
 // 不可见返回 NOT_FOUND。
-func (c *TenantServiceHTTPClientImpl) DeleteTenantSuper(ctx context.Context, in *DeleteTenantSuperRequest, opts ...http.CallOption) (*emptypb.Empty, error) {
-	var out emptypb.Empty
+func (c *TenantServiceHTTPClientImpl) DeleteTenantSuper(ctx context.Context, in *DeleteTenantSuperRequest, opts ...http.CallOption) (*DeleteTenantSuperResponse, error) {
+	var out DeleteTenantSuperResponse
 	pattern := "/v1/tenants/{id}"
 	path := http.BuildPath(pattern, in, http.WithQueryParams())
 	opts = append([]http.CallOption{
@@ -324,8 +323,8 @@ func (c *TenantServiceHTTPClientImpl) DeleteTenantSuper(ctx context.Context, in 
 // DisableTenantSuper DisableTenantSuper 停用租户（status 置 0，幂等目标状态写：已停用
 // 再停用不出错）。禁止停用调用方自身租户（INVALID_ARGUMENT）。
 // 目标不存在、已软删或树外不可见返回 NOT_FOUND。
-func (c *TenantServiceHTTPClientImpl) DisableTenantSuper(ctx context.Context, in *DisableTenantSuperRequest, opts ...http.CallOption) (*Tenant, error) {
-	var out Tenant
+func (c *TenantServiceHTTPClientImpl) DisableTenantSuper(ctx context.Context, in *DisableTenantSuperRequest, opts ...http.CallOption) (*DisableTenantSuperResponse, error) {
+	var out DisableTenantSuperResponse
 	pattern := "/v1/tenants/{id}/disable"
 	path := http.BuildPath(pattern, in, http.WithQueryParams())
 	opts = append([]http.CallOption{
@@ -342,8 +341,8 @@ func (c *TenantServiceHTTPClientImpl) DisableTenantSuper(ctx context.Context, in
 
 // GetTenantSuper GetTenantSuper 按 id 查询单个租户。目标不存在、已软删或不在调用方
 // 租户树内（RLS 不可见）均返回 NOT_FOUND。
-func (c *TenantServiceHTTPClientImpl) GetTenantSuper(ctx context.Context, in *GetTenantSuperRequest, opts ...http.CallOption) (*Tenant, error) {
-	var out Tenant
+func (c *TenantServiceHTTPClientImpl) GetTenantSuper(ctx context.Context, in *GetTenantSuperRequest, opts ...http.CallOption) (*GetTenantSuperResponse, error) {
+	var out GetTenantSuperResponse
 	pattern := "/v1/tenants/{id}"
 	path := http.BuildPath(pattern, in, http.WithQueryParams())
 	opts = append([]http.CallOption{
@@ -361,8 +360,8 @@ func (c *TenantServiceHTTPClientImpl) GetTenantSuper(ctx context.Context, in *Ge
 // ListTenantsSuper ListTenantsSuper 按动态查询协议返回一页租户（调用方租户树可见
 // 部分）。过滤表达式非法、字段未知、操作符不允许、条件冲突、跨表
 // 游标均返回 INVALID_ARGUMENT。
-func (c *TenantServiceHTTPClientImpl) ListTenantsSuper(ctx context.Context, in *ListTenantsSuperRequest, opts ...http.CallOption) (*TenantSet, error) {
-	var out TenantSet
+func (c *TenantServiceHTTPClientImpl) ListTenantsSuper(ctx context.Context, in *ListTenantsSuperRequest, opts ...http.CallOption) (*ListTenantsSuperResponse, error) {
+	var out ListTenantsSuperResponse
 	pattern := "/v1/tenants/list"
 	path := http.BuildPath(pattern, in, http.WithQueryParams(), http.WithOmitFields("query"))
 	opts = append([]http.CallOption{
@@ -381,8 +380,8 @@ func (c *TenantServiceHTTPClientImpl) ListTenantsSuper(ctx context.Context, in *
 // RestoreTenantSuper RestoreTenantSuper 恢复租户（status 置 1，幂等目标状态写）。禁止
 // 恢复调用方自身租户（INVALID_ARGUMENT）。目标不存在、已软删或树外
 // 不可见返回 NOT_FOUND。
-func (c *TenantServiceHTTPClientImpl) RestoreTenantSuper(ctx context.Context, in *RestoreTenantSuperRequest, opts ...http.CallOption) (*Tenant, error) {
-	var out Tenant
+func (c *TenantServiceHTTPClientImpl) RestoreTenantSuper(ctx context.Context, in *RestoreTenantSuperRequest, opts ...http.CallOption) (*RestoreTenantSuperResponse, error) {
+	var out RestoreTenantSuperResponse
 	pattern := "/v1/tenants/{id}/restore"
 	path := http.BuildPath(pattern, in, http.WithQueryParams())
 	opts = append([]http.CallOption{
@@ -404,8 +403,8 @@ func (c *TenantServiceHTTPClientImpl) RestoreTenantSuper(ctx context.Context, in
 // ALREADY_EXISTS；目标不存在、已软删或树外不可见返回 NOT_FOUND。
 // 调用方自身租户的 status 变更（与当前值不同）返回 INVALID_ARGUMENT
 // ——自身停用/恢复须走 Disable/Restore；同值更新（如只改 name）放行。
-func (c *TenantServiceHTTPClientImpl) UpdateTenantSuper(ctx context.Context, in *UpdateTenantSuperRequest, opts ...http.CallOption) (*Tenant, error) {
-	var out Tenant
+func (c *TenantServiceHTTPClientImpl) UpdateTenantSuper(ctx context.Context, in *UpdateTenantSuperRequest, opts ...http.CallOption) (*UpdateTenantSuperResponse, error) {
+	var out UpdateTenantSuperResponse
 	pattern := "/v1/tenants/update"
 	path := http.BuildPath(pattern, in, http.WithQueryParams(), http.WithOmitFields("tenant"))
 	opts = append([]http.CallOption{

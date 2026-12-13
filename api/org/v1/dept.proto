@@ -4,7 +4,6 @@ package org.v1;
 
 import "google/api/annotations.proto";
 import "google/api/field_behavior.proto";
-import "google/protobuf/empty.proto";
 import "google/protobuf/timestamp.proto";
 import "query/v1/query.proto";
 
@@ -22,7 +21,7 @@ service DeptService {
   // GetDeptTree 返回租户内全部部门的树形结构。声明在 GetDept 之前：
   // HTTP 路由按声明顺序注册，静态路径 /v1/depts/tree 必须先于
   // /v1/depts/{id} 的路径参数路由，否则 "tree" 会被当作 id 解析。
-  rpc GetDeptTree (GetDeptTreeRequest) returns (DeptTreeReply) {
+  rpc GetDeptTree (GetDeptTreeRequest) returns (GetDeptTreeResponse) {
     option (google.api.http) = {
       get: "/v1/depts/tree"
     };
@@ -31,7 +30,7 @@ service DeptService {
   // CreateDept 创建部门。parent_id 缺省表示创建根部门；父部门不存在、
   // 已删除或跨租户返回 INVALID_ARGUMENT；租户内部门名唯一，冲突返回
   // ALREADY_EXISTS。闭包路径由触发器自动建立。
-  rpc CreateDept (CreateDeptRequest) returns (Dept) {
+  rpc CreateDept (CreateDeptRequest) returns (CreateDeptResponse) {
     option (google.api.http) = {
       post: "/v1/depts/create"
       body: "*"
@@ -39,7 +38,7 @@ service DeptService {
   }
 
   // GetDept 按 id 查询单个部门。跨租户不可见等同不存在（NOT_FOUND）。
-  rpc GetDept (GetDeptRequest) returns (Dept) {
+  rpc GetDept (GetDeptRequest) returns (GetDeptResponse) {
     option (google.api.http) = {
       get: "/v1/depts/{id}"
     };
@@ -48,7 +47,7 @@ service DeptService {
   // ListDepts 按动态查询协议返回一页部门（平铺列表，供检索与分页表格）。
   // 过滤表达式非法、字段未知、操作符不允许、条件冲突、跨表游标均返回
   // INVALID_ARGUMENT。树形展示请用 GetDeptTree。
-  rpc ListDepts (ListDeptsRequest) returns (DeptSet) {
+  rpc ListDepts (ListDeptsRequest) returns (ListDeptsResponse) {
     option (google.api.http) = {
       post: "/v1/depts/list"
       body: "query"
@@ -59,7 +58,7 @@ service DeptService {
   // owner_user_group_id）。PUT 覆盖语义：请求须携带完整的可变字段集合；
   // parent_id 变更等价于移动（校验父级与防环，闭包路径由触发器在同一事务
   // 内重写；null 表示移为根部门），owner_user_group_id 传 null 表示清空。
-  rpc UpdateDept (UpdateDeptRequest) returns (Dept) {
+  rpc UpdateDept (UpdateDeptRequest) returns (UpdateDeptResponse) {
     option (google.api.http) = {
       put: "/v1/depts/update"
       body: "dept"
@@ -69,7 +68,7 @@ service DeptService {
   // MoveDept 移动部门到新父级：校验父级有效且不在被移动部门的子树内
   //（防环），违反返回 INVALID_ARGUMENT；闭包路径由触发器在同一事务内
   // 重写。parent_id 传 null（缺省）表示移为根部门。
-  rpc MoveDept (MoveDeptRequest) returns (Dept) {
+  rpc MoveDept (MoveDeptRequest) returns (MoveDeptResponse) {
     option (google.api.http) = {
       post: "/v1/depts/move"
       body: "*"
@@ -79,7 +78,7 @@ service DeptService {
   // DeleteDept 软删除部门（deleted_at 置位）。存在未删除的直接子部门时
   // 拒绝（HAS_CHILDREN），需自叶向根逐层删除；软删除同时移除该部门的
   // 闭包路径（触发器维护），子树内部关系保留。
-  rpc DeleteDept (DeleteDeptRequest) returns (google.protobuf.Empty) {
+  rpc DeleteDept (DeleteDeptRequest) returns (DeleteDeptResponse) {
     option (google.api.http) = {
       delete: "/v1/depts/{id}"
     };
@@ -113,8 +112,8 @@ message Dept {
   google.protobuf.Timestamp deleted_at = 11;
 }
 
-// DeptSet 是 ListDepts 返回的分页集合。
-message DeptSet {
+// ListDeptsResponse 是 ListDepts 返回的分页集合。
+message ListDeptsResponse {
   // 本页部门，顺序遵循查询中的 sort；零命中时键省略（空集合不输出），客户端按空数组处理。
   repeated Dept items = 1;
   // 匹配的总行数。include_total 设为 false 时不出现，JSON 响应中未设置时键省略。
@@ -141,14 +140,42 @@ message DeptTreeNode {
 message GetDeptTreeRequest {
 }
 
-// DeptTreeReply 是 DeptService.GetDeptTree 的输出。
-message DeptTreeReply {
+// GetDeptTreeResponse 是 DeptService.GetDeptTree 的输出。
+message GetDeptTreeResponse {
   // 根节点集合（parent_id 为空的部门）；无根节点时键省略（空集合不输出），
   // 客户端按空数组处理。
   repeated DeptTreeNode roots = 1;
   // 树内节点总数（= 租户内未删除部门数），供前端提示。为零时 JSON 响应键
   // 省略。
   int64 total = 2;
+}
+
+// CreateDeptResponse 是 DeptService.CreateDept 的输出。
+message CreateDeptResponse {
+  // 创建后的部门。
+  Dept dept = 1;
+}
+
+// GetDeptResponse 是 DeptService.GetDept 的输出。
+message GetDeptResponse {
+  // 目标部门。
+  Dept dept = 1;
+}
+
+// UpdateDeptResponse 是 DeptService.UpdateDept 的输出。
+message UpdateDeptResponse {
+  // 更新（含移动）后的部门。
+  Dept dept = 1;
+}
+
+// MoveDeptResponse 是 DeptService.MoveDept 的输出。
+message MoveDeptResponse {
+  // 移动后的部门。
+  Dept dept = 1;
+}
+
+// DeleteDeptResponse 是 DeptService.DeleteDept 的输出：无字段。
+message DeleteDeptResponse {
 }
 
 // CreateDeptRequest 是 DeptService.CreateDept 的输入。

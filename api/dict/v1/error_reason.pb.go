@@ -27,44 +27,44 @@ type ErrorReason int32
 
 const (
 	// 缺省值，不使用。
-	ErrorReason_DICT_UNSPECIFIED ErrorReason = 0
+	ErrorReason_ERROR_REASON_DICT_UNSPECIFIED ErrorReason = 0
 	// 目标字典类型不存在（含跨租户不可见）。
-	ErrorReason_DICT_TYPE_NOT_FOUND ErrorReason = 1
+	ErrorReason_ERROR_REASON_DICT_TYPE_NOT_FOUND ErrorReason = 1
 	// 字典类型请求参数非法（必填缺失、列宽超限等）。
-	ErrorReason_DICT_TYPE_INVALID_ARGUMENT ErrorReason = 2
+	ErrorReason_ERROR_REASON_DICT_TYPE_INVALID_ARGUMENT ErrorReason = 2
 	// 唯一约束冲突（租户内未删除字典类型间编码已被占用）。
-	ErrorReason_DICT_TYPE_ALREADY_EXISTS ErrorReason = 3
+	ErrorReason_ERROR_REASON_DICT_TYPE_ALREADY_EXISTS ErrorReason = 3
 	// 字典类型存在未删除的字典数据，禁止删除。
-	ErrorReason_DICT_TYPE_HAS_DATA ErrorReason = 4
+	ErrorReason_ERROR_REASON_DICT_TYPE_HAS_DATA ErrorReason = 4
 	// 目标字典数据不存在（含跨租户不可见）。
-	ErrorReason_DICT_DATA_NOT_FOUND ErrorReason = 5
+	ErrorReason_ERROR_REASON_DICT_DATA_NOT_FOUND ErrorReason = 5
 	// 字典数据请求参数非法（宿主类型未知、值类型不在白名单等）。
-	ErrorReason_DICT_DATA_INVALID_ARGUMENT ErrorReason = 6
+	ErrorReason_ERROR_REASON_DICT_DATA_INVALID_ARGUMENT ErrorReason = 6
 	// 唯一约束冲突（租户内未删除字典数据间同类型下字典值已被占用）。
-	ErrorReason_DICT_DATA_ALREADY_EXISTS ErrorReason = 7
+	ErrorReason_ERROR_REASON_DICT_DATA_ALREADY_EXISTS ErrorReason = 7
 )
 
 // Enum value maps for ErrorReason.
 var (
 	ErrorReason_name = map[int32]string{
-		0: "DICT_UNSPECIFIED",
-		1: "DICT_TYPE_NOT_FOUND",
-		2: "DICT_TYPE_INVALID_ARGUMENT",
-		3: "DICT_TYPE_ALREADY_EXISTS",
-		4: "DICT_TYPE_HAS_DATA",
-		5: "DICT_DATA_NOT_FOUND",
-		6: "DICT_DATA_INVALID_ARGUMENT",
-		7: "DICT_DATA_ALREADY_EXISTS",
+		0: "ERROR_REASON_DICT_UNSPECIFIED",
+		1: "ERROR_REASON_DICT_TYPE_NOT_FOUND",
+		2: "ERROR_REASON_DICT_TYPE_INVALID_ARGUMENT",
+		3: "ERROR_REASON_DICT_TYPE_ALREADY_EXISTS",
+		4: "ERROR_REASON_DICT_TYPE_HAS_DATA",
+		5: "ERROR_REASON_DICT_DATA_NOT_FOUND",
+		6: "ERROR_REASON_DICT_DATA_INVALID_ARGUMENT",
+		7: "ERROR_REASON_DICT_DATA_ALREADY_EXISTS",
 	}
 	ErrorReason_value = map[string]int32{
-		"DICT_UNSPECIFIED":           0,
-		"DICT_TYPE_NOT_FOUND":        1,
-		"DICT_TYPE_INVALID_ARGUMENT": 2,
-		"DICT_TYPE_ALREADY_EXISTS":   3,
-		"DICT_TYPE_HAS_DATA":         4,
-		"DICT_DATA_NOT_FOUND":        5,
-		"DICT_DATA_INVALID_ARGUMENT": 6,
-		"DICT_DATA_ALREADY_EXISTS":   7,
+		"ERROR_REASON_DICT_UNSPECIFIED":           0,
+		"ERROR_REASON_DICT_TYPE_NOT_FOUND":        1,
+		"ERROR_REASON_DICT_TYPE_INVALID_ARGUMENT": 2,
+		"ERROR_REASON_DICT_TYPE_ALREADY_EXISTS":   3,
+		"ERROR_REASON_DICT_TYPE_HAS_DATA":         4,
+		"ERROR_REASON_DICT_DATA_NOT_FOUND":        5,
+		"ERROR_REASON_DICT_DATA_INVALID_ARGUMENT": 6,
+		"ERROR_REASON_DICT_DATA_ALREADY_EXISTS":   7,
 	}
 )
 
@@ -99,16 +99,16 @@ var File_dict_v1_error_reason_proto protoreflect.FileDescriptor
 
 const file_dict_v1_error_reason_proto_rawDesc = "" +
 	"\n" +
-	"\x1adict/v1/error_reason.proto\x12\adict.v1*\xe9\x01\n" +
-	"\vErrorReason\x12\x14\n" +
-	"\x10DICT_UNSPECIFIED\x10\x00\x12\x17\n" +
-	"\x13DICT_TYPE_NOT_FOUND\x10\x01\x12\x1e\n" +
-	"\x1aDICT_TYPE_INVALID_ARGUMENT\x10\x02\x12\x1c\n" +
-	"\x18DICT_TYPE_ALREADY_EXISTS\x10\x03\x12\x16\n" +
-	"\x12DICT_TYPE_HAS_DATA\x10\x04\x12\x17\n" +
-	"\x13DICT_DATA_NOT_FOUND\x10\x05\x12\x1e\n" +
-	"\x1aDICT_DATA_INVALID_ARGUMENT\x10\x06\x12\x1c\n" +
-	"\x18DICT_DATA_ALREADY_EXISTS\x10\aB>\n" +
+	"\x1adict/v1/error_reason.proto\x12\adict.v1*\xd1\x02\n" +
+	"\vErrorReason\x12!\n" +
+	"\x1dERROR_REASON_DICT_UNSPECIFIED\x10\x00\x12$\n" +
+	" ERROR_REASON_DICT_TYPE_NOT_FOUND\x10\x01\x12+\n" +
+	"'ERROR_REASON_DICT_TYPE_INVALID_ARGUMENT\x10\x02\x12)\n" +
+	"%ERROR_REASON_DICT_TYPE_ALREADY_EXISTS\x10\x03\x12#\n" +
+	"\x1fERROR_REASON_DICT_TYPE_HAS_DATA\x10\x04\x12$\n" +
+	" ERROR_REASON_DICT_DATA_NOT_FOUND\x10\x05\x12+\n" +
+	"'ERROR_REASON_DICT_DATA_INVALID_ARGUMENT\x10\x06\x12)\n" +
+	"%ERROR_REASON_DICT_DATA_ALREADY_EXISTS\x10\aB>\n" +
 	"\x18io.grpc.examples.dict.v1P\x01Z\x14grape/api/dict/v1;v1\xa2\x02\tAPIDictV1b\x06proto3"
 
 var (

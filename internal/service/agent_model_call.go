@@ -25,7 +25,7 @@ func NewAgentModelCallService(uc *biz.ModelCallLogUsecase) *AgentModelCallServic
 
 // ListModelCalls 按动态查询协议返回一页模型调用留痕；协议非法映射为
 // INVALID_ARGUMENT。
-func (s *AgentModelCallService) ListModelCalls(ctx context.Context, req *agentv1.ListModelCallsRequest) (*agentv1.ModelCallLogSet, error) {
+func (s *AgentModelCallService) ListModelCalls(ctx context.Context, req *agentv1.ListModelCallsRequest) (*agentv1.ListModelCallsResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -42,7 +42,7 @@ func (s *AgentModelCallService) ListModelCalls(ctx context.Context, req *agentv1
 	for _, row := range out.Items {
 		items = append(items, toProtoModelCallLog(row))
 	}
-	return &agentv1.ModelCallLogSet{
+	return &agentv1.ListModelCallsResponse{
 		Items:      items,
 		Total:      out.Total,
 		HasMore:    out.HasMore,

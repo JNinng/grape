@@ -15,19 +15,19 @@ import (
 
 var (
 	// ErrDictTypeNotFound 表示目标字典类型不存在（含跨租户不可见：RLS 之外等同不存在）。
-	ErrDictTypeNotFound = kratoserrors.NotFound(v1.ErrorReason_DICT_TYPE_NOT_FOUND.String(), "dict type not found")
+	ErrDictTypeNotFound = kratoserrors.NotFound(v1.ErrorReason_ERROR_REASON_DICT_TYPE_NOT_FOUND.String(), "dict type not found")
 	// ErrDictTypeInvalidArgument 表示字典类型请求参数非法（必填缺失、列宽超限等）。
-	ErrDictTypeInvalidArgument = kratoserrors.BadRequest(v1.ErrorReason_DICT_TYPE_INVALID_ARGUMENT.String(), "invalid dict type argument")
+	ErrDictTypeInvalidArgument = kratoserrors.BadRequest(v1.ErrorReason_ERROR_REASON_DICT_TYPE_INVALID_ARGUMENT.String(), "invalid dict type argument")
 	// ErrDictTypeAlreadyExists 表示租户内未删除字典类型间编码唯一约束冲突。
-	ErrDictTypeAlreadyExists = kratoserrors.Conflict(v1.ErrorReason_DICT_TYPE_ALREADY_EXISTS.String(), "dict type already exists")
+	ErrDictTypeAlreadyExists = kratoserrors.Conflict(v1.ErrorReason_ERROR_REASON_DICT_TYPE_ALREADY_EXISTS.String(), "dict type already exists")
 	// ErrDictTypeHasData 表示字典类型存在未删除的字典数据，禁止删除（先清空该类型下的数据）。
-	ErrDictTypeHasData = kratoserrors.Conflict(v1.ErrorReason_DICT_TYPE_HAS_DATA.String(), "dict type has active data")
+	ErrDictTypeHasData = kratoserrors.Conflict(v1.ErrorReason_ERROR_REASON_DICT_TYPE_HAS_DATA.String(), "dict type has active data")
 	// ErrDictDataNotFound 表示目标字典数据不存在（含跨租户不可见）。
-	ErrDictDataNotFound = kratoserrors.NotFound(v1.ErrorReason_DICT_DATA_NOT_FOUND.String(), "dict data not found")
+	ErrDictDataNotFound = kratoserrors.NotFound(v1.ErrorReason_ERROR_REASON_DICT_DATA_NOT_FOUND.String(), "dict data not found")
 	// ErrDictDataInvalidArgument 表示字典数据请求参数非法（宿主类型未知、值类型不在白名单等）。
-	ErrDictDataInvalidArgument = kratoserrors.BadRequest(v1.ErrorReason_DICT_DATA_INVALID_ARGUMENT.String(), "invalid dict data argument")
+	ErrDictDataInvalidArgument = kratoserrors.BadRequest(v1.ErrorReason_ERROR_REASON_DICT_DATA_INVALID_ARGUMENT.String(), "invalid dict data argument")
 	// ErrDictDataAlreadyExists 表示租户内同类型下未删除字典数据间字典值唯一约束冲突。
-	ErrDictDataAlreadyExists = kratoserrors.Conflict(v1.ErrorReason_DICT_DATA_ALREADY_EXISTS.String(), "dict data already exists")
+	ErrDictDataAlreadyExists = kratoserrors.Conflict(v1.ErrorReason_ERROR_REASON_DICT_DATA_ALREADY_EXISTS.String(), "dict data already exists")
 )
 
 // DictStatusEnabled / DictStatusDisabled / DictStatusUnspecified 与存储层

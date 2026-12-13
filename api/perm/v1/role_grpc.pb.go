@@ -11,7 +11,6 @@ import (
 	grpc "google.golang.org/grpc"
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
-	emptypb "google.golang.org/protobuf/types/known/emptypb"
 )
 
 // This is a compile-time assertion to ensure that this generated file
@@ -57,43 +56,43 @@ type RoleServiceClient interface {
 	// 冲突返回 ALREADY_EXISTS。role_type 由服务端定为租户自定义（2）；
 	// data_scope 与 scope_dept_id 不在输入中生效（数据范围配置走
 	// SetRoleDataScope，缺省 data_scope=1 仅本人）。
-	CreateRole(ctx context.Context, in *CreateRoleRequest, opts ...grpc.CallOption) (*Role, error)
+	CreateRole(ctx context.Context, in *CreateRoleRequest, opts ...grpc.CallOption) (*CreateRoleResponse, error)
 	// GetRole 按 id 查询单个角色。跨租户不可见等同不存在（NOT_FOUND）。
-	GetRole(ctx context.Context, in *GetRoleRequest, opts ...grpc.CallOption) (*Role, error)
+	GetRole(ctx context.Context, in *GetRoleRequest, opts ...grpc.CallOption) (*GetRoleResponse, error)
 	// ListRoles 按动态查询协议返回一页角色（平铺列表，供检索与分页表格）。
 	// 过滤表达式非法、字段未知、操作符不允许、条件冲突、跨表游标均返回
 	// INVALID_ARGUMENT。
-	ListRoles(ctx context.Context, in *ListRolesRequest, opts ...grpc.CallOption) (*RoleSet, error)
+	ListRoles(ctx context.Context, in *ListRolesRequest, opts ...grpc.CallOption) (*ListRolesResponse, error)
 	// UpdateRole 覆盖可变字段（name、status、remark）。code、role_type、
 	// data_scope 与 scope_dept_id 在输入中被忽略：编码与类型是身份列，
 	// 数据范围配置走 SetRoleDataScope。
-	UpdateRole(ctx context.Context, in *UpdateRoleRequest, opts ...grpc.CallOption) (*Role, error)
+	UpdateRole(ctx context.Context, in *UpdateRoleRequest, opts ...grpc.CallOption) (*UpdateRoleResponse, error)
 	// DeleteRole 软删除角色（deleted_at 置位）。系统预置角色（role_type=1）
 	// 返回 PRESET_UNDELETABLE。数据范围明细、分发部门与角色-菜单映射行随
 	// 物理保留：消费侧（数据范围推导、分配判定、功能权限判定）都联结角色表
 	// 启用且未删除过滤，残留行不产生可见副作用。
-	DeleteRole(ctx context.Context, in *DeleteRoleRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	DeleteRole(ctx context.Context, in *DeleteRoleRequest, opts ...grpc.CallOption) (*DeleteRoleResponse, error)
 	// GetRoleDataScope 读取角色的数据范围配置（data_scope、scope_dept_id、
 	// ID 范围明细与分发部门集合）。角色不存在或跨租户返回 NOT_FOUND。
-	GetRoleDataScope(ctx context.Context, in *GetRoleDataScopeRequest, opts ...grpc.CallOption) (*RoleDataScope, error)
+	GetRoleDataScope(ctx context.Context, in *GetRoleDataScopeRequest, opts ...grpc.CallOption) (*GetRoleDataScopeResponse, error)
 	// SetRoleDataScope 设置角色的数据范围配置，整组替换：data_scope 与
 	// scope_dept_id 随角色行更新；ID 范围明细与分发部门按传入集合差量同步
 	// （移除不在集合内的行——物理删除，补建缺失条目，既有命中行保留原审计）。
 	// 明细与分发部门引用的对象必须存在且启用（跨租户等同不存在），任一未知
 	// 返回 INVALID_ARGUMENT 且整组不写入。scope_dept_id 引用的部门同样校验。
 	// 返回归一化（去重升序）后的配置。
-	SetRoleDataScope(ctx context.Context, in *SetRoleDataScopeRequest, opts ...grpc.CallOption) (*RoleDataScope, error)
+	SetRoleDataScope(ctx context.Context, in *SetRoleDataScopeRequest, opts ...grpc.CallOption) (*SetRoleDataScopeResponse, error)
 	// ListRoleMenus 返回角色当前的有效授权菜单 ID 集合（升序）：已停用/
 	// 软删菜单的残留映射不出现在回显集合，与功能权限判定的活跃口径一致，
 	// 回显集合可原样作为 SetRoleMenus 的输入（整组替换按有效授权对账，
 	// 失活授权随差量清除）。菜单本身的管理归菜单服务。
-	ListRoleMenus(ctx context.Context, in *ListRoleMenusRequest, opts ...grpc.CallOption) (*RoleMenuSet, error)
+	ListRoleMenus(ctx context.Context, in *ListRoleMenusRequest, opts ...grpc.CallOption) (*ListRoleMenusResponse, error)
 	// SetRoleMenus 设置角色的菜单授权，整组替换（差量同步：移除不在集合内
 	// 的映射行——物理删除，补建缺失授权，既有授权行保留授权人/授权时间）。
 	// 空集合合法（清空全部授权）。菜单必须存在且启用（跨租户等同不存在），
 	// 任一未知返回 INVALID_ARGUMENT 且整组不写入。返回设置后的授权集合
 	// （升序）。语义幂等：重复提交同一集合不改变结果。
-	SetRoleMenus(ctx context.Context, in *SetRoleMenusRequest, opts ...grpc.CallOption) (*RoleMenuSet, error)
+	SetRoleMenus(ctx context.Context, in *SetRoleMenusRequest, opts ...grpc.CallOption) (*SetRoleMenusResponse, error)
 }
 
 type roleServiceClient struct {
@@ -104,9 +103,9 @@ func NewRoleServiceClient(cc grpc.ClientConnInterface) RoleServiceClient {
 	return &roleServiceClient{cc}
 }
 
-func (c *roleServiceClient) CreateRole(ctx context.Context, in *CreateRoleRequest, opts ...grpc.CallOption) (*Role, error) {
+func (c *roleServiceClient) CreateRole(ctx context.Context, in *CreateRoleRequest, opts ...grpc.CallOption) (*CreateRoleResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(Role)
+	out := new(CreateRoleResponse)
 	err := c.cc.Invoke(ctx, RoleService_CreateRole_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -114,9 +113,9 @@ func (c *roleServiceClient) CreateRole(ctx context.Context, in *CreateRoleReques
 	return out, nil
 }
 
-func (c *roleServiceClient) GetRole(ctx context.Context, in *GetRoleRequest, opts ...grpc.CallOption) (*Role, error) {
+func (c *roleServiceClient) GetRole(ctx context.Context, in *GetRoleRequest, opts ...grpc.CallOption) (*GetRoleResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(Role)
+	out := new(GetRoleResponse)
 	err := c.cc.Invoke(ctx, RoleService_GetRole_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -124,9 +123,9 @@ func (c *roleServiceClient) GetRole(ctx context.Context, in *GetRoleRequest, opt
 	return out, nil
 }
 
-func (c *roleServiceClient) ListRoles(ctx context.Context, in *ListRolesRequest, opts ...grpc.CallOption) (*RoleSet, error) {
+func (c *roleServiceClient) ListRoles(ctx context.Context, in *ListRolesRequest, opts ...grpc.CallOption) (*ListRolesResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(RoleSet)
+	out := new(ListRolesResponse)
 	err := c.cc.Invoke(ctx, RoleService_ListRoles_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -134,9 +133,9 @@ func (c *roleServiceClient) ListRoles(ctx context.Context, in *ListRolesRequest,
 	return out, nil
 }
 
-func (c *roleServiceClient) UpdateRole(ctx context.Context, in *UpdateRoleRequest, opts ...grpc.CallOption) (*Role, error) {
+func (c *roleServiceClient) UpdateRole(ctx context.Context, in *UpdateRoleRequest, opts ...grpc.CallOption) (*UpdateRoleResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(Role)
+	out := new(UpdateRoleResponse)
 	err := c.cc.Invoke(ctx, RoleService_UpdateRole_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -144,9 +143,9 @@ func (c *roleServiceClient) UpdateRole(ctx context.Context, in *UpdateRoleReques
 	return out, nil
 }
 
-func (c *roleServiceClient) DeleteRole(ctx context.Context, in *DeleteRoleRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+func (c *roleServiceClient) DeleteRole(ctx context.Context, in *DeleteRoleRequest, opts ...grpc.CallOption) (*DeleteRoleResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(emptypb.Empty)
+	out := new(DeleteRoleResponse)
 	err := c.cc.Invoke(ctx, RoleService_DeleteRole_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -154,9 +153,9 @@ func (c *roleServiceClient) DeleteRole(ctx context.Context, in *DeleteRoleReques
 	return out, nil
 }
 
-func (c *roleServiceClient) GetRoleDataScope(ctx context.Context, in *GetRoleDataScopeRequest, opts ...grpc.CallOption) (*RoleDataScope, error) {
+func (c *roleServiceClient) GetRoleDataScope(ctx context.Context, in *GetRoleDataScopeRequest, opts ...grpc.CallOption) (*GetRoleDataScopeResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(RoleDataScope)
+	out := new(GetRoleDataScopeResponse)
 	err := c.cc.Invoke(ctx, RoleService_GetRoleDataScope_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -164,9 +163,9 @@ func (c *roleServiceClient) GetRoleDataScope(ctx context.Context, in *GetRoleDat
 	return out, nil
 }
 
-func (c *roleServiceClient) SetRoleDataScope(ctx context.Context, in *SetRoleDataScopeRequest, opts ...grpc.CallOption) (*RoleDataScope, error) {
+func (c *roleServiceClient) SetRoleDataScope(ctx context.Context, in *SetRoleDataScopeRequest, opts ...grpc.CallOption) (*SetRoleDataScopeResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(RoleDataScope)
+	out := new(SetRoleDataScopeResponse)
 	err := c.cc.Invoke(ctx, RoleService_SetRoleDataScope_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -174,9 +173,9 @@ func (c *roleServiceClient) SetRoleDataScope(ctx context.Context, in *SetRoleDat
 	return out, nil
 }
 
-func (c *roleServiceClient) ListRoleMenus(ctx context.Context, in *ListRoleMenusRequest, opts ...grpc.CallOption) (*RoleMenuSet, error) {
+func (c *roleServiceClient) ListRoleMenus(ctx context.Context, in *ListRoleMenusRequest, opts ...grpc.CallOption) (*ListRoleMenusResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(RoleMenuSet)
+	out := new(ListRoleMenusResponse)
 	err := c.cc.Invoke(ctx, RoleService_ListRoleMenus_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -184,9 +183,9 @@ func (c *roleServiceClient) ListRoleMenus(ctx context.Context, in *ListRoleMenus
 	return out, nil
 }
 
-func (c *roleServiceClient) SetRoleMenus(ctx context.Context, in *SetRoleMenusRequest, opts ...grpc.CallOption) (*RoleMenuSet, error) {
+func (c *roleServiceClient) SetRoleMenus(ctx context.Context, in *SetRoleMenusRequest, opts ...grpc.CallOption) (*SetRoleMenusResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(RoleMenuSet)
+	out := new(SetRoleMenusResponse)
 	err := c.cc.Invoke(ctx, RoleService_SetRoleMenus_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -220,43 +219,43 @@ type RoleServiceServer interface {
 	// 冲突返回 ALREADY_EXISTS。role_type 由服务端定为租户自定义（2）；
 	// data_scope 与 scope_dept_id 不在输入中生效（数据范围配置走
 	// SetRoleDataScope，缺省 data_scope=1 仅本人）。
-	CreateRole(context.Context, *CreateRoleRequest) (*Role, error)
+	CreateRole(context.Context, *CreateRoleRequest) (*CreateRoleResponse, error)
 	// GetRole 按 id 查询单个角色。跨租户不可见等同不存在（NOT_FOUND）。
-	GetRole(context.Context, *GetRoleRequest) (*Role, error)
+	GetRole(context.Context, *GetRoleRequest) (*GetRoleResponse, error)
 	// ListRoles 按动态查询协议返回一页角色（平铺列表，供检索与分页表格）。
 	// 过滤表达式非法、字段未知、操作符不允许、条件冲突、跨表游标均返回
 	// INVALID_ARGUMENT。
-	ListRoles(context.Context, *ListRolesRequest) (*RoleSet, error)
+	ListRoles(context.Context, *ListRolesRequest) (*ListRolesResponse, error)
 	// UpdateRole 覆盖可变字段（name、status、remark）。code、role_type、
 	// data_scope 与 scope_dept_id 在输入中被忽略：编码与类型是身份列，
 	// 数据范围配置走 SetRoleDataScope。
-	UpdateRole(context.Context, *UpdateRoleRequest) (*Role, error)
+	UpdateRole(context.Context, *UpdateRoleRequest) (*UpdateRoleResponse, error)
 	// DeleteRole 软删除角色（deleted_at 置位）。系统预置角色（role_type=1）
 	// 返回 PRESET_UNDELETABLE。数据范围明细、分发部门与角色-菜单映射行随
 	// 物理保留：消费侧（数据范围推导、分配判定、功能权限判定）都联结角色表
 	// 启用且未删除过滤，残留行不产生可见副作用。
-	DeleteRole(context.Context, *DeleteRoleRequest) (*emptypb.Empty, error)
+	DeleteRole(context.Context, *DeleteRoleRequest) (*DeleteRoleResponse, error)
 	// GetRoleDataScope 读取角色的数据范围配置（data_scope、scope_dept_id、
 	// ID 范围明细与分发部门集合）。角色不存在或跨租户返回 NOT_FOUND。
-	GetRoleDataScope(context.Context, *GetRoleDataScopeRequest) (*RoleDataScope, error)
+	GetRoleDataScope(context.Context, *GetRoleDataScopeRequest) (*GetRoleDataScopeResponse, error)
 	// SetRoleDataScope 设置角色的数据范围配置，整组替换：data_scope 与
 	// scope_dept_id 随角色行更新；ID 范围明细与分发部门按传入集合差量同步
 	// （移除不在集合内的行——物理删除，补建缺失条目，既有命中行保留原审计）。
 	// 明细与分发部门引用的对象必须存在且启用（跨租户等同不存在），任一未知
 	// 返回 INVALID_ARGUMENT 且整组不写入。scope_dept_id 引用的部门同样校验。
 	// 返回归一化（去重升序）后的配置。
-	SetRoleDataScope(context.Context, *SetRoleDataScopeRequest) (*RoleDataScope, error)
+	SetRoleDataScope(context.Context, *SetRoleDataScopeRequest) (*SetRoleDataScopeResponse, error)
 	// ListRoleMenus 返回角色当前的有效授权菜单 ID 集合（升序）：已停用/
 	// 软删菜单的残留映射不出现在回显集合，与功能权限判定的活跃口径一致，
 	// 回显集合可原样作为 SetRoleMenus 的输入（整组替换按有效授权对账，
 	// 失活授权随差量清除）。菜单本身的管理归菜单服务。
-	ListRoleMenus(context.Context, *ListRoleMenusRequest) (*RoleMenuSet, error)
+	ListRoleMenus(context.Context, *ListRoleMenusRequest) (*ListRoleMenusResponse, error)
 	// SetRoleMenus 设置角色的菜单授权，整组替换（差量同步：移除不在集合内
 	// 的映射行——物理删除，补建缺失授权，既有授权行保留授权人/授权时间）。
 	// 空集合合法（清空全部授权）。菜单必须存在且启用（跨租户等同不存在），
 	// 任一未知返回 INVALID_ARGUMENT 且整组不写入。返回设置后的授权集合
 	// （升序）。语义幂等：重复提交同一集合不改变结果。
-	SetRoleMenus(context.Context, *SetRoleMenusRequest) (*RoleMenuSet, error)
+	SetRoleMenus(context.Context, *SetRoleMenusRequest) (*SetRoleMenusResponse, error)
 	mustEmbedUnimplementedRoleServiceServer()
 }
 
@@ -267,31 +266,31 @@ type RoleServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedRoleServiceServer struct{}
 
-func (UnimplementedRoleServiceServer) CreateRole(context.Context, *CreateRoleRequest) (*Role, error) {
+func (UnimplementedRoleServiceServer) CreateRole(context.Context, *CreateRoleRequest) (*CreateRoleResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateRole not implemented")
 }
-func (UnimplementedRoleServiceServer) GetRole(context.Context, *GetRoleRequest) (*Role, error) {
+func (UnimplementedRoleServiceServer) GetRole(context.Context, *GetRoleRequest) (*GetRoleResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetRole not implemented")
 }
-func (UnimplementedRoleServiceServer) ListRoles(context.Context, *ListRolesRequest) (*RoleSet, error) {
+func (UnimplementedRoleServiceServer) ListRoles(context.Context, *ListRolesRequest) (*ListRolesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListRoles not implemented")
 }
-func (UnimplementedRoleServiceServer) UpdateRole(context.Context, *UpdateRoleRequest) (*Role, error) {
+func (UnimplementedRoleServiceServer) UpdateRole(context.Context, *UpdateRoleRequest) (*UpdateRoleResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method UpdateRole not implemented")
 }
-func (UnimplementedRoleServiceServer) DeleteRole(context.Context, *DeleteRoleRequest) (*emptypb.Empty, error) {
+func (UnimplementedRoleServiceServer) DeleteRole(context.Context, *DeleteRoleRequest) (*DeleteRoleResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteRole not implemented")
 }
-func (UnimplementedRoleServiceServer) GetRoleDataScope(context.Context, *GetRoleDataScopeRequest) (*RoleDataScope, error) {
+func (UnimplementedRoleServiceServer) GetRoleDataScope(context.Context, *GetRoleDataScopeRequest) (*GetRoleDataScopeResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetRoleDataScope not implemented")
 }
-func (UnimplementedRoleServiceServer) SetRoleDataScope(context.Context, *SetRoleDataScopeRequest) (*RoleDataScope, error) {
+func (UnimplementedRoleServiceServer) SetRoleDataScope(context.Context, *SetRoleDataScopeRequest) (*SetRoleDataScopeResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SetRoleDataScope not implemented")
 }
-func (UnimplementedRoleServiceServer) ListRoleMenus(context.Context, *ListRoleMenusRequest) (*RoleMenuSet, error) {
+func (UnimplementedRoleServiceServer) ListRoleMenus(context.Context, *ListRoleMenusRequest) (*ListRoleMenusResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListRoleMenus not implemented")
 }
-func (UnimplementedRoleServiceServer) SetRoleMenus(context.Context, *SetRoleMenusRequest) (*RoleMenuSet, error) {
+func (UnimplementedRoleServiceServer) SetRoleMenus(context.Context, *SetRoleMenusRequest) (*SetRoleMenusResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SetRoleMenus not implemented")
 }
 func (UnimplementedRoleServiceServer) mustEmbedUnimplementedRoleServiceServer() {}

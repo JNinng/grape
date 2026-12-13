@@ -361,7 +361,7 @@ describe('TenantManagePage create', () => {
 
   it('surfaces_the_duplicate_tenant_reason_inline_and_keeps_the_dialog_open', async () => {
     const user2 = userEvent.setup()
-    mockCreateTenant.mockRejectedValue(new ApiError('tenant already exists', 'TENANT_ALREADY_EXISTS'))
+    mockCreateTenant.mockRejectedValue(new ApiError('tenant already exists', 'ERROR_REASON_TENANT_ALREADY_EXISTS'))
     renderPage()
     await screen.findByText('演示租户')
 
@@ -381,7 +381,7 @@ describe('TenantManagePage create', () => {
   it('prefers_the_specific_caller_missing_message_over_the_generic_invalid_reason', async () => {
     const user2 = userEvent.setup()
     mockCreateTenant.mockRejectedValue(
-      new ApiError('caller tenant not found or deleted', 'TENANT_INVALID_ARGUMENT'),
+      new ApiError('caller tenant not found or deleted', 'ERROR_REASON_TENANT_INVALID_ARGUMENT'),
     )
     renderPage()
     await screen.findByText('演示租户')
@@ -520,7 +520,7 @@ describe('TenantManagePage edit', () => {
   it('keeps_the_edit_dialog_open_and_shows_an_inline_error_when_the_backend_rejects', async () => {
     const user2 = userEvent.setup()
     mockUpdateTenant.mockRejectedValue(
-      new ApiError('tenant already exists', 'TENANT_ALREADY_EXISTS'),
+      new ApiError('tenant already exists', 'ERROR_REASON_TENANT_ALREADY_EXISTS'),
     )
     renderPage()
     await screen.findByText('演示租户')
@@ -542,7 +542,7 @@ describe('TenantManagePage edit', () => {
   it('prefers_the_specific_own_status_message_over_the_generic_invalid_reason', async () => {
     const user2 = userEvent.setup()
     mockUpdateTenant.mockRejectedValue(
-      new ApiError('cannot change own tenant status; use disable or restore', 'TENANT_INVALID_ARGUMENT'),
+      new ApiError('cannot change own tenant status; use disable or restore', 'ERROR_REASON_TENANT_INVALID_ARGUMENT'),
     )
     renderPage()
     await screen.findByText('演示租户')
@@ -628,7 +628,7 @@ describe('TenantManagePage status actions', () => {
 
   it('keeps_the_disable_dialog_open_with_an_inline_error_when_the_backend_rejects', async () => {
     const user2 = userEvent.setup()
-    mockDisableTenant.mockRejectedValue(new ApiError('tenant not found', 'TENANT_NOT_FOUND'))
+    mockDisableTenant.mockRejectedValue(new ApiError('tenant not found', 'ERROR_REASON_TENANT_NOT_FOUND'))
     renderPage()
     await screen.findByText('演示租户')
     const menu = await openRowActions(user2, '演示租户')
@@ -646,7 +646,7 @@ describe('TenantManagePage status actions', () => {
 
   it('keeps_the_restore_dialog_open_with_an_inline_error_when_the_backend_rejects', async () => {
     const user2 = userEvent.setup()
-    mockRestoreTenant.mockRejectedValue(new ApiError('tenant not found', 'TENANT_NOT_FOUND'))
+    mockRestoreTenant.mockRejectedValue(new ApiError('tenant not found', 'ERROR_REASON_TENANT_NOT_FOUND'))
     renderPage()
     await screen.findByText('归档租户')
     const menu = await openRowActions(user2, '归档租户')
@@ -721,7 +721,7 @@ describe('TenantManagePage delete', () => {
 
   it('keeps_the_delete_dialog_open_and_hints_to_delete_children_first', async () => {
     const user2 = userEvent.setup()
-    mockDeleteTenant.mockRejectedValue(new ApiError('tenant has active children', 'TENANT_HAS_CHILDREN'))
+    mockDeleteTenant.mockRejectedValue(new ApiError('tenant has active children', 'ERROR_REASON_TENANT_HAS_CHILDREN'))
     renderPage()
     await screen.findByText('演示租户')
     const menu = await openRowActions(user2, '演示租户')

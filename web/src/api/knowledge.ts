@@ -143,10 +143,10 @@ export interface SearchDocumentsInput {
   topK?: number
 }
 
-// SearchHitDTO 是单条检索命中：documentId 为切片 ID，sourceId 为来源条目
+// SearchHitDTO 是单条检索命中：chunkId 为切片 ID，sourceId 为来源条目
 // ID（可经 getDocument 查看条目原文）；content 为不可信原文，只按文本渲染。
 export interface SearchHitDTO {
-  documentId: string
+  chunkId: string
   sourceId: string
   sourceName: string
   anchor: string
@@ -172,7 +172,7 @@ export async function createLibrary(library: CreateLibraryInput): Promise<Librar
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as LibraryDTO
+  return ((await res.json()) as { library: LibraryDTO }).library
 }
 
 export async function getLibrary(id: string): Promise<LibraryDTO> {
@@ -180,7 +180,7 @@ export async function getLibrary(id: string): Promise<LibraryDTO> {
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as LibraryDTO
+  return ((await res.json()) as { library: LibraryDTO }).library
 }
 
 export async function listLibraries(query?: DynamicQuery): Promise<LibrarySetDTO> {
@@ -205,7 +205,7 @@ export async function updateLibrary(library: UpdateLibraryInput): Promise<Librar
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as LibraryDTO
+  return ((await res.json()) as { library: LibraryDTO }).library
 }
 
 export async function deleteLibrary(id: string): Promise<void> {
@@ -234,7 +234,7 @@ export async function createDocument(document: CreateDocumentInput): Promise<Doc
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as DocumentDTO
+  return ((await res.json()) as { document: DocumentDTO }).document
 }
 
 export async function getDocument(id: string): Promise<DocumentDTO> {
@@ -242,7 +242,7 @@ export async function getDocument(id: string): Promise<DocumentDTO> {
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as DocumentDTO
+  return ((await res.json()) as { document: DocumentDTO }).document
 }
 
 export async function listDocuments(query?: DynamicQuery): Promise<DocumentSetDTO> {
@@ -281,7 +281,7 @@ export async function updateDocument(document: UpdateDocumentInput): Promise<Doc
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as DocumentDTO
+  return ((await res.json()) as { document: DocumentDTO }).document
 }
 
 export async function deleteDocument(id: string): Promise<void> {
@@ -300,7 +300,7 @@ export async function reindexDocument(id: string): Promise<DocumentDTO> {
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as DocumentDTO
+  return ((await res.json()) as { document: DocumentDTO }).document
 }
 
 // searchDocuments 检索租户内知识库。protojson 省略零值字段，命中缺省
@@ -316,7 +316,7 @@ export async function searchDocuments(input: SearchDocumentsInput): Promise<Sear
   }
   const reply = (await res.json()) as { items?: Partial<SearchHitDTO>[]; total?: number }
   const items = (reply.items ?? []).map((hit) => ({
-    documentId: hit.documentId ?? '',
+    chunkId: hit.chunkId ?? '',
     sourceId: hit.sourceId ?? '',
     sourceName: hit.sourceName ?? '',
     anchor: hit.anchor ?? '',

@@ -11,9 +11,9 @@ option objc_class_prefix = "APIAuditV1";
 // Kratos 错误的 reason 字段。
 enum ErrorReason {
   // 缺省值，不使用。
-  AUDIT_UNSPECIFIED = 0;
+  ERROR_REASON_AUDIT_UNSPECIFIED = 0;
   // 目标日志行不存在（含跨租户不可见）。
-  AUDIT_LOG_NOT_FOUND = 1;
+  ERROR_REASON_AUDIT_LOG_NOT_FOUND = 1;
   // 请求参数非法（动态查询协议非法、ID 非正等）。
-  AUDIT_LOG_INVALID_ARGUMENT = 2;
+  ERROR_REASON_AUDIT_LOG_INVALID_ARGUMENT = 2;
 }

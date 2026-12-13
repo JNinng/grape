@@ -22,29 +22,29 @@ import (
 var (
 	// ErrLibraryNotFound 表示目标知识库不存在或不在调用方数据范围内（含跨
 	// 租户不可见）；二者不区分，不泄露存在性。检索指定不可见库同样复用本错误。
-	ErrLibraryNotFound = kratoserrors.NotFound(knowledgev1.ErrorReason_LIBRARY_NOT_FOUND.String(), "knowledge library not found")
+	ErrLibraryNotFound = kratoserrors.NotFound(knowledgev1.ErrorReason_ERROR_REASON_LIBRARY_NOT_FOUND.String(), "knowledge library not found")
 	// ErrLibraryInvalidArgument 表示知识库请求参数非法。
-	ErrLibraryInvalidArgument = kratoserrors.BadRequest(knowledgev1.ErrorReason_LIBRARY_INVALID_ARGUMENT.String(), "invalid knowledge library argument")
+	ErrLibraryInvalidArgument = kratoserrors.BadRequest(knowledgev1.ErrorReason_ERROR_REASON_LIBRARY_INVALID_ARGUMENT.String(), "invalid knowledge library argument")
 	// ErrLibraryAlreadyExists 表示租户内未删除库间名称唯一冲突。
-	ErrLibraryAlreadyExists = kratoserrors.Conflict(knowledgev1.ErrorReason_LIBRARY_ALREADY_EXISTS.String(), "knowledge library already exists")
+	ErrLibraryAlreadyExists = kratoserrors.Conflict(knowledgev1.ErrorReason_ERROR_REASON_LIBRARY_ALREADY_EXISTS.String(), "knowledge library already exists")
 	// ErrLibraryHasDocuments 表示库内仍有未删除条目，禁止删除。
-	ErrLibraryHasDocuments = kratoserrors.Conflict(knowledgev1.ErrorReason_LIBRARY_HAS_DOCUMENTS.String(), "knowledge library has documents")
+	ErrLibraryHasDocuments = kratoserrors.Conflict(knowledgev1.ErrorReason_ERROR_REASON_LIBRARY_HAS_DOCUMENTS.String(), "knowledge library has documents")
 	// ErrDocumentNotFound 表示目标条目不存在、跨租户不可见，或所属库不在
 	// 调用方数据范围内；三者不区分，不泄露条目存在性。
-	ErrDocumentNotFound = kratoserrors.NotFound(knowledgev1.ErrorReason_DOCUMENT_NOT_FOUND.String(), "knowledge document not found")
+	ErrDocumentNotFound = kratoserrors.NotFound(knowledgev1.ErrorReason_ERROR_REASON_DOCUMENT_NOT_FOUND.String(), "knowledge document not found")
 	// ErrDocumentInvalidArgument 表示条目请求参数非法。
-	ErrDocumentInvalidArgument = kratoserrors.BadRequest(knowledgev1.ErrorReason_DOCUMENT_INVALID_ARGUMENT.String(), "invalid knowledge document argument")
+	ErrDocumentInvalidArgument = kratoserrors.BadRequest(knowledgev1.ErrorReason_ERROR_REASON_DOCUMENT_INVALID_ARGUMENT.String(), "invalid knowledge document argument")
 	// ErrDocumentKindUnsupported 表示创建接口只接受 text / markdown / file
 	// 条目。file 经 kind 门后仍须持有原件事实（file_id / file_name /
 	// mime_type），直填正文的创建路径没有这些事实，由入参校验拒绝——
 	// 文件条目的唯一摄取入口是上传端点（UploadDocument）。
-	ErrDocumentKindUnsupported = kratoserrors.BadRequest(knowledgev1.ErrorReason_DOCUMENT_KIND_UNSUPPORTED.String(), "only text, markdown and file documents are supported")
+	ErrDocumentKindUnsupported = kratoserrors.BadRequest(knowledgev1.ErrorReason_ERROR_REASON_DOCUMENT_KIND_UNSUPPORTED.String(), "only text, markdown and file documents are supported")
 	// ErrDocumentIndexFailed 表示摄取/重建索引失败。
-	ErrDocumentIndexFailed = kratoserrors.InternalServer(knowledgev1.ErrorReason_DOCUMENT_INDEX_FAILED.String(), "knowledge document indexing failed")
+	ErrDocumentIndexFailed = kratoserrors.InternalServer(knowledgev1.ErrorReason_ERROR_REASON_DOCUMENT_INDEX_FAILED.String(), "knowledge document indexing failed")
 	// ErrDocumentChunksUnavailable 表示分片查询能力缺失（向量设施未启用）。
-	ErrDocumentChunksUnavailable = kratoserrors.ServiceUnavailable(knowledgev1.ErrorReason_DOCUMENT_CHUNKS_UNAVAILABLE.String(), "knowledge document chunks unavailable")
+	ErrDocumentChunksUnavailable = kratoserrors.ServiceUnavailable(knowledgev1.ErrorReason_ERROR_REASON_DOCUMENT_CHUNKS_UNAVAILABLE.String(), "knowledge document chunks unavailable")
 	// ErrDocumentChunksFailed 表示分片查询执行失败（细节只进服务端日志）。
-	ErrDocumentChunksFailed = kratoserrors.InternalServer(knowledgev1.ErrorReason_DOCUMENT_CHUNKS_FAILED.String(), "knowledge document chunks failed")
+	ErrDocumentChunksFailed = kratoserrors.InternalServer(knowledgev1.ErrorReason_ERROR_REASON_DOCUMENT_CHUNKS_FAILED.String(), "knowledge document chunks failed")
 )
 
 // 知识库与条目状态取值（与存储层 status 对齐）。
@@ -251,7 +251,7 @@ func (uc *KnowledgeUsecase) VisibleLibraries(ctx context.Context, auth Identity)
 func (uc *KnowledgeUsecase) ListModelOptions(ctx context.Context, auth Identity, kind string) ([]*ModelCfg, error) {
 	kind = strings.TrimSpace(kind)
 	if kind != "" && kind != ModelKindText && kind != ModelKindEmbedding {
-		return nil, kratoserrors.BadRequest(knowledgev1.ErrorReason_MODEL_OPTION_INVALID_ARGUMENT.String(), "invalid model option kind")
+		return nil, kratoserrors.BadRequest(knowledgev1.ErrorReason_ERROR_REASON_MODEL_OPTION_INVALID_ARGUMENT.String(), "invalid model option kind")
 	}
 	return uc.models.ListModelOptions(ctx, auth, kind)
 }

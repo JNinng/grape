@@ -178,8 +178,8 @@ func (x *SessionUser) GetNickname() string {
 	return ""
 }
 
-// LoginReply 是登录/刷新的输出。
-type LoginReply struct {
+// LoginResponse 是 SessionService.Login 的输出。
+type LoginResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// 令牌类型，固定 "Bearer"，经 Authorization: Bearer 头携带。
 	TokenType string `protobuf:"bytes,1,opt,name=token_type,json=tokenType,proto3" json:"token_type,omitempty"`
@@ -195,20 +195,20 @@ type LoginReply struct {
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *LoginReply) Reset() {
-	*x = LoginReply{}
+func (x *LoginResponse) Reset() {
+	*x = LoginResponse{}
 	mi := &file_session_v1_session_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *LoginReply) String() string {
+func (x *LoginResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*LoginReply) ProtoMessage() {}
+func (*LoginResponse) ProtoMessage() {}
 
-func (x *LoginReply) ProtoReflect() protoreflect.Message {
+func (x *LoginResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_session_v1_session_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -220,40 +220,122 @@ func (x *LoginReply) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use LoginReply.ProtoReflect.Descriptor instead.
-func (*LoginReply) Descriptor() ([]byte, []int) {
+// Deprecated: Use LoginResponse.ProtoReflect.Descriptor instead.
+func (*LoginResponse) Descriptor() ([]byte, []int) {
 	return file_session_v1_session_proto_rawDescGZIP(), []int{2}
 }
 
-func (x *LoginReply) GetTokenType() string {
+func (x *LoginResponse) GetTokenType() string {
 	if x != nil {
 		return x.TokenType
 	}
 	return ""
 }
 
-func (x *LoginReply) GetAccessToken() string {
+func (x *LoginResponse) GetAccessToken() string {
 	if x != nil {
 		return x.AccessToken
 	}
 	return ""
 }
 
-func (x *LoginReply) GetRefreshToken() string {
+func (x *LoginResponse) GetRefreshToken() string {
 	if x != nil {
 		return x.RefreshToken
 	}
 	return ""
 }
 
-func (x *LoginReply) GetExpiresAt() *timestamppb.Timestamp {
+func (x *LoginResponse) GetExpiresAt() *timestamppb.Timestamp {
 	if x != nil {
 		return x.ExpiresAt
 	}
 	return nil
 }
 
-func (x *LoginReply) GetUser() *SessionUser {
+func (x *LoginResponse) GetUser() *SessionUser {
+	if x != nil {
+		return x.User
+	}
+	return nil
+}
+
+// RefreshResponse 是 SessionService.Refresh 的输出。
+type RefreshResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 令牌类型，固定 "Bearer"，经 Authorization: Bearer 头携带。
+	TokenType string `protobuf:"bytes,1,opt,name=token_type,json=tokenType,proto3" json:"token_type,omitempty"`
+	// 明文访问令牌，仅本次响应返回。
+	AccessToken string `protobuf:"bytes,2,opt,name=access_token,json=accessToken,proto3" json:"access_token,omitempty"`
+	// 明文刷新令牌，仅本次响应返回；下一次轮换后失效。
+	RefreshToken string `protobuf:"bytes,3,opt,name=refresh_token,json=refreshToken,proto3" json:"refresh_token,omitempty"`
+	// 访问令牌过期时间（存储介质时钟）。
+	ExpiresAt *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	// 会话所属用户摘要。
+	User          *SessionUser `protobuf:"bytes,5,opt,name=user,proto3" json:"user,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RefreshResponse) Reset() {
+	*x = RefreshResponse{}
+	mi := &file_session_v1_session_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RefreshResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RefreshResponse) ProtoMessage() {}
+
+func (x *RefreshResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_session_v1_session_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RefreshResponse.ProtoReflect.Descriptor instead.
+func (*RefreshResponse) Descriptor() ([]byte, []int) {
+	return file_session_v1_session_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *RefreshResponse) GetTokenType() string {
+	if x != nil {
+		return x.TokenType
+	}
+	return ""
+}
+
+func (x *RefreshResponse) GetAccessToken() string {
+	if x != nil {
+		return x.AccessToken
+	}
+	return ""
+}
+
+func (x *RefreshResponse) GetRefreshToken() string {
+	if x != nil {
+		return x.RefreshToken
+	}
+	return ""
+}
+
+func (x *RefreshResponse) GetExpiresAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ExpiresAt
+	}
+	return nil
+}
+
+func (x *RefreshResponse) GetUser() *SessionUser {
 	if x != nil {
 		return x.User
 	}
@@ -271,7 +353,7 @@ type RefreshRequest struct {
 
 func (x *RefreshRequest) Reset() {
 	*x = RefreshRequest{}
-	mi := &file_session_v1_session_proto_msgTypes[3]
+	mi := &file_session_v1_session_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -283,7 +365,7 @@ func (x *RefreshRequest) String() string {
 func (*RefreshRequest) ProtoMessage() {}
 
 func (x *RefreshRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_session_v1_session_proto_msgTypes[3]
+	mi := &file_session_v1_session_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -296,7 +378,7 @@ func (x *RefreshRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RefreshRequest.ProtoReflect.Descriptor instead.
 func (*RefreshRequest) Descriptor() ([]byte, []int) {
-	return file_session_v1_session_proto_rawDescGZIP(), []int{3}
+	return file_session_v1_session_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *RefreshRequest) GetRefreshToken() string {
@@ -316,7 +398,7 @@ type LogoutRequest struct {
 
 func (x *LogoutRequest) Reset() {
 	*x = LogoutRequest{}
-	mi := &file_session_v1_session_proto_msgTypes[4]
+	mi := &file_session_v1_session_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -328,7 +410,7 @@ func (x *LogoutRequest) String() string {
 func (*LogoutRequest) ProtoMessage() {}
 
 func (x *LogoutRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_session_v1_session_proto_msgTypes[4]
+	mi := &file_session_v1_session_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -341,32 +423,32 @@ func (x *LogoutRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LogoutRequest.ProtoReflect.Descriptor instead.
 func (*LogoutRequest) Descriptor() ([]byte, []int) {
-	return file_session_v1_session_proto_rawDescGZIP(), []int{4}
+	return file_session_v1_session_proto_rawDescGZIP(), []int{5}
 }
 
-// LogoutReply 是 SessionService.Logout 的输出：无字段。幂等语义下
+// LogoutResponse 是 SessionService.Logout 的输出：无字段。幂等语义下
 // 令牌已撤销或无对应会话时同样返回空响应。
-type LogoutReply struct {
+type LogoutResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *LogoutReply) Reset() {
-	*x = LogoutReply{}
-	mi := &file_session_v1_session_proto_msgTypes[5]
+func (x *LogoutResponse) Reset() {
+	*x = LogoutResponse{}
+	mi := &file_session_v1_session_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *LogoutReply) String() string {
+func (x *LogoutResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*LogoutReply) ProtoMessage() {}
+func (*LogoutResponse) ProtoMessage() {}
 
-func (x *LogoutReply) ProtoReflect() protoreflect.Message {
-	mi := &file_session_v1_session_proto_msgTypes[5]
+func (x *LogoutResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_session_v1_session_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -377,9 +459,9 @@ func (x *LogoutReply) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use LogoutReply.ProtoReflect.Descriptor instead.
-func (*LogoutReply) Descriptor() ([]byte, []int) {
-	return file_session_v1_session_proto_rawDescGZIP(), []int{5}
+// Deprecated: Use LogoutResponse.ProtoReflect.Descriptor instead.
+func (*LogoutResponse) Descriptor() ([]byte, []int) {
+	return file_session_v1_session_proto_rawDescGZIP(), []int{6}
 }
 
 var File_session_v1_session_proto protoreflect.FileDescriptor
@@ -402,9 +484,16 @@ const file_session_v1_session_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1b\n" +
 	"\ttenant_id\x18\x02 \x01(\tR\btenantId\x12\x12\n" +
 	"\x04name\x18\x03 \x01(\tR\x04name\x12\x1a\n" +
-	"\bnickname\x18\x04 \x01(\tR\bnickname\"\xdb\x01\n" +
+	"\bnickname\x18\x04 \x01(\tR\bnickname\"\xde\x01\n" +
+	"\rLoginResponse\x12\x1d\n" +
 	"\n" +
-	"LoginReply\x12\x1d\n" +
+	"token_type\x18\x01 \x01(\tR\ttokenType\x12!\n" +
+	"\faccess_token\x18\x02 \x01(\tR\vaccessToken\x12#\n" +
+	"\rrefresh_token\x18\x03 \x01(\tR\frefreshToken\x129\n" +
+	"\n" +
+	"expires_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\x12+\n" +
+	"\x04user\x18\x05 \x01(\v2\x17.session.v1.SessionUserR\x04user\"\xe0\x01\n" +
+	"\x0fRefreshResponse\x12\x1d\n" +
 	"\n" +
 	"token_type\x18\x01 \x01(\tR\ttokenType\x12!\n" +
 	"\faccess_token\x18\x02 \x01(\tR\vaccessToken\x12#\n" +
@@ -414,12 +503,12 @@ const file_session_v1_session_proto_rawDesc = "" +
 	"\x04user\x18\x05 \x01(\v2\x17.session.v1.SessionUserR\x04user\":\n" +
 	"\x0eRefreshRequest\x12(\n" +
 	"\rrefresh_token\x18\x01 \x01(\tB\x03\xe0A\x02R\frefreshToken\"\x0f\n" +
-	"\rLogoutRequest\"\r\n" +
-	"\vLogoutReply2\x9c\x02\n" +
-	"\x0eSessionService\x12T\n" +
-	"\x05Login\x12\x18.session.v1.LoginRequest\x1a\x16.session.v1.LoginReply\"\x19\x82\xd3\xe4\x93\x02\x13:\x01*\"\x0e/v1/auth/login\x12Z\n" +
-	"\aRefresh\x12\x1a.session.v1.RefreshRequest\x1a\x16.session.v1.LoginReply\"\x1b\x82\xd3\xe4\x93\x02\x15:\x01*\"\x10/v1/auth/refresh\x12X\n" +
-	"\x06Logout\x12\x19.session.v1.LogoutRequest\x1a\x17.session.v1.LogoutReply\"\x1a\x82\xd3\xe4\x93\x02\x14:\x01*\"\x0f/v1/auth/logoutBG\n" +
+	"\rLogoutRequest\"\x10\n" +
+	"\x0eLogoutResponse2\xa7\x02\n" +
+	"\x0eSessionService\x12W\n" +
+	"\x05Login\x12\x18.session.v1.LoginRequest\x1a\x19.session.v1.LoginResponse\"\x19\x82\xd3\xe4\x93\x02\x13:\x01*\"\x0e/v1/auth/login\x12_\n" +
+	"\aRefresh\x12\x1a.session.v1.RefreshRequest\x1a\x1b.session.v1.RefreshResponse\"\x1b\x82\xd3\xe4\x93\x02\x15:\x01*\"\x10/v1/auth/refresh\x12[\n" +
+	"\x06Logout\x12\x19.session.v1.LogoutRequest\x1a\x1a.session.v1.LogoutResponse\"\x1a\x82\xd3\xe4\x93\x02\x14:\x01*\"\x0f/v1/auth/logoutBG\n" +
 	"\x1bio.grpc.examples.session.v1P\x01Z\x17grape/api/session/v1;v1\xa2\x02\fAPISessionV1b\x06proto3"
 
 var (
@@ -434,30 +523,33 @@ func file_session_v1_session_proto_rawDescGZIP() []byte {
 	return file_session_v1_session_proto_rawDescData
 }
 
-var file_session_v1_session_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_session_v1_session_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
 var file_session_v1_session_proto_goTypes = []any{
 	(*LoginRequest)(nil),          // 0: session.v1.LoginRequest
 	(*SessionUser)(nil),           // 1: session.v1.SessionUser
-	(*LoginReply)(nil),            // 2: session.v1.LoginReply
-	(*RefreshRequest)(nil),        // 3: session.v1.RefreshRequest
-	(*LogoutRequest)(nil),         // 4: session.v1.LogoutRequest
-	(*LogoutReply)(nil),           // 5: session.v1.LogoutReply
-	(*timestamppb.Timestamp)(nil), // 6: google.protobuf.Timestamp
+	(*LoginResponse)(nil),         // 2: session.v1.LoginResponse
+	(*RefreshResponse)(nil),       // 3: session.v1.RefreshResponse
+	(*RefreshRequest)(nil),        // 4: session.v1.RefreshRequest
+	(*LogoutRequest)(nil),         // 5: session.v1.LogoutRequest
+	(*LogoutResponse)(nil),        // 6: session.v1.LogoutResponse
+	(*timestamppb.Timestamp)(nil), // 7: google.protobuf.Timestamp
 }
 var file_session_v1_session_proto_depIdxs = []int32{
-	6, // 0: session.v1.LoginReply.expires_at:type_name -> google.protobuf.Timestamp
-	1, // 1: session.v1.LoginReply.user:type_name -> session.v1.SessionUser
-	0, // 2: session.v1.SessionService.Login:input_type -> session.v1.LoginRequest
-	3, // 3: session.v1.SessionService.Refresh:input_type -> session.v1.RefreshRequest
-	4, // 4: session.v1.SessionService.Logout:input_type -> session.v1.LogoutRequest
-	2, // 5: session.v1.SessionService.Login:output_type -> session.v1.LoginReply
-	2, // 6: session.v1.SessionService.Refresh:output_type -> session.v1.LoginReply
-	5, // 7: session.v1.SessionService.Logout:output_type -> session.v1.LogoutReply
-	5, // [5:8] is the sub-list for method output_type
-	2, // [2:5] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	7, // 0: session.v1.LoginResponse.expires_at:type_name -> google.protobuf.Timestamp
+	1, // 1: session.v1.LoginResponse.user:type_name -> session.v1.SessionUser
+	7, // 2: session.v1.RefreshResponse.expires_at:type_name -> google.protobuf.Timestamp
+	1, // 3: session.v1.RefreshResponse.user:type_name -> session.v1.SessionUser
+	0, // 4: session.v1.SessionService.Login:input_type -> session.v1.LoginRequest
+	4, // 5: session.v1.SessionService.Refresh:input_type -> session.v1.RefreshRequest
+	5, // 6: session.v1.SessionService.Logout:input_type -> session.v1.LogoutRequest
+	2, // 7: session.v1.SessionService.Login:output_type -> session.v1.LoginResponse
+	3, // 8: session.v1.SessionService.Refresh:output_type -> session.v1.RefreshResponse
+	6, // 9: session.v1.SessionService.Logout:output_type -> session.v1.LogoutResponse
+	7, // [7:10] is the sub-list for method output_type
+	4, // [4:7] is the sub-list for method input_type
+	4, // [4:4] is the sub-list for extension type_name
+	4, // [4:4] is the sub-list for extension extendee
+	0, // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_session_v1_session_proto_init() }
@@ -472,7 +564,7 @@ func file_session_v1_session_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_session_v1_session_proto_rawDesc), len(file_session_v1_session_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   6,
+			NumMessages:   7,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

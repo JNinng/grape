@@ -70,8 +70,8 @@ func TestUserServiceReadsIdentityFromContext(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get user: %v", err)
 	}
-	if out.GetId() != 5 {
-		t.Fatalf("user id = %d, want 5", out.GetId())
+	if out.GetUser().GetId() != 5 {
+		t.Fatalf("user id = %d, want 5", out.GetUser().GetId())
 	}
 	if repo.callsCount != 1 || repo.gotAuth != auth {
 		t.Fatalf("usecase auth = %+v (calls %d), want %+v once", repo.gotAuth, repo.callsCount, auth)
@@ -92,7 +92,7 @@ func TestUserServiceUpdateMyProfileMapsEditableFields(t *testing.T) {
 	if err != nil {
 		t.Fatalf("update profile: %v", err)
 	}
-	if out.GetId() != auth.UserID || out.GetEmail() != email || out.GetLocale() != "zh-CN" {
+	if out.GetUser().GetId() != auth.UserID || out.GetUser().GetEmail() != email || out.GetUser().GetLocale() != "zh-CN" {
 		t.Fatalf("profile = %+v, want id %d email %q locale zh-CN", out, auth.UserID, email)
 	}
 	if repo.updated == nil || repo.updated.Phone != nil || repo.updated.Remark != nil {

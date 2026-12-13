@@ -70,7 +70,7 @@ function roleReply(): Record<string, unknown> {
 
 describe('createRole', () => {
   it('posts_the_whole_request_message_and_parses_the_protojson_role', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, roleReply()))
+    fetchMock.mockResolvedValue(jsonResponse(200, { role: roleReply() }))
 
     const role = await createRole({ name: '运营', code: 'operator' })
 
@@ -82,7 +82,7 @@ describe('createRole', () => {
   })
 
   it('omits_the_remark_key_when_unset', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, roleReply()))
+    fetchMock.mockResolvedValue(jsonResponse(200, { role: roleReply() }))
 
     await createRole({ name: '运营', code: 'operator', remark: undefined })
 
@@ -98,7 +98,7 @@ describe('createRole', () => {
 
 describe('fetchRole', () => {
   it('gets_the_role_by_id_path', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, roleReply()))
+    fetchMock.mockResolvedValue(jsonResponse(200, { role: roleReply() }))
 
     const role = await fetchRole('5')
 
@@ -140,7 +140,7 @@ describe('listRoles', () => {
 
 describe('updateRole', () => {
   it('puts_the_role_message_with_an_explicit_status', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, roleReply()))
+    fetchMock.mockResolvedValue(jsonResponse(200, { role: roleReply() }))
 
     await updateRole({ id: '5', status: 0, name: '运营二部' })
 
@@ -162,7 +162,7 @@ describe('deleteRole', () => {
 
   it('propagates_the_preset_undeletable_error_on_403', async () => {
     fetchMock.mockResolvedValue(
-      jsonResponse(403, { code: 403, reason: 'ROLE_PRESET_UNDELETABLE', message: 'preset role cannot be deleted' }),
+      jsonResponse(403, { code: 403, reason: 'ERROR_REASON_ROLE_PRESET_UNDELETABLE', message: 'preset role cannot be deleted' }),
     )
 
     await expect(deleteRole('1')).rejects.toThrow('preset role cannot be deleted')

@@ -9,7 +9,6 @@ package v1
 import (
 	context "context"
 	http "github.com/go-kratos/kratos/v3/transport/http"
-	emptypb "google.golang.org/protobuf/types/known/emptypb"
 )
 
 // This is a compile-time assertion to ensure that this generated file
@@ -29,24 +28,24 @@ const OperationModelServiceUpdateModelSuper = "/model.v1.ModelService/UpdateMode
 
 type ModelServiceHTTPServer interface {
 	// CreateModel CreateModel 创建本租户模型行。
-	CreateModel(context.Context, *CreateModelRequest) (*Model, error)
+	CreateModel(context.Context, *CreateModelRequest) (*CreateModelResponse, error)
 	// CreateModelSuper CreateModelSuper 创建平台模型行（super 写面）。
-	CreateModelSuper(context.Context, *CreateModelSuperRequest) (*Model, error)
+	CreateModelSuper(context.Context, *CreateModelSuperRequest) (*CreateModelSuperResponse, error)
 	// DeleteModel DeleteModel 软删除本租户模型行。
-	DeleteModel(context.Context, *DeleteModelRequest) (*emptypb.Empty, error)
+	DeleteModel(context.Context, *DeleteModelRequest) (*DeleteModelResponse, error)
 	// DeleteModelSuper DeleteModelSuper 软删除平台模型行（super 写面）。
-	DeleteModelSuper(context.Context, *DeleteModelSuperRequest) (*emptypb.Empty, error)
+	DeleteModelSuper(context.Context, *DeleteModelSuperRequest) (*DeleteModelSuperResponse, error)
 	// GetModel GetModel 按 id 查询模型（本租户行或平台行）。
-	GetModel(context.Context, *GetModelRequest) (*Model, error)
+	GetModel(context.Context, *GetModelRequest) (*GetModelResponse, error)
 	// ListModels ListModels 返回可见模型清单（本租户行 + 平台行，含停用；固定列表）。
-	ListModels(context.Context, *ListModelsRequest) (*ModelSet, error)
+	ListModels(context.Context, *ListModelsRequest) (*ListModelsResponse, error)
 	// UpdateModel UpdateModel 覆盖本租户模型行的可变字段。类别与 model_key 是创建后
 	// 不可变的身份列，更新协议不承载它们，客户端无法伪造。
-	UpdateModel(context.Context, *UpdateModelRequest) (*Model, error)
+	UpdateModel(context.Context, *UpdateModelRequest) (*UpdateModelResponse, error)
 	// UpdateModelSuper UpdateModelSuper 覆盖平台模型行可变字段（super 写面）。类别与
 	// model_key 是创建后不可变的身份列，更新协议不承载它们，客户端无法
 	// 伪造。
-	UpdateModelSuper(context.Context, *UpdateModelSuperRequest) (*Model, error)
+	UpdateModelSuper(context.Context, *UpdateModelSuperRequest) (*UpdateModelSuperResponse, error)
 }
 
 func RegisterModelServiceHTTPServer(s *http.Server, srv ModelServiceHTTPServer) {
@@ -75,7 +74,7 @@ func _ModelService_CreateModel0_HTTP_Handler(srv ModelServiceHTTPServer) func(ct
 		if err != nil {
 			return err
 		}
-		reply := out.(*Model)
+		reply := out.(*CreateModelResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -97,7 +96,7 @@ func _ModelService_GetModel0_HTTP_Handler(srv ModelServiceHTTPServer) func(ctx h
 		if err != nil {
 			return err
 		}
-		reply := out.(*Model)
+		reply := out.(*GetModelResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -116,7 +115,7 @@ func _ModelService_ListModels0_HTTP_Handler(srv ModelServiceHTTPServer) func(ctx
 		if err != nil {
 			return err
 		}
-		reply := out.(*ModelSet)
+		reply := out.(*ListModelsResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -135,7 +134,7 @@ func _ModelService_UpdateModel0_HTTP_Handler(srv ModelServiceHTTPServer) func(ct
 		if err != nil {
 			return err
 		}
-		reply := out.(*Model)
+		reply := out.(*UpdateModelResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -157,7 +156,7 @@ func _ModelService_DeleteModel0_HTTP_Handler(srv ModelServiceHTTPServer) func(ct
 		if err != nil {
 			return err
 		}
-		reply := out.(*emptypb.Empty)
+		reply := out.(*DeleteModelResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -176,7 +175,7 @@ func _ModelService_CreateModelSuper0_HTTP_Handler(srv ModelServiceHTTPServer) fu
 		if err != nil {
 			return err
 		}
-		reply := out.(*Model)
+		reply := out.(*CreateModelSuperResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -195,7 +194,7 @@ func _ModelService_UpdateModelSuper0_HTTP_Handler(srv ModelServiceHTTPServer) fu
 		if err != nil {
 			return err
 		}
-		reply := out.(*Model)
+		reply := out.(*UpdateModelSuperResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -217,31 +216,31 @@ func _ModelService_DeleteModelSuper0_HTTP_Handler(srv ModelServiceHTTPServer) fu
 		if err != nil {
 			return err
 		}
-		reply := out.(*emptypb.Empty)
+		reply := out.(*DeleteModelSuperResponse)
 		return ctx.Result(200, reply)
 	}
 }
 
 type ModelServiceHTTPClient interface {
 	// CreateModel CreateModel 创建本租户模型行。
-	CreateModel(ctx context.Context, req *CreateModelRequest, opts ...http.CallOption) (rsp *Model, err error)
+	CreateModel(ctx context.Context, req *CreateModelRequest, opts ...http.CallOption) (rsp *CreateModelResponse, err error)
 	// CreateModelSuper CreateModelSuper 创建平台模型行（super 写面）。
-	CreateModelSuper(ctx context.Context, req *CreateModelSuperRequest, opts ...http.CallOption) (rsp *Model, err error)
+	CreateModelSuper(ctx context.Context, req *CreateModelSuperRequest, opts ...http.CallOption) (rsp *CreateModelSuperResponse, err error)
 	// DeleteModel DeleteModel 软删除本租户模型行。
-	DeleteModel(ctx context.Context, req *DeleteModelRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
+	DeleteModel(ctx context.Context, req *DeleteModelRequest, opts ...http.CallOption) (rsp *DeleteModelResponse, err error)
 	// DeleteModelSuper DeleteModelSuper 软删除平台模型行（super 写面）。
-	DeleteModelSuper(ctx context.Context, req *DeleteModelSuperRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
+	DeleteModelSuper(ctx context.Context, req *DeleteModelSuperRequest, opts ...http.CallOption) (rsp *DeleteModelSuperResponse, err error)
 	// GetModel GetModel 按 id 查询模型（本租户行或平台行）。
-	GetModel(ctx context.Context, req *GetModelRequest, opts ...http.CallOption) (rsp *Model, err error)
+	GetModel(ctx context.Context, req *GetModelRequest, opts ...http.CallOption) (rsp *GetModelResponse, err error)
 	// ListModels ListModels 返回可见模型清单（本租户行 + 平台行，含停用；固定列表）。
-	ListModels(ctx context.Context, req *ListModelsRequest, opts ...http.CallOption) (rsp *ModelSet, err error)
+	ListModels(ctx context.Context, req *ListModelsRequest, opts ...http.CallOption) (rsp *ListModelsResponse, err error)
 	// UpdateModel UpdateModel 覆盖本租户模型行的可变字段。类别与 model_key 是创建后
 	// 不可变的身份列，更新协议不承载它们，客户端无法伪造。
-	UpdateModel(ctx context.Context, req *UpdateModelRequest, opts ...http.CallOption) (rsp *Model, err error)
+	UpdateModel(ctx context.Context, req *UpdateModelRequest, opts ...http.CallOption) (rsp *UpdateModelResponse, err error)
 	// UpdateModelSuper UpdateModelSuper 覆盖平台模型行可变字段（super 写面）。类别与
 	// model_key 是创建后不可变的身份列，更新协议不承载它们，客户端无法
 	// 伪造。
-	UpdateModelSuper(ctx context.Context, req *UpdateModelSuperRequest, opts ...http.CallOption) (rsp *Model, err error)
+	UpdateModelSuper(ctx context.Context, req *UpdateModelSuperRequest, opts ...http.CallOption) (rsp *UpdateModelSuperResponse, err error)
 }
 
 type ModelServiceHTTPClientImpl struct {
@@ -253,8 +252,8 @@ func NewModelServiceHTTPClient(client *http.Client) ModelServiceHTTPClient {
 }
 
 // CreateModel CreateModel 创建本租户模型行。
-func (c *ModelServiceHTTPClientImpl) CreateModel(ctx context.Context, in *CreateModelRequest, opts ...http.CallOption) (*Model, error) {
-	var out Model
+func (c *ModelServiceHTTPClientImpl) CreateModel(ctx context.Context, in *CreateModelRequest, opts ...http.CallOption) (*CreateModelResponse, error) {
+	var out CreateModelResponse
 	pattern := "/v1/models/create"
 	path := http.BuildPath(pattern, in)
 	opts = append([]http.CallOption{
@@ -271,8 +270,8 @@ func (c *ModelServiceHTTPClientImpl) CreateModel(ctx context.Context, in *Create
 }
 
 // CreateModelSuper CreateModelSuper 创建平台模型行（super 写面）。
-func (c *ModelServiceHTTPClientImpl) CreateModelSuper(ctx context.Context, in *CreateModelSuperRequest, opts ...http.CallOption) (*Model, error) {
-	var out Model
+func (c *ModelServiceHTTPClientImpl) CreateModelSuper(ctx context.Context, in *CreateModelSuperRequest, opts ...http.CallOption) (*CreateModelSuperResponse, error) {
+	var out CreateModelSuperResponse
 	pattern := "/v1/models/platform/create"
 	path := http.BuildPath(pattern, in)
 	opts = append([]http.CallOption{
@@ -289,8 +288,8 @@ func (c *ModelServiceHTTPClientImpl) CreateModelSuper(ctx context.Context, in *C
 }
 
 // DeleteModel DeleteModel 软删除本租户模型行。
-func (c *ModelServiceHTTPClientImpl) DeleteModel(ctx context.Context, in *DeleteModelRequest, opts ...http.CallOption) (*emptypb.Empty, error) {
-	var out emptypb.Empty
+func (c *ModelServiceHTTPClientImpl) DeleteModel(ctx context.Context, in *DeleteModelRequest, opts ...http.CallOption) (*DeleteModelResponse, error) {
+	var out DeleteModelResponse
 	pattern := "/v1/models/{id}"
 	path := http.BuildPath(pattern, in, http.WithQueryParams())
 	opts = append([]http.CallOption{
@@ -306,8 +305,8 @@ func (c *ModelServiceHTTPClientImpl) DeleteModel(ctx context.Context, in *Delete
 }
 
 // DeleteModelSuper DeleteModelSuper 软删除平台模型行（super 写面）。
-func (c *ModelServiceHTTPClientImpl) DeleteModelSuper(ctx context.Context, in *DeleteModelSuperRequest, opts ...http.CallOption) (*emptypb.Empty, error) {
-	var out emptypb.Empty
+func (c *ModelServiceHTTPClientImpl) DeleteModelSuper(ctx context.Context, in *DeleteModelSuperRequest, opts ...http.CallOption) (*DeleteModelSuperResponse, error) {
+	var out DeleteModelSuperResponse
 	pattern := "/v1/models/platform/{id}"
 	path := http.BuildPath(pattern, in, http.WithQueryParams())
 	opts = append([]http.CallOption{
@@ -323,8 +322,8 @@ func (c *ModelServiceHTTPClientImpl) DeleteModelSuper(ctx context.Context, in *D
 }
 
 // GetModel GetModel 按 id 查询模型（本租户行或平台行）。
-func (c *ModelServiceHTTPClientImpl) GetModel(ctx context.Context, in *GetModelRequest, opts ...http.CallOption) (*Model, error) {
-	var out Model
+func (c *ModelServiceHTTPClientImpl) GetModel(ctx context.Context, in *GetModelRequest, opts ...http.CallOption) (*GetModelResponse, error) {
+	var out GetModelResponse
 	pattern := "/v1/models/{id}"
 	path := http.BuildPath(pattern, in, http.WithQueryParams())
 	opts = append([]http.CallOption{
@@ -340,8 +339,8 @@ func (c *ModelServiceHTTPClientImpl) GetModel(ctx context.Context, in *GetModelR
 }
 
 // ListModels ListModels 返回可见模型清单（本租户行 + 平台行，含停用；固定列表）。
-func (c *ModelServiceHTTPClientImpl) ListModels(ctx context.Context, in *ListModelsRequest, opts ...http.CallOption) (*ModelSet, error) {
-	var out ModelSet
+func (c *ModelServiceHTTPClientImpl) ListModels(ctx context.Context, in *ListModelsRequest, opts ...http.CallOption) (*ListModelsResponse, error) {
+	var out ListModelsResponse
 	pattern := "/v1/models"
 	path := http.BuildPath(pattern, in, http.WithQueryParams())
 	opts = append([]http.CallOption{
@@ -358,8 +357,8 @@ func (c *ModelServiceHTTPClientImpl) ListModels(ctx context.Context, in *ListMod
 
 // UpdateModel UpdateModel 覆盖本租户模型行的可变字段。类别与 model_key 是创建后
 // 不可变的身份列，更新协议不承载它们，客户端无法伪造。
-func (c *ModelServiceHTTPClientImpl) UpdateModel(ctx context.Context, in *UpdateModelRequest, opts ...http.CallOption) (*Model, error) {
-	var out Model
+func (c *ModelServiceHTTPClientImpl) UpdateModel(ctx context.Context, in *UpdateModelRequest, opts ...http.CallOption) (*UpdateModelResponse, error) {
+	var out UpdateModelResponse
 	pattern := "/v1/models/update"
 	path := http.BuildPath(pattern, in)
 	opts = append([]http.CallOption{
@@ -378,8 +377,8 @@ func (c *ModelServiceHTTPClientImpl) UpdateModel(ctx context.Context, in *Update
 // UpdateModelSuper UpdateModelSuper 覆盖平台模型行可变字段（super 写面）。类别与
 // model_key 是创建后不可变的身份列，更新协议不承载它们，客户端无法
 // 伪造。
-func (c *ModelServiceHTTPClientImpl) UpdateModelSuper(ctx context.Context, in *UpdateModelSuperRequest, opts ...http.CallOption) (*Model, error) {
-	var out Model
+func (c *ModelServiceHTTPClientImpl) UpdateModelSuper(ctx context.Context, in *UpdateModelSuperRequest, opts ...http.CallOption) (*UpdateModelSuperResponse, error) {
+	var out UpdateModelSuperResponse
 	pattern := "/v1/models/platform/update"
 	path := http.BuildPath(pattern, in)
 	opts = append([]http.CallOption{

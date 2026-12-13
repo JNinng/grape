@@ -9,7 +9,6 @@ package v1
 import (
 	context "context"
 	http "github.com/go-kratos/kratos/v3/transport/http"
-	emptypb "google.golang.org/protobuf/types/known/emptypb"
 )
 
 // This is a compile-time assertion to ensure that this generated file
@@ -25,10 +24,10 @@ type SessionAdminServiceHTTPServer interface {
 	// ListSessions ListSessions 按动态查询协议返回一页租户内会话（更新时间倒序缺省）。
 	// 过滤表达式非法、字段未知、操作符不允许、条件冲突、跨表游标均返回
 	// INVALID_ARGUMENT。
-	ListSessions(context.Context, *ListSessionsRequest) (*SessionAdminSet, error)
+	ListSessions(context.Context, *ListSessionsRequest) (*ListSessionsResponse, error)
 	// RevokeSession RevokeSession 按租户内会话 ID 主动撤销（幂等）：已撤销、已过期被清理
 	// 或不存在的会话同样返回成功，不泄露存在性。
-	RevokeSession(context.Context, *RevokeSessionRequest) (*emptypb.Empty, error)
+	RevokeSession(context.Context, *RevokeSessionRequest) (*RevokeSessionResponse, error)
 }
 
 func RegisterSessionAdminServiceHTTPServer(s *http.Server, srv SessionAdminServiceHTTPServer) {
@@ -54,7 +53,7 @@ func _SessionAdminService_ListSessions0_HTTP_Handler(srv SessionAdminServiceHTTP
 		if err != nil {
 			return err
 		}
-		reply := out.(*SessionAdminSet)
+		reply := out.(*ListSessionsResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -73,7 +72,7 @@ func _SessionAdminService_RevokeSession0_HTTP_Handler(srv SessionAdminServiceHTT
 		if err != nil {
 			return err
 		}
-		reply := out.(*emptypb.Empty)
+		reply := out.(*RevokeSessionResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -82,10 +81,10 @@ type SessionAdminServiceHTTPClient interface {
 	// ListSessions ListSessions 按动态查询协议返回一页租户内会话（更新时间倒序缺省）。
 	// 过滤表达式非法、字段未知、操作符不允许、条件冲突、跨表游标均返回
 	// INVALID_ARGUMENT。
-	ListSessions(ctx context.Context, req *ListSessionsRequest, opts ...http.CallOption) (rsp *SessionAdminSet, err error)
+	ListSessions(ctx context.Context, req *ListSessionsRequest, opts ...http.CallOption) (rsp *ListSessionsResponse, err error)
 	// RevokeSession RevokeSession 按租户内会话 ID 主动撤销（幂等）：已撤销、已过期被清理
 	// 或不存在的会话同样返回成功，不泄露存在性。
-	RevokeSession(ctx context.Context, req *RevokeSessionRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
+	RevokeSession(ctx context.Context, req *RevokeSessionRequest, opts ...http.CallOption) (rsp *RevokeSessionResponse, err error)
 }
 
 type SessionAdminServiceHTTPClientImpl struct {
@@ -99,8 +98,8 @@ func NewSessionAdminServiceHTTPClient(client *http.Client) SessionAdminServiceHT
 // ListSessions ListSessions 按动态查询协议返回一页租户内会话（更新时间倒序缺省）。
 // 过滤表达式非法、字段未知、操作符不允许、条件冲突、跨表游标均返回
 // INVALID_ARGUMENT。
-func (c *SessionAdminServiceHTTPClientImpl) ListSessions(ctx context.Context, in *ListSessionsRequest, opts ...http.CallOption) (*SessionAdminSet, error) {
-	var out SessionAdminSet
+func (c *SessionAdminServiceHTTPClientImpl) ListSessions(ctx context.Context, in *ListSessionsRequest, opts ...http.CallOption) (*ListSessionsResponse, error) {
+	var out ListSessionsResponse
 	pattern := "/v1/sessions/list"
 	path := http.BuildPath(pattern, in, http.WithQueryParams(), http.WithOmitFields("query"))
 	opts = append([]http.CallOption{
@@ -118,8 +117,8 @@ func (c *SessionAdminServiceHTTPClientImpl) ListSessions(ctx context.Context, in
 
 // RevokeSession RevokeSession 按租户内会话 ID 主动撤销（幂等）：已撤销、已过期被清理
 // 或不存在的会话同样返回成功，不泄露存在性。
-func (c *SessionAdminServiceHTTPClientImpl) RevokeSession(ctx context.Context, in *RevokeSessionRequest, opts ...http.CallOption) (*emptypb.Empty, error) {
-	var out emptypb.Empty
+func (c *SessionAdminServiceHTTPClientImpl) RevokeSession(ctx context.Context, in *RevokeSessionRequest, opts ...http.CallOption) (*RevokeSessionResponse, error) {
+	var out RevokeSessionResponse
 	pattern := "/v1/sessions/revoke"
 	path := http.BuildPath(pattern, in)
 	opts = append([]http.CallOption{

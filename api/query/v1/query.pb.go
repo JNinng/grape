@@ -457,80 +457,6 @@ func (x *Option) GetAssigned() bool {
 	return false
 }
 
-// OptionSet 是选项来源的一页结果。total v1 不返回（以 limit+1 判定
-// has_more），保留字段供未来来源使用。
-type OptionSet struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// 本页候选项；零命中时键省略（空集合不输出），客户端按空数组处理。
-	Items []*Option `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
-	// 是否还有后续页。
-	HasMore bool `protobuf:"varint,2,opt,name=has_more,json=hasMore,proto3" json:"has_more,omitempty"`
-	// 匹配总数；v1 不使用。
-	Total *int64 `protobuf:"varint,3,opt,name=total,proto3,oneof" json:"total,omitempty"`
-	// 当前页码；服务端归一化后的值。
-	Page          int32 `protobuf:"varint,4,opt,name=page,proto3" json:"page,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *OptionSet) Reset() {
-	*x = OptionSet{}
-	mi := &file_query_v1_query_proto_msgTypes[6]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *OptionSet) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*OptionSet) ProtoMessage() {}
-
-func (x *OptionSet) ProtoReflect() protoreflect.Message {
-	mi := &file_query_v1_query_proto_msgTypes[6]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use OptionSet.ProtoReflect.Descriptor instead.
-func (*OptionSet) Descriptor() ([]byte, []int) {
-	return file_query_v1_query_proto_rawDescGZIP(), []int{6}
-}
-
-func (x *OptionSet) GetItems() []*Option {
-	if x != nil {
-		return x.Items
-	}
-	return nil
-}
-
-func (x *OptionSet) GetHasMore() bool {
-	if x != nil {
-		return x.HasMore
-	}
-	return false
-}
-
-func (x *OptionSet) GetTotal() int64 {
-	if x != nil && x.Total != nil {
-		return *x.Total
-	}
-	return 0
-}
-
-func (x *OptionSet) GetPage() int32 {
-	if x != nil {
-		return x.Page
-	}
-	return 0
-}
-
 // GetListSchemaRequest 是 QueryService.GetListSchema 的输入。
 type GetListSchemaRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -542,7 +468,7 @@ type GetListSchemaRequest struct {
 
 func (x *GetListSchemaRequest) Reset() {
 	*x = GetListSchemaRequest{}
-	mi := &file_query_v1_query_proto_msgTypes[7]
+	mi := &file_query_v1_query_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -554,7 +480,7 @@ func (x *GetListSchemaRequest) String() string {
 func (*GetListSchemaRequest) ProtoMessage() {}
 
 func (x *GetListSchemaRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_query_v1_query_proto_msgTypes[7]
+	mi := &file_query_v1_query_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -567,7 +493,7 @@ func (x *GetListSchemaRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetListSchemaRequest.ProtoReflect.Descriptor instead.
 func (*GetListSchemaRequest) Descriptor() ([]byte, []int) {
-	return file_query_v1_query_proto_rawDescGZIP(), []int{7}
+	return file_query_v1_query_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *GetListSchemaRequest) GetResource() string {
@@ -577,11 +503,11 @@ func (x *GetListSchemaRequest) GetResource() string {
 	return ""
 }
 
-// ListSchema 是动态 List 查询的能力契约，镜像存储层 dynq.ResourceSchema。
-// fields 是展示字段集合：非 @internal 且未被查询选项禁用的字段；visibility
-// 为 hidden 的字段仍会出现（前端默认收起）。JSON 键统一小驼峰，与存储层
-// schema 的 JSON 协议一致。
-type ListSchema struct {
+// GetListSchemaResponse 是动态 List 查询的能力契约，镜像存储层
+// dynq.ResourceSchema。fields 是展示字段集合：非 @internal 且未被查询选项
+// 禁用的字段；visibility 为 hidden 的字段仍会出现（前端默认收起）。JSON 键
+// 统一小驼峰，与存储层 schema 的 JSON 协议一致。
+type GetListSchemaResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// 资源名（存储表名）。
 	Resource string `protobuf:"bytes,1,opt,name=resource,proto3" json:"resource,omitempty"`
@@ -599,21 +525,21 @@ type ListSchema struct {
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *ListSchema) Reset() {
-	*x = ListSchema{}
-	mi := &file_query_v1_query_proto_msgTypes[8]
+func (x *GetListSchemaResponse) Reset() {
+	*x = GetListSchemaResponse{}
+	mi := &file_query_v1_query_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ListSchema) String() string {
+func (x *GetListSchemaResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ListSchema) ProtoMessage() {}
+func (*GetListSchemaResponse) ProtoMessage() {}
 
-func (x *ListSchema) ProtoReflect() protoreflect.Message {
-	mi := &file_query_v1_query_proto_msgTypes[8]
+func (x *GetListSchemaResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_query_v1_query_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -624,40 +550,40 @@ func (x *ListSchema) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ListSchema.ProtoReflect.Descriptor instead.
-func (*ListSchema) Descriptor() ([]byte, []int) {
-	return file_query_v1_query_proto_rawDescGZIP(), []int{8}
+// Deprecated: Use GetListSchemaResponse.ProtoReflect.Descriptor instead.
+func (*GetListSchemaResponse) Descriptor() ([]byte, []int) {
+	return file_query_v1_query_proto_rawDescGZIP(), []int{7}
 }
 
-func (x *ListSchema) GetResource() string {
+func (x *GetListSchemaResponse) GetResource() string {
 	if x != nil {
 		return x.Resource
 	}
 	return ""
 }
 
-func (x *ListSchema) GetHash() string {
+func (x *GetListSchemaResponse) GetHash() string {
 	if x != nil {
 		return x.Hash
 	}
 	return ""
 }
 
-func (x *ListSchema) GetFields() []*ListSchemaField {
+func (x *GetListSchemaResponse) GetFields() []*ListSchemaField {
 	if x != nil {
 		return x.Fields
 	}
 	return nil
 }
 
-func (x *ListSchema) GetDefaultSort() []*ListSchemaSort {
+func (x *GetListSchemaResponse) GetDefaultSort() []*ListSchemaSort {
 	if x != nil {
 		return x.DefaultSort
 	}
 	return nil
 }
 
-func (x *ListSchema) GetPagination() *ListSchemaPagination {
+func (x *GetListSchemaResponse) GetPagination() *ListSchemaPagination {
 	if x != nil {
 		return x.Pagination
 	}
@@ -703,7 +629,7 @@ type ListSchemaField struct {
 
 func (x *ListSchemaField) Reset() {
 	*x = ListSchemaField{}
-	mi := &file_query_v1_query_proto_msgTypes[9]
+	mi := &file_query_v1_query_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -715,7 +641,7 @@ func (x *ListSchemaField) String() string {
 func (*ListSchemaField) ProtoMessage() {}
 
 func (x *ListSchemaField) ProtoReflect() protoreflect.Message {
-	mi := &file_query_v1_query_proto_msgTypes[9]
+	mi := &file_query_v1_query_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -728,7 +654,7 @@ func (x *ListSchemaField) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSchemaField.ProtoReflect.Descriptor instead.
 func (*ListSchemaField) Descriptor() ([]byte, []int) {
-	return file_query_v1_query_proto_rawDescGZIP(), []int{9}
+	return file_query_v1_query_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *ListSchemaField) GetField() string {
@@ -822,7 +748,7 @@ type ListSchemaFieldOption struct {
 
 func (x *ListSchemaFieldOption) Reset() {
 	*x = ListSchemaFieldOption{}
-	mi := &file_query_v1_query_proto_msgTypes[10]
+	mi := &file_query_v1_query_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -834,7 +760,7 @@ func (x *ListSchemaFieldOption) String() string {
 func (*ListSchemaFieldOption) ProtoMessage() {}
 
 func (x *ListSchemaFieldOption) ProtoReflect() protoreflect.Message {
-	mi := &file_query_v1_query_proto_msgTypes[10]
+	mi := &file_query_v1_query_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -847,7 +773,7 @@ func (x *ListSchemaFieldOption) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSchemaFieldOption.ProtoReflect.Descriptor instead.
 func (*ListSchemaFieldOption) Descriptor() ([]byte, []int) {
-	return file_query_v1_query_proto_rawDescGZIP(), []int{10}
+	return file_query_v1_query_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *ListSchemaFieldOption) GetValue() *structpb.Value {
@@ -869,8 +795,9 @@ func (x *ListSchemaFieldOption) GetLabel() string {
 // label_key 命名的顶层字段。
 //
 // 本声明只服务 query-filter 的字段级选项来源；用户分配选择器使用的
-// OptionQuery / Option / OptionSet 是并行的独立接口，不接入本字段
-// （选择器端点按分配动作设权限码，不复用动态查询的选项源解析）。
+// OptionQuery / Option（以及各选择器端点的专用 Response 消息）是并行的
+// 独立接口，不接入本字段（选择器端点按分配动作设权限码，不复用动态查询
+// 的选项源解析）。
 type ListSchemaFieldAPI struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// 相对前端 baseURL 的路径；查询参数由前端按协议拼接。
@@ -887,7 +814,7 @@ type ListSchemaFieldAPI struct {
 
 func (x *ListSchemaFieldAPI) Reset() {
 	*x = ListSchemaFieldAPI{}
-	mi := &file_query_v1_query_proto_msgTypes[11]
+	mi := &file_query_v1_query_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -899,7 +826,7 @@ func (x *ListSchemaFieldAPI) String() string {
 func (*ListSchemaFieldAPI) ProtoMessage() {}
 
 func (x *ListSchemaFieldAPI) ProtoReflect() protoreflect.Message {
-	mi := &file_query_v1_query_proto_msgTypes[11]
+	mi := &file_query_v1_query_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -912,7 +839,7 @@ func (x *ListSchemaFieldAPI) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSchemaFieldAPI.ProtoReflect.Descriptor instead.
 func (*ListSchemaFieldAPI) Descriptor() ([]byte, []int) {
-	return file_query_v1_query_proto_rawDescGZIP(), []int{11}
+	return file_query_v1_query_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *ListSchemaFieldAPI) GetEndpoint() string {
@@ -956,7 +883,7 @@ type ListSchemaSort struct {
 
 func (x *ListSchemaSort) Reset() {
 	*x = ListSchemaSort{}
-	mi := &file_query_v1_query_proto_msgTypes[12]
+	mi := &file_query_v1_query_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -968,7 +895,7 @@ func (x *ListSchemaSort) String() string {
 func (*ListSchemaSort) ProtoMessage() {}
 
 func (x *ListSchemaSort) ProtoReflect() protoreflect.Message {
-	mi := &file_query_v1_query_proto_msgTypes[12]
+	mi := &file_query_v1_query_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -981,7 +908,7 @@ func (x *ListSchemaSort) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSchemaSort.ProtoReflect.Descriptor instead.
 func (*ListSchemaSort) Descriptor() ([]byte, []int) {
-	return file_query_v1_query_proto_rawDescGZIP(), []int{12}
+	return file_query_v1_query_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *ListSchemaSort) GetField() string {
@@ -1015,7 +942,7 @@ type ListSchemaPagination struct {
 
 func (x *ListSchemaPagination) Reset() {
 	*x = ListSchemaPagination{}
-	mi := &file_query_v1_query_proto_msgTypes[13]
+	mi := &file_query_v1_query_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1027,7 +954,7 @@ func (x *ListSchemaPagination) String() string {
 func (*ListSchemaPagination) ProtoMessage() {}
 
 func (x *ListSchemaPagination) ProtoReflect() protoreflect.Message {
-	mi := &file_query_v1_query_proto_msgTypes[13]
+	mi := &file_query_v1_query_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1040,7 +967,7 @@ func (x *ListSchemaPagination) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSchemaPagination.ProtoReflect.Descriptor instead.
 func (*ListSchemaPagination) Descriptor() ([]byte, []int) {
-	return file_query_v1_query_proto_rawDescGZIP(), []int{13}
+	return file_query_v1_query_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *ListSchemaPagination) GetDefaultPageSize() int32 {
@@ -1112,17 +1039,10 @@ const file_query_v1_query_proto_rawDesc = "" +
 	"\x05label\x18\x02 \x01(\tR\x05label\x12\x18\n" +
 	"\aenabled\x18\x03 \x01(\bR\aenabled\x12\x16\n" +
 	"\x06reason\x18\x04 \x01(\tR\x06reason\x12\x1a\n" +
-	"\bassigned\x18\x05 \x01(\bR\bassigned\"\x87\x01\n" +
-	"\tOptionSet\x12&\n" +
-	"\x05items\x18\x01 \x03(\v2\x10.query.v1.OptionR\x05items\x12\x19\n" +
-	"\bhas_more\x18\x02 \x01(\bR\ahasMore\x12\x19\n" +
-	"\x05total\x18\x03 \x01(\x03H\x00R\x05total\x88\x01\x01\x12\x12\n" +
-	"\x04page\x18\x04 \x01(\x05R\x04pageB\b\n" +
-	"\x06_total\"7\n" +
+	"\bassigned\x18\x05 \x01(\bR\bassigned\"7\n" +
 	"\x14GetListSchemaRequest\x12\x1f\n" +
-	"\bresource\x18\x01 \x01(\tB\x03\xe0A\x02R\bresource\"\xec\x01\n" +
-	"\n" +
-	"ListSchema\x12\x1a\n" +
+	"\bresource\x18\x01 \x01(\tB\x03\xe0A\x02R\bresource\"\xf7\x01\n" +
+	"\x15GetListSchemaResponse\x12\x1a\n" +
 	"\bresource\x18\x01 \x01(\tR\bresource\x12\x12\n" +
 	"\x04hash\x18\x02 \x01(\tR\x04hash\x121\n" +
 	"\x06fields\x18\x03 \x03(\v2\x19.query.v1.ListSchemaFieldR\x06fields\x12;\n" +
@@ -1161,9 +1081,9 @@ const file_query_v1_query_proto_rawDesc = "" +
 	"\x11default_page_size\x18\x01 \x01(\x05R\x0fdefaultPageSize\x12\"\n" +
 	"\rmax_page_size\x18\x02 \x01(\x05R\vmaxPageSize\x12\x14\n" +
 	"\x05modes\x18\x03 \x03(\tR\x05modes\x12#\n" +
-	"\rinclude_total\x18\x04 \x01(\bR\fincludeTotal2o\n" +
-	"\fQueryService\x12_\n" +
-	"\rGetListSchema\x12\x1e.query.v1.GetListSchemaRequest\x1a\x14.query.v1.ListSchema\"\x18\x82\xd3\xe4\x93\x02\x12\x12\x10/v1/query/schemaB@\n" +
+	"\rinclude_total\x18\x04 \x01(\bR\fincludeTotal2z\n" +
+	"\fQueryService\x12j\n" +
+	"\rGetListSchema\x12\x1e.query.v1.GetListSchemaRequest\x1a\x1f.query.v1.GetListSchemaResponse\"\x18\x82\xd3\xe4\x93\x02\x12\x12\x10/v1/query/schemaB@\n" +
 	"\x19io.grpc.examples.query.v1B\n" +
 	"QueryProtoP\x01Z\x15grape/api/query/v1;v1b\x06proto3"
 
@@ -1179,7 +1099,7 @@ func file_query_v1_query_proto_rawDescGZIP() []byte {
 	return file_query_v1_query_proto_rawDescData
 }
 
-var file_query_v1_query_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
+var file_query_v1_query_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_query_v1_query_proto_goTypes = []any{
 	(*Query)(nil),                 // 0: query.v1.Query
 	(*Condition)(nil),             // 1: query.v1.Condition
@@ -1187,36 +1107,34 @@ var file_query_v1_query_proto_goTypes = []any{
 	(*Pagination)(nil),            // 3: query.v1.Pagination
 	(*OptionQuery)(nil),           // 4: query.v1.OptionQuery
 	(*Option)(nil),                // 5: query.v1.Option
-	(*OptionSet)(nil),             // 6: query.v1.OptionSet
-	(*GetListSchemaRequest)(nil),  // 7: query.v1.GetListSchemaRequest
-	(*ListSchema)(nil),            // 8: query.v1.ListSchema
-	(*ListSchemaField)(nil),       // 9: query.v1.ListSchemaField
-	(*ListSchemaFieldOption)(nil), // 10: query.v1.ListSchemaFieldOption
-	(*ListSchemaFieldAPI)(nil),    // 11: query.v1.ListSchemaFieldAPI
-	(*ListSchemaSort)(nil),        // 12: query.v1.ListSchemaSort
-	(*ListSchemaPagination)(nil),  // 13: query.v1.ListSchemaPagination
-	(*structpb.Value)(nil),        // 14: google.protobuf.Value
+	(*GetListSchemaRequest)(nil),  // 6: query.v1.GetListSchemaRequest
+	(*GetListSchemaResponse)(nil), // 7: query.v1.GetListSchemaResponse
+	(*ListSchemaField)(nil),       // 8: query.v1.ListSchemaField
+	(*ListSchemaFieldOption)(nil), // 9: query.v1.ListSchemaFieldOption
+	(*ListSchemaFieldAPI)(nil),    // 10: query.v1.ListSchemaFieldAPI
+	(*ListSchemaSort)(nil),        // 11: query.v1.ListSchemaSort
+	(*ListSchemaPagination)(nil),  // 12: query.v1.ListSchemaPagination
+	(*structpb.Value)(nil),        // 13: google.protobuf.Value
 }
 var file_query_v1_query_proto_depIdxs = []int32{
 	1,  // 0: query.v1.Query.where:type_name -> query.v1.Condition
 	2,  // 1: query.v1.Query.sort:type_name -> query.v1.SortItem
 	3,  // 2: query.v1.Query.pagination:type_name -> query.v1.Pagination
-	14, // 3: query.v1.Condition.value:type_name -> google.protobuf.Value
-	14, // 4: query.v1.Condition.right_value:type_name -> google.protobuf.Value
-	5,  // 5: query.v1.OptionSet.items:type_name -> query.v1.Option
-	9,  // 6: query.v1.ListSchema.fields:type_name -> query.v1.ListSchemaField
-	12, // 7: query.v1.ListSchema.default_sort:type_name -> query.v1.ListSchemaSort
-	13, // 8: query.v1.ListSchema.pagination:type_name -> query.v1.ListSchemaPagination
-	11, // 9: query.v1.ListSchemaField.api:type_name -> query.v1.ListSchemaFieldAPI
-	10, // 10: query.v1.ListSchemaField.options:type_name -> query.v1.ListSchemaFieldOption
-	14, // 11: query.v1.ListSchemaFieldOption.value:type_name -> google.protobuf.Value
-	7,  // 12: query.v1.QueryService.GetListSchema:input_type -> query.v1.GetListSchemaRequest
-	8,  // 13: query.v1.QueryService.GetListSchema:output_type -> query.v1.ListSchema
-	13, // [13:14] is the sub-list for method output_type
-	12, // [12:13] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	13, // 3: query.v1.Condition.value:type_name -> google.protobuf.Value
+	13, // 4: query.v1.Condition.right_value:type_name -> google.protobuf.Value
+	8,  // 5: query.v1.GetListSchemaResponse.fields:type_name -> query.v1.ListSchemaField
+	11, // 6: query.v1.GetListSchemaResponse.default_sort:type_name -> query.v1.ListSchemaSort
+	12, // 7: query.v1.GetListSchemaResponse.pagination:type_name -> query.v1.ListSchemaPagination
+	10, // 8: query.v1.ListSchemaField.api:type_name -> query.v1.ListSchemaFieldAPI
+	9,  // 9: query.v1.ListSchemaField.options:type_name -> query.v1.ListSchemaFieldOption
+	13, // 10: query.v1.ListSchemaFieldOption.value:type_name -> google.protobuf.Value
+	6,  // 11: query.v1.QueryService.GetListSchema:input_type -> query.v1.GetListSchemaRequest
+	7,  // 12: query.v1.QueryService.GetListSchema:output_type -> query.v1.GetListSchemaResponse
+	12, // [12:13] is the sub-list for method output_type
+	11, // [11:12] is the sub-list for method input_type
+	11, // [11:11] is the sub-list for extension type_name
+	11, // [11:11] is the sub-list for extension extendee
+	0,  // [0:11] is the sub-list for field type_name
 }
 
 func init() { file_query_v1_query_proto_init() }
@@ -1225,14 +1143,13 @@ func file_query_v1_query_proto_init() {
 		return
 	}
 	file_query_v1_query_proto_msgTypes[3].OneofWrappers = []any{}
-	file_query_v1_query_proto_msgTypes[6].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_query_v1_query_proto_rawDesc), len(file_query_v1_query_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   14,
+			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -66,11 +66,11 @@ describe('listAssignableRoles', () => {
   })
 
   it('propagates_the_not_found_reason_for_an_invisible_target', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(404, { reason: 'USER_NOT_FOUND', message: 'user not found' }))
+    fetchMock.mockResolvedValue(jsonResponse(404, { reason: 'ERROR_REASON_USER_NOT_FOUND', message: 'user not found' }))
 
     await expect(listAssignableRoles('11')).rejects.toMatchObject({
       message: 'user not found',
-      reason: 'USER_NOT_FOUND',
+      reason: 'ERROR_REASON_USER_NOT_FOUND',
     })
   })
 })
@@ -129,11 +129,11 @@ describe('setUserRoles', () => {
 
   it('surfaces_the_conflict_reason_for_a_stale_version', async () => {
     fetchMock.mockResolvedValue(
-      jsonResponse(409, { reason: 'USER_ROLE_SET_CHANGED', message: 'user role set changed' }),
+      jsonResponse(409, { reason: 'ERROR_REASON_USER_ROLE_SET_CHANGED', message: 'user role set changed' }),
     )
 
     await expect(setUserRoles('11', ['103'], 'ver-1')).rejects.toMatchObject({
-      reason: 'USER_ROLE_SET_CHANGED',
+      reason: 'ERROR_REASON_USER_ROLE_SET_CHANGED',
     })
   })
 })

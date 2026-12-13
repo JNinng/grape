@@ -11,7 +11,6 @@ import (
 	"grape/internal/biz"
 
 	kratoserrors "github.com/go-kratos/kratos/v3/errors"
-	"google.golang.org/protobuf/types/known/emptypb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -31,7 +30,7 @@ func NewKnowledgeService(uc *biz.KnowledgeUsecase, search *biz.KnowledgeSearchUs
 }
 
 // CreateLibrary 创建知识库。
-func (s *KnowledgeService) CreateLibrary(ctx context.Context, req *knowledgev1.CreateLibraryRequest) (*knowledgev1.Library, error) {
+func (s *KnowledgeService) CreateLibrary(ctx context.Context, req *knowledgev1.CreateLibraryRequest) (*knowledgev1.CreateLibraryResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -55,11 +54,11 @@ func (s *KnowledgeService) CreateLibrary(ctx context.Context, req *knowledgev1.C
 	if err != nil {
 		return nil, err
 	}
-	return toProtoLibrary(out), nil
+	return &knowledgev1.CreateLibraryResponse{Library: toProtoLibrary(out)}, nil
 }
 
 // GetLibrary 按 id 查询知识库。
-func (s *KnowledgeService) GetLibrary(ctx context.Context, req *knowledgev1.GetLibraryRequest) (*knowledgev1.Library, error) {
+func (s *KnowledgeService) GetLibrary(ctx context.Context, req *knowledgev1.GetLibraryRequest) (*knowledgev1.GetLibraryResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -68,11 +67,11 @@ func (s *KnowledgeService) GetLibrary(ctx context.Context, req *knowledgev1.GetL
 	if err != nil {
 		return nil, err
 	}
-	return toProtoLibrary(out), nil
+	return &knowledgev1.GetLibraryResponse{Library: toProtoLibrary(out)}, nil
 }
 
 // ListLibraries 按动态查询协议返回一页知识库。
-func (s *KnowledgeService) ListLibraries(ctx context.Context, req *knowledgev1.ListLibrariesRequest) (*knowledgev1.LibrarySet, error) {
+func (s *KnowledgeService) ListLibraries(ctx context.Context, req *knowledgev1.ListLibrariesRequest) (*knowledgev1.ListLibrariesResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -89,7 +88,7 @@ func (s *KnowledgeService) ListLibraries(ctx context.Context, req *knowledgev1.L
 	for _, l := range out.Items {
 		items = append(items, toProtoLibrary(l))
 	}
-	return &knowledgev1.LibrarySet{
+	return &knowledgev1.ListLibrariesResponse{
 		Items:      items,
 		Total:      out.Total,
 		HasMore:    out.HasMore,
@@ -99,7 +98,7 @@ func (s *KnowledgeService) ListLibraries(ctx context.Context, req *knowledgev1.L
 }
 
 // UpdateLibrary 覆盖知识库可变字段；status 必填。
-func (s *KnowledgeService) UpdateLibrary(ctx context.Context, req *knowledgev1.UpdateLibraryRequest) (*knowledgev1.Library, error) {
+func (s *KnowledgeService) UpdateLibrary(ctx context.Context, req *knowledgev1.UpdateLibraryRequest) (*knowledgev1.UpdateLibraryResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -124,11 +123,11 @@ func (s *KnowledgeService) UpdateLibrary(ctx context.Context, req *knowledgev1.U
 	if err != nil {
 		return nil, err
 	}
-	return toProtoLibrary(out), nil
+	return &knowledgev1.UpdateLibraryResponse{Library: toProtoLibrary(out)}, nil
 }
 
 // DeleteLibrary 软删除知识库。
-func (s *KnowledgeService) DeleteLibrary(ctx context.Context, req *knowledgev1.DeleteLibraryRequest) (*emptypb.Empty, error) {
+func (s *KnowledgeService) DeleteLibrary(ctx context.Context, req *knowledgev1.DeleteLibraryRequest) (*knowledgev1.DeleteLibraryResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -136,11 +135,11 @@ func (s *KnowledgeService) DeleteLibrary(ctx context.Context, req *knowledgev1.D
 	if err := s.uc.DeleteLibrary(ctx, auth, req.GetId()); err != nil {
 		return nil, err
 	}
-	return &emptypb.Empty{}, nil
+	return &knowledgev1.DeleteLibraryResponse{}, nil
 }
 
 // ListModelOptions 返回知识库可用的模型选项。
-func (s *KnowledgeService) ListModelOptions(ctx context.Context, req *knowledgev1.ListModelOptionsRequest) (*knowledgev1.ModelOptionSet, error) {
+func (s *KnowledgeService) ListModelOptions(ctx context.Context, req *knowledgev1.ListModelOptionsRequest) (*knowledgev1.ListModelOptionsResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -163,11 +162,11 @@ func (s *KnowledgeService) ListModelOptions(ctx context.Context, req *knowledgev
 			Platform:  m.Platform,
 		})
 	}
-	return &knowledgev1.ModelOptionSet{Items: items}, nil
+	return &knowledgev1.ListModelOptionsResponse{Items: items}, nil
 }
 
 // CreateDocument 创建条目并摄取。
-func (s *KnowledgeService) CreateDocument(ctx context.Context, req *knowledgev1.CreateDocumentRequest) (*knowledgev1.Document, error) {
+func (s *KnowledgeService) CreateDocument(ctx context.Context, req *knowledgev1.CreateDocumentRequest) (*knowledgev1.CreateDocumentResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -189,11 +188,11 @@ func (s *KnowledgeService) CreateDocument(ctx context.Context, req *knowledgev1.
 	if err != nil {
 		return nil, err
 	}
-	return toProtoDocument(out), nil
+	return &knowledgev1.CreateDocumentResponse{Document: toProtoDocument(out)}, nil
 }
 
 // ListDocumentChunks 返回条目的实际分片（按分片序，不分页）。
-func (s *KnowledgeService) ListDocumentChunks(ctx context.Context, req *knowledgev1.ListDocumentChunksRequest) (*knowledgev1.DocumentChunkSet, error) {
+func (s *KnowledgeService) ListDocumentChunks(ctx context.Context, req *knowledgev1.ListDocumentChunksRequest) (*knowledgev1.ListDocumentChunksResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -213,12 +212,12 @@ func (s *KnowledgeService) ListDocumentChunks(ctx context.Context, req *knowledg
 			ContextPrefix: c.ContextPrefix,
 		})
 	}
-	return &knowledgev1.DocumentChunkSet{Items: items, Total: int32(len(items))}, nil
+	return &knowledgev1.ListDocumentChunksResponse{Items: items, Total: int32(len(items))}, nil
 }
 
 // GetDocumentChunk 按切片 ID 反查分片原文与所属条目摘要（条目正文省略，
 // 避免大字段重复）。
-func (s *KnowledgeService) GetDocumentChunk(ctx context.Context, req *knowledgev1.GetDocumentChunkRequest) (*knowledgev1.DocumentChunkDetail, error) {
+func (s *KnowledgeService) GetDocumentChunk(ctx context.Context, req *knowledgev1.GetDocumentChunkRequest) (*knowledgev1.GetDocumentChunkResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -227,7 +226,7 @@ func (s *KnowledgeService) GetDocumentChunk(ctx context.Context, req *knowledgev
 	if err != nil {
 		return nil, documentChunksError(ctx, err)
 	}
-	return &knowledgev1.DocumentChunkDetail{
+	return &knowledgev1.GetDocumentChunkResponse{
 		Chunk: &knowledgev1.DocumentChunk{
 			Index:         int32(out.Chunk.Index),
 			ChunkId:       out.Chunk.ID,
@@ -258,7 +257,7 @@ func documentChunksError(ctx context.Context, err error) error {
 }
 
 // GetDocument 按 id 查询条目（含正文）。
-func (s *KnowledgeService) GetDocument(ctx context.Context, req *knowledgev1.GetDocumentRequest) (*knowledgev1.Document, error) {
+func (s *KnowledgeService) GetDocument(ctx context.Context, req *knowledgev1.GetDocumentRequest) (*knowledgev1.GetDocumentResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -267,11 +266,11 @@ func (s *KnowledgeService) GetDocument(ctx context.Context, req *knowledgev1.Get
 	if err != nil {
 		return nil, err
 	}
-	return toProtoDocument(out), nil
+	return &knowledgev1.GetDocumentResponse{Document: toProtoDocument(out)}, nil
 }
 
 // ListDocuments 按动态查询协议返回一页条目（不返回正文）。
-func (s *KnowledgeService) ListDocuments(ctx context.Context, req *knowledgev1.ListDocumentsRequest) (*knowledgev1.DocumentSet, error) {
+func (s *KnowledgeService) ListDocuments(ctx context.Context, req *knowledgev1.ListDocumentsRequest) (*knowledgev1.ListDocumentsResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -288,7 +287,7 @@ func (s *KnowledgeService) ListDocuments(ctx context.Context, req *knowledgev1.L
 	for _, d := range out.Items {
 		items = append(items, toProtoDocumentLite(d))
 	}
-	return &knowledgev1.DocumentSet{
+	return &knowledgev1.ListDocumentsResponse{
 		Items:      items,
 		Total:      out.Total,
 		HasMore:    out.HasMore,
@@ -298,7 +297,7 @@ func (s *KnowledgeService) ListDocuments(ctx context.Context, req *knowledgev1.L
 }
 
 // ListLibraryDocuments 固定分页列出库内条目（不返回正文）。
-func (s *KnowledgeService) ListLibraryDocuments(ctx context.Context, req *knowledgev1.ListLibraryDocumentsRequest) (*knowledgev1.DocumentSet, error) {
+func (s *KnowledgeService) ListLibraryDocuments(ctx context.Context, req *knowledgev1.ListLibraryDocumentsRequest) (*knowledgev1.ListLibraryDocumentsResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -314,7 +313,7 @@ func (s *KnowledgeService) ListLibraryDocuments(ctx context.Context, req *knowle
 		items = append(items, toProtoDocumentLite(d))
 	}
 	hasMore := int64(offset+int32(len(items))) < out.Total
-	return &knowledgev1.DocumentSet{
+	return &knowledgev1.ListLibraryDocumentsResponse{
 		Items:   items,
 		Total:   &out.Total,
 		HasMore: hasMore,
@@ -323,7 +322,7 @@ func (s *KnowledgeService) ListLibraryDocuments(ctx context.Context, req *knowle
 }
 
 // UpdateDocument 覆盖条目可变字段；正文变更时重新摄取。
-func (s *KnowledgeService) UpdateDocument(ctx context.Context, req *knowledgev1.UpdateDocumentRequest) (*knowledgev1.Document, error) {
+func (s *KnowledgeService) UpdateDocument(ctx context.Context, req *knowledgev1.UpdateDocumentRequest) (*knowledgev1.UpdateDocumentResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -346,11 +345,11 @@ func (s *KnowledgeService) UpdateDocument(ctx context.Context, req *knowledgev1.
 	if err != nil {
 		return nil, err
 	}
-	return toProtoDocument(out), nil
+	return &knowledgev1.UpdateDocumentResponse{Document: toProtoDocument(out)}, nil
 }
 
 // DeleteDocument 软删除条目并清理 chunk。
-func (s *KnowledgeService) DeleteDocument(ctx context.Context, req *knowledgev1.DeleteDocumentRequest) (*emptypb.Empty, error) {
+func (s *KnowledgeService) DeleteDocument(ctx context.Context, req *knowledgev1.DeleteDocumentRequest) (*knowledgev1.DeleteDocumentResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -358,11 +357,11 @@ func (s *KnowledgeService) DeleteDocument(ctx context.Context, req *knowledgev1.
 	if err := s.uc.DeleteDocument(ctx, auth, req.GetId()); err != nil {
 		return nil, err
 	}
-	return &emptypb.Empty{}, nil
+	return &knowledgev1.DeleteDocumentResponse{}, nil
 }
 
 // ReindexDocument 重建条目向量。
-func (s *KnowledgeService) ReindexDocument(ctx context.Context, req *knowledgev1.ReindexDocumentRequest) (*knowledgev1.Document, error) {
+func (s *KnowledgeService) ReindexDocument(ctx context.Context, req *knowledgev1.ReindexDocumentRequest) (*knowledgev1.ReindexDocumentResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -371,7 +370,7 @@ func (s *KnowledgeService) ReindexDocument(ctx context.Context, req *knowledgev1
 	if err != nil {
 		return nil, err
 	}
-	return toProtoDocument(out), nil
+	return &knowledgev1.ReindexDocumentResponse{Document: toProtoDocument(out)}, nil
 }
 
 // SearchDocuments 在调用方可见的知识库内做向量检索（可见库集合与检索条件
@@ -380,7 +379,7 @@ func (s *KnowledgeService) ReindexDocument(ctx context.Context, req *knowledgev1
 // 块——条目集合即命中切片集合（不含聚合进来的兄弟块），按分数降序稳定排
 // 序后逐条映射，形状与聚合前一致；条目集合受回包聚合的来源上限与 token
 // 预算约束，可能少于 top_k。
-func (s *KnowledgeService) SearchDocuments(ctx context.Context, req *knowledgev1.SearchDocumentsRequest) (*knowledgev1.SearchDocumentsReply, error) {
+func (s *KnowledgeService) SearchDocuments(ctx context.Context, req *knowledgev1.SearchDocumentsRequest) (*knowledgev1.SearchDocumentsResponse, error) {
 	if _, err := authOf(ctx); err != nil {
 		return nil, err
 	}
@@ -403,7 +402,7 @@ func (s *KnowledgeService) SearchDocuments(ctx context.Context, req *knowledgev1
 	items := make([]*knowledgev1.SearchHit, 0, len(hits))
 	for _, h := range hits {
 		items = append(items, &knowledgev1.SearchHit{
-			DocumentId: h.DocumentID,
+			ChunkId: h.DocumentID,
 			SourceId:   h.SourceID,
 			SourceName: h.SourceName,
 			Anchor:     h.Anchor,
@@ -411,7 +410,7 @@ func (s *KnowledgeService) SearchDocuments(ctx context.Context, req *knowledgev1
 			Content:    h.Content,
 		})
 	}
-	return &knowledgev1.SearchDocumentsReply{Items: items, Total: int32(len(items))}, nil
+	return &knowledgev1.SearchDocumentsResponse{Items: items, Total: int32(len(items))}, nil
 }
 
 // knowledgeSearchError 映射检索错误：已成型的领域错误（入参非法、身份

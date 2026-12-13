@@ -6,7 +6,6 @@ import (
 	orgv1 "grape/api/org/v1"
 	"grape/internal/biz"
 
-	"google.golang.org/protobuf/types/known/emptypb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -24,7 +23,7 @@ func NewDeptService(uc *biz.DeptUsecase) *DeptService {
 }
 
 // GetDeptTree 返回租户内全部部门的树形结构。
-func (s *DeptService) GetDeptTree(ctx context.Context, req *orgv1.GetDeptTreeRequest) (*orgv1.DeptTreeReply, error) {
+func (s *DeptService) GetDeptTree(ctx context.Context, req *orgv1.GetDeptTreeRequest) (*orgv1.GetDeptTreeResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -33,14 +32,14 @@ func (s *DeptService) GetDeptTree(ctx context.Context, req *orgv1.GetDeptTreeReq
 	if err != nil {
 		return nil, err
 	}
-	return &orgv1.DeptTreeReply{
+	return &orgv1.GetDeptTreeResponse{
 		Roots: toProtoDeptNodes(roots),
 		Total: int64(total),
 	}, nil
 }
 
 // CreateDept 创建部门。
-func (s *DeptService) CreateDept(ctx context.Context, req *orgv1.CreateDeptRequest) (*orgv1.Dept, error) {
+func (s *DeptService) CreateDept(ctx context.Context, req *orgv1.CreateDeptRequest) (*orgv1.CreateDeptResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -59,11 +58,11 @@ func (s *DeptService) CreateDept(ctx context.Context, req *orgv1.CreateDeptReque
 	if err != nil {
 		return nil, err
 	}
-	return toProtoDept(out), nil
+	return &orgv1.CreateDeptResponse{Dept: toProtoDept(out)}, nil
 }
 
 // GetDept 按 id 查询部门。
-func (s *DeptService) GetDept(ctx context.Context, req *orgv1.GetDeptRequest) (*orgv1.Dept, error) {
+func (s *DeptService) GetDept(ctx context.Context, req *orgv1.GetDeptRequest) (*orgv1.GetDeptResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -72,11 +71,11 @@ func (s *DeptService) GetDept(ctx context.Context, req *orgv1.GetDeptRequest) (*
 	if err != nil {
 		return nil, err
 	}
-	return toProtoDept(out), nil
+	return &orgv1.GetDeptResponse{Dept: toProtoDept(out)}, nil
 }
 
 // ListDepts 按动态查询协议返回一页部门；协议非法映射为 INVALID_ARGUMENT。
-func (s *DeptService) ListDepts(ctx context.Context, req *orgv1.ListDeptsRequest) (*orgv1.DeptSet, error) {
+func (s *DeptService) ListDepts(ctx context.Context, req *orgv1.ListDeptsRequest) (*orgv1.ListDeptsResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -93,7 +92,7 @@ func (s *DeptService) ListDepts(ctx context.Context, req *orgv1.ListDeptsRequest
 	for _, d := range out.Items {
 		items = append(items, toProtoDept(d))
 	}
-	return &orgv1.DeptSet{
+	return &orgv1.ListDeptsResponse{
 		Items:      items,
 		Total:      out.Total,
 		HasMore:    out.HasMore,
@@ -105,7 +104,7 @@ func (s *DeptService) ListDepts(ctx context.Context, req *orgv1.ListDeptsRequest
 // UpdateDept 覆盖可变字段（name、status、parent_id、owner_user_id、
 // owner_user_group_id）；status 必填（optional 传达禁用语义），parent_id
 // 未设置表示移为根部门，owner_user_group_id 未设置表示清空。
-func (s *DeptService) UpdateDept(ctx context.Context, req *orgv1.UpdateDeptRequest) (*orgv1.Dept, error) {
+func (s *DeptService) UpdateDept(ctx context.Context, req *orgv1.UpdateDeptRequest) (*orgv1.UpdateDeptResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -125,11 +124,11 @@ func (s *DeptService) UpdateDept(ctx context.Context, req *orgv1.UpdateDeptReque
 	if err != nil {
 		return nil, err
 	}
-	return toProtoDept(out), nil
+	return &orgv1.UpdateDeptResponse{Dept: toProtoDept(out)}, nil
 }
 
 // MoveDept 移动部门到新父级；parent_id 未设置表示移为根部门。
-func (s *DeptService) MoveDept(ctx context.Context, req *orgv1.MoveDeptRequest) (*orgv1.Dept, error) {
+func (s *DeptService) MoveDept(ctx context.Context, req *orgv1.MoveDeptRequest) (*orgv1.MoveDeptResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -138,11 +137,11 @@ func (s *DeptService) MoveDept(ctx context.Context, req *orgv1.MoveDeptRequest) 
 	if err != nil {
 		return nil, err
 	}
-	return toProtoDept(out), nil
+	return &orgv1.MoveDeptResponse{Dept: toProtoDept(out)}, nil
 }
 
 // DeleteDept 软删除部门。
-func (s *DeptService) DeleteDept(ctx context.Context, req *orgv1.DeleteDeptRequest) (*emptypb.Empty, error) {
+func (s *DeptService) DeleteDept(ctx context.Context, req *orgv1.DeleteDeptRequest) (*orgv1.DeleteDeptResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -150,7 +149,7 @@ func (s *DeptService) DeleteDept(ctx context.Context, req *orgv1.DeleteDeptReque
 	if err := s.uc.DeleteDept(ctx, auth, req.GetId()); err != nil {
 		return nil, err
 	}
-	return &emptypb.Empty{}, nil
+	return &orgv1.DeleteDeptResponse{}, nil
 }
 
 // toProtoDept 将领域模型转换为 DTO。

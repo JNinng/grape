@@ -4,7 +4,6 @@ package user.v1;
 
 import "google/api/annotations.proto";
 import "google/api/field_behavior.proto";
-import "google/protobuf/empty.proto";
 import "google/protobuf/timestamp.proto";
 import "query/v1/query.proto";
 
@@ -22,7 +21,7 @@ service UserService {
   // 请求携带的归属三元组经库内 fn_can_set_owner 校验（归属对象存在、
   // 启用且在操作者可见范围内），不通过返回 FORBIDDEN。
   // 租户内 name/email/phone 唯一，冲突返回 ALREADY_EXISTS。
-  rpc CreateUser (CreateUserRequest) returns (User) {
+  rpc CreateUser (CreateUserRequest) returns (CreateUserResponse) {
     option (google.api.http) = {
       post: "/v1/users/create"
       body: "*"
@@ -30,7 +29,7 @@ service UserService {
   }
 
   // GetUser 按 id 查询单个用户。数据范围不可见等同不存在。
-  rpc GetUser (GetUserRequest) returns (User) {
+  rpc GetUser (GetUserRequest) returns (GetUserResponse) {
     option (google.api.http) = {
       get: "/v1/users/{id}"
     };
@@ -38,7 +37,7 @@ service UserService {
 
   // ListUsers 按动态查询协议返回一页用户。过滤表达式非法、字段未知、
   // 操作符不允许、条件冲突、跨表游标均返回 INVALID_ARGUMENT。
-  rpc ListUsers (ListUsersRequest) returns (UserSet) {
+  rpc ListUsers (ListUsersRequest) returns (ListUsersResponse) {
     option (google.api.http) = {
       post: "/v1/users/list"
       body: "query"
@@ -47,7 +46,7 @@ service UserService {
 
   // UpdateUser 覆盖可变字段（name、nickname、email、phone、remark、
   // locale、status）。password、归属三元组与时间戳不由本接口写入。
-  rpc UpdateUser (UpdateUserRequest) returns (User) {
+  rpc UpdateUser (UpdateUserRequest) returns (UpdateUserResponse) {
     option (google.api.http) = {
       put: "/v1/users/update"
       body: "user"
@@ -56,7 +55,7 @@ service UserService {
 
   // SetUserPassword 设置新密码（服务端哈希后落库）。
   // 密码不出现在任何读接口的响应中。
-  rpc SetUserPassword (SetUserPasswordRequest) returns (google.protobuf.Empty) {
+  rpc SetUserPassword (SetUserPasswordRequest) returns (SetUserPasswordResponse) {
     option (google.api.http) = {
       post: "/v1/users/password"
       body: "*"
@@ -64,7 +63,7 @@ service UserService {
   }
 
   // DeleteUser 软删除用户（deleted_at 置位，租户内唯一键随之可复用）。
-  rpc DeleteUser (DeleteUserRequest) returns (google.protobuf.Empty) {
+  rpc DeleteUser (DeleteUserRequest) returns (DeleteUserResponse) {
     option (google.api.http) = {
       delete: "/v1/users/{id}"
     };
@@ -74,7 +73,7 @@ service UserService {
   // 不存在返回 NOT_FOUND），再经库内批量判定（fn_can_assign_role：角色
   // 可见性 + 目标部门范围 + 分配权限码），全部通过才写入映射；任一不通过
   // 整批拒绝（FORBIDDEN）。已拥有的角色跳过，返回实际新增条数。
-  rpc AssignRoles (AssignRolesRequest) returns (AssignRolesReply) {
+  rpc AssignRoles (AssignRolesRequest) returns (AssignRolesResponse) {
     option (google.api.http) = {
       post: "/v1/users/assign-roles"
       body: "*"
@@ -84,7 +83,7 @@ service UserService {
   // TransferUserOwner 修改用户的归属三元组，两头校验：该用户本身
   // 有权操作，且新归属的人/部门/组在可见范围内，否则 FORBIDDEN。
   // 归属字段传 null 表示清掉该归属。
-  rpc TransferUserOwner (TransferUserOwnerRequest) returns (User) {
+  rpc TransferUserOwner (TransferUserOwnerRequest) returns (TransferUserOwnerResponse) {
     option (google.api.http) = {
       post: "/v1/users/transfer-owner"
       body: "*"
@@ -95,7 +94,7 @@ service UserService {
   //（操作者按 fn_can_assign_role 判定：角色可见性 + 目标部门范围 +
   // 分配权限码）。分配不要求目标用户可见；目标不存在/软删返回
   // NOT_FOUND。
-  rpc ListAssignableRoles (ListAssignableRolesRequest) returns (query.v1.OptionSet) {
+  rpc ListAssignableRoles (ListAssignableRolesRequest) returns (ListAssignableRolesResponse) {
     option (google.api.http) = {
       post: "/v1/users/assignable-roles"
       body: "*"
@@ -105,7 +104,7 @@ service UserService {
   // ListUserRoles 返回目标用户当前可管理范围的角色集合（locked 角色
   // 只计数不暴露明细）与版本号；目标不存在/软删返回 NOT_FOUND
   //（分配读面不要求目标可见）。
-  rpc ListUserRoles (ListUserRolesRequest) returns (UserRoleSet) {
+  rpc ListUserRoles (ListUserRolesRequest) returns (ListUserRolesResponse) {
     option (google.api.http) = {
       get: "/v1/users/{user_id}/roles"
     };
@@ -116,7 +115,7 @@ service UserService {
   // 新增按 fn_can_assign_role 判定，移除按 fn_can_revoke_role 软删（放宽
   // 角色/目标状态校验）；任一拒绝、请求触及 locked 或版本不一致整批
   // 回滚。目标按 ID 定位（分配不要求目标可见），不存在返回 NOT_FOUND。
-  rpc SetUserRoles (SetUserRolesRequest) returns (UserRoleSet) {
+  rpc SetUserRoles (SetUserRolesRequest) returns (SetUserRolesResponse) {
     option (google.api.http) = {
       post: "/v1/users/set-roles"
       body: "*"
@@ -124,7 +123,7 @@ service UserService {
   }
 
   // ListOwnerUserOptions 返回归属用户候选（操作者可见范围内的活跃用户）。
-  rpc ListOwnerUserOptions (ListOwnerOptionsRequest) returns (query.v1.OptionSet) {
+  rpc ListOwnerUserOptions (ListOwnerUserOptionsRequest) returns (ListOwnerUserOptionsResponse) {
     option (google.api.http) = {
       post: "/v1/users/owner-user-options"
       body: "*"
@@ -132,7 +131,7 @@ service UserService {
   }
 
   // ListOwnerDeptOptions 返回归属部门候选（操作者可见范围内的活跃部门）。
-  rpc ListOwnerDeptOptions (ListOwnerOptionsRequest) returns (query.v1.OptionSet) {
+  rpc ListOwnerDeptOptions (ListOwnerDeptOptionsRequest) returns (ListOwnerDeptOptionsResponse) {
     option (google.api.http) = {
       post: "/v1/users/owner-dept-options"
       body: "*"
@@ -140,7 +139,7 @@ service UserService {
   }
 
   // ListOwnerGroupOptions 返回归属用户组候选（操作者可见范围内的活跃组）。
-  rpc ListOwnerGroupOptions (ListOwnerOptionsRequest) returns (query.v1.OptionSet) {
+  rpc ListOwnerGroupOptions (ListOwnerGroupOptionsRequest) returns (ListOwnerGroupOptionsResponse) {
     option (google.api.http) = {
       post: "/v1/users/owner-group-options"
       body: "*"
@@ -149,7 +148,7 @@ service UserService {
 
   // GetMyProfile 返回当前认证用户的个人资料。目标恒取认证身份，请求不
   // 携带定位参数，也不设功能权限码；只暴露个人中心可维护的字段。
-  rpc GetMyProfile (GetMyProfileRequest) returns (User) {
+  rpc GetMyProfile (GetMyProfileRequest) returns (GetMyProfileResponse) {
     option (google.api.http) = {
       get: "/v1/profile"
     };
@@ -157,7 +156,7 @@ service UserService {
 
   // UpdateMyProfile 覆盖当前认证用户的可编辑资料（昵称、邮箱、手机号、
   // 备注、语言）。用户名、状态、归属三元组与时间戳不由本接口写入。
-  rpc UpdateMyProfile (UpdateMyProfileRequest) returns (User) {
+  rpc UpdateMyProfile (UpdateMyProfileRequest) returns (UpdateMyProfileResponse) {
     option (google.api.http) = {
       put: "/v1/profile"
       body: "*"
@@ -166,7 +165,7 @@ service UserService {
 
   // ChangeMyPassword 校验当前口令后替换为新口令（服务端哈希后落库）。
   // 当前口令不匹配返回 INVALID_ARGUMENT，不触发会话失效。
-  rpc ChangeMyPassword (ChangeMyPasswordRequest) returns (google.protobuf.Empty) {
+  rpc ChangeMyPassword (ChangeMyPasswordRequest) returns (ChangeMyPasswordResponse) {
     option (google.api.http) = {
       post: "/v1/profile/password"
       body: "*"
@@ -214,8 +213,8 @@ message User {
   google.protobuf.Timestamp deleted_at = 16;
 }
 
-// UserSet 是 ListUsers 返回的分页集合。
-message UserSet {
+// ListUsersResponse 是 ListUsers 返回的分页集合。
+message ListUsersResponse {
   // 本页用户，顺序遵循查询中的 sort；零命中时键省略（空集合不输出），客户端按空数组处理。
   repeated User items = 1;
   // 匹配的总行数。include_total 设为 false 时不出现，JSON 响应中未设置时键省略。
@@ -226,6 +225,32 @@ message UserSet {
   string next_cursor = 4;
   // offset 模式下的当前页码；游标模式下为 0，JSON 响应中为 0 时键省略。
   int32 page = 5;
+}
+
+// CreateUserResponse 是 UserService.CreateUser 的输出。
+message CreateUserResponse {
+  // 创建后的用户。
+  User user = 1;
+}
+
+// GetUserResponse 是 UserService.GetUser 的输出。
+message GetUserResponse {
+  // 目标用户。
+  User user = 1;
+}
+
+// UpdateUserResponse 是 UserService.UpdateUser 的输出。
+message UpdateUserResponse {
+  // 更新后的用户。
+  User user = 1;
+}
+
+// SetUserPasswordResponse 是 UserService.SetUserPassword 的输出：无字段。
+message SetUserPasswordResponse {
+}
+
+// DeleteUserResponse 是 UserService.DeleteUser 的输出：无字段。
+message DeleteUserResponse {
 }
 
 // CreateUserRequest 是 UserService.CreateUser 的输入。
@@ -277,10 +302,30 @@ message AssignRolesRequest {
   repeated int64 role_ids = 2 [(google.api.field_behavior) = REQUIRED];
 }
 
-// AssignRolesReply 是 UserService.AssignRoles 的输出。
-message AssignRolesReply {
+// AssignRolesResponse 是 UserService.AssignRoles 的输出。
+message AssignRolesResponse {
   // 实际新增的映射条数（目标用户已拥有的角色跳过）。
   int64 added = 1;
+}
+
+// TransferUserOwnerResponse 是 UserService.TransferUserOwner 的输出。
+message TransferUserOwnerResponse {
+  // 归属变更后的用户。
+  User user = 1;
+}
+
+// ListAssignableRolesResponse 是 UserService.ListAssignableRoles 的输出：
+// 选项一页结果（items/has_more/page 与 query.v1.Option 协议同口径，total
+// v1 不返回，以 limit+1 判定 has_more）。
+message ListAssignableRolesResponse {
+  // 本页候选项；零命中时键省略（空集合不输出），客户端按空数组处理。
+  repeated query.v1.Option items = 1;
+  // 是否还有后续页。
+  bool has_more = 2;
+  // 匹配总数；v1 不使用。
+  optional int64 total = 3;
+  // 当前页码；服务端归一化后的值。
+  int32 page = 4;
 }
 
 // TransferUserOwnerRequest 是 UserService.TransferUserOwner 的输入。
@@ -319,20 +364,101 @@ message SetUserRolesRequest {
   string expected_version = 3 [(google.api.field_behavior) = REQUIRED];
 }
 
-// ListOwnerOptionsRequest 是归属候选三端点的输入。
-message ListOwnerOptionsRequest {
+// ListOwnerUserOptionsRequest 是 UserService.ListOwnerUserOptions 的输入。
+message ListOwnerUserOptionsRequest {
   // 关键字与分页。
   query.v1.OptionQuery query = 1;
 }
 
-// UserRoleSet 是 UserService.ListUserRoles / SetUserRoles 的输出。
-message UserRoleSet {
+// ListOwnerDeptOptionsRequest 是 UserService.ListOwnerDeptOptions 的输入。
+message ListOwnerDeptOptionsRequest {
+  // 关键字与分页。
+  query.v1.OptionQuery query = 1;
+}
+
+// ListOwnerGroupOptionsRequest 是 UserService.ListOwnerGroupOptions 的输入。
+message ListOwnerGroupOptionsRequest {
+  // 关键字与分页。
+  query.v1.OptionQuery query = 1;
+}
+
+// ListUserRolesResponse 是 UserService.ListUserRoles 的输出。
+message ListUserRolesResponse {
   // 当前可管理范围的角色（assigned=true）；按名称、ID 稳定排序。
   repeated query.v1.Option items = 1;
   // locked 角色数量（不在调用方管理范围的既有角色；不暴露明细）。
   int64 unmanaged_count = 2;
   // 含 user_id 与排序后可管理角色 ID 的 hash；提交 SetUserRoles 时原样回传。
   string version = 3;
+}
+
+// SetUserRolesResponse 是 UserService.SetUserRoles 的输出（设置后的最新
+// 集合与版本，供客户端就地刷新）。
+message SetUserRolesResponse {
+  // 当前可管理范围的角色（assigned=true）；按名称、ID 稳定排序。
+  repeated query.v1.Option items = 1;
+  // locked 角色数量（不在调用方管理范围的既有角色；不暴露明细）。
+  int64 unmanaged_count = 2;
+  // 含 user_id 与排序后可管理角色 ID 的 hash；提交 SetUserRoles 时原样回传。
+  string version = 3;
+}
+
+// ListOwnerUserOptionsResponse 是 UserService.ListOwnerUserOptions 的输出：
+// 选项一页结果（items/has_more/page 与 query.v1.Option 协议同口径，total
+// v1 不返回，以 limit+1 判定 has_more）。
+message ListOwnerUserOptionsResponse {
+  // 本页候选项；零命中时键省略（空集合不输出），客户端按空数组处理。
+  repeated query.v1.Option items = 1;
+  // 是否还有后续页。
+  bool has_more = 2;
+  // 匹配总数；v1 不使用。
+  optional int64 total = 3;
+  // 当前页码；服务端归一化后的值。
+  int32 page = 4;
+}
+
+// ListOwnerDeptOptionsResponse 是 UserService.ListOwnerDeptOptions 的输出：
+// 选项一页结果（items/has_more/page 与 query.v1.Option 协议同口径，total
+// v1 不返回，以 limit+1 判定 has_more）。
+message ListOwnerDeptOptionsResponse {
+  // 本页候选项；零命中时键省略（空集合不输出），客户端按空数组处理。
+  repeated query.v1.Option items = 1;
+  // 是否还有后续页。
+  bool has_more = 2;
+  // 匹配总数；v1 不使用。
+  optional int64 total = 3;
+  // 当前页码；服务端归一化后的值。
+  int32 page = 4;
+}
+
+// ListOwnerGroupOptionsResponse 是 UserService.ListOwnerGroupOptions 的输出：
+// 选项一页结果（items/has_more/page 与 query.v1.Option 协议同口径，total
+// v1 不返回，以 limit+1 判定 has_more）。
+message ListOwnerGroupOptionsResponse {
+  // 本页候选项；零命中时键省略（空集合不输出），客户端按空数组处理。
+  repeated query.v1.Option items = 1;
+  // 是否还有后续页。
+  bool has_more = 2;
+  // 匹配总数；v1 不使用。
+  optional int64 total = 3;
+  // 当前页码；服务端归一化后的值。
+  int32 page = 4;
+}
+
+// GetMyProfileResponse 是 UserService.GetMyProfile 的输出。
+message GetMyProfileResponse {
+  // 当前认证用户的个人资料。
+  User user = 1;
+}
+
+// UpdateMyProfileResponse 是 UserService.UpdateMyProfile 的输出。
+message UpdateMyProfileResponse {
+  // 更新后的个人资料。
+  User user = 1;
+}
+
+// ChangeMyPasswordResponse 是 UserService.ChangeMyPassword 的输出：无字段。
+message ChangeMyPasswordResponse {
 }
 
 // GetMyProfileRequest 是 UserService.GetMyProfile 的输入；目标恒取认证

@@ -28,7 +28,7 @@ func TestKnowledgeSearchRoute_without_permission_returns_403(t *testing.T) {
 	srv := newPermissionTestServer(t, repo, nil, nil)
 
 	rec := permRoutePostDo(t, srv, "/v1/knowledge/documents/search", "any-token")
-	if rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), "PERM_ACCESS_DENIED") {
+	if rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), "ERROR_REASON_PERM_ACCESS_DENIED") {
 		t.Fatalf("status = %d, want 403 PERM_ACCESS_DENIED\n%s", rec.Code, rec.Body.String())
 	}
 	if repo.hasPermCalls != 1 {
@@ -54,7 +54,7 @@ func TestKnowledgeChunksRoute_without_permission_returns_403(t *testing.T) {
 	srv := newPermissionTestServer(t, repo, nil, nil)
 
 	rec := agentDo(t, srv, http.MethodGet, "/v1/knowledge/documents/2/chunks", "any-token", "")
-	if rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), "PERM_ACCESS_DENIED") {
+	if rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), "ERROR_REASON_PERM_ACCESS_DENIED") {
 		t.Fatalf("status = %d, want 403 PERM_ACCESS_DENIED\n%s", rec.Code, rec.Body.String())
 	}
 	if repo.hasPermCalls != 1 {

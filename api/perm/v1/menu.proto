@@ -4,7 +4,6 @@ package perm.v1;
 
 import "google/api/annotations.proto";
 import "google/api/field_behavior.proto";
-import "google/protobuf/empty.proto";
 import "google/protobuf/timestamp.proto";
 
 option go_package = "grape/api/perm/v1;v1";
@@ -32,14 +31,14 @@ service MenuService {
   // GetMenuTree 返回当前租户内全部未删除菜单的树形结构：parent_id 为
   // 空的是根，子节点顺序与平铺列表一致（sort_order 升序，同序按 id
   // 升序）；父引用缺失的行按根挂载（防御性兜底）。total 为节点总数。
-  rpc GetMenuTree (GetMenuTreeRequest) returns (MenuTreeReply) {
+  rpc GetMenuTree (GetMenuTreeRequest) returns (GetMenuTreeResponse) {
     option (google.api.http) = {
       get: "/v1/menus/tree"
     };
   }
 
   // GetMenu 按 id 查询单个菜单。跨租户不可见等同不存在（NOT_FOUND）。
-  rpc GetMenu (GetMenuRequest) returns (Menu) {
+  rpc GetMenu (GetMenuRequest) returns (GetMenuResponse) {
     option (google.api.http) = {
       get: "/v1/menus/{id}"
     };
@@ -49,7 +48,7 @@ service MenuService {
   // 菜单不存在/已删除/跨租户返回 INVALID_ARGUMENT 且不写入；permission_code
   // 租户内未删除菜单间唯一，冲突返回 ALREADY_EXISTS。id、created_by/
   // updated_by 与时间戳在输入中被忽略。
-  rpc CreateMenuSuper (CreateMenuSuperRequest) returns (Menu) {
+  rpc CreateMenuSuper (CreateMenuSuperRequest) returns (CreateMenuSuperResponse) {
     option (google.api.http) = {
       post: "/v1/menus/create"
       body: "*"
@@ -60,7 +59,7 @@ service MenuService {
   // component、permission_expr、sort_order、remark）。permission_code、
   // menu_type 与 parent_id 是身份/类型/结构列，在输入中被忽略：
   // 结构变更走 MoveMenuSuper。目标不存在或跨租户返回 NOT_FOUND。
-  rpc UpdateMenuSuper (UpdateMenuSuperRequest) returns (Menu) {
+  rpc UpdateMenuSuper (UpdateMenuSuperRequest) returns (UpdateMenuSuperResponse) {
     option (google.api.http) = {
       put: "/v1/menus/update"
       body: "menu"
@@ -70,7 +69,7 @@ service MenuService {
   // MoveMenuSuper 移动菜单到新父级（parent_id 未设置表示移为根）。
   // 新父级不存在/已删除/跨租户返回 INVALID_ARGUMENT；移入自身子树
   //（成环）返回 INVALID_ARGUMENT 且不写入。目标不存在返回 NOT_FOUND。
-  rpc MoveMenuSuper (MoveMenuSuperRequest) returns (Menu) {
+  rpc MoveMenuSuper (MoveMenuSuperRequest) returns (MoveMenuSuperResponse) {
     option (google.api.http) = {
       put: "/v1/menus/move"
       body: "*"
@@ -80,7 +79,7 @@ service MenuService {
   // DeleteMenuSuper 软删除菜单（deleted_at 置位）。存在未删除直接子
   // 菜单返回 HAS_CHILDREN（自叶向根逐层删）；目标不存在或跨租户返回
   // NOT_FOUND。已授权该菜单的角色映射行物理残留，不再产生功能权限。
-  rpc DeleteMenuSuper (DeleteMenuSuperRequest) returns (google.protobuf.Empty) {
+  rpc DeleteMenuSuper (DeleteMenuSuperRequest) returns (DeleteMenuSuperResponse) {
     option (google.api.http) = {
       delete: "/v1/menus/{id}"
     };
@@ -138,13 +137,41 @@ message MenuTreeNode {
   repeated MenuTreeNode children = 2;
 }
 
-// MenuTreeReply 是 GetMenuTree 返回的树形集合。
-message MenuTreeReply {
+// GetMenuTreeResponse 是 GetMenuTree 返回的树形集合。
+message GetMenuTreeResponse {
   // 根节点集合（parent_id 为空的菜单，父引用缺失的行按根兜底挂载）；无根
   // 节点时键省略（空集合不输出），客户端按空数组处理。
   repeated MenuTreeNode roots = 1;
   // 树内节点总数（未删除菜单总数）。为零时 JSON 响应键省略。
   int64 total = 2;
+}
+
+// GetMenuResponse 是 MenuService.GetMenu 的输出。
+message GetMenuResponse {
+  // 目标菜单。
+  Menu menu = 1;
+}
+
+// CreateMenuSuperResponse 是 MenuService.CreateMenuSuper 的输出。
+message CreateMenuSuperResponse {
+  // 创建后的菜单。
+  Menu menu = 1;
+}
+
+// UpdateMenuSuperResponse 是 MenuService.UpdateMenuSuper 的输出。
+message UpdateMenuSuperResponse {
+  // 更新后的菜单。
+  Menu menu = 1;
+}
+
+// MoveMenuSuperResponse 是 MenuService.MoveMenuSuper 的输出。
+message MoveMenuSuperResponse {
+  // 移动后的菜单。
+  Menu menu = 1;
+}
+
+// DeleteMenuSuperResponse 是 MenuService.DeleteMenuSuper 的输出：无字段。
+message DeleteMenuSuperResponse {
 }
 
 // GetMenuTreeRequest 是 MenuService.GetMenuTree 的输入。

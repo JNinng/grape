@@ -496,7 +496,7 @@ function UserRolesDialog({ user, onClose }: { user: UserDTO; onClose: () => void
       toast.success(`用户 ${user.name} 的角色已更新（${Number(result.items.length)} 个可管理角色）`)
       onClose()
     } catch (err) {
-      if (err instanceof ApiError && err.reason === 'USER_ROLE_SET_CHANGED') {
+      if (err instanceof ApiError && err.reason === 'ERROR_REASON_USER_ROLE_SET_CHANGED') {
         setError('角色集合已被他人修改，已重新加载，请确认后再次提交')
         try {
           await reloadCurrent()

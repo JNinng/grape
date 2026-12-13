@@ -15,17 +15,17 @@ import (
 
 var (
 	// ErrUserNotFound 表示目标用户不存在（含数据范围不可见：不可见等同不存在）。
-	ErrUserNotFound = kratoserrors.NotFound(v1.ErrorReason_USER_NOT_FOUND.String(), "user not found")
+	ErrUserNotFound = kratoserrors.NotFound(v1.ErrorReason_ERROR_REASON_USER_NOT_FOUND.String(), "user not found")
 	// ErrUserInvalidArgument 表示用户请求参数非法。
-	ErrUserInvalidArgument = kratoserrors.BadRequest(v1.ErrorReason_USER_INVALID_ARGUMENT.String(), "invalid user argument")
+	ErrUserInvalidArgument = kratoserrors.BadRequest(v1.ErrorReason_ERROR_REASON_USER_INVALID_ARGUMENT.String(), "invalid user argument")
 	// ErrUserAlreadyExists 表示租户内 name/email/phone 唯一约束冲突。
-	ErrUserAlreadyExists = kratoserrors.Conflict(v1.ErrorReason_USER_ALREADY_EXISTS.String(), "user already exists")
+	ErrUserAlreadyExists = kratoserrors.Conflict(v1.ErrorReason_ERROR_REASON_USER_ALREADY_EXISTS.String(), "user already exists")
 	// ErrUserAccessDenied 表示写侧权限判定不通过（分配角色、归属转移的
 	// 新归属不可达）；数据范围不可见不走这里——那等同不存在。
-	ErrUserAccessDenied = kratoserrors.Forbidden(v1.ErrorReason_USER_ACCESS_DENIED.String(), "user access denied")
+	ErrUserAccessDenied = kratoserrors.Forbidden(v1.ErrorReason_ERROR_REASON_USER_ACCESS_DENIED.String(), "user access denied")
 	// ErrUserPasswordMismatch 表示个人中心改密时当前口令不匹配；返回
 	// 400 而非 401，避免已认证会话被前端按失效处理。
-	ErrUserPasswordMismatch = kratoserrors.BadRequest(v1.ErrorReason_USER_PASSWORD_MISMATCH.String(), "password mismatch")
+	ErrUserPasswordMismatch = kratoserrors.BadRequest(v1.ErrorReason_ERROR_REASON_USER_PASSWORD_MISMATCH.String(), "password mismatch")
 )
 
 // User 是用户领域模型。Password 仅在创建与改密路径携带：创建时为明文

@@ -9,7 +9,6 @@ package v1
 import (
 	context "context"
 	http "github.com/go-kratos/kratos/v3/transport/http"
-	emptypb "google.golang.org/protobuf/types/known/emptypb"
 )
 
 // This is a compile-time assertion to ensure that this generated file
@@ -34,46 +33,46 @@ type DictServiceHTTPServer interface {
 	// CreateDictData CreateDictData 创建字典数据。宿主字典类型必须存在且未删除，未知返回
 	// INVALID_ARGUMENT 且不写入；同类型下 value 唯一（未删除数据间），冲突
 	// 返回 ALREADY_EXISTS。value_type 限定 string/integer/boolean/float/json。
-	CreateDictData(context.Context, *CreateDictDataRequest) (*DictData, error)
+	CreateDictData(context.Context, *CreateDictDataRequest) (*CreateDictDataResponse, error)
 	// CreateDictType CreateDictType 创建字典类型。租户内 code 唯一（未删除类型间），冲突
 	// 返回 ALREADY_EXISTS。
-	CreateDictType(context.Context, *CreateDictTypeRequest) (*DictType, error)
+	CreateDictType(context.Context, *CreateDictTypeRequest) (*CreateDictTypeResponse, error)
 	// DeleteDictData DeleteDictData 软删除字典数据（deleted_at 置位）。目标不存在或跨租户
 	// 返回 NOT_FOUND；宿主类型不受影响。同类型下 value 唯一约束限定未删除
 	// 行间，软删后可复用。
-	DeleteDictData(context.Context, *DeleteDictDataRequest) (*emptypb.Empty, error)
+	DeleteDictData(context.Context, *DeleteDictDataRequest) (*DeleteDictDataResponse, error)
 	// DeleteDictType DeleteDictType 软删除字典类型（deleted_at 置位）。存在未删除字典数据
 	// 返回 HAS_DATA（先清空该类型下的数据）；目标不存在或跨租户返回
 	// NOT_FOUND。唯一约束限定未删除行间，软删后 code 可复用。
-	DeleteDictType(context.Context, *DeleteDictTypeRequest) (*emptypb.Empty, error)
+	DeleteDictType(context.Context, *DeleteDictTypeRequest) (*DeleteDictTypeResponse, error)
 	// GetDictData GetDictData 按 id 查询单个字典数据。跨租户不可见等同不存在
 	//（NOT_FOUND）。
-	GetDictData(context.Context, *GetDictDataRequest) (*DictData, error)
+	GetDictData(context.Context, *GetDictDataRequest) (*GetDictDataResponse, error)
 	// GetDictType GetDictType 按 id 查询单个字典类型。跨租户不可见等同不存在
 	//（NOT_FOUND）。
-	GetDictType(context.Context, *GetDictTypeRequest) (*DictType, error)
+	GetDictType(context.Context, *GetDictTypeRequest) (*GetDictTypeResponse, error)
 	// ListDictDatas ListDictDatas 按动态查询协议返回一页字典数据。协议错误返回
 	// INVALID_ARGUMENT。注意：整型过滤值是 JSON number，newID() 发号的主键
 	// 超出 JS 安全整数范围（2^53），按 dictTypeId 过滤大 id 宿主请改走
 	// ListDictTypeDatas（宿主 id 在路径参数，无数字精度问题）。
-	ListDictDatas(context.Context, *ListDictDatasRequest) (*DictDataSet, error)
+	ListDictDatas(context.Context, *ListDictDatasRequest) (*ListDictDatasResponse, error)
 	// ListDictTypeDatas ListDictTypeDatas 分页返回指定字典类型下的全部数据项（管理面子列表
 	// 专用端点，同用户组成员列表先例）：宿主类型 id 在路径参数、固定 offset
 	// 分页，按 sort_order 升序（同序按 id 升序）稳定排序，不接动态查询协议
 	//——动态协议的整型过滤值是 JSON number，对 newID() 发号的大 id 宿主有
 	// 精度限制。宿主不存在或跨租户返回 NOT_FOUND。
-	ListDictTypeDatas(context.Context, *ListDictTypeDatasRequest) (*DictDataSet, error)
+	ListDictTypeDatas(context.Context, *ListDictTypeDatasRequest) (*ListDictTypeDatasResponse, error)
 	// ListDictTypes ListDictTypes 按动态查询协议返回一页字典类型（供检索与分页表格）。
 	// 过滤表达式非法、字段未知、操作符不允许、条件冲突、跨表游标均返回
 	// INVALID_ARGUMENT。
-	ListDictTypes(context.Context, *ListDictTypesRequest) (*DictTypeSet, error)
+	ListDictTypes(context.Context, *ListDictTypesRequest) (*ListDictTypesResponse, error)
 	// UpdateDictData UpdateDictData 覆盖可变字段（label、status、sort_order、remark）。
 	// value/value_type 与宿主归属 dict_type_id 是身份/值语义/归属列，在输入
 	// 中被忽略。
-	UpdateDictData(context.Context, *UpdateDictDataRequest) (*DictData, error)
+	UpdateDictData(context.Context, *UpdateDictDataRequest) (*UpdateDictDataResponse, error)
 	// UpdateDictType UpdateDictType 覆盖可变字段（name、status、remark）。code 是身份列，
 	// 在输入中被忽略。
-	UpdateDictType(context.Context, *UpdateDictTypeRequest) (*DictType, error)
+	UpdateDictType(context.Context, *UpdateDictTypeRequest) (*UpdateDictTypeResponse, error)
 }
 
 func RegisterDictServiceHTTPServer(s *http.Server, srv DictServiceHTTPServer) {
@@ -105,7 +104,7 @@ func _DictService_CreateDictType0_HTTP_Handler(srv DictServiceHTTPServer) func(c
 		if err != nil {
 			return err
 		}
-		reply := out.(*DictType)
+		reply := out.(*CreateDictTypeResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -127,7 +126,7 @@ func _DictService_GetDictType0_HTTP_Handler(srv DictServiceHTTPServer) func(ctx 
 		if err != nil {
 			return err
 		}
-		reply := out.(*DictType)
+		reply := out.(*GetDictTypeResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -149,7 +148,7 @@ func _DictService_ListDictTypes0_HTTP_Handler(srv DictServiceHTTPServer) func(ct
 		if err != nil {
 			return err
 		}
-		reply := out.(*DictTypeSet)
+		reply := out.(*ListDictTypesResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -171,7 +170,7 @@ func _DictService_UpdateDictType0_HTTP_Handler(srv DictServiceHTTPServer) func(c
 		if err != nil {
 			return err
 		}
-		reply := out.(*DictType)
+		reply := out.(*UpdateDictTypeResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -193,7 +192,7 @@ func _DictService_DeleteDictType0_HTTP_Handler(srv DictServiceHTTPServer) func(c
 		if err != nil {
 			return err
 		}
-		reply := out.(*emptypb.Empty)
+		reply := out.(*DeleteDictTypeResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -212,7 +211,7 @@ func _DictService_CreateDictData0_HTTP_Handler(srv DictServiceHTTPServer) func(c
 		if err != nil {
 			return err
 		}
-		reply := out.(*DictData)
+		reply := out.(*CreateDictDataResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -234,7 +233,7 @@ func _DictService_GetDictData0_HTTP_Handler(srv DictServiceHTTPServer) func(ctx 
 		if err != nil {
 			return err
 		}
-		reply := out.(*DictData)
+		reply := out.(*GetDictDataResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -256,7 +255,7 @@ func _DictService_ListDictDatas0_HTTP_Handler(srv DictServiceHTTPServer) func(ct
 		if err != nil {
 			return err
 		}
-		reply := out.(*DictDataSet)
+		reply := out.(*ListDictDatasResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -278,7 +277,7 @@ func _DictService_ListDictTypeDatas0_HTTP_Handler(srv DictServiceHTTPServer) fun
 		if err != nil {
 			return err
 		}
-		reply := out.(*DictDataSet)
+		reply := out.(*ListDictTypeDatasResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -300,7 +299,7 @@ func _DictService_UpdateDictData0_HTTP_Handler(srv DictServiceHTTPServer) func(c
 		if err != nil {
 			return err
 		}
-		reply := out.(*DictData)
+		reply := out.(*UpdateDictDataResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -322,7 +321,7 @@ func _DictService_DeleteDictData0_HTTP_Handler(srv DictServiceHTTPServer) func(c
 		if err != nil {
 			return err
 		}
-		reply := out.(*emptypb.Empty)
+		reply := out.(*DeleteDictDataResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -331,46 +330,46 @@ type DictServiceHTTPClient interface {
 	// CreateDictData CreateDictData 创建字典数据。宿主字典类型必须存在且未删除，未知返回
 	// INVALID_ARGUMENT 且不写入；同类型下 value 唯一（未删除数据间），冲突
 	// 返回 ALREADY_EXISTS。value_type 限定 string/integer/boolean/float/json。
-	CreateDictData(ctx context.Context, req *CreateDictDataRequest, opts ...http.CallOption) (rsp *DictData, err error)
+	CreateDictData(ctx context.Context, req *CreateDictDataRequest, opts ...http.CallOption) (rsp *CreateDictDataResponse, err error)
 	// CreateDictType CreateDictType 创建字典类型。租户内 code 唯一（未删除类型间），冲突
 	// 返回 ALREADY_EXISTS。
-	CreateDictType(ctx context.Context, req *CreateDictTypeRequest, opts ...http.CallOption) (rsp *DictType, err error)
+	CreateDictType(ctx context.Context, req *CreateDictTypeRequest, opts ...http.CallOption) (rsp *CreateDictTypeResponse, err error)
 	// DeleteDictData DeleteDictData 软删除字典数据（deleted_at 置位）。目标不存在或跨租户
 	// 返回 NOT_FOUND；宿主类型不受影响。同类型下 value 唯一约束限定未删除
 	// 行间，软删后可复用。
-	DeleteDictData(ctx context.Context, req *DeleteDictDataRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
+	DeleteDictData(ctx context.Context, req *DeleteDictDataRequest, opts ...http.CallOption) (rsp *DeleteDictDataResponse, err error)
 	// DeleteDictType DeleteDictType 软删除字典类型（deleted_at 置位）。存在未删除字典数据
 	// 返回 HAS_DATA（先清空该类型下的数据）；目标不存在或跨租户返回
 	// NOT_FOUND。唯一约束限定未删除行间，软删后 code 可复用。
-	DeleteDictType(ctx context.Context, req *DeleteDictTypeRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
+	DeleteDictType(ctx context.Context, req *DeleteDictTypeRequest, opts ...http.CallOption) (rsp *DeleteDictTypeResponse, err error)
 	// GetDictData GetDictData 按 id 查询单个字典数据。跨租户不可见等同不存在
 	//（NOT_FOUND）。
-	GetDictData(ctx context.Context, req *GetDictDataRequest, opts ...http.CallOption) (rsp *DictData, err error)
+	GetDictData(ctx context.Context, req *GetDictDataRequest, opts ...http.CallOption) (rsp *GetDictDataResponse, err error)
 	// GetDictType GetDictType 按 id 查询单个字典类型。跨租户不可见等同不存在
 	//（NOT_FOUND）。
-	GetDictType(ctx context.Context, req *GetDictTypeRequest, opts ...http.CallOption) (rsp *DictType, err error)
+	GetDictType(ctx context.Context, req *GetDictTypeRequest, opts ...http.CallOption) (rsp *GetDictTypeResponse, err error)
 	// ListDictDatas ListDictDatas 按动态查询协议返回一页字典数据。协议错误返回
 	// INVALID_ARGUMENT。注意：整型过滤值是 JSON number，newID() 发号的主键
 	// 超出 JS 安全整数范围（2^53），按 dictTypeId 过滤大 id 宿主请改走
 	// ListDictTypeDatas（宿主 id 在路径参数，无数字精度问题）。
-	ListDictDatas(ctx context.Context, req *ListDictDatasRequest, opts ...http.CallOption) (rsp *DictDataSet, err error)
+	ListDictDatas(ctx context.Context, req *ListDictDatasRequest, opts ...http.CallOption) (rsp *ListDictDatasResponse, err error)
 	// ListDictTypeDatas ListDictTypeDatas 分页返回指定字典类型下的全部数据项（管理面子列表
 	// 专用端点，同用户组成员列表先例）：宿主类型 id 在路径参数、固定 offset
 	// 分页，按 sort_order 升序（同序按 id 升序）稳定排序，不接动态查询协议
 	//——动态协议的整型过滤值是 JSON number，对 newID() 发号的大 id 宿主有
 	// 精度限制。宿主不存在或跨租户返回 NOT_FOUND。
-	ListDictTypeDatas(ctx context.Context, req *ListDictTypeDatasRequest, opts ...http.CallOption) (rsp *DictDataSet, err error)
+	ListDictTypeDatas(ctx context.Context, req *ListDictTypeDatasRequest, opts ...http.CallOption) (rsp *ListDictTypeDatasResponse, err error)
 	// ListDictTypes ListDictTypes 按动态查询协议返回一页字典类型（供检索与分页表格）。
 	// 过滤表达式非法、字段未知、操作符不允许、条件冲突、跨表游标均返回
 	// INVALID_ARGUMENT。
-	ListDictTypes(ctx context.Context, req *ListDictTypesRequest, opts ...http.CallOption) (rsp *DictTypeSet, err error)
+	ListDictTypes(ctx context.Context, req *ListDictTypesRequest, opts ...http.CallOption) (rsp *ListDictTypesResponse, err error)
 	// UpdateDictData UpdateDictData 覆盖可变字段（label、status、sort_order、remark）。
 	// value/value_type 与宿主归属 dict_type_id 是身份/值语义/归属列，在输入
 	// 中被忽略。
-	UpdateDictData(ctx context.Context, req *UpdateDictDataRequest, opts ...http.CallOption) (rsp *DictData, err error)
+	UpdateDictData(ctx context.Context, req *UpdateDictDataRequest, opts ...http.CallOption) (rsp *UpdateDictDataResponse, err error)
 	// UpdateDictType UpdateDictType 覆盖可变字段（name、status、remark）。code 是身份列，
 	// 在输入中被忽略。
-	UpdateDictType(ctx context.Context, req *UpdateDictTypeRequest, opts ...http.CallOption) (rsp *DictType, err error)
+	UpdateDictType(ctx context.Context, req *UpdateDictTypeRequest, opts ...http.CallOption) (rsp *UpdateDictTypeResponse, err error)
 }
 
 type DictServiceHTTPClientImpl struct {
@@ -384,8 +383,8 @@ func NewDictServiceHTTPClient(client *http.Client) DictServiceHTTPClient {
 // CreateDictData CreateDictData 创建字典数据。宿主字典类型必须存在且未删除，未知返回
 // INVALID_ARGUMENT 且不写入；同类型下 value 唯一（未删除数据间），冲突
 // 返回 ALREADY_EXISTS。value_type 限定 string/integer/boolean/float/json。
-func (c *DictServiceHTTPClientImpl) CreateDictData(ctx context.Context, in *CreateDictDataRequest, opts ...http.CallOption) (*DictData, error) {
-	var out DictData
+func (c *DictServiceHTTPClientImpl) CreateDictData(ctx context.Context, in *CreateDictDataRequest, opts ...http.CallOption) (*CreateDictDataResponse, error) {
+	var out CreateDictDataResponse
 	pattern := "/v1/dict-data/create"
 	path := http.BuildPath(pattern, in)
 	opts = append([]http.CallOption{
@@ -403,8 +402,8 @@ func (c *DictServiceHTTPClientImpl) CreateDictData(ctx context.Context, in *Crea
 
 // CreateDictType CreateDictType 创建字典类型。租户内 code 唯一（未删除类型间），冲突
 // 返回 ALREADY_EXISTS。
-func (c *DictServiceHTTPClientImpl) CreateDictType(ctx context.Context, in *CreateDictTypeRequest, opts ...http.CallOption) (*DictType, error) {
-	var out DictType
+func (c *DictServiceHTTPClientImpl) CreateDictType(ctx context.Context, in *CreateDictTypeRequest, opts ...http.CallOption) (*CreateDictTypeResponse, error) {
+	var out CreateDictTypeResponse
 	pattern := "/v1/dict-types/create"
 	path := http.BuildPath(pattern, in)
 	opts = append([]http.CallOption{
@@ -423,8 +422,8 @@ func (c *DictServiceHTTPClientImpl) CreateDictType(ctx context.Context, in *Crea
 // DeleteDictData DeleteDictData 软删除字典数据（deleted_at 置位）。目标不存在或跨租户
 // 返回 NOT_FOUND；宿主类型不受影响。同类型下 value 唯一约束限定未删除
 // 行间，软删后可复用。
-func (c *DictServiceHTTPClientImpl) DeleteDictData(ctx context.Context, in *DeleteDictDataRequest, opts ...http.CallOption) (*emptypb.Empty, error) {
-	var out emptypb.Empty
+func (c *DictServiceHTTPClientImpl) DeleteDictData(ctx context.Context, in *DeleteDictDataRequest, opts ...http.CallOption) (*DeleteDictDataResponse, error) {
+	var out DeleteDictDataResponse
 	pattern := "/v1/dict-data/{id}"
 	path := http.BuildPath(pattern, in, http.WithQueryParams())
 	opts = append([]http.CallOption{
@@ -442,8 +441,8 @@ func (c *DictServiceHTTPClientImpl) DeleteDictData(ctx context.Context, in *Dele
 // DeleteDictType DeleteDictType 软删除字典类型（deleted_at 置位）。存在未删除字典数据
 // 返回 HAS_DATA（先清空该类型下的数据）；目标不存在或跨租户返回
 // NOT_FOUND。唯一约束限定未删除行间，软删后 code 可复用。
-func (c *DictServiceHTTPClientImpl) DeleteDictType(ctx context.Context, in *DeleteDictTypeRequest, opts ...http.CallOption) (*emptypb.Empty, error) {
-	var out emptypb.Empty
+func (c *DictServiceHTTPClientImpl) DeleteDictType(ctx context.Context, in *DeleteDictTypeRequest, opts ...http.CallOption) (*DeleteDictTypeResponse, error) {
+	var out DeleteDictTypeResponse
 	pattern := "/v1/dict-types/{id}"
 	path := http.BuildPath(pattern, in, http.WithQueryParams())
 	opts = append([]http.CallOption{
@@ -460,8 +459,8 @@ func (c *DictServiceHTTPClientImpl) DeleteDictType(ctx context.Context, in *Dele
 
 // GetDictData GetDictData 按 id 查询单个字典数据。跨租户不可见等同不存在
 //（NOT_FOUND）。
-func (c *DictServiceHTTPClientImpl) GetDictData(ctx context.Context, in *GetDictDataRequest, opts ...http.CallOption) (*DictData, error) {
-	var out DictData
+func (c *DictServiceHTTPClientImpl) GetDictData(ctx context.Context, in *GetDictDataRequest, opts ...http.CallOption) (*GetDictDataResponse, error) {
+	var out GetDictDataResponse
 	pattern := "/v1/dict-data/{id}"
 	path := http.BuildPath(pattern, in, http.WithQueryParams())
 	opts = append([]http.CallOption{
@@ -478,8 +477,8 @@ func (c *DictServiceHTTPClientImpl) GetDictData(ctx context.Context, in *GetDict
 
 // GetDictType GetDictType 按 id 查询单个字典类型。跨租户不可见等同不存在
 //（NOT_FOUND）。
-func (c *DictServiceHTTPClientImpl) GetDictType(ctx context.Context, in *GetDictTypeRequest, opts ...http.CallOption) (*DictType, error) {
-	var out DictType
+func (c *DictServiceHTTPClientImpl) GetDictType(ctx context.Context, in *GetDictTypeRequest, opts ...http.CallOption) (*GetDictTypeResponse, error) {
+	var out GetDictTypeResponse
 	pattern := "/v1/dict-types/{id}"
 	path := http.BuildPath(pattern, in, http.WithQueryParams())
 	opts = append([]http.CallOption{
@@ -498,8 +497,8 @@ func (c *DictServiceHTTPClientImpl) GetDictType(ctx context.Context, in *GetDict
 // INVALID_ARGUMENT。注意：整型过滤值是 JSON number，newID() 发号的主键
 // 超出 JS 安全整数范围（2^53），按 dictTypeId 过滤大 id 宿主请改走
 // ListDictTypeDatas（宿主 id 在路径参数，无数字精度问题）。
-func (c *DictServiceHTTPClientImpl) ListDictDatas(ctx context.Context, in *ListDictDatasRequest, opts ...http.CallOption) (*DictDataSet, error) {
-	var out DictDataSet
+func (c *DictServiceHTTPClientImpl) ListDictDatas(ctx context.Context, in *ListDictDatasRequest, opts ...http.CallOption) (*ListDictDatasResponse, error) {
+	var out ListDictDatasResponse
 	pattern := "/v1/dict-data/list"
 	path := http.BuildPath(pattern, in, http.WithQueryParams(), http.WithOmitFields("query"))
 	opts = append([]http.CallOption{
@@ -520,8 +519,8 @@ func (c *DictServiceHTTPClientImpl) ListDictDatas(ctx context.Context, in *ListD
 // 分页，按 sort_order 升序（同序按 id 升序）稳定排序，不接动态查询协议
 //——动态协议的整型过滤值是 JSON number，对 newID() 发号的大 id 宿主有
 // 精度限制。宿主不存在或跨租户返回 NOT_FOUND。
-func (c *DictServiceHTTPClientImpl) ListDictTypeDatas(ctx context.Context, in *ListDictTypeDatasRequest, opts ...http.CallOption) (*DictDataSet, error) {
-	var out DictDataSet
+func (c *DictServiceHTTPClientImpl) ListDictTypeDatas(ctx context.Context, in *ListDictTypeDatasRequest, opts ...http.CallOption) (*ListDictTypeDatasResponse, error) {
+	var out ListDictTypeDatasResponse
 	pattern := "/v1/dict-types/{id}/data"
 	path := http.BuildPath(pattern, in, http.WithQueryParams())
 	opts = append([]http.CallOption{
@@ -539,8 +538,8 @@ func (c *DictServiceHTTPClientImpl) ListDictTypeDatas(ctx context.Context, in *L
 // ListDictTypes ListDictTypes 按动态查询协议返回一页字典类型（供检索与分页表格）。
 // 过滤表达式非法、字段未知、操作符不允许、条件冲突、跨表游标均返回
 // INVALID_ARGUMENT。
-func (c *DictServiceHTTPClientImpl) ListDictTypes(ctx context.Context, in *ListDictTypesRequest, opts ...http.CallOption) (*DictTypeSet, error) {
-	var out DictTypeSet
+func (c *DictServiceHTTPClientImpl) ListDictTypes(ctx context.Context, in *ListDictTypesRequest, opts ...http.CallOption) (*ListDictTypesResponse, error) {
+	var out ListDictTypesResponse
 	pattern := "/v1/dict-types/list"
 	path := http.BuildPath(pattern, in, http.WithQueryParams(), http.WithOmitFields("query"))
 	opts = append([]http.CallOption{
@@ -559,8 +558,8 @@ func (c *DictServiceHTTPClientImpl) ListDictTypes(ctx context.Context, in *ListD
 // UpdateDictData UpdateDictData 覆盖可变字段（label、status、sort_order、remark）。
 // value/value_type 与宿主归属 dict_type_id 是身份/值语义/归属列，在输入
 // 中被忽略。
-func (c *DictServiceHTTPClientImpl) UpdateDictData(ctx context.Context, in *UpdateDictDataRequest, opts ...http.CallOption) (*DictData, error) {
-	var out DictData
+func (c *DictServiceHTTPClientImpl) UpdateDictData(ctx context.Context, in *UpdateDictDataRequest, opts ...http.CallOption) (*UpdateDictDataResponse, error) {
+	var out UpdateDictDataResponse
 	pattern := "/v1/dict-data/update"
 	path := http.BuildPath(pattern, in, http.WithQueryParams(), http.WithOmitFields("dictData"))
 	opts = append([]http.CallOption{
@@ -578,8 +577,8 @@ func (c *DictServiceHTTPClientImpl) UpdateDictData(ctx context.Context, in *Upda
 
 // UpdateDictType UpdateDictType 覆盖可变字段（name、status、remark）。code 是身份列，
 // 在输入中被忽略。
-func (c *DictServiceHTTPClientImpl) UpdateDictType(ctx context.Context, in *UpdateDictTypeRequest, opts ...http.CallOption) (*DictType, error) {
-	var out DictType
+func (c *DictServiceHTTPClientImpl) UpdateDictType(ctx context.Context, in *UpdateDictTypeRequest, opts ...http.CallOption) (*UpdateDictTypeResponse, error) {
+	var out UpdateDictTypeResponse
 	pattern := "/v1/dict-types/update"
 	path := http.BuildPath(pattern, in, http.WithQueryParams(), http.WithOmitFields("dictType"))
 	opts = append([]http.CallOption{

@@ -13,15 +13,15 @@ import (
 
 var (
 	// ErrMenuNotFound 表示目标菜单不存在（含跨租户不可见与软删后不可见）。
-	ErrMenuNotFound = kratoserrors.NotFound(v1.ErrorReason_MENU_NOT_FOUND.String(), "menu not found")
+	ErrMenuNotFound = kratoserrors.NotFound(v1.ErrorReason_ERROR_REASON_MENU_NOT_FOUND.String(), "menu not found")
 	// ErrMenuInvalidArgument 表示菜单请求参数非法（名称/权限码缺失或超长、
 	// 菜单类型越界、父级引用无效、移入自身子树等）。
-	ErrMenuInvalidArgument = kratoserrors.BadRequest(v1.ErrorReason_MENU_INVALID_ARGUMENT.String(), "invalid menu argument")
+	ErrMenuInvalidArgument = kratoserrors.BadRequest(v1.ErrorReason_ERROR_REASON_MENU_INVALID_ARGUMENT.String(), "invalid menu argument")
 	// ErrMenuAlreadyExists 表示租户内权限编码唯一约束冲突（未删除菜单间）。
-	ErrMenuAlreadyExists = kratoserrors.Conflict(v1.ErrorReason_MENU_ALREADY_EXISTS.String(), "menu already exists")
+	ErrMenuAlreadyExists = kratoserrors.Conflict(v1.ErrorReason_ERROR_REASON_MENU_ALREADY_EXISTS.String(), "menu already exists")
 	// ErrMenuHasChildren 表示菜单存在未删除的直接子菜单，禁止删除
 	//（需自叶向根逐层删）。
-	ErrMenuHasChildren = kratoserrors.Conflict(v1.ErrorReason_MENU_HAS_CHILDREN.String(), "menu has active children")
+	ErrMenuHasChildren = kratoserrors.Conflict(v1.ErrorReason_ERROR_REASON_MENU_HAS_CHILDREN.String(), "menu has active children")
 )
 
 // 菜单数据状态：-1 只是创建入参的「未指定」哨兵（optional int32 的缺失

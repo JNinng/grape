@@ -152,19 +152,19 @@ describe('authFetch 401 state machine', () => {
 
 describe('toApiError', () => {
   it('prefers_the_message_and_keeps_the_reason_code', async () => {
-    const err = await toApiError(jsonResponse(409, { reason: 'CONFIG_ALREADY_EXISTS', message: 'config already exists' }))
+    const err = await toApiError(jsonResponse(409, { reason: 'ERROR_REASON_CONFIG_ALREADY_EXISTS', message: 'config already exists' }))
 
     expect(err).toBeInstanceOf(ApiError)
     expect(err.message).toBe('config already exists')
-    expect(err.reason).toBe('CONFIG_ALREADY_EXISTS')
+    expect(err.reason).toBe('ERROR_REASON_CONFIG_ALREADY_EXISTS')
   })
 
   it('falls_back_to_the_reason_code_when_the_body_has_no_message', async () => {
-    const err = await toApiError(jsonResponse(409, { reason: 'CONFIG_ALREADY_EXISTS' }))
+    const err = await toApiError(jsonResponse(409, { reason: 'ERROR_REASON_CONFIG_ALREADY_EXISTS' }))
 
     expect(err).toBeInstanceOf(ApiError)
-    expect(err.message).toBe('CONFIG_ALREADY_EXISTS')
-    expect(err.reason).toBe('CONFIG_ALREADY_EXISTS')
+    expect(err.message).toBe('ERROR_REASON_CONFIG_ALREADY_EXISTS')
+    expect(err.reason).toBe('ERROR_REASON_CONFIG_ALREADY_EXISTS')
   })
 
   it('keeps_the_status_text_and_leaves_the_reason_unset_for_non_json_bodies', async () => {

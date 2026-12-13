@@ -15,11 +15,11 @@ import (
 var (
 	// ErrModelNotFound 表示目标模型不存在（含跨租户不可见与平台行对租户
 	// 不可写：两者都不区分，不泄露存在性）。
-	ErrModelNotFound = kratoserrors.NotFound(modelv1.ErrorReason_MODEL_NOT_FOUND.String(), "model not found")
+	ErrModelNotFound = kratoserrors.NotFound(modelv1.ErrorReason_ERROR_REASON_MODEL_NOT_FOUND.String(), "model not found")
 	// ErrModelInvalidArgument 表示模型请求参数非法。
-	ErrModelInvalidArgument = kratoserrors.BadRequest(modelv1.ErrorReason_MODEL_INVALID_ARGUMENT.String(), "invalid model argument")
+	ErrModelInvalidArgument = kratoserrors.BadRequest(modelv1.ErrorReason_ERROR_REASON_MODEL_INVALID_ARGUMENT.String(), "invalid model argument")
 	// ErrModelAlreadyExists 表示租户/平台内未删除行间 model_key 唯一冲突。
-	ErrModelAlreadyExists = kratoserrors.Conflict(modelv1.ErrorReason_MODEL_ALREADY_EXISTS.String(), "model already exists")
+	ErrModelAlreadyExists = kratoserrors.Conflict(modelv1.ErrorReason_ERROR_REASON_MODEL_ALREADY_EXISTS.String(), "model already exists")
 )
 
 // modelKeyPattern 是模型键白名单：与 conf.vectorSpaceKeyPattern 一致

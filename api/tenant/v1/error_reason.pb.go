@@ -27,33 +27,33 @@ type ErrorReason int32
 
 const (
 	// 缺省值，不使用。
-	ErrorReason_TENANT_UNSPECIFIED ErrorReason = 0
+	ErrorReason_ERROR_REASON_TENANT_UNSPECIFIED ErrorReason = 0
 	// 目标租户不存在（含已软删与调用方租户树外不可见）。
-	ErrorReason_TENANT_NOT_FOUND ErrorReason = 1
+	ErrorReason_ERROR_REASON_TENANT_NOT_FOUND ErrorReason = 1
 	// 租户请求参数非法（必填缺失、列宽超限、locale 形态、父级引用无效、
 	// max_user_count 取值、操作自身租户等）。
-	ErrorReason_TENANT_INVALID_ARGUMENT ErrorReason = 2
+	ErrorReason_ERROR_REASON_TENANT_INVALID_ARGUMENT ErrorReason = 2
 	// 唯一约束冲突（未删除租户间 code 或 name 已被占用）。
-	ErrorReason_TENANT_ALREADY_EXISTS ErrorReason = 3
+	ErrorReason_ERROR_REASON_TENANT_ALREADY_EXISTS ErrorReason = 3
 	// 租户存在未删除的直接子租户，禁止删除（需自叶向根逐层删）。
-	ErrorReason_TENANT_HAS_CHILDREN ErrorReason = 4
+	ErrorReason_ERROR_REASON_TENANT_HAS_CHILDREN ErrorReason = 4
 )
 
 // Enum value maps for ErrorReason.
 var (
 	ErrorReason_name = map[int32]string{
-		0: "TENANT_UNSPECIFIED",
-		1: "TENANT_NOT_FOUND",
-		2: "TENANT_INVALID_ARGUMENT",
-		3: "TENANT_ALREADY_EXISTS",
-		4: "TENANT_HAS_CHILDREN",
+		0: "ERROR_REASON_TENANT_UNSPECIFIED",
+		1: "ERROR_REASON_TENANT_NOT_FOUND",
+		2: "ERROR_REASON_TENANT_INVALID_ARGUMENT",
+		3: "ERROR_REASON_TENANT_ALREADY_EXISTS",
+		4: "ERROR_REASON_TENANT_HAS_CHILDREN",
 	}
 	ErrorReason_value = map[string]int32{
-		"TENANT_UNSPECIFIED":      0,
-		"TENANT_NOT_FOUND":        1,
-		"TENANT_INVALID_ARGUMENT": 2,
-		"TENANT_ALREADY_EXISTS":   3,
-		"TENANT_HAS_CHILDREN":     4,
+		"ERROR_REASON_TENANT_UNSPECIFIED":      0,
+		"ERROR_REASON_TENANT_NOT_FOUND":        1,
+		"ERROR_REASON_TENANT_INVALID_ARGUMENT": 2,
+		"ERROR_REASON_TENANT_ALREADY_EXISTS":   3,
+		"ERROR_REASON_TENANT_HAS_CHILDREN":     4,
 	}
 )
 
@@ -88,13 +88,13 @@ var File_tenant_v1_error_reason_proto protoreflect.FileDescriptor
 
 const file_tenant_v1_error_reason_proto_rawDesc = "" +
 	"\n" +
-	"\x1ctenant/v1/error_reason.proto\x12\ttenant.v1*\x8c\x01\n" +
-	"\vErrorReason\x12\x16\n" +
-	"\x12TENANT_UNSPECIFIED\x10\x00\x12\x14\n" +
-	"\x10TENANT_NOT_FOUND\x10\x01\x12\x1b\n" +
-	"\x17TENANT_INVALID_ARGUMENT\x10\x02\x12\x19\n" +
-	"\x15TENANT_ALREADY_EXISTS\x10\x03\x12\x17\n" +
-	"\x13TENANT_HAS_CHILDREN\x10\x04BD\n" +
+	"\x1ctenant/v1/error_reason.proto\x12\ttenant.v1*\xcd\x01\n" +
+	"\vErrorReason\x12#\n" +
+	"\x1fERROR_REASON_TENANT_UNSPECIFIED\x10\x00\x12!\n" +
+	"\x1dERROR_REASON_TENANT_NOT_FOUND\x10\x01\x12(\n" +
+	"$ERROR_REASON_TENANT_INVALID_ARGUMENT\x10\x02\x12&\n" +
+	"\"ERROR_REASON_TENANT_ALREADY_EXISTS\x10\x03\x12$\n" +
+	" ERROR_REASON_TENANT_HAS_CHILDREN\x10\x04BD\n" +
 	"\x1aio.grpc.examples.tenant.v1P\x01Z\x16grape/api/tenant/v1;v1\xa2\x02\vAPITenantV1b\x06proto3"
 
 var (

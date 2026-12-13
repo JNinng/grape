@@ -482,7 +482,7 @@ describe('ConfigManagePage global config tab', () => {
     const user2 = userEvent.setup()
     // 仅含 reason 的错误：message 与 reason 同为 CONFIG_ALREADY_EXISTS，
     // 页面按 reason 码兜底出可读提示。
-    mockCreateConfig.mockRejectedValue(new ApiError('CONFIG_ALREADY_EXISTS', 'CONFIG_ALREADY_EXISTS'))
+    mockCreateConfig.mockRejectedValue(new ApiError('ERROR_REASON_CONFIG_ALREADY_EXISTS', 'ERROR_REASON_CONFIG_ALREADY_EXISTS'))
     renderPage()
     await screen.findByText('SMTP 主机')
 
@@ -502,7 +502,7 @@ describe('ConfigManagePage global config tab', () => {
     const user2 = userEvent.setup()
     // 子租户即使持有权限码也写不了全局配置：reason 码需映射为可读提示。
     mockCreateConfig.mockRejectedValue(
-      new ApiError('CONFIG_PLATFORM_REQUIRED', 'CONFIG_PLATFORM_REQUIRED'),
+      new ApiError('ERROR_REASON_CONFIG_PLATFORM_REQUIRED', 'ERROR_REASON_CONFIG_PLATFORM_REQUIRED'),
     )
     renderPage()
     await screen.findByText('SMTP 主机')

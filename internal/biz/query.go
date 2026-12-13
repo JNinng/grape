@@ -12,7 +12,7 @@ import (
 var (
 	// ErrQueryResourceUnknown 表示请求的能力 schema 资源未收录（未暴露
 	// 动态 List 的资源），不区分「存在但未开放」与「资源名拼错」。
-	ErrQueryResourceUnknown = kratoserrors.BadRequest(v1.ErrorReason_QUERY_RESOURCE_UNKNOWN.String(), "unknown query resource")
+	ErrQueryResourceUnknown = kratoserrors.BadRequest(v1.ErrorReason_ERROR_REASON_QUERY_RESOURCE_UNKNOWN.String(), "unknown query resource")
 )
 
 // QuerySchemaProvider 由存储能力目录实现：返回资源动态 List 的能力 schema。

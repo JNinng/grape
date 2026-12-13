@@ -167,7 +167,7 @@ export function ProfilePage() {
       toast.success('密码已更新')
     } catch (err) {
       setPasswordError(
-        err instanceof ApiError && err.reason === 'USER_PASSWORD_MISMATCH'
+        err instanceof ApiError && err.reason === 'ERROR_REASON_USER_PASSWORD_MISMATCH'
           ? '当前密码不正确'
           : err instanceof Error
             ? err.message

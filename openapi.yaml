@@ -27,7 +27,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/agent.v1.ModelCallLogSet'
+                                $ref: '#/components/schemas/agent.v1.ListModelCallsResponse'
     /v1/audit/login-logs/list:
         post:
             tags:
@@ -49,7 +49,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/audit.v1.LoginLogSet'
+                                $ref: '#/components/schemas/audit.v1.ListLoginLogsResponse'
     /v1/audit/login-logs/{id}:
         get:
             tags:
@@ -71,7 +71,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/audit.v1.LoginLog'
+                                $ref: '#/components/schemas/audit.v1.GetLoginLogResponse'
     /v1/audit/operation-logs/list:
         post:
             tags:
@@ -92,7 +92,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/audit.v1.OperationLogSet'
+                                $ref: '#/components/schemas/audit.v1.ListOperationLogsResponse'
     /v1/audit/operation-logs/{id}:
         get:
             tags:
@@ -114,7 +114,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/audit.v1.OperationLog'
+                                $ref: '#/components/schemas/audit.v1.GetOperationLogResponse'
     /v1/auth/login:
         post:
             tags:
@@ -136,7 +136,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/session.v1.LoginReply'
+                                $ref: '#/components/schemas/session.v1.LoginResponse'
     /v1/auth/logout:
         post:
             tags:
@@ -160,7 +160,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/session.v1.LogoutReply'
+                                $ref: '#/components/schemas/session.v1.LogoutResponse'
     /v1/auth/refresh:
         post:
             tags:
@@ -182,7 +182,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/session.v1.LoginReply'
+                                $ref: '#/components/schemas/session.v1.RefreshResponse'
     /v1/configs/create:
         post:
             tags:
@@ -208,7 +208,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/config.v1.Config'
+                                $ref: '#/components/schemas/config.v1.CreateConfigSuperResponse'
     /v1/configs/list:
         post:
             tags:
@@ -230,7 +230,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/config.v1.ConfigSet'
+                                $ref: '#/components/schemas/config.v1.ListConfigsResponse'
     /v1/configs/update:
         put:
             tags:
@@ -254,7 +254,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/config.v1.Config'
+                                $ref: '#/components/schemas/config.v1.UpdateConfigSuperResponse'
     /v1/configs/{id}:
         get:
             tags:
@@ -274,7 +274,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/config.v1.Config'
+                                $ref: '#/components/schemas/config.v1.GetConfigResponse'
         delete:
             tags:
                 - ConfigService
@@ -295,7 +295,10 @@ paths:
             responses:
                 "200":
                     description: OK
-                    content: {}
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/config.v1.DeleteConfigSuperResponse'
     /v1/depts/create:
         post:
             tags:
@@ -317,7 +320,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/org.v1.Dept'
+                                $ref: '#/components/schemas/org.v1.CreateDeptResponse'
     /v1/depts/list:
         post:
             tags:
@@ -339,7 +342,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/org.v1.DeptSet'
+                                $ref: '#/components/schemas/org.v1.ListDeptsResponse'
     /v1/depts/move:
         post:
             tags:
@@ -361,7 +364,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/org.v1.Dept'
+                                $ref: '#/components/schemas/org.v1.MoveDeptResponse'
     /v1/depts/tree:
         get:
             tags:
@@ -377,7 +380,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/org.v1.DeptTreeReply'
+                                $ref: '#/components/schemas/org.v1.GetDeptTreeResponse'
     /v1/depts/update:
         put:
             tags:
@@ -400,7 +403,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/org.v1.Dept'
+                                $ref: '#/components/schemas/org.v1.UpdateDeptResponse'
     /v1/depts/{id}:
         get:
             tags:
@@ -420,7 +423,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/org.v1.Dept'
+                                $ref: '#/components/schemas/org.v1.GetDeptResponse'
         delete:
             tags:
                 - DeptService
@@ -439,7 +442,10 @@ paths:
             responses:
                 "200":
                     description: OK
-                    content: {}
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/org.v1.DeleteDeptResponse'
     /v1/dict-data/create:
         post:
             tags:
@@ -461,7 +467,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/dict.v1.DictData'
+                                $ref: '#/components/schemas/dict.v1.CreateDictDataResponse'
     /v1/dict-data/list:
         post:
             tags:
@@ -484,7 +490,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/dict.v1.DictDataSet'
+                                $ref: '#/components/schemas/dict.v1.ListDictDatasResponse'
     /v1/dict-data/update:
         put:
             tags:
@@ -506,7 +512,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/dict.v1.DictData'
+                                $ref: '#/components/schemas/dict.v1.UpdateDictDataResponse'
     /v1/dict-data/{id}:
         get:
             tags:
@@ -528,7 +534,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/dict.v1.DictData'
+                                $ref: '#/components/schemas/dict.v1.GetDictDataResponse'
         delete:
             tags:
                 - DictService
@@ -547,7 +553,10 @@ paths:
             responses:
                 "200":
                     description: OK
-                    content: {}
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/dict.v1.DeleteDictDataResponse'
     /v1/dict-types/create:
         post:
             tags:
@@ -568,7 +577,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/dict.v1.DictType'
+                                $ref: '#/components/schemas/dict.v1.CreateDictTypeResponse'
     /v1/dict-types/list:
         post:
             tags:
@@ -590,7 +599,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/dict.v1.DictTypeSet'
+                                $ref: '#/components/schemas/dict.v1.ListDictTypesResponse'
     /v1/dict-types/update:
         put:
             tags:
@@ -611,7 +620,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/dict.v1.DictType'
+                                $ref: '#/components/schemas/dict.v1.UpdateDictTypeResponse'
     /v1/dict-types/{id}:
         get:
             tags:
@@ -633,7 +642,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/dict.v1.DictType'
+                                $ref: '#/components/schemas/dict.v1.GetDictTypeResponse'
         delete:
             tags:
                 - DictService
@@ -652,7 +661,10 @@ paths:
             responses:
                 "200":
                     description: OK
-                    content: {}
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/dict.v1.DeleteDictTypeResponse'
     /v1/dict-types/{id}/data:
         get:
             tags:
@@ -689,7 +701,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/dict.v1.DictDataSet'
+                                $ref: '#/components/schemas/dict.v1.ListDictTypeDatasResponse'
     /v1/feature-flags/create:
         post:
             tags:
@@ -712,7 +724,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/config.v1.FeatureFlag'
+                                $ref: '#/components/schemas/config.v1.CreateFeatureFlagResponse'
     /v1/feature-flags/list:
         post:
             tags:
@@ -733,7 +745,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/config.v1.FeatureFlagSet'
+                                $ref: '#/components/schemas/config.v1.ListFeatureFlagsResponse'
     /v1/feature-flags/update:
         put:
             tags:
@@ -755,7 +767,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/config.v1.FeatureFlag'
+                                $ref: '#/components/schemas/config.v1.UpdateFeatureFlagResponse'
     /v1/feature-flags/{id}:
         get:
             tags:
@@ -777,7 +789,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/config.v1.FeatureFlag'
+                                $ref: '#/components/schemas/config.v1.GetFeatureFlagResponse'
         delete:
             tags:
                 - FeatureFlagService
@@ -795,7 +807,10 @@ paths:
             responses:
                 "200":
                     description: OK
-                    content: {}
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/config.v1.DeleteFeatureFlagResponse'
     /v1/knowledge/documents/chunks/{chunkId}:
         get:
             tags:
@@ -820,7 +835,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/knowledge.v1.DocumentChunkDetail'
+                                $ref: '#/components/schemas/knowledge.v1.GetDocumentChunkResponse'
     /v1/knowledge/documents/create:
         post:
             tags:
@@ -841,7 +856,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/knowledge.v1.Document'
+                                $ref: '#/components/schemas/knowledge.v1.CreateDocumentResponse'
     /v1/knowledge/documents/list:
         post:
             tags:
@@ -862,7 +877,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/knowledge.v1.DocumentSet'
+                                $ref: '#/components/schemas/knowledge.v1.ListDocumentsResponse'
     /v1/knowledge/documents/search:
         post:
             tags:
@@ -885,7 +900,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/knowledge.v1.SearchDocumentsReply'
+                                $ref: '#/components/schemas/knowledge.v1.SearchDocumentsResponse'
     /v1/knowledge/documents/update:
         put:
             tags:
@@ -907,7 +922,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/knowledge.v1.Document'
+                                $ref: '#/components/schemas/knowledge.v1.UpdateDocumentResponse'
     /v1/knowledge/documents/{id}:
         get:
             tags:
@@ -926,7 +941,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/knowledge.v1.Document'
+                                $ref: '#/components/schemas/knowledge.v1.GetDocumentResponse'
         delete:
             tags:
                 - DocumentService
@@ -941,7 +956,10 @@ paths:
             responses:
                 "200":
                     description: OK
-                    content: {}
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/knowledge.v1.DeleteDocumentResponse'
     /v1/knowledge/documents/{id}/chunks:
         get:
             tags:
@@ -963,7 +981,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/knowledge.v1.DocumentChunkSet'
+                                $ref: '#/components/schemas/knowledge.v1.ListDocumentChunksResponse'
     /v1/knowledge/documents/{id}/reindex:
         post:
             tags:
@@ -990,7 +1008,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/knowledge.v1.Document'
+                                $ref: '#/components/schemas/knowledge.v1.ReindexDocumentResponse'
     /v1/knowledge/libraries/create:
         post:
             tags:
@@ -1009,7 +1027,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/knowledge.v1.Library'
+                                $ref: '#/components/schemas/knowledge.v1.CreateLibraryResponse'
     /v1/knowledge/libraries/list:
         post:
             tags:
@@ -1028,7 +1046,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/knowledge.v1.LibrarySet'
+                                $ref: '#/components/schemas/knowledge.v1.ListLibrariesResponse'
     /v1/knowledge/libraries/update:
         put:
             tags:
@@ -1050,7 +1068,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/knowledge.v1.Library'
+                                $ref: '#/components/schemas/knowledge.v1.UpdateLibraryResponse'
     /v1/knowledge/libraries/{id}:
         get:
             tags:
@@ -1069,7 +1087,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/knowledge.v1.Library'
+                                $ref: '#/components/schemas/knowledge.v1.GetLibraryResponse'
         delete:
             tags:
                 - LibraryService
@@ -1086,7 +1104,10 @@ paths:
             responses:
                 "200":
                     description: OK
-                    content: {}
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/knowledge.v1.DeleteLibraryResponse'
     /v1/knowledge/libraries/{id}/documents:
         get:
             tags:
@@ -1121,7 +1142,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/knowledge.v1.DocumentSet'
+                                $ref: '#/components/schemas/knowledge.v1.ListLibraryDocumentsResponse'
     /v1/knowledge/model-options:
         get:
             tags:
@@ -1142,7 +1163,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/knowledge.v1.ModelOptionSet'
+                                $ref: '#/components/schemas/knowledge.v1.ListModelOptionsResponse'
     /v1/menus/create:
         post:
             tags:
@@ -1165,7 +1186,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/perm.v1.Menu'
+                                $ref: '#/components/schemas/perm.v1.CreateMenuSuperResponse'
     /v1/menus/move:
         put:
             tags:
@@ -1187,7 +1208,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/perm.v1.Menu'
+                                $ref: '#/components/schemas/perm.v1.MoveMenuSuperResponse'
     /v1/menus/tree:
         get:
             tags:
@@ -1203,7 +1224,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/perm.v1.MenuTreeReply'
+                                $ref: '#/components/schemas/perm.v1.GetMenuTreeResponse'
     /v1/menus/update:
         put:
             tags:
@@ -1226,7 +1247,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/perm.v1.Menu'
+                                $ref: '#/components/schemas/perm.v1.UpdateMenuSuperResponse'
     /v1/menus/{id}:
         get:
             tags:
@@ -1246,7 +1267,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/perm.v1.Menu'
+                                $ref: '#/components/schemas/perm.v1.GetMenuResponse'
         delete:
             tags:
                 - MenuService
@@ -1265,7 +1286,10 @@ paths:
             responses:
                 "200":
                     description: OK
-                    content: {}
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/perm.v1.DeleteMenuSuperResponse'
     /v1/models:
         get:
             tags:
@@ -1284,7 +1308,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/model.v1.ModelSet'
+                                $ref: '#/components/schemas/model.v1.ListModelsResponse'
     /v1/models/create:
         post:
             tags:
@@ -1303,7 +1327,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/model.v1.Model'
+                                $ref: '#/components/schemas/model.v1.CreateModelResponse'
     /v1/models/platform/create:
         post:
             tags:
@@ -1322,7 +1346,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/model.v1.Model'
+                                $ref: '#/components/schemas/model.v1.CreateModelSuperResponse'
     /v1/models/platform/update:
         put:
             tags:
@@ -1344,7 +1368,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/model.v1.Model'
+                                $ref: '#/components/schemas/model.v1.UpdateModelSuperResponse'
     /v1/models/platform/{id}:
         delete:
             tags:
@@ -1360,7 +1384,10 @@ paths:
             responses:
                 "200":
                     description: OK
-                    content: {}
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/model.v1.DeleteModelSuperResponse'
     /v1/models/update:
         put:
             tags:
@@ -1381,7 +1408,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/model.v1.Model'
+                                $ref: '#/components/schemas/model.v1.UpdateModelResponse'
     /v1/models/{id}:
         get:
             tags:
@@ -1400,7 +1427,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/model.v1.Model'
+                                $ref: '#/components/schemas/model.v1.GetModelResponse'
         delete:
             tags:
                 - ModelService
@@ -1415,7 +1442,10 @@ paths:
             responses:
                 "200":
                     description: OK
-                    content: {}
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/model.v1.DeleteModelResponse'
     /v1/permissions/mine:
         get:
             tags:
@@ -1431,7 +1461,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/perm.v1.GetMyPermissionsReply'
+                                $ref: '#/components/schemas/perm.v1.GetMyPermissionsResponse'
     /v1/profile:
         get:
             tags:
@@ -1446,7 +1476,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/user.v1.User'
+                                $ref: '#/components/schemas/user.v1.GetMyProfileResponse'
         put:
             tags:
                 - UserService
@@ -1466,7 +1496,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/user.v1.User'
+                                $ref: '#/components/schemas/user.v1.UpdateMyProfileResponse'
     /v1/profile/password:
         post:
             tags:
@@ -1484,7 +1514,10 @@ paths:
             responses:
                 "200":
                     description: OK
-                    content: {}
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/user.v1.ChangeMyPasswordResponse'
     /v1/query/schema:
         get:
             tags:
@@ -1505,7 +1538,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/query.v1.ListSchema'
+                                $ref: '#/components/schemas/query.v1.GetListSchemaResponse'
     /v1/roles/create:
         post:
             tags:
@@ -1528,7 +1561,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/perm.v1.Role'
+                                $ref: '#/components/schemas/perm.v1.CreateRoleResponse'
     /v1/roles/list:
         post:
             tags:
@@ -1550,7 +1583,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/perm.v1.RoleSet'
+                                $ref: '#/components/schemas/perm.v1.ListRolesResponse'
     /v1/roles/update:
         put:
             tags:
@@ -1572,7 +1605,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/perm.v1.Role'
+                                $ref: '#/components/schemas/perm.v1.UpdateRoleResponse'
     /v1/roles/{id}:
         get:
             tags:
@@ -1592,7 +1625,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/perm.v1.Role'
+                                $ref: '#/components/schemas/perm.v1.GetRoleResponse'
         delete:
             tags:
                 - RoleService
@@ -1612,7 +1645,10 @@ paths:
             responses:
                 "200":
                     description: OK
-                    content: {}
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/perm.v1.DeleteRoleResponse'
     /v1/roles/{id}/data-scope:
         get:
             tags:
@@ -1634,7 +1670,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/perm.v1.RoleDataScope'
+                                $ref: '#/components/schemas/perm.v1.GetRoleDataScopeResponse'
         put:
             tags:
                 - RoleService
@@ -1665,7 +1701,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/perm.v1.RoleDataScope'
+                                $ref: '#/components/schemas/perm.v1.SetRoleDataScopeResponse'
     /v1/roles/{id}/menus:
         get:
             tags:
@@ -1689,7 +1725,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/perm.v1.RoleMenuSet'
+                                $ref: '#/components/schemas/perm.v1.ListRoleMenusResponse'
         put:
             tags:
                 - RoleService
@@ -1719,7 +1755,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/perm.v1.RoleMenuSet'
+                                $ref: '#/components/schemas/perm.v1.SetRoleMenusResponse'
     /v1/sessions/list:
         post:
             tags:
@@ -1741,7 +1777,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/audit.v1.SessionAdminSet'
+                                $ref: '#/components/schemas/audit.v1.ListSessionsResponse'
     /v1/sessions/revoke:
         post:
             tags:
@@ -1759,7 +1795,10 @@ paths:
             responses:
                 "200":
                     description: OK
-                    content: {}
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/audit.v1.RevokeSessionResponse'
     /v1/tenant-configs/create:
         post:
             tags:
@@ -1782,7 +1821,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/config.v1.TenantConfig'
+                                $ref: '#/components/schemas/config.v1.CreateTenantConfigResponse'
     /v1/tenant-configs/list:
         post:
             tags:
@@ -1803,7 +1842,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/config.v1.TenantConfigSet'
+                                $ref: '#/components/schemas/config.v1.ListTenantConfigsResponse'
     /v1/tenant-configs/update:
         put:
             tags:
@@ -1825,7 +1864,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/config.v1.TenantConfig'
+                                $ref: '#/components/schemas/config.v1.UpdateTenantConfigResponse'
     /v1/tenant-configs/{id}:
         get:
             tags:
@@ -1847,7 +1886,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/config.v1.TenantConfig'
+                                $ref: '#/components/schemas/config.v1.GetTenantConfigResponse'
         delete:
             tags:
                 - TenantConfigService
@@ -1866,7 +1905,10 @@ paths:
             responses:
                 "200":
                     description: OK
-                    content: {}
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/config.v1.DeleteTenantConfigResponse'
     /v1/tenants/create:
         post:
             tags:
@@ -1893,7 +1935,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/tenant.v1.Tenant'
+                                $ref: '#/components/schemas/tenant.v1.CreateTenantSuperResponse'
     /v1/tenants/list:
         post:
             tags:
@@ -1915,7 +1957,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/tenant.v1.TenantSet'
+                                $ref: '#/components/schemas/tenant.v1.ListTenantsSuperResponse'
     /v1/tenants/update:
         put:
             tags:
@@ -1941,7 +1983,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/tenant.v1.Tenant'
+                                $ref: '#/components/schemas/tenant.v1.UpdateTenantSuperResponse'
     /v1/tenants/{id}:
         get:
             tags:
@@ -1963,7 +2005,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/tenant.v1.Tenant'
+                                $ref: '#/components/schemas/tenant.v1.GetTenantSuperResponse'
         delete:
             tags:
                 - TenantService
@@ -1983,7 +2025,10 @@ paths:
             responses:
                 "200":
                     description: OK
-                    content: {}
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/tenant.v1.DeleteTenantSuperResponse'
     /v1/tenants/{id}/disable:
         post:
             tags:
@@ -2006,7 +2051,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/tenant.v1.Tenant'
+                                $ref: '#/components/schemas/tenant.v1.DisableTenantSuperResponse'
     /v1/tenants/{id}/restore:
         post:
             tags:
@@ -2029,7 +2074,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/tenant.v1.Tenant'
+                                $ref: '#/components/schemas/tenant.v1.RestoreTenantSuperResponse'
     /v1/translations/create:
         post:
             tags:
@@ -2054,7 +2099,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/config.v1.Translation'
+                                $ref: '#/components/schemas/config.v1.CreateTranslationResponse'
     /v1/translations/list:
         post:
             tags:
@@ -2075,7 +2120,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/config.v1.TranslationSet'
+                                $ref: '#/components/schemas/config.v1.ListTranslationsResponse'
     /v1/translations/update:
         put:
             tags:
@@ -2097,7 +2142,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/config.v1.Translation'
+                                $ref: '#/components/schemas/config.v1.UpdateTranslationResponse'
     /v1/translations/{id}:
         get:
             tags:
@@ -2119,7 +2164,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/config.v1.Translation'
+                                $ref: '#/components/schemas/config.v1.GetTranslationResponse'
         delete:
             tags:
                 - TranslationService
@@ -2137,7 +2182,10 @@ paths:
             responses:
                 "200":
                     description: OK
-                    content: {}
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/config.v1.DeleteTranslationResponse'
     /v1/user-groups/add-members:
         post:
             tags:
@@ -2159,7 +2207,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/org.v1.AddUserGroupMembersReply'
+                                $ref: '#/components/schemas/org.v1.AddUserGroupMembersResponse'
     /v1/user-groups/create:
         post:
             tags:
@@ -2180,7 +2228,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/org.v1.UserGroup'
+                                $ref: '#/components/schemas/org.v1.CreateUserGroupResponse'
     /v1/user-groups/list:
         post:
             tags:
@@ -2202,7 +2250,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/org.v1.UserGroupSet'
+                                $ref: '#/components/schemas/org.v1.ListUserGroupsResponse'
     /v1/user-groups/remove-members:
         post:
             tags:
@@ -2224,7 +2272,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/org.v1.RemoveUserGroupMembersReply'
+                                $ref: '#/components/schemas/org.v1.RemoveUserGroupMembersResponse'
     /v1/user-groups/update:
         put:
             tags:
@@ -2246,7 +2294,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/org.v1.UserGroup'
+                                $ref: '#/components/schemas/org.v1.UpdateUserGroupResponse'
     /v1/user-groups/{id}:
         get:
             tags:
@@ -2266,7 +2314,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/org.v1.UserGroup'
+                                $ref: '#/components/schemas/org.v1.GetUserGroupResponse'
         delete:
             tags:
                 - UserGroupService
@@ -2286,7 +2334,10 @@ paths:
             responses:
                 "200":
                     description: OK
-                    content: {}
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/org.v1.DeleteUserGroupResponse'
     /v1/user-groups/{id}/members:
         get:
             tags:
@@ -2321,7 +2372,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/org.v1.UserGroupMemberSet'
+                                $ref: '#/components/schemas/org.v1.ListUserGroupMembersResponse'
     /v1/users/assign-roles:
         post:
             tags:
@@ -2344,7 +2395,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/user.v1.AssignRolesReply'
+                                $ref: '#/components/schemas/user.v1.AssignRolesResponse'
     /v1/users/assignable-roles:
         post:
             tags:
@@ -2367,7 +2418,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/query.v1.OptionSet'
+                                $ref: '#/components/schemas/user.v1.ListAssignableRolesResponse'
     /v1/users/create:
         post:
             tags:
@@ -2390,7 +2441,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/user.v1.User'
+                                $ref: '#/components/schemas/user.v1.CreateUserResponse'
     /v1/users/list:
         post:
             tags:
@@ -2411,7 +2462,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/user.v1.UserSet'
+                                $ref: '#/components/schemas/user.v1.ListUsersResponse'
     /v1/users/owner-dept-options:
         post:
             tags:
@@ -2422,7 +2473,7 @@ paths:
                 content:
                     application/json:
                         schema:
-                            $ref: '#/components/schemas/user.v1.ListOwnerOptionsRequest'
+                            $ref: '#/components/schemas/user.v1.ListOwnerDeptOptionsRequest'
                 required: true
             responses:
                 "200":
@@ -2430,7 +2481,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/query.v1.OptionSet'
+                                $ref: '#/components/schemas/user.v1.ListOwnerDeptOptionsResponse'
     /v1/users/owner-group-options:
         post:
             tags:
@@ -2441,7 +2492,7 @@ paths:
                 content:
                     application/json:
                         schema:
-                            $ref: '#/components/schemas/user.v1.ListOwnerOptionsRequest'
+                            $ref: '#/components/schemas/user.v1.ListOwnerGroupOptionsRequest'
                 required: true
             responses:
                 "200":
@@ -2449,7 +2500,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/query.v1.OptionSet'
+                                $ref: '#/components/schemas/user.v1.ListOwnerGroupOptionsResponse'
     /v1/users/owner-user-options:
         post:
             tags:
@@ -2460,7 +2511,7 @@ paths:
                 content:
                     application/json:
                         schema:
-                            $ref: '#/components/schemas/user.v1.ListOwnerOptionsRequest'
+                            $ref: '#/components/schemas/user.v1.ListOwnerUserOptionsRequest'
                 required: true
             responses:
                 "200":
@@ -2468,7 +2519,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/query.v1.OptionSet'
+                                $ref: '#/components/schemas/user.v1.ListOwnerUserOptionsResponse'
     /v1/users/password:
         post:
             tags:
@@ -2486,7 +2537,10 @@ paths:
             responses:
                 "200":
                     description: OK
-                    content: {}
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/user.v1.SetUserPasswordResponse'
     /v1/users/set-roles:
         post:
             tags:
@@ -2510,7 +2564,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/user.v1.UserRoleSet'
+                                $ref: '#/components/schemas/user.v1.SetUserRolesResponse'
     /v1/users/transfer-owner:
         post:
             tags:
@@ -2532,7 +2586,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/user.v1.User'
+                                $ref: '#/components/schemas/user.v1.TransferUserOwnerResponse'
     /v1/users/update:
         put:
             tags:
@@ -2553,7 +2607,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/user.v1.User'
+                                $ref: '#/components/schemas/user.v1.UpdateUserResponse'
     /v1/users/{id}:
         get:
             tags:
@@ -2573,7 +2627,7 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/user.v1.User'
+                                $ref: '#/components/schemas/user.v1.GetUserResponse'
         delete:
             tags:
                 - UserService
@@ -2589,7 +2643,10 @@ paths:
             responses:
                 "200":
                     description: OK
-                    content: {}
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/user.v1.DeleteUserResponse'
     /v1/users/{userId}/roles:
         get:
             tags:
@@ -2612,9 +2669,31 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/user.v1.UserRoleSet'
+                                $ref: '#/components/schemas/user.v1.ListUserRolesResponse'
 components:
     schemas:
+        agent.v1.ListModelCallsResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/agent.v1.ModelCallLog'
+                    description: 本页模型调用留痕，顺序遵循查询中的 sort；零命中时键省略（空集合不输出），客户端按空数组处理。
+                total:
+                    type: string
+                    description: 匹配的总行数。include_total 设为 false 时不出现，JSON 响应中未设置时键省略。
+                hasMore:
+                    type: boolean
+                    description: 是否还有后续页；JSON 响应中为 false 时键省略，客户端按 false 处理。
+                nextCursor:
+                    type: string
+                    description: 游标模式下一页的游标；末页及无更多结果时为空，JSON 响应中为空串时键省略。
+                page:
+                    type: integer
+                    description: offset 模式下的当前页码；游标模式下为 0，JSON 响应中为 0 时键省略。
+                    format: int32
+            description: ListModelCallsResponse 是 ListModelCalls 返回的分页集合。
         agent.v1.ModelCallLog:
             type: object
             properties:
@@ -2679,14 +2758,30 @@ components:
                  更新面）；input/output 摘要与 error 是落库时已脱敏的形态，服务端不二次
                  脱敏、不回传原文。session_id 是保留列（管线侧调用恒 NULL），不出现在
                  本契约。
-        agent.v1.ModelCallLogSet:
+        audit.v1.GetLoginLogResponse:
+            type: object
+            properties:
+                loginLog:
+                    allOf:
+                        - $ref: '#/components/schemas/audit.v1.LoginLog'
+                    description: 目标登录日志。
+            description: GetLoginLogResponse 是 AuditService.GetLoginLog 的输出。
+        audit.v1.GetOperationLogResponse:
+            type: object
+            properties:
+                operationLog:
+                    allOf:
+                        - $ref: '#/components/schemas/audit.v1.OperationLog'
+                    description: 目标操作日志。
+            description: GetOperationLogResponse 是 AuditService.GetOperationLog 的输出。
+        audit.v1.ListLoginLogsResponse:
             type: object
             properties:
                 items:
                     type: array
                     items:
-                        $ref: '#/components/schemas/agent.v1.ModelCallLog'
-                    description: 本页模型调用留痕，顺序遵循查询中的 sort；零命中时键省略（空集合不输出），客户端按空数组处理。
+                        $ref: '#/components/schemas/audit.v1.LoginLog'
+                    description: 本页登录日志，顺序遵循查询中的 sort；零命中时键省略（空集合不输出），客户端按空数组处理。
                 total:
                     type: string
                     description: 匹配的总行数。include_total 设为 false 时不出现，JSON 响应中未设置时键省略。
@@ -2700,7 +2795,51 @@ components:
                     type: integer
                     description: offset 模式下的当前页码；游标模式下为 0，JSON 响应中为 0 时键省略。
                     format: int32
-            description: ModelCallLogSet 是 ListModelCalls 返回的分页集合。
+            description: ListLoginLogsResponse 是 ListLoginLogs 返回的分页集合。
+        audit.v1.ListOperationLogsResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/audit.v1.OperationLog'
+                    description: 本页操作日志，顺序遵循查询中的 sort；零命中时键省略（空集合不输出），客户端按空数组处理。
+                total:
+                    type: string
+                    description: 匹配的总行数。include_total 设为 false 时不出现，JSON 响应中未设置时键省略。
+                hasMore:
+                    type: boolean
+                    description: 是否还有后续页；JSON 响应中为 false 时键省略，客户端按 false 处理。
+                nextCursor:
+                    type: string
+                    description: 游标模式下一页的游标；末页及无更多结果时为空，JSON 响应中为空串时键省略。
+                page:
+                    type: integer
+                    description: offset 模式下的当前页码；游标模式下为 0，JSON 响应中为 0 时键省略。
+                    format: int32
+            description: ListOperationLogsResponse 是 ListOperationLogs 返回的分页集合。
+        audit.v1.ListSessionsResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/audit.v1.SessionAdmin'
+                    description: 本页会话，顺序遵循查询中的 sort；零命中时键省略（空集合不输出），客户端按空数组处理。
+                total:
+                    type: string
+                    description: 匹配的总行数。include_total 设为 false 时不出现，JSON 响应中未设置时键省略。
+                hasMore:
+                    type: boolean
+                    description: 是否还有后续页；JSON 响应中为 false 时键省略，客户端按 false 处理。
+                nextCursor:
+                    type: string
+                    description: 游标模式下一页的游标；末页及无更多结果时为空，JSON 响应中为空串时键省略。
+                page:
+                    type: integer
+                    description: offset 模式下的当前页码；游标模式下为 0，JSON 响应中为 0 时键省略。
+                    format: int32
+            description: ListSessionsResponse 是 ListSessions 返回的分页集合。
         audit.v1.LoginLog:
             type: object
             properties:
@@ -2740,28 +2879,6 @@ components:
                     description: 创建时间。只读。
                     format: date-time
             description: LoginLog 是登录日志的规范表示。全部字段只读（append-only，无更新面）。
-        audit.v1.LoginLogSet:
-            type: object
-            properties:
-                items:
-                    type: array
-                    items:
-                        $ref: '#/components/schemas/audit.v1.LoginLog'
-                    description: 本页登录日志，顺序遵循查询中的 sort；零命中时键省略（空集合不输出），客户端按空数组处理。
-                total:
-                    type: string
-                    description: 匹配的总行数。include_total 设为 false 时不出现，JSON 响应中未设置时键省略。
-                hasMore:
-                    type: boolean
-                    description: 是否还有后续页；JSON 响应中为 false 时键省略，客户端按 false 处理。
-                nextCursor:
-                    type: string
-                    description: 游标模式下一页的游标；末页及无更多结果时为空，JSON 响应中为空串时键省略。
-                page:
-                    type: integer
-                    description: offset 模式下的当前页码；游标模式下为 0，JSON 响应中为 0 时键省略。
-                    format: int32
-            description: LoginLogSet 是 ListLoginLogs 返回的分页集合。
         audit.v1.OperationLog:
             type: object
             properties:
@@ -2830,28 +2947,6 @@ components:
             description: |-
                 OperationLog 是操作日志的规范表示。全部字段只读（append-only，无更新
                  面）；操作前后数据快照为 JSON 对象（写入时即校验合法性）。
-        audit.v1.OperationLogSet:
-            type: object
-            properties:
-                items:
-                    type: array
-                    items:
-                        $ref: '#/components/schemas/audit.v1.OperationLog'
-                    description: 本页操作日志，顺序遵循查询中的 sort；零命中时键省略（空集合不输出），客户端按空数组处理。
-                total:
-                    type: string
-                    description: 匹配的总行数。include_total 设为 false 时不出现，JSON 响应中未设置时键省略。
-                hasMore:
-                    type: boolean
-                    description: 是否还有后续页；JSON 响应中为 false 时键省略，客户端按 false 处理。
-                nextCursor:
-                    type: string
-                    description: 游标模式下一页的游标；末页及无更多结果时为空，JSON 响应中为空串时键省略。
-                page:
-                    type: integer
-                    description: offset 模式下的当前页码；游标模式下为 0，JSON 响应中为 0 时键省略。
-                    format: int32
-            description: OperationLogSet 是 ListOperationLogs 返回的分页集合。
         audit.v1.RevokeSessionRequest:
             required:
                 - id
@@ -2861,6 +2956,12 @@ components:
                     type: string
                     description: 目标会话的租户内标识。
             description: RevokeSessionRequest 是 SessionAdminService.RevokeSession 的输入。
+        audit.v1.RevokeSessionResponse:
+            type: object
+            properties: {}
+            description: |-
+                RevokeSessionResponse 是 SessionAdminService.RevokeSession 的输出：
+                 无字段（撤销幂等，目标不存在同样按成功返回）。
         audit.v1.SessionAdmin:
             type: object
             properties:
@@ -2914,28 +3015,6 @@ components:
             description: |-
                 SessionAdmin 是会话管理面的规范表示。令牌哈希与租户 ID 不进入本消息
                 （凭据不回显，租户边界由 RLS 承担）；全部字段只读，变更仅撤销一个动作。
-        audit.v1.SessionAdminSet:
-            type: object
-            properties:
-                items:
-                    type: array
-                    items:
-                        $ref: '#/components/schemas/audit.v1.SessionAdmin'
-                    description: 本页会话，顺序遵循查询中的 sort；零命中时键省略（空集合不输出），客户端按空数组处理。
-                total:
-                    type: string
-                    description: 匹配的总行数。include_total 设为 false 时不出现，JSON 响应中未设置时键省略。
-                hasMore:
-                    type: boolean
-                    description: 是否还有后续页；JSON 响应中为 false 时键省略，客户端按 false 处理。
-                nextCursor:
-                    type: string
-                    description: 游标模式下一页的游标；末页及无更多结果时为空，JSON 响应中为空串时键省略。
-                page:
-                    type: integer
-                    description: offset 模式下的当前页码；游标模式下为 0，JSON 响应中为 0 时键省略。
-                    format: int32
-            description: SessionAdminSet 是 ListSessions 返回的分页集合。
         config.v1.Config:
             type: object
             properties:
@@ -2984,28 +3063,6 @@ components:
                     description: 软删除标记时间，通常为空。只读。
                     format: date-time
             description: Config 是系统全局配置的规范表示。审计列与时间戳只读。
-        config.v1.ConfigSet:
-            type: object
-            properties:
-                items:
-                    type: array
-                    items:
-                        $ref: '#/components/schemas/config.v1.Config'
-                    description: 本页配置，顺序遵循查询中的 sort；零命中时键省略（空集合不输出），客户端按空数组处理。
-                total:
-                    type: string
-                    description: 匹配的总行数。include_total 设为 false 时不出现，JSON 响应中未设置时键省略。
-                hasMore:
-                    type: boolean
-                    description: 是否还有后续页；JSON 响应中为 false 时键省略，客户端按 false 处理。
-                nextCursor:
-                    type: string
-                    description: 游标模式下一页的游标；末页及无更多结果时为空，JSON 响应中为空串时键省略。
-                page:
-                    type: integer
-                    description: offset 模式下的当前页码；游标模式下为 0，JSON 响应中为 0 时键省略。
-                    format: int32
-            description: ConfigSet 是 ListConfigs 返回的分页集合。
         config.v1.CreateConfigSuperRequest:
             required:
                 - config
@@ -3016,6 +3073,14 @@ components:
                         - $ref: '#/components/schemas/config.v1.Config'
                     description: 要创建的全局配置。id、created_by/updated_by 与时间戳在输入中被忽略。
             description: CreateConfigSuperRequest 是 ConfigService.CreateConfigSuper 的输入。
+        config.v1.CreateConfigSuperResponse:
+            type: object
+            properties:
+                config:
+                    allOf:
+                        - $ref: '#/components/schemas/config.v1.Config'
+                    description: 创建后的全局配置。
+            description: CreateConfigSuperResponse 是 ConfigService.CreateConfigSuper 的输出。
         config.v1.CreateFeatureFlagRequest:
             required:
                 - featureFlag
@@ -3028,6 +3093,14 @@ components:
                         要创建的功能开关。id、created_by/updated_by、tenant_id 与时间戳在
                          输入中被忽略（tenant_id 由服务端按认证身份落值）。
             description: CreateFeatureFlagRequest 是 FeatureFlagService.CreateFeatureFlag 的输入。
+        config.v1.CreateFeatureFlagResponse:
+            type: object
+            properties:
+                featureFlag:
+                    allOf:
+                        - $ref: '#/components/schemas/config.v1.FeatureFlag'
+                    description: 创建后的功能开关。
+            description: CreateFeatureFlagResponse 是 FeatureFlagService.CreateFeatureFlag 的输出。
         config.v1.CreateTenantConfigRequest:
             required:
                 - tenantConfig
@@ -3040,6 +3113,14 @@ components:
                         要创建的租户配置。id、created_by/updated_by、tenant_id 与时间戳在
                          输入中被忽略（tenant_id 由服务端按认证身份落值）。
             description: CreateTenantConfigRequest 是 TenantConfigService.CreateTenantConfig 的输入。
+        config.v1.CreateTenantConfigResponse:
+            type: object
+            properties:
+                tenantConfig:
+                    allOf:
+                        - $ref: '#/components/schemas/config.v1.TenantConfig'
+                    description: 创建后的租户配置。
+            description: CreateTenantConfigResponse 是 TenantConfigService.CreateTenantConfig 的输出。
         config.v1.CreateTranslationRequest:
             required:
                 - translation
@@ -3052,6 +3133,38 @@ components:
                         要创建的翻译。id、created_by/updated_by、tenant_id 与时间戳在输入中
                          被忽略（tenant_id 由服务端按认证身份落值）。
             description: CreateTranslationRequest 是 TranslationService.CreateTranslation 的输入。
+        config.v1.CreateTranslationResponse:
+            type: object
+            properties:
+                translation:
+                    allOf:
+                        - $ref: '#/components/schemas/config.v1.Translation'
+                    description: 创建后的翻译。
+            description: CreateTranslationResponse 是 TranslationService.CreateTranslation 的输出。
+        config.v1.DeleteConfigSuperResponse:
+            type: object
+            properties: {}
+            description: |-
+                DeleteConfigSuperResponse 是 ConfigService.DeleteConfigSuper 的输出：
+                 无字段。
+        config.v1.DeleteFeatureFlagResponse:
+            type: object
+            properties: {}
+            description: |-
+                DeleteFeatureFlagResponse 是 FeatureFlagService.DeleteFeatureFlag 的输出：
+                 无字段。
+        config.v1.DeleteTenantConfigResponse:
+            type: object
+            properties: {}
+            description: |-
+                DeleteTenantConfigResponse 是 TenantConfigService.DeleteTenantConfig 的
+                 输出：无字段。
+        config.v1.DeleteTranslationResponse:
+            type: object
+            properties: {}
+            description: |-
+                DeleteTranslationResponse 是 TranslationService.DeleteTranslation 的输出：
+                 无字段。
         config.v1.FeatureFlag:
             type: object
             properties:
@@ -3103,7 +3216,61 @@ components:
                     type: string
                     description: 所属租户。只读：由服务端按认证身份的租户落值，请求中的值被忽略。
             description: FeatureFlag 是功能开关的规范表示。审计列与时间戳只读。
-        config.v1.FeatureFlagSet:
+        config.v1.GetConfigResponse:
+            type: object
+            properties:
+                config:
+                    allOf:
+                        - $ref: '#/components/schemas/config.v1.Config'
+                    description: 目标全局配置。
+            description: GetConfigResponse 是 ConfigService.GetConfig 的输出。
+        config.v1.GetFeatureFlagResponse:
+            type: object
+            properties:
+                featureFlag:
+                    allOf:
+                        - $ref: '#/components/schemas/config.v1.FeatureFlag'
+                    description: 目标功能开关。
+            description: GetFeatureFlagResponse 是 FeatureFlagService.GetFeatureFlag 的输出。
+        config.v1.GetTenantConfigResponse:
+            type: object
+            properties:
+                tenantConfig:
+                    allOf:
+                        - $ref: '#/components/schemas/config.v1.TenantConfig'
+                    description: 目标租户配置。
+            description: GetTenantConfigResponse 是 TenantConfigService.GetTenantConfig 的输出。
+        config.v1.GetTranslationResponse:
+            type: object
+            properties:
+                translation:
+                    allOf:
+                        - $ref: '#/components/schemas/config.v1.Translation'
+                    description: 目标翻译。
+            description: GetTranslationResponse 是 TranslationService.GetTranslation 的输出。
+        config.v1.ListConfigsResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/config.v1.Config'
+                    description: 本页配置，顺序遵循查询中的 sort；零命中时键省略（空集合不输出），客户端按空数组处理。
+                total:
+                    type: string
+                    description: 匹配的总行数。include_total 设为 false 时不出现，JSON 响应中未设置时键省略。
+                hasMore:
+                    type: boolean
+                    description: 是否还有后续页；JSON 响应中为 false 时键省略，客户端按 false 处理。
+                nextCursor:
+                    type: string
+                    description: 游标模式下一页的游标；末页及无更多结果时为空，JSON 响应中为空串时键省略。
+                page:
+                    type: integer
+                    description: offset 模式下的当前页码；游标模式下为 0，JSON 响应中为 0 时键省略。
+                    format: int32
+            description: ListConfigsResponse 是 ListConfigs 返回的分页集合。
+        config.v1.ListFeatureFlagsResponse:
             type: object
             properties:
                 items:
@@ -3124,7 +3291,51 @@ components:
                     type: integer
                     description: offset 模式下的当前页码；游标模式下为 0，JSON 响应中为 0 时键省略。
                     format: int32
-            description: FeatureFlagSet 是 ListFeatureFlags 返回的分页集合。
+            description: ListFeatureFlagsResponse 是 ListFeatureFlags 返回的分页集合。
+        config.v1.ListTenantConfigsResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/config.v1.TenantConfig'
+                    description: 本页配置，顺序遵循查询中的 sort；零命中时键省略（空集合不输出），客户端按空数组处理。
+                total:
+                    type: string
+                    description: 匹配的总行数。include_total 设为 false 时不出现，JSON 响应中未设置时键省略。
+                hasMore:
+                    type: boolean
+                    description: 是否还有后续页；JSON 响应中为 false 时键省略，客户端按 false 处理。
+                nextCursor:
+                    type: string
+                    description: 游标模式下一页的游标；末页及无更多结果时为空，JSON 响应中为空串时键省略。
+                page:
+                    type: integer
+                    description: offset 模式下的当前页码；游标模式下为 0，JSON 响应中为 0 时键省略。
+                    format: int32
+            description: ListTenantConfigsResponse 是 ListTenantConfigs 返回的分页集合。
+        config.v1.ListTranslationsResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/config.v1.Translation'
+                    description: 本页翻译，顺序遵循查询中的 sort；零命中时键省略（空集合不输出），客户端按空数组处理。
+                total:
+                    type: string
+                    description: 匹配的总行数。include_total 设为 false 时不出现，JSON 响应中未设置时键省略。
+                hasMore:
+                    type: boolean
+                    description: 是否还有后续页；JSON 响应中为 false 时键省略，客户端按 false 处理。
+                nextCursor:
+                    type: string
+                    description: 游标模式下一页的游标；末页及无更多结果时为空，JSON 响应中为空串时键省略。
+                page:
+                    type: integer
+                    description: offset 模式下的当前页码；游标模式下为 0，JSON 响应中为 0 时键省略。
+                    format: int32
+            description: ListTranslationsResponse 是 ListTranslations 返回的分页集合。
         config.v1.TenantConfig:
             type: object
             properties:
@@ -3172,28 +3383,6 @@ components:
                     type: string
                     description: 所属租户。只读：由服务端按认证身份的租户落值，请求中的值被忽略。
             description: TenantConfig 是租户配置的规范表示。审计列与时间戳只读。
-        config.v1.TenantConfigSet:
-            type: object
-            properties:
-                items:
-                    type: array
-                    items:
-                        $ref: '#/components/schemas/config.v1.TenantConfig'
-                    description: 本页配置，顺序遵循查询中的 sort；零命中时键省略（空集合不输出），客户端按空数组处理。
-                total:
-                    type: string
-                    description: 匹配的总行数。include_total 设为 false 时不出现，JSON 响应中未设置时键省略。
-                hasMore:
-                    type: boolean
-                    description: 是否还有后续页；JSON 响应中为 false 时键省略，客户端按 false 处理。
-                nextCursor:
-                    type: string
-                    description: 游标模式下一页的游标；末页及无更多结果时为空，JSON 响应中为空串时键省略。
-                page:
-                    type: integer
-                    description: offset 模式下的当前页码；游标模式下为 0，JSON 响应中为 0 时键省略。
-                    format: int32
-            description: TenantConfigSet 是 ListTenantConfigs 返回的分页集合。
         config.v1.Translation:
             type: object
             properties:
@@ -3248,28 +3437,38 @@ components:
                     type: string
                     description: 所属租户。只读：由服务端按认证身份的租户落值，请求中的值被忽略。
             description: Translation 是通用翻译的规范表示。审计列与时间戳只读。
-        config.v1.TranslationSet:
+        config.v1.UpdateConfigSuperResponse:
             type: object
             properties:
-                items:
-                    type: array
-                    items:
-                        $ref: '#/components/schemas/config.v1.Translation'
-                    description: 本页翻译，顺序遵循查询中的 sort；零命中时键省略（空集合不输出），客户端按空数组处理。
-                total:
-                    type: string
-                    description: 匹配的总行数。include_total 设为 false 时不出现，JSON 响应中未设置时键省略。
-                hasMore:
-                    type: boolean
-                    description: 是否还有后续页；JSON 响应中为 false 时键省略，客户端按 false 处理。
-                nextCursor:
-                    type: string
-                    description: 游标模式下一页的游标；末页及无更多结果时为空，JSON 响应中为空串时键省略。
-                page:
-                    type: integer
-                    description: offset 模式下的当前页码；游标模式下为 0，JSON 响应中为 0 时键省略。
-                    format: int32
-            description: TranslationSet 是 ListTranslations 返回的分页集合。
+                config:
+                    allOf:
+                        - $ref: '#/components/schemas/config.v1.Config'
+                    description: 更新后的全局配置。
+            description: UpdateConfigSuperResponse 是 ConfigService.UpdateConfigSuper 的输出。
+        config.v1.UpdateFeatureFlagResponse:
+            type: object
+            properties:
+                featureFlag:
+                    allOf:
+                        - $ref: '#/components/schemas/config.v1.FeatureFlag'
+                    description: 更新后的功能开关。
+            description: UpdateFeatureFlagResponse 是 FeatureFlagService.UpdateFeatureFlag 的输出。
+        config.v1.UpdateTenantConfigResponse:
+            type: object
+            properties:
+                tenantConfig:
+                    allOf:
+                        - $ref: '#/components/schemas/config.v1.TenantConfig'
+                    description: 更新后的租户配置。
+            description: UpdateTenantConfigResponse 是 TenantConfigService.UpdateTenantConfig 的输出。
+        config.v1.UpdateTranslationResponse:
+            type: object
+            properties:
+                translation:
+                    allOf:
+                        - $ref: '#/components/schemas/config.v1.Translation'
+                    description: 更新后的翻译。
+            description: UpdateTranslationResponse 是 TranslationService.UpdateTranslation 的输出。
         dict.v1.CreateDictDataRequest:
             required:
                 - dictData
@@ -3282,6 +3481,14 @@ components:
                         要创建的字典数据。id、created_by/updated_by 与时间戳在输入中被忽略；
                          dict_type_id 引用的宿主类型必须存在且未删除。
             description: CreateDictDataRequest 是 DictService.CreateDictData 的输入。
+        dict.v1.CreateDictDataResponse:
+            type: object
+            properties:
+                dictData:
+                    allOf:
+                        - $ref: '#/components/schemas/dict.v1.DictData'
+                    description: 创建后的字典数据。
+            description: CreateDictDataResponse 是 DictService.CreateDictData 的输出。
         dict.v1.CreateDictTypeRequest:
             required:
                 - dictType
@@ -3292,6 +3499,22 @@ components:
                         - $ref: '#/components/schemas/dict.v1.DictType'
                     description: 要创建的字典类型。id、created_by/updated_by 与时间戳在输入中被忽略。
             description: CreateDictTypeRequest 是 DictService.CreateDictType 的输入。
+        dict.v1.CreateDictTypeResponse:
+            type: object
+            properties:
+                dictType:
+                    allOf:
+                        - $ref: '#/components/schemas/dict.v1.DictType'
+                    description: 创建后的字典类型。
+            description: CreateDictTypeResponse 是 DictService.CreateDictType 的输出。
+        dict.v1.DeleteDictDataResponse:
+            type: object
+            properties: {}
+            description: DeleteDictDataResponse 是 DictService.DeleteDictData 的输出：无字段。
+        dict.v1.DeleteDictTypeResponse:
+            type: object
+            properties: {}
+            description: DeleteDictTypeResponse 是 DictService.DeleteDictType 的输出：无字段。
         dict.v1.DictData:
             type: object
             properties:
@@ -3342,31 +3565,6 @@ components:
                     description: 软删除标记时间，通常为空。只读。
                     format: date-time
             description: DictData 是字典数据的规范表示。审计列与时间戳只读。
-        dict.v1.DictDataSet:
-            type: object
-            properties:
-                items:
-                    type: array
-                    items:
-                        $ref: '#/components/schemas/dict.v1.DictData'
-                    description: 本页字典数据，顺序遵循查询中的 sort；零命中时键省略（空集合不输出），客户端按空数组处理。
-                total:
-                    type: string
-                    description: 匹配的总行数。include_total 设为 false 时不出现，JSON 响应中未设置时键省略。
-                hasMore:
-                    type: boolean
-                    description: 是否还有后续页；JSON 响应中为 false 时键省略，客户端按 false 处理。
-                nextCursor:
-                    type: string
-                    description: 游标模式下一页的游标；末页及无更多结果时为空，JSON 响应中为空串时键省略。
-                page:
-                    type: integer
-                    description: offset 模式下的当前页码；游标模式下为 0，JSON 响应中为 0 时键省略。
-                    format: int32
-            description: |-
-                DictDataSet 是 ListDictDatas / ListDictTypeDatas 共用的分页集合：
-                 前者为动态协议信封（page/next_cursor 按 mode 填充），后者为固定 offset
-                 模式（page 填归一化后的实际页码，next_cursor 恒空）。
         dict.v1.DictType:
             type: object
             properties:
@@ -3407,7 +3605,73 @@ components:
                     description: 软删除标记时间，通常为空。只读。
                     format: date-time
             description: DictType 是字典类型的规范表示。审计列与时间戳只读。
-        dict.v1.DictTypeSet:
+        dict.v1.GetDictDataResponse:
+            type: object
+            properties:
+                dictData:
+                    allOf:
+                        - $ref: '#/components/schemas/dict.v1.DictData'
+                    description: 目标字典数据。
+            description: GetDictDataResponse 是 DictService.GetDictData 的输出。
+        dict.v1.GetDictTypeResponse:
+            type: object
+            properties:
+                dictType:
+                    allOf:
+                        - $ref: '#/components/schemas/dict.v1.DictType'
+                    description: 目标字典类型。
+            description: GetDictTypeResponse 是 DictService.GetDictType 的输出。
+        dict.v1.ListDictDatasResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/dict.v1.DictData'
+                    description: 本页字典数据，顺序遵循查询中的 sort；零命中时键省略（空集合不输出），客户端按空数组处理。
+                total:
+                    type: string
+                    description: 匹配的总行数。include_total 设为 false 时不出现，JSON 响应中未设置时键省略。
+                hasMore:
+                    type: boolean
+                    description: 是否还有后续页；JSON 响应中为 false 时键省略，客户端按 false 处理。
+                nextCursor:
+                    type: string
+                    description: 游标模式下一页的游标；末页及无更多结果时为空，JSON 响应中为空串时键省略。
+                page:
+                    type: integer
+                    description: offset 模式下的当前页码；游标模式下为 0，JSON 响应中为 0 时键省略。
+                    format: int32
+            description: |-
+                ListDictDatasResponse 是 ListDictDatas 返回的分页集合：动态协议信封
+                （page/next_cursor 按 mode 填充）。
+        dict.v1.ListDictTypeDatasResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/dict.v1.DictData'
+                    description: |-
+                        本页字典数据，按 sort_order 升序（同序按 id 升序）；零命中时键省略
+                        （空集合不输出），客户端按空数组处理。
+                total:
+                    type: string
+                    description: 匹配的总行数。include_total 设为 false 时不出现，JSON 响应中未设置时键省略。
+                hasMore:
+                    type: boolean
+                    description: 是否还有后续页；JSON 响应中为 false 时键省略，客户端按 false 处理。
+                nextCursor:
+                    type: string
+                    description: 游标模式下一页的游标；末页及无更多结果时为空，JSON 响应中为空串时键省略。
+                page:
+                    type: integer
+                    description: offset 模式下的当前页码；游标模式下为 0，JSON 响应中为 0 时键省略。
+                    format: int32
+            description: |-
+                ListDictTypeDatasResponse 是 ListDictTypeDatas 返回的分页集合：固定
+                 offset 模式（page 填归一化后的实际页码，next_cursor 恒空）。
+        dict.v1.ListDictTypesResponse:
             type: object
             properties:
                 items:
@@ -3428,7 +3692,23 @@ components:
                     type: integer
                     description: offset 模式下的当前页码；游标模式下为 0，JSON 响应中为 0 时键省略。
                     format: int32
-            description: DictTypeSet 是 ListDictTypes 返回的分页集合。
+            description: ListDictTypesResponse 是 ListDictTypes 返回的分页集合。
+        dict.v1.UpdateDictDataResponse:
+            type: object
+            properties:
+                dictData:
+                    allOf:
+                        - $ref: '#/components/schemas/dict.v1.DictData'
+                    description: 更新后的字典数据。
+            description: UpdateDictDataResponse 是 DictService.UpdateDictData 的输出。
+        dict.v1.UpdateDictTypeResponse:
+            type: object
+            properties:
+                dictType:
+                    allOf:
+                        - $ref: '#/components/schemas/dict.v1.DictType'
+                    description: 更新后的字典类型。
+            description: UpdateDictTypeResponse 是 DictService.UpdateDictType 的输出。
         google.protobuf.Value:
             description: Represents a dynamically typed value which can be either null, a number, a string, a boolean, a recursive struct value, or a list of values.
         knowledge.v1.CreateDocumentRequest:
@@ -3439,6 +3719,14 @@ components:
                 document:
                     $ref: '#/components/schemas/knowledge.v1.Document'
             description: CreateDocumentRequest 是 DocumentService.CreateDocument 的输入。
+        knowledge.v1.CreateDocumentResponse:
+            type: object
+            properties:
+                document:
+                    allOf:
+                        - $ref: '#/components/schemas/knowledge.v1.Document'
+                    description: 创建后的条目（同步中状态）。
+            description: CreateDocumentResponse 是 DocumentService.CreateDocument 的输出。
         knowledge.v1.CreateLibraryRequest:
             required:
                 - library
@@ -3447,6 +3735,22 @@ components:
                 library:
                     $ref: '#/components/schemas/knowledge.v1.Library'
             description: CreateLibraryRequest 是 LibraryService.CreateLibrary 的输入。
+        knowledge.v1.CreateLibraryResponse:
+            type: object
+            properties:
+                library:
+                    allOf:
+                        - $ref: '#/components/schemas/knowledge.v1.Library'
+                    description: 创建后的知识库。
+            description: CreateLibraryResponse 是 LibraryService.CreateLibrary 的输出。
+        knowledge.v1.DeleteDocumentResponse:
+            type: object
+            properties: {}
+            description: DeleteDocumentResponse 是 DocumentService.DeleteDocument 的输出：无字段。
+        knowledge.v1.DeleteLibraryResponse:
+            type: object
+            properties: {}
+            description: DeleteLibraryResponse 是 LibraryService.DeleteLibrary 的输出：无字段。
         knowledge.v1.Document:
             type: object
             properties:
@@ -3556,7 +3860,7 @@ components:
                          rune）。库未开启上下文检索、生成降级或重建索引前的存量分片为空
                          （protojson 省略）。
             description: DocumentChunk 是条目的一个实际分片（向量表中的一行）。
-        knowledge.v1.DocumentChunkDetail:
+        knowledge.v1.GetDocumentChunkResponse:
             type: object
             properties:
                 chunk:
@@ -3571,37 +3875,24 @@ components:
                     type: string
                     description: 重摄淘汰时间（RFC3339）；空表示该切片为现行分片。
             description: |-
-                DocumentChunkDetail 是单个分片的反查结果：切片明细（原文/序号/锚点/
-                 嵌入空间）+ 所属条目摘要 + 退役标记。
-        knowledge.v1.DocumentChunkSet:
+                GetDocumentChunkResponse 是单个分片的反查结果：切片明细（原文/序号/
+                 锚点/嵌入空间）+ 所属条目摘要 + 退役标记。
+        knowledge.v1.GetDocumentResponse:
             type: object
             properties:
-                items:
-                    type: array
-                    items:
-                        $ref: '#/components/schemas/knowledge.v1.DocumentChunk'
-                total:
-                    type: integer
-                    description: 分片数。
-                    format: int32
-            description: DocumentChunkSet 是条目分片列表（按分片序，不分页）。
-        knowledge.v1.DocumentSet:
+                document:
+                    allOf:
+                        - $ref: '#/components/schemas/knowledge.v1.Document'
+                    description: 目标条目。
+            description: GetDocumentResponse 是 DocumentService.GetDocument 的输出。
+        knowledge.v1.GetLibraryResponse:
             type: object
             properties:
-                items:
-                    type: array
-                    items:
-                        $ref: '#/components/schemas/knowledge.v1.Document'
-                total:
-                    type: string
-                hasMore:
-                    type: boolean
-                nextCursor:
-                    type: string
-                page:
-                    type: integer
-                    format: int32
-            description: DocumentSet 是条目列表的分页集合。
+                library:
+                    allOf:
+                        - $ref: '#/components/schemas/knowledge.v1.Library'
+                    description: 目标知识库。
+            description: GetLibraryResponse 是 LibraryService.GetLibrary 的输出。
         knowledge.v1.Library:
             type: object
             properties:
@@ -3664,7 +3955,36 @@ components:
                          （context_prefix 键），不改变切片正文与锚点。创建可省略（缺省关闭）；
                          更新按请求值覆盖。开启后对条目执行重建索引生效。
             description: Library 是知识库的规范表示。审计列与时间戳只读。
-        knowledge.v1.LibrarySet:
+        knowledge.v1.ListDocumentChunksResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/knowledge.v1.DocumentChunk'
+                total:
+                    type: integer
+                    description: 分片数。
+                    format: int32
+            description: ListDocumentChunksResponse 是条目分片列表（按分片序，不分页）。
+        knowledge.v1.ListDocumentsResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/knowledge.v1.Document'
+                total:
+                    type: string
+                hasMore:
+                    type: boolean
+                nextCursor:
+                    type: string
+                page:
+                    type: integer
+                    format: int32
+            description: ListDocumentsResponse 是 ListDocuments 返回的分页集合。
+        knowledge.v1.ListLibrariesResponse:
             type: object
             properties:
                 items:
@@ -3680,7 +4000,32 @@ components:
                 page:
                     type: integer
                     format: int32
-            description: LibrarySet 是 ListLibraries 的分页集合。
+            description: ListLibrariesResponse 是 ListLibraries 的分页集合。
+        knowledge.v1.ListLibraryDocumentsResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/knowledge.v1.Document'
+                total:
+                    type: string
+                hasMore:
+                    type: boolean
+                nextCursor:
+                    type: string
+                page:
+                    type: integer
+                    format: int32
+            description: ListLibraryDocumentsResponse 是 ListLibraryDocuments 返回的分页集合。
+        knowledge.v1.ListModelOptionsResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/knowledge.v1.ModelOption'
+            description: ListModelOptionsResponse 是模型选项集合。
         knowledge.v1.ModelOption:
             type: object
             properties:
@@ -3696,14 +4041,6 @@ components:
                 platform:
                     type: boolean
             description: ModelOption 是模型下拉选项（只含展示与维度事实，不含密钥）。
-        knowledge.v1.ModelOptionSet:
-            type: object
-            properties:
-                items:
-                    type: array
-                    items:
-                        $ref: '#/components/schemas/knowledge.v1.ModelOption'
-            description: ModelOptionSet 是模型选项集合。
         knowledge.v1.ReindexDocumentRequest:
             required:
                 - id
@@ -3712,18 +4049,14 @@ components:
                 id:
                     type: string
             description: ReindexDocumentRequest 是 DocumentService.ReindexDocument 的输入。
-        knowledge.v1.SearchDocumentsReply:
+        knowledge.v1.ReindexDocumentResponse:
             type: object
             properties:
-                items:
-                    type: array
-                    items:
-                        $ref: '#/components/schemas/knowledge.v1.SearchHit'
-                total:
-                    type: integer
-                    description: 命中条数。
-                    format: int32
-            description: SearchDocumentsReply 是 DocumentService.SearchDocuments 的输出。
+                document:
+                    allOf:
+                        - $ref: '#/components/schemas/knowledge.v1.Document'
+                    description: 重建中的条目（同步中状态）。
+            description: ReindexDocumentResponse 是 DocumentService.ReindexDocument 的输出。
         knowledge.v1.SearchDocumentsRequest:
             required:
                 - query
@@ -3743,10 +4076,22 @@ components:
                     description: 返回条数：省略或 0 取缺省 5，负值拒绝，超过 20 按 20 返回。
                     format: int32
             description: SearchDocumentsRequest 是 DocumentService.SearchDocuments 的输入。
+        knowledge.v1.SearchDocumentsResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/knowledge.v1.SearchHit'
+                total:
+                    type: integer
+                    description: 命中条数。
+                    format: int32
+            description: SearchDocumentsResponse 是 DocumentService.SearchDocuments 的输出。
         knowledge.v1.SearchHit:
             type: object
             properties:
-                documentId:
+                chunkId:
                     type: string
                     description: |-
                         切片 ID（"<source_id>#<chunk_index>#<hash8>"；hash8 取嵌入空间键 + 切片
@@ -3774,6 +4119,22 @@ components:
                 SearchHit 是单条检索命中（命中切片条目：检索侧的回包聚合把相邻/同节
                  切片拼成整段回包，是 agent 工具面的语义；本消息仍逐切片映射，不含聚合
                  进来的兄弟块）。
+        knowledge.v1.UpdateDocumentResponse:
+            type: object
+            properties:
+                document:
+                    allOf:
+                        - $ref: '#/components/schemas/knowledge.v1.Document'
+                    description: 更新后的条目（正文变更时处于同步中状态）。
+            description: UpdateDocumentResponse 是 DocumentService.UpdateDocument 的输出。
+        knowledge.v1.UpdateLibraryResponse:
+            type: object
+            properties:
+                library:
+                    allOf:
+                        - $ref: '#/components/schemas/knowledge.v1.Library'
+                    description: 更新后的知识库。
+            description: UpdateLibraryResponse 是 LibraryService.UpdateLibrary 的输出。
         model.v1.CreateModelRequest:
             required:
                 - model
@@ -3787,6 +4148,14 @@ components:
                     type: string
                     description: API key 明文（只写不读）；为空表示不配置。
             description: CreateModelRequest 是 ModelService.CreateModel 的输入。
+        model.v1.CreateModelResponse:
+            type: object
+            properties:
+                model:
+                    allOf:
+                        - $ref: '#/components/schemas/model.v1.Model'
+                    description: 创建后的租户模型行。
+            description: CreateModelResponse 是 ModelService.CreateModel 的输出。
         model.v1.CreateModelSuperRequest:
             required:
                 - model
@@ -3797,6 +4166,38 @@ components:
                 apiKey:
                     type: string
             description: CreateModelSuperRequest 是 ModelService.CreateModelSuper 的输入。
+        model.v1.CreateModelSuperResponse:
+            type: object
+            properties:
+                model:
+                    allOf:
+                        - $ref: '#/components/schemas/model.v1.Model'
+                    description: 创建后的平台模型行。
+            description: CreateModelSuperResponse 是 ModelService.CreateModelSuper 的输出。
+        model.v1.DeleteModelResponse:
+            type: object
+            properties: {}
+            description: DeleteModelResponse 是 ModelService.DeleteModel 的输出：无字段。
+        model.v1.DeleteModelSuperResponse:
+            type: object
+            properties: {}
+            description: DeleteModelSuperResponse 是 ModelService.DeleteModelSuper 的输出：无字段。
+        model.v1.GetModelResponse:
+            type: object
+            properties:
+                model:
+                    allOf:
+                        - $ref: '#/components/schemas/model.v1.Model'
+                    description: 目标模型行。
+            description: GetModelResponse 是 ModelService.GetModel 的输出。
+        model.v1.ListModelsResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/model.v1.Model'
+            description: ListModelsResponse 是 ListModels 的固定集合（不分页）。
         model.v1.Model:
             type: object
             properties:
@@ -3878,14 +4279,6 @@ components:
                          类别不携带。非空时必须不大于 context_window。空值回落装配默认。
                     format: int32
             description: Model 是模型目录行的规范表示。审计列与时间戳只读；密钥不返回。
-        model.v1.ModelSet:
-            type: object
-            properties:
-                items:
-                    type: array
-                    items:
-                        $ref: '#/components/schemas/model.v1.Model'
-            description: ModelSet 是 ListModels 的固定集合（不分页）。
         model.v1.ModelUpdateSpec:
             type: object
             properties:
@@ -3953,6 +4346,14 @@ components:
                     type: boolean
                     description: 清除已存的密钥密文。
             description: UpdateModelRequest 是 ModelService.UpdateModel 的输入。
+        model.v1.UpdateModelResponse:
+            type: object
+            properties:
+                model:
+                    allOf:
+                        - $ref: '#/components/schemas/model.v1.Model'
+                    description: 更新后的租户模型行。
+            description: UpdateModelResponse 是 ModelService.UpdateModel 的输出。
         model.v1.UpdateModelSuperRequest:
             required:
                 - id
@@ -3973,13 +4374,14 @@ components:
                     type: boolean
                     description: 清除已存的密钥密文。
             description: UpdateModelSuperRequest 是 ModelService.UpdateModelSuper 的输入。
-        org.v1.AddUserGroupMembersReply:
+        model.v1.UpdateModelSuperResponse:
             type: object
             properties:
-                added:
-                    type: string
-                    description: 实际新增的映射条数（已是成员的用户跳过）。
-            description: AddUserGroupMembersReply 是 UserGroupService.AddUserGroupMembers 的输出。
+                model:
+                    allOf:
+                        - $ref: '#/components/schemas/model.v1.Model'
+                    description: 更新后的平台模型行。
+            description: UpdateModelSuperResponse 是 ModelService.UpdateModelSuper 的输出。
         org.v1.AddUserGroupMembersRequest:
             required:
                 - id
@@ -3995,6 +4397,13 @@ components:
                         type: string
                     description: 要添加的用户 ID 列表；重复项去重。
             description: AddUserGroupMembersRequest 是 UserGroupService.AddUserGroupMembers 的输入。
+        org.v1.AddUserGroupMembersResponse:
+            type: object
+            properties:
+                added:
+                    type: string
+                    description: 实际新增的映射条数（已是成员的用户跳过）。
+            description: AddUserGroupMembersResponse 是 UserGroupService.AddUserGroupMembers 的输出。
         org.v1.CreateDeptRequest:
             required:
                 - dept
@@ -4005,6 +4414,14 @@ components:
                         - $ref: '#/components/schemas/org.v1.Dept'
                     description: 要创建的部门。id、created_by/updated_by 与时间戳在输入中被忽略。
             description: CreateDeptRequest 是 DeptService.CreateDept 的输入。
+        org.v1.CreateDeptResponse:
+            type: object
+            properties:
+                dept:
+                    allOf:
+                        - $ref: '#/components/schemas/org.v1.Dept'
+                    description: 创建后的部门。
+            description: CreateDeptResponse 是 DeptService.CreateDept 的输出。
         org.v1.CreateUserGroupRequest:
             required:
                 - group
@@ -4015,6 +4432,24 @@ components:
                         - $ref: '#/components/schemas/org.v1.UserGroup'
                     description: 要创建的用户组。id、created_by/updated_by 与时间戳在输入中被忽略。
             description: CreateUserGroupRequest 是 UserGroupService.CreateUserGroup 的输入。
+        org.v1.CreateUserGroupResponse:
+            type: object
+            properties:
+                group:
+                    allOf:
+                        - $ref: '#/components/schemas/org.v1.UserGroup'
+                    description: 创建后的用户组。
+            description: CreateUserGroupResponse 是 UserGroupService.CreateUserGroup 的输出。
+        org.v1.DeleteDeptResponse:
+            type: object
+            properties: {}
+            description: DeleteDeptResponse 是 DeptService.DeleteDept 的输出：无字段。
+        org.v1.DeleteUserGroupResponse:
+            type: object
+            properties: {}
+            description: |-
+                DeleteUserGroupResponse 是 UserGroupService.DeleteUserGroup 的输出：
+                 无字段。
         org.v1.Dept:
             type: object
             properties:
@@ -4058,7 +4493,54 @@ components:
                     description: 软删除标记时间，通常为空。只读。
                     format: date-time
             description: Dept 是部门的规范表示。审计列与时间戳只读；闭包路径不出现在任何接口。
-        org.v1.DeptSet:
+        org.v1.DeptTreeNode:
+            type: object
+            properties:
+                dept:
+                    allOf:
+                        - $ref: '#/components/schemas/org.v1.Dept'
+                    description: 本节点的部门。
+                children:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/org.v1.DeptTreeNode'
+                    description: 直接子节点；无子节点时键省略（空集合不输出），客户端按空数组处理。
+            description: |-
+                DeptTreeNode 是 GetDeptTree 返回的树节点：部门与其子树。children 按部门
+                 创建时间升序排列（同刻按 id 升序），与叶子平铺顺序一致。
+        org.v1.GetDeptResponse:
+            type: object
+            properties:
+                dept:
+                    allOf:
+                        - $ref: '#/components/schemas/org.v1.Dept'
+                    description: 目标部门。
+            description: GetDeptResponse 是 DeptService.GetDept 的输出。
+        org.v1.GetDeptTreeResponse:
+            type: object
+            properties:
+                roots:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/org.v1.DeptTreeNode'
+                    description: |-
+                        根节点集合（parent_id 为空的部门）；无根节点时键省略（空集合不输出），
+                         客户端按空数组处理。
+                total:
+                    type: string
+                    description: |-
+                        树内节点总数（= 租户内未删除部门数），供前端提示。为零时 JSON 响应键
+                         省略。
+            description: GetDeptTreeResponse 是 DeptService.GetDeptTree 的输出。
+        org.v1.GetUserGroupResponse:
+            type: object
+            properties:
+                group:
+                    allOf:
+                        - $ref: '#/components/schemas/org.v1.UserGroup'
+                    description: 目标用户组。
+            description: GetUserGroupResponse 是 UserGroupService.GetUserGroup 的输出。
+        org.v1.ListDeptsResponse:
             type: object
             properties:
                 items:
@@ -4079,38 +4561,46 @@ components:
                     type: integer
                     description: offset 模式下的当前页码；游标模式下为 0，JSON 响应中为 0 时键省略。
                     format: int32
-            description: DeptSet 是 ListDepts 返回的分页集合。
-        org.v1.DeptTreeNode:
+            description: ListDeptsResponse 是 ListDepts 返回的分页集合。
+        org.v1.ListUserGroupMembersResponse:
             type: object
             properties:
-                dept:
-                    allOf:
-                        - $ref: '#/components/schemas/org.v1.Dept'
-                    description: 本节点的部门。
-                children:
+                items:
                     type: array
                     items:
-                        $ref: '#/components/schemas/org.v1.DeptTreeNode'
-                    description: 直接子节点；无子节点时键省略（空集合不输出），客户端按空数组处理。
-            description: |-
-                DeptTreeNode 是 GetDeptTree 返回的树节点：部门与其子树。children 按部门
-                 创建时间升序排列（同刻按 id 升序），与叶子平铺顺序一致。
-        org.v1.DeptTreeReply:
-            type: object
-            properties:
-                roots:
-                    type: array
-                    items:
-                        $ref: '#/components/schemas/org.v1.DeptTreeNode'
+                        $ref: '#/components/schemas/org.v1.UserGroupMember'
                     description: |-
-                        根节点集合（parent_id 为空的部门）；无根节点时键省略（空集合不输出），
-                         客户端按空数组处理。
+                        本页成员，按添加时间升序（同刻按 user_id 升序）；零命中时键省略（空
+                         集合不输出），客户端按空数组处理。
                 total:
                     type: string
-                    description: |-
-                        树内节点总数（= 租户内未删除部门数），供前端提示。为零时 JSON 响应键
-                         省略。
-            description: DeptTreeReply 是 DeptService.GetDeptTree 的输出。
+                    description: 匹配的总成员数。为零时 JSON 响应键省略。
+                hasMore:
+                    type: boolean
+                    description: 是否还有后续页；JSON 响应中为 false 时键省略，客户端按 false 处理。
+            description: ListUserGroupMembersResponse 是 ListUserGroupMembers 返回的分页集合。
+        org.v1.ListUserGroupsResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/org.v1.UserGroup'
+                    description: 本页用户组，顺序遵循查询中的 sort；零命中时键省略（空集合不输出），客户端按空数组处理。
+                total:
+                    type: string
+                    description: 匹配的总行数。include_total 设为 false 时不出现，JSON 响应中未设置时键省略。
+                hasMore:
+                    type: boolean
+                    description: 是否还有后续页；JSON 响应中为 false 时键省略，客户端按 false 处理。
+                nextCursor:
+                    type: string
+                    description: 游标模式下一页的游标；末页及无更多结果时为空，JSON 响应中为空串时键省略。
+                page:
+                    type: integer
+                    description: offset 模式下的当前页码；游标模式下为 0，JSON 响应中为 0 时键省略。
+                    format: int32
+            description: ListUserGroupsResponse 是 ListUserGroups 返回的分页集合。
         org.v1.MoveDeptRequest:
             required:
                 - id
@@ -4125,15 +4615,14 @@ components:
                         新父部门 ID；null（缺省）表示移为根部门。不能是被移动部门自身或
                          其子树内的部门。
             description: MoveDeptRequest 是 DeptService.MoveDept 的输入。
-        org.v1.RemoveUserGroupMembersReply:
+        org.v1.MoveDeptResponse:
             type: object
             properties:
-                removed:
-                    type: string
-                    description: 实际移除的映射条数（非成员返回 0，不报错）。
-            description: |-
-                RemoveUserGroupMembersReply 是 UserGroupService.RemoveUserGroupMembers
-                 的输出。
+                dept:
+                    allOf:
+                        - $ref: '#/components/schemas/org.v1.Dept'
+                    description: 移动后的部门。
+            description: MoveDeptResponse 是 DeptService.MoveDept 的输出。
         org.v1.RemoveUserGroupMembersRequest:
             required:
                 - id
@@ -4151,6 +4640,31 @@ components:
             description: |-
                 RemoveUserGroupMembersRequest 是 UserGroupService.RemoveUserGroupMembers
                  的输入。
+        org.v1.RemoveUserGroupMembersResponse:
+            type: object
+            properties:
+                removed:
+                    type: string
+                    description: 实际移除的映射条数（非成员返回 0，不报错）。
+            description: |-
+                RemoveUserGroupMembersResponse 是 UserGroupService.RemoveUserGroupMembers
+                 的输出。
+        org.v1.UpdateDeptResponse:
+            type: object
+            properties:
+                dept:
+                    allOf:
+                        - $ref: '#/components/schemas/org.v1.Dept'
+                    description: 更新（含移动）后的部门。
+            description: UpdateDeptResponse 是 DeptService.UpdateDept 的输出。
+        org.v1.UpdateUserGroupResponse:
+            type: object
+            properties:
+                group:
+                    allOf:
+                        - $ref: '#/components/schemas/org.v1.UserGroup'
+                    description: 更新后的用户组。
+            description: UpdateUserGroupResponse 是 UserGroupService.UpdateUserGroup 的输出。
         org.v1.UserGroup:
             type: object
             properties:
@@ -4218,31 +4732,147 @@ components:
             description: |-
                 UserGroupMember 是组成员条目：映射行与成员用户的展示字段的联结视图。
                  全部字段只读；成员的增删走 Add/RemoveUserGroupMembers。
-        org.v1.UserGroupMemberSet:
+        perm.v1.CreateMenuSuperRequest:
+            required:
+                - menu
             type: object
             properties:
-                items:
+                menu:
+                    allOf:
+                        - $ref: '#/components/schemas/perm.v1.Menu'
+                    description: |-
+                        要创建的菜单。id、created_by/updated_by 与时间戳在输入中被忽略；
+                         parent_id 引用的父菜单必须存在且未删除。
+            description: CreateMenuSuperRequest 是 MenuService.CreateMenuSuper 的输入。
+        perm.v1.CreateMenuSuperResponse:
+            type: object
+            properties:
+                menu:
+                    allOf:
+                        - $ref: '#/components/schemas/perm.v1.Menu'
+                    description: 创建后的菜单。
+            description: CreateMenuSuperResponse 是 MenuService.CreateMenuSuper 的输出。
+        perm.v1.CreateRoleRequest:
+            required:
+                - role
+            type: object
+            properties:
+                role:
+                    allOf:
+                        - $ref: '#/components/schemas/perm.v1.Role'
+                    description: |-
+                        要创建的角色。id、role_type、data_scope、scope_dept_id、created_by/
+                         updated_by 与时间戳在输入中被忽略。
+            description: CreateRoleRequest 是 RoleService.CreateRole 的输入。
+        perm.v1.CreateRoleResponse:
+            type: object
+            properties:
+                role:
+                    allOf:
+                        - $ref: '#/components/schemas/perm.v1.Role'
+                    description: 创建后的角色。
+            description: CreateRoleResponse 是 RoleService.CreateRole 的输出。
+        perm.v1.DeleteMenuSuperResponse:
+            type: object
+            properties: {}
+            description: DeleteMenuSuperResponse 是 MenuService.DeleteMenuSuper 的输出：无字段。
+        perm.v1.DeleteRoleResponse:
+            type: object
+            properties: {}
+            description: DeleteRoleResponse 是 RoleService.DeleteRole 的输出：无字段。
+        perm.v1.GetMenuResponse:
+            type: object
+            properties:
+                menu:
+                    allOf:
+                        - $ref: '#/components/schemas/perm.v1.Menu'
+                    description: 目标菜单。
+            description: GetMenuResponse 是 MenuService.GetMenu 的输出。
+        perm.v1.GetMenuTreeResponse:
+            type: object
+            properties:
+                roots:
                     type: array
                     items:
-                        $ref: '#/components/schemas/org.v1.UserGroupMember'
+                        $ref: '#/components/schemas/perm.v1.MenuTreeNode'
                     description: |-
-                        本页成员，按添加时间升序（同刻按 user_id 升序）；零命中时键省略（空
-                         集合不输出），客户端按空数组处理。
+                        根节点集合（parent_id 为空的菜单，父引用缺失的行按根兜底挂载）；无根
+                         节点时键省略（空集合不输出），客户端按空数组处理。
                 total:
                     type: string
-                    description: 匹配的总成员数。为零时 JSON 响应键省略。
-                hasMore:
-                    type: boolean
-                    description: 是否还有后续页；JSON 响应中为 false 时键省略，客户端按 false 处理。
-            description: UserGroupMemberSet 是 ListUserGroupMembers 返回的分页集合。
-        org.v1.UserGroupSet:
+                    description: 树内节点总数（未删除菜单总数）。为零时 JSON 响应键省略。
+            description: GetMenuTreeResponse 是 GetMenuTree 返回的树形集合。
+        perm.v1.GetMyPermissionsResponse:
+            type: object
+            properties:
+                codes:
+                    type: array
+                    items:
+                        type: string
+                    description: |-
+                        当前用户持有的功能权限码集合（去重升序）；为空时键省略（空集合不
+                         输出），客户端按空数组处理。
+            description: GetMyPermissionsResponse 是 PermissionService.GetMyPermissions 的输出。
+        perm.v1.GetRoleDataScopeResponse:
+            type: object
+            properties:
+                roleId:
+                    type: string
+                    description: 所属角色 ID。
+                dataScope:
+                    type: integer
+                    description: 数据范围规则：1-7，取值见 Role.data_scope。
+                    format: int32
+                scopeDeptId:
+                    type: string
+                    description: 组织可见范围（分配层级限定），可空。
+                idScopes:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/perm.v1.RoleIDScopeEntry'
+                    description: ID 范围明细集合；无明细时键省略（空集合不输出），客户端按空数组处理。
+                allowedDeptIds:
+                    type: array
+                    items:
+                        type: string
+                    description: |-
+                        分发部门 ID 集合（升序）；无分发部门时键省略（空集合不输出），客户端
+                         按空数组处理。
+            description: |-
+                GetRoleDataScopeResponse 是 GetRoleDataScope 的输出：角色的数据范围配置
+                 视图。data_scope 决定 id_scopes 的消费方式（4 指定人/5 指定部门/6 用户组
+                 分别只读对应 type 的明细）；allowed_dept_ids 只参与角色分配判定
+                （fn_can_assign_role），不影响持有者的数据可见范围——用户最终数据边界由
+                 data_scope 及其明细决定。
+        perm.v1.GetRoleResponse:
+            type: object
+            properties:
+                role:
+                    allOf:
+                        - $ref: '#/components/schemas/perm.v1.Role'
+                    description: 目标角色。
+            description: GetRoleResponse 是 RoleService.GetRole 的输出。
+        perm.v1.ListRoleMenusResponse:
+            type: object
+            properties:
+                menuIds:
+                    type: array
+                    items:
+                        type: string
+                    description: |-
+                        已授权菜单 ID，升序；无授权时键省略（空集合不输出），客户端按空数组
+                         处理。
+            description: |-
+                ListRoleMenusResponse 是角色当前的有效授权菜单 ID 集合（升序）：已停用/
+                 软删菜单的残留映射不出现在本集合。
+        perm.v1.ListRolesResponse:
             type: object
             properties:
                 items:
                     type: array
                     items:
-                        $ref: '#/components/schemas/org.v1.UserGroup'
-                    description: 本页用户组，顺序遵循查询中的 sort；零命中时键省略（空集合不输出），客户端按空数组处理。
+                        $ref: '#/components/schemas/perm.v1.Role'
+                    description: 本页角色，顺序遵循查询中的 sort；零命中时键省略（空集合不输出），客户端按空数组处理。
                 total:
                     type: string
                     description: 匹配的总行数。include_total 设为 false 时不出现，JSON 响应中未设置时键省略。
@@ -4256,42 +4886,7 @@ components:
                     type: integer
                     description: offset 模式下的当前页码；游标模式下为 0，JSON 响应中为 0 时键省略。
                     format: int32
-            description: UserGroupSet 是 ListUserGroups 返回的分页集合。
-        perm.v1.CreateMenuSuperRequest:
-            required:
-                - menu
-            type: object
-            properties:
-                menu:
-                    allOf:
-                        - $ref: '#/components/schemas/perm.v1.Menu'
-                    description: |-
-                        要创建的菜单。id、created_by/updated_by 与时间戳在输入中被忽略；
-                         parent_id 引用的父菜单必须存在且未删除。
-            description: CreateMenuSuperRequest 是 MenuService.CreateMenuSuper 的输入。
-        perm.v1.CreateRoleRequest:
-            required:
-                - role
-            type: object
-            properties:
-                role:
-                    allOf:
-                        - $ref: '#/components/schemas/perm.v1.Role'
-                    description: |-
-                        要创建的角色。id、role_type、data_scope、scope_dept_id、created_by/
-                         updated_by 与时间戳在输入中被忽略。
-            description: CreateRoleRequest 是 RoleService.CreateRole 的输入。
-        perm.v1.GetMyPermissionsReply:
-            type: object
-            properties:
-                codes:
-                    type: array
-                    items:
-                        type: string
-                    description: |-
-                        当前用户持有的功能权限码集合（去重升序）；为空时键省略（空集合不
-                         输出），客户端按空数组处理。
-            description: GetMyPermissionsReply 是 PermissionService.GetMyPermissions 的输出。
+            description: ListRolesResponse 是 ListRoles 返回的分页集合。
         perm.v1.Menu:
             type: object
             properties:
@@ -4376,20 +4971,6 @@ components:
                         直接子节点，顺序与平铺列表一致；无子节点时键省略（空集合不输出），
                          客户端按空数组处理。
             description: MenuTreeNode 是菜单树节点：菜单与其直接子节点。
-        perm.v1.MenuTreeReply:
-            type: object
-            properties:
-                roots:
-                    type: array
-                    items:
-                        $ref: '#/components/schemas/perm.v1.MenuTreeNode'
-                    description: |-
-                        根节点集合（parent_id 为空的菜单，父引用缺失的行按根兜底挂载）；无根
-                         节点时键省略（空集合不输出），客户端按空数组处理。
-                total:
-                    type: string
-                    description: 树内节点总数（未删除菜单总数）。为零时 JSON 响应键省略。
-            description: MenuTreeReply 是 GetMenuTree 返回的树形集合。
         perm.v1.MoveMenuSuperRequest:
             required:
                 - id
@@ -4404,6 +4985,14 @@ components:
                         新父级菜单 ID；未设置表示移为根。引用的父菜单必须存在且未删除，
                          且不得位于被移动菜单的子树内（防环）。
             description: MoveMenuSuperRequest 是 MenuService.MoveMenuSuper 的输入。
+        perm.v1.MoveMenuSuperResponse:
+            type: object
+            properties:
+                menu:
+                    allOf:
+                        - $ref: '#/components/schemas/perm.v1.Menu'
+                    description: 移动后的菜单。
+            description: MoveMenuSuperResponse 是 MenuService.MoveMenuSuper 的输出。
         perm.v1.Role:
             type: object
             properties:
@@ -4463,36 +5052,6 @@ components:
                     description: 软删除标记时间，通常为空。只读。
                     format: date-time
             description: Role 是角色的规范表示。审计列与时间戳只读。
-        perm.v1.RoleDataScope:
-            type: object
-            properties:
-                roleId:
-                    type: string
-                    description: 所属角色 ID。
-                dataScope:
-                    type: integer
-                    description: 数据范围规则：1-7，取值见 Role.data_scope。
-                    format: int32
-                scopeDeptId:
-                    type: string
-                    description: 组织可见范围（分配层级限定），可空。
-                idScopes:
-                    type: array
-                    items:
-                        $ref: '#/components/schemas/perm.v1.RoleIDScopeEntry'
-                    description: ID 范围明细集合；无明细时键省略（空集合不输出），客户端按空数组处理。
-                allowedDeptIds:
-                    type: array
-                    items:
-                        type: string
-                    description: |-
-                        分发部门 ID 集合（升序）；无分发部门时键省略（空集合不输出），客户端
-                         按空数组处理。
-            description: |-
-                RoleDataScope 是角色的数据范围配置视图。data_scope 决定 id_scopes 的
-                 消费方式（4 指定人/5 指定部门/6 用户组分别只读对应 type 的明细）；
-                 allowed_dept_ids 只参与角色分配判定（fn_can_assign_role），不影响
-                 持有者的数据可见范围——用户最终数据边界由 data_scope 及其明细决定。
         perm.v1.RoleIDScopeEntry:
             type: object
             properties:
@@ -4506,41 +5065,6 @@ components:
                     type: string
                     description: 指向的数据 ID。
             description: RoleIDScopeEntry 是数据范围明细条目：type 决定 data_id 的指向。
-        perm.v1.RoleMenuSet:
-            type: object
-            properties:
-                menuIds:
-                    type: array
-                    items:
-                        type: string
-                    description: |-
-                        已授权菜单 ID，升序；无授权时键省略（空集合不输出），客户端按空数组
-                         处理。
-            description: |-
-                RoleMenuSet 是角色当前的有效授权菜单 ID 集合（升序）：已停用/软删菜单
-                 的残留映射不出现在本集合。
-        perm.v1.RoleSet:
-            type: object
-            properties:
-                items:
-                    type: array
-                    items:
-                        $ref: '#/components/schemas/perm.v1.Role'
-                    description: 本页角色，顺序遵循查询中的 sort；零命中时键省略（空集合不输出），客户端按空数组处理。
-                total:
-                    type: string
-                    description: 匹配的总行数。include_total 设为 false 时不出现，JSON 响应中未设置时键省略。
-                hasMore:
-                    type: boolean
-                    description: 是否还有后续页；JSON 响应中为 false 时键省略，客户端按 false 处理。
-                nextCursor:
-                    type: string
-                    description: 游标模式下一页的游标；末页及无更多结果时为空，JSON 响应中为空串时键省略。
-                page:
-                    type: integer
-                    description: offset 模式下的当前页码；游标模式下为 0，JSON 响应中为 0 时键省略。
-                    format: int32
-            description: RoleSet 是 ListRoles 返回的分页集合。
         perm.v1.SetRoleDataScopeRequest:
             required:
                 - id
@@ -4572,6 +5096,34 @@ components:
                         分发部门 ID 集合；引用的部门必须存在且启用，重复项去重。省略等同空
                          集合，即清空分发部门。
             description: SetRoleDataScopeRequest 是 RoleService.SetRoleDataScope 的输入。
+        perm.v1.SetRoleDataScopeResponse:
+            type: object
+            properties:
+                roleId:
+                    type: string
+                    description: 所属角色 ID。
+                dataScope:
+                    type: integer
+                    description: 数据范围规则：1-7，取值见 Role.data_scope。
+                    format: int32
+                scopeDeptId:
+                    type: string
+                    description: 组织可见范围（分配层级限定），可空。
+                idScopes:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/perm.v1.RoleIDScopeEntry'
+                    description: ID 范围明细集合；无明细时键省略（空集合不输出），客户端按空数组处理。
+                allowedDeptIds:
+                    type: array
+                    items:
+                        type: string
+                    description: |-
+                        分发部门 ID 集合（升序）；无分发部门时键省略（空集合不输出），客户端
+                         按空数组处理。
+            description: |-
+                SetRoleDataScopeResponse 是 SetRoleDataScope 的输出：归一化（去重升序）
+                 后的数据范围配置，字段语义同 GetRoleDataScopeResponse。
         perm.v1.SetRoleMenusRequest:
             required:
                 - id
@@ -4588,6 +5140,35 @@ components:
                         目标授权菜单 ID 集合；空集合清空全部授权；重复项去重，引用的菜单
                          必须存在且启用。省略（键缺省）等同空集合。
             description: SetRoleMenusRequest 是 RoleService.SetRoleMenus 的输入。
+        perm.v1.SetRoleMenusResponse:
+            type: object
+            properties:
+                menuIds:
+                    type: array
+                    items:
+                        type: string
+                    description: |-
+                        已授权菜单 ID，升序；无授权时键省略（空集合不输出），客户端按空数组
+                         处理。
+            description: |-
+                SetRoleMenusResponse 是设置后的有效授权菜单 ID 集合（升序），供客户端
+                 就地刷新；字段语义同 ListRoleMenusResponse。
+        perm.v1.UpdateMenuSuperResponse:
+            type: object
+            properties:
+                menu:
+                    allOf:
+                        - $ref: '#/components/schemas/perm.v1.Menu'
+                    description: 更新后的菜单。
+            description: UpdateMenuSuperResponse 是 MenuService.UpdateMenuSuper 的输出。
+        perm.v1.UpdateRoleResponse:
+            type: object
+            properties:
+                role:
+                    allOf:
+                        - $ref: '#/components/schemas/perm.v1.Role'
+                    description: 更新后的角色。
+            description: UpdateRoleResponse 是 RoleService.UpdateRole 的输出。
         query.v1.Condition:
             type: object
             properties:
@@ -4614,7 +5195,7 @@ components:
                  value 与 right_value 为 JSON 值，接受形态由字段数据类型与操作符决定：
                  整型字段的 eq 接受数字；between 在 value 放下界、right_value 放上界；
                  in / not_in 接受数组；is_null / not_null 不需要值。
-        query.v1.ListSchema:
+        query.v1.GetListSchemaResponse:
             type: object
             properties:
                 resource:
@@ -4642,10 +5223,10 @@ components:
                         - $ref: '#/components/schemas/query.v1.ListSchemaPagination'
                     description: 分页参数。
             description: |-
-                ListSchema 是动态 List 查询的能力契约，镜像存储层 dynq.ResourceSchema。
-                 fields 是展示字段集合：非 @internal 且未被查询选项禁用的字段；visibility
-                 为 hidden 的字段仍会出现（前端默认收起）。JSON 键统一小驼峰，与存储层
-                 schema 的 JSON 协议一致。
+                GetListSchemaResponse 是动态 List 查询的能力契约，镜像存储层
+                 dynq.ResourceSchema。fields 是展示字段集合：非 @internal 且未被查询选项
+                 禁用的字段；visibility 为 hidden 的字段仍会出现（前端默认收起）。JSON 键
+                 统一小驼峰，与存储层 schema 的 JSON 协议一致。
         query.v1.ListSchemaField:
             type: object
             properties:
@@ -4725,8 +5306,9 @@ components:
                  label_key 命名的顶层字段。
 
                  本声明只服务 query-filter 的字段级选项来源；用户分配选择器使用的
-                 OptionQuery / Option / OptionSet 是并行的独立接口，不接入本字段
-                 （选择器端点按分配动作设权限码，不复用动态查询的选项源解析）。
+                 OptionQuery / Option（以及各选择器端点的专用 Response 消息）是并行的
+                 独立接口，不接入本字段（选择器端点按分配动作设权限码，不复用动态查询
+                 的选项源解析）。
         query.v1.ListSchemaFieldOption:
             type: object
             properties:
@@ -4810,27 +5392,6 @@ components:
                 OptionQuery 是可搜索选项来源的查询输入：关键字 + offset 分页。匹配字段
                  由来源定义（角色匹配 name/code，用户匹配 name/nickname，部门匹配 name，
                  用户组匹配 name/code）；越界分页由服务端归一化。
-        query.v1.OptionSet:
-            type: object
-            properties:
-                items:
-                    type: array
-                    items:
-                        $ref: '#/components/schemas/query.v1.Option'
-                    description: 本页候选项；零命中时键省略（空集合不输出），客户端按空数组处理。
-                hasMore:
-                    type: boolean
-                    description: 是否还有后续页。
-                total:
-                    type: string
-                    description: 匹配总数；v1 不使用。
-                page:
-                    type: integer
-                    description: 当前页码；服务端归一化后的值。
-                    format: int32
-            description: |-
-                OptionSet 是选项来源的一页结果。total v1 不返回（以 limit+1 判定
-                 has_more），保留字段供未来来源使用。
         query.v1.Pagination:
             type: object
             properties:
@@ -4889,27 +5450,6 @@ components:
                     type: string
                     description: 排序方向：asc（默认）或 desc。
             description: SortItem 是单个排序项。
-        session.v1.LoginReply:
-            type: object
-            properties:
-                tokenType:
-                    type: string
-                    description: '令牌类型，固定 "Bearer"，经 Authorization: Bearer 头携带。'
-                accessToken:
-                    type: string
-                    description: 明文访问令牌，仅本次响应返回。
-                refreshToken:
-                    type: string
-                    description: 明文刷新令牌，仅本次响应返回；下一次轮换后失效。
-                expiresAt:
-                    type: string
-                    description: 访问令牌过期时间（存储介质时钟）。
-                    format: date-time
-                user:
-                    allOf:
-                        - $ref: '#/components/schemas/session.v1.SessionUser'
-                    description: 会话所属用户摘要。
-            description: LoginReply 是登录/刷新的输出。
         session.v1.LoginRequest:
             required:
                 - userName
@@ -4932,18 +5472,39 @@ components:
                     type: string
                     description: 登录来源 IP，由客户端声明。
             description: LoginRequest 是 SessionService.Login 的输入。
-        session.v1.LogoutReply:
+        session.v1.LoginResponse:
             type: object
-            properties: {}
-            description: |-
-                LogoutReply 是 SessionService.Logout 的输出：无字段。幂等语义下
-                 令牌已撤销或无对应会话时同样返回空响应。
+            properties:
+                tokenType:
+                    type: string
+                    description: '令牌类型，固定 "Bearer"，经 Authorization: Bearer 头携带。'
+                accessToken:
+                    type: string
+                    description: 明文访问令牌，仅本次响应返回。
+                refreshToken:
+                    type: string
+                    description: 明文刷新令牌，仅本次响应返回；下一次轮换后失效。
+                expiresAt:
+                    type: string
+                    description: 访问令牌过期时间（存储介质时钟）。
+                    format: date-time
+                user:
+                    allOf:
+                        - $ref: '#/components/schemas/session.v1.SessionUser'
+                    description: 会话所属用户摘要。
+            description: LoginResponse 是 SessionService.Login 的输出。
         session.v1.LogoutRequest:
             type: object
             properties: {}
             description: |-
                 LogoutRequest 是 SessionService.Logout 的输入：无请求体字段，访问
                  令牌经 Authorization: Bearer 头携带，不经请求体。
+        session.v1.LogoutResponse:
+            type: object
+            properties: {}
+            description: |-
+                LogoutResponse 是 SessionService.Logout 的输出：无字段。幂等语义下
+                 令牌已撤销或无对应会话时同样返回空响应。
         session.v1.RefreshRequest:
             required:
                 - refreshToken
@@ -4953,6 +5514,27 @@ components:
                     type: string
                     description: 明文刷新令牌，仅用于本次轮换。
             description: RefreshRequest 是 SessionService.Refresh 的输入。
+        session.v1.RefreshResponse:
+            type: object
+            properties:
+                tokenType:
+                    type: string
+                    description: '令牌类型，固定 "Bearer"，经 Authorization: Bearer 头携带。'
+                accessToken:
+                    type: string
+                    description: 明文访问令牌，仅本次响应返回。
+                refreshToken:
+                    type: string
+                    description: 明文刷新令牌，仅本次响应返回；下一次轮换后失效。
+                expiresAt:
+                    type: string
+                    description: 访问令牌过期时间（存储介质时钟）。
+                    format: date-time
+                user:
+                    allOf:
+                        - $ref: '#/components/schemas/session.v1.SessionUser'
+                    description: 会话所属用户摘要。
+            description: RefreshResponse 是 SessionService.Refresh 的输出。
         session.v1.SessionUser:
             type: object
             properties:
@@ -4981,6 +5563,66 @@ components:
                         要创建的租户。id、tenant_id、parent_id 的缺省展开（parent 省略时
                          取调用方租户）、created_by/updated_by 与时间戳由服务端落值。
             description: CreateTenantSuperRequest 是 TenantService.CreateTenantSuper 的输入。
+        tenant.v1.CreateTenantSuperResponse:
+            type: object
+            properties:
+                tenant:
+                    allOf:
+                        - $ref: '#/components/schemas/tenant.v1.Tenant'
+                    description: 创建后的租户。
+            description: CreateTenantSuperResponse 是 TenantService.CreateTenantSuper 的输出。
+        tenant.v1.DeleteTenantSuperResponse:
+            type: object
+            properties: {}
+            description: |-
+                DeleteTenantSuperResponse 是 TenantService.DeleteTenantSuper 的输出：
+                 无字段。
+        tenant.v1.DisableTenantSuperResponse:
+            type: object
+            properties:
+                tenant:
+                    allOf:
+                        - $ref: '#/components/schemas/tenant.v1.Tenant'
+                    description: 停用后的租户。
+            description: DisableTenantSuperResponse 是 TenantService.DisableTenantSuper 的输出。
+        tenant.v1.GetTenantSuperResponse:
+            type: object
+            properties:
+                tenant:
+                    allOf:
+                        - $ref: '#/components/schemas/tenant.v1.Tenant'
+                    description: 目标租户。
+            description: GetTenantSuperResponse 是 TenantService.GetTenantSuper 的输出。
+        tenant.v1.ListTenantsSuperResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/tenant.v1.Tenant'
+                    description: 本页租户，顺序遵循查询中的 sort；零命中时键省略（空集合不输出），客户端按空数组处理。
+                total:
+                    type: string
+                    description: 匹配的总行数。include_total 设为 false 时不出现，JSON 响应中未设置时键省略。
+                hasMore:
+                    type: boolean
+                    description: 是否还有后续页；JSON 响应中为 false 时键省略，客户端按 false 处理。
+                nextCursor:
+                    type: string
+                    description: 游标模式下一页的游标；末页及无更多结果时为空，JSON 响应中为空串时键省略。
+                page:
+                    type: integer
+                    description: offset 模式下的当前页码；游标模式下为 0，JSON 响应中为 0 时键省略。
+                    format: int32
+            description: ListTenantsSuperResponse 是 ListTenantsSuper 返回的分页集合。
+        tenant.v1.RestoreTenantSuperResponse:
+            type: object
+            properties:
+                tenant:
+                    allOf:
+                        - $ref: '#/components/schemas/tenant.v1.Tenant'
+                    description: 恢复后的租户。
+            description: RestoreTenantSuperResponse 是 TenantService.RestoreTenantSuper 的输出。
         tenant.v1.Tenant:
             type: object
             properties:
@@ -5049,35 +5691,14 @@ components:
                          忽略；创建时与 parent_id 一致（恒等于调用方租户）。租户树根行
                         （id = tenant_id）的该列等于自身 id。
             description: Tenant 是租户实体的规范表示。审计列与时间戳只读。
-        tenant.v1.TenantSet:
+        tenant.v1.UpdateTenantSuperResponse:
             type: object
             properties:
-                items:
-                    type: array
-                    items:
-                        $ref: '#/components/schemas/tenant.v1.Tenant'
-                    description: 本页租户，顺序遵循查询中的 sort；零命中时键省略（空集合不输出），客户端按空数组处理。
-                total:
-                    type: string
-                    description: 匹配的总行数。include_total 设为 false 时不出现，JSON 响应中未设置时键省略。
-                hasMore:
-                    type: boolean
-                    description: 是否还有后续页；JSON 响应中为 false 时键省略，客户端按 false 处理。
-                nextCursor:
-                    type: string
-                    description: 游标模式下一页的游标；末页及无更多结果时为空，JSON 响应中为空串时键省略。
-                page:
-                    type: integer
-                    description: offset 模式下的当前页码；游标模式下为 0，JSON 响应中为 0 时键省略。
-                    format: int32
-            description: TenantSet 是 ListTenantsSuper 返回的分页集合。
-        user.v1.AssignRolesReply:
-            type: object
-            properties:
-                added:
-                    type: string
-                    description: 实际新增的映射条数（目标用户已拥有的角色跳过）。
-            description: AssignRolesReply 是 UserService.AssignRoles 的输出。
+                tenant:
+                    allOf:
+                        - $ref: '#/components/schemas/tenant.v1.Tenant'
+                    description: 更新后的租户。
+            description: UpdateTenantSuperResponse 是 TenantService.UpdateTenantSuper 的输出。
         user.v1.AssignRolesRequest:
             required:
                 - userId
@@ -5093,6 +5714,13 @@ components:
                         type: string
                     description: 要分配的角色列表；重复项去重。
             description: AssignRolesRequest 是 UserService.AssignRoles 的输入。
+        user.v1.AssignRolesResponse:
+            type: object
+            properties:
+                added:
+                    type: string
+                    description: 实际新增的映射条数（目标用户已拥有的角色跳过）。
+            description: AssignRolesResponse 是 UserService.AssignRoles 的输出。
         user.v1.ChangeMyPasswordRequest:
             required:
                 - oldPassword
@@ -5106,6 +5734,10 @@ components:
                     type: string
                     description: 新口令，服务端哈希后落库。
             description: ChangeMyPasswordRequest 是 UserService.ChangeMyPassword 的输入。
+        user.v1.ChangeMyPasswordResponse:
+            type: object
+            properties: {}
+            description: ChangeMyPasswordResponse 是 UserService.ChangeMyPassword 的输出：无字段。
         user.v1.CreateUserRequest:
             required:
                 - user
@@ -5120,6 +5752,34 @@ components:
                     type: string
                     description: 初始密码。仅存储，不出现在任何读接口的响应中。
             description: CreateUserRequest 是 UserService.CreateUser 的输入。
+        user.v1.CreateUserResponse:
+            type: object
+            properties:
+                user:
+                    allOf:
+                        - $ref: '#/components/schemas/user.v1.User'
+                    description: 创建后的用户。
+            description: CreateUserResponse 是 UserService.CreateUser 的输出。
+        user.v1.DeleteUserResponse:
+            type: object
+            properties: {}
+            description: DeleteUserResponse 是 UserService.DeleteUser 的输出：无字段。
+        user.v1.GetMyProfileResponse:
+            type: object
+            properties:
+                user:
+                    allOf:
+                        - $ref: '#/components/schemas/user.v1.User'
+                    description: 当前认证用户的个人资料。
+            description: GetMyProfileResponse 是 UserService.GetMyProfile 的输出。
+        user.v1.GetUserResponse:
+            type: object
+            properties:
+                user:
+                    allOf:
+                        - $ref: '#/components/schemas/user.v1.User'
+                    description: 目标用户。
+            description: GetUserResponse 是 UserService.GetUser 的输出。
         user.v1.ListAssignableRolesRequest:
             required:
                 - targetUserId
@@ -5133,14 +5793,155 @@ components:
                         - $ref: '#/components/schemas/query.v1.OptionQuery'
                     description: 关键字与分页。
             description: ListAssignableRolesRequest 是 UserService.ListAssignableRoles 的输入。
-        user.v1.ListOwnerOptionsRequest:
+        user.v1.ListAssignableRolesResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/query.v1.Option'
+                    description: 本页候选项；零命中时键省略（空集合不输出），客户端按空数组处理。
+                hasMore:
+                    type: boolean
+                    description: 是否还有后续页。
+                total:
+                    type: string
+                    description: 匹配总数；v1 不使用。
+                page:
+                    type: integer
+                    description: 当前页码；服务端归一化后的值。
+                    format: int32
+            description: |-
+                ListAssignableRolesResponse 是 UserService.ListAssignableRoles 的输出：
+                 选项一页结果（items/has_more/page 与 query.v1.Option 协议同口径，total
+                 v1 不返回，以 limit+1 判定 has_more）。
+        user.v1.ListOwnerDeptOptionsRequest:
             type: object
             properties:
                 query:
                     allOf:
                         - $ref: '#/components/schemas/query.v1.OptionQuery'
                     description: 关键字与分页。
-            description: ListOwnerOptionsRequest 是归属候选三端点的输入。
+            description: ListOwnerDeptOptionsRequest 是 UserService.ListOwnerDeptOptions 的输入。
+        user.v1.ListOwnerDeptOptionsResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/query.v1.Option'
+                    description: 本页候选项；零命中时键省略（空集合不输出），客户端按空数组处理。
+                hasMore:
+                    type: boolean
+                    description: 是否还有后续页。
+                total:
+                    type: string
+                    description: 匹配总数；v1 不使用。
+                page:
+                    type: integer
+                    description: 当前页码；服务端归一化后的值。
+                    format: int32
+            description: |-
+                ListOwnerDeptOptionsResponse 是 UserService.ListOwnerDeptOptions 的输出：
+                 选项一页结果（items/has_more/page 与 query.v1.Option 协议同口径，total
+                 v1 不返回，以 limit+1 判定 has_more）。
+        user.v1.ListOwnerGroupOptionsRequest:
+            type: object
+            properties:
+                query:
+                    allOf:
+                        - $ref: '#/components/schemas/query.v1.OptionQuery'
+                    description: 关键字与分页。
+            description: ListOwnerGroupOptionsRequest 是 UserService.ListOwnerGroupOptions 的输入。
+        user.v1.ListOwnerGroupOptionsResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/query.v1.Option'
+                    description: 本页候选项；零命中时键省略（空集合不输出），客户端按空数组处理。
+                hasMore:
+                    type: boolean
+                    description: 是否还有后续页。
+                total:
+                    type: string
+                    description: 匹配总数；v1 不使用。
+                page:
+                    type: integer
+                    description: 当前页码；服务端归一化后的值。
+                    format: int32
+            description: |-
+                ListOwnerGroupOptionsResponse 是 UserService.ListOwnerGroupOptions 的输出：
+                 选项一页结果（items/has_more/page 与 query.v1.Option 协议同口径，total
+                 v1 不返回，以 limit+1 判定 has_more）。
+        user.v1.ListOwnerUserOptionsRequest:
+            type: object
+            properties:
+                query:
+                    allOf:
+                        - $ref: '#/components/schemas/query.v1.OptionQuery'
+                    description: 关键字与分页。
+            description: ListOwnerUserOptionsRequest 是 UserService.ListOwnerUserOptions 的输入。
+        user.v1.ListOwnerUserOptionsResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/query.v1.Option'
+                    description: 本页候选项；零命中时键省略（空集合不输出），客户端按空数组处理。
+                hasMore:
+                    type: boolean
+                    description: 是否还有后续页。
+                total:
+                    type: string
+                    description: 匹配总数；v1 不使用。
+                page:
+                    type: integer
+                    description: 当前页码；服务端归一化后的值。
+                    format: int32
+            description: |-
+                ListOwnerUserOptionsResponse 是 UserService.ListOwnerUserOptions 的输出：
+                 选项一页结果（items/has_more/page 与 query.v1.Option 协议同口径，total
+                 v1 不返回，以 limit+1 判定 has_more）。
+        user.v1.ListUserRolesResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/query.v1.Option'
+                    description: 当前可管理范围的角色（assigned=true）；按名称、ID 稳定排序。
+                unmanagedCount:
+                    type: string
+                    description: locked 角色数量（不在调用方管理范围的既有角色；不暴露明细）。
+                version:
+                    type: string
+                    description: 含 user_id 与排序后可管理角色 ID 的 hash；提交 SetUserRoles 时原样回传。
+            description: ListUserRolesResponse 是 UserService.ListUserRoles 的输出。
+        user.v1.ListUsersResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/user.v1.User'
+                    description: 本页用户，顺序遵循查询中的 sort；零命中时键省略（空集合不输出），客户端按空数组处理。
+                total:
+                    type: string
+                    description: 匹配的总行数。include_total 设为 false 时不出现，JSON 响应中未设置时键省略。
+                hasMore:
+                    type: boolean
+                    description: 是否还有后续页；JSON 响应中为 false 时键省略，客户端按 false 处理。
+                nextCursor:
+                    type: string
+                    description: 游标模式下一页的游标；末页及无更多结果时为空，JSON 响应中为空串时键省略。
+                page:
+                    type: integer
+                    description: offset 模式下的当前页码；游标模式下为 0，JSON 响应中为 0 时键省略。
+                    format: int32
+            description: ListUsersResponse 是 ListUsers 返回的分页集合。
         user.v1.SetUserPasswordRequest:
             required:
                 - id
@@ -5154,6 +5955,10 @@ components:
                     type: string
                     description: 新密码。
             description: SetUserPasswordRequest 是 UserService.SetUserPassword 的输入。
+        user.v1.SetUserPasswordResponse:
+            type: object
+            properties: {}
+            description: SetUserPasswordResponse 是 UserService.SetUserPassword 的输出：无字段。
         user.v1.SetUserRolesRequest:
             required:
                 - userId
@@ -5172,6 +5977,23 @@ components:
                     type: string
                     description: ListUserRoles 返回的 version；必填，不一致返回 409。
             description: SetUserRolesRequest 是 UserService.SetUserRoles 的输入。
+        user.v1.SetUserRolesResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/query.v1.Option'
+                    description: 当前可管理范围的角色（assigned=true）；按名称、ID 稳定排序。
+                unmanagedCount:
+                    type: string
+                    description: locked 角色数量（不在调用方管理范围的既有角色；不暴露明细）。
+                version:
+                    type: string
+                    description: 含 user_id 与排序后可管理角色 ID 的 hash；提交 SetUserRoles 时原样回传。
+            description: |-
+                SetUserRolesResponse 是 UserService.SetUserRoles 的输出（设置后的最新
+                 集合与版本，供客户端就地刷新）。
         user.v1.TransferUserOwnerRequest:
             required:
                 - id
@@ -5190,6 +6012,14 @@ components:
                     type: string
                     description: 新归属用户组；null 表示清掉该归属。
             description: TransferUserOwnerRequest 是 UserService.TransferUserOwner 的输入。
+        user.v1.TransferUserOwnerResponse:
+            type: object
+            properties:
+                user:
+                    allOf:
+                        - $ref: '#/components/schemas/user.v1.User'
+                    description: 归属变更后的用户。
+            description: TransferUserOwnerResponse 是 UserService.TransferUserOwner 的输出。
         user.v1.UpdateMyProfileRequest:
             type: object
             properties:
@@ -5211,6 +6041,22 @@ components:
             description: |-
                 UpdateMyProfileRequest 是 UserService.UpdateMyProfile 的输入：覆盖语义，
                  email/phone/remark 缺省或空串表示清空。
+        user.v1.UpdateMyProfileResponse:
+            type: object
+            properties:
+                user:
+                    allOf:
+                        - $ref: '#/components/schemas/user.v1.User'
+                    description: 更新后的个人资料。
+            description: UpdateMyProfileResponse 是 UserService.UpdateMyProfile 的输出。
+        user.v1.UpdateUserResponse:
+            type: object
+            properties:
+                user:
+                    allOf:
+                        - $ref: '#/components/schemas/user.v1.User'
+                    description: 更新后的用户。
+            description: UpdateUserResponse 是 UserService.UpdateUser 的输出。
         user.v1.User:
             type: object
             properties:
@@ -5275,43 +6121,6 @@ components:
             description: |-
                 User 是用户的规范表示。password 列为 @internal，不跨越 API 边界；
                  审计列与时间戳只读。
-        user.v1.UserRoleSet:
-            type: object
-            properties:
-                items:
-                    type: array
-                    items:
-                        $ref: '#/components/schemas/query.v1.Option'
-                    description: 当前可管理范围的角色（assigned=true）；按名称、ID 稳定排序。
-                unmanagedCount:
-                    type: string
-                    description: locked 角色数量（不在调用方管理范围的既有角色；不暴露明细）。
-                version:
-                    type: string
-                    description: 含 user_id 与排序后可管理角色 ID 的 hash；提交 SetUserRoles 时原样回传。
-            description: UserRoleSet 是 UserService.ListUserRoles / SetUserRoles 的输出。
-        user.v1.UserSet:
-            type: object
-            properties:
-                items:
-                    type: array
-                    items:
-                        $ref: '#/components/schemas/user.v1.User'
-                    description: 本页用户，顺序遵循查询中的 sort；零命中时键省略（空集合不输出），客户端按空数组处理。
-                total:
-                    type: string
-                    description: 匹配的总行数。include_total 设为 false 时不出现，JSON 响应中未设置时键省略。
-                hasMore:
-                    type: boolean
-                    description: 是否还有后续页；JSON 响应中为 false 时键省略，客户端按 false 处理。
-                nextCursor:
-                    type: string
-                    description: 游标模式下一页的游标；末页及无更多结果时为空，JSON 响应中为空串时键省略。
-                page:
-                    type: integer
-                    description: offset 模式下的当前页码；游标模式下为 0，JSON 响应中为 0 时键省略。
-                    format: int32
-            description: UserSet 是 ListUsers 返回的分页集合。
 tags:
     - name: AgentModelCallService
       description: |-

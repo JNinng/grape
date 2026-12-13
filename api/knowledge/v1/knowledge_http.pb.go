@@ -9,7 +9,6 @@ package v1
 import (
 	context "context"
 	http "github.com/go-kratos/kratos/v3/transport/http"
-	emptypb "google.golang.org/protobuf/types/known/emptypb"
 )
 
 // This is a compile-time assertion to ensure that this generated file
@@ -27,21 +26,21 @@ const OperationLibraryServiceUpdateLibrary = "/knowledge.v1.LibraryService/Updat
 
 type LibraryServiceHTTPServer interface {
 	// CreateLibrary CreateLibrary 创建知识库（创建人缺省为归属人）。
-	CreateLibrary(context.Context, *CreateLibraryRequest) (*Library, error)
+	CreateLibrary(context.Context, *CreateLibraryRequest) (*CreateLibraryResponse, error)
 	// DeleteLibrary DeleteLibrary 软删除知识库；存在未删除条目时拒绝；不可见与不存在
 	// 统一 404。
-	DeleteLibrary(context.Context, *DeleteLibraryRequest) (*emptypb.Empty, error)
+	DeleteLibrary(context.Context, *DeleteLibraryRequest) (*DeleteLibraryResponse, error)
 	// GetLibrary GetLibrary 按 id 查询调用方可见的知识库（不可见与不存在统一 404）。
-	GetLibrary(context.Context, *GetLibraryRequest) (*Library, error)
+	GetLibrary(context.Context, *GetLibraryRequest) (*GetLibraryResponse, error)
 	// ListLibraries ListLibraries 按动态查询协议返回一页调用方可见的知识库。
-	ListLibraries(context.Context, *ListLibrariesRequest) (*LibrarySet, error)
+	ListLibraries(context.Context, *ListLibrariesRequest) (*ListLibrariesResponse, error)
 	// ListModelOptions ListModelOptions 返回当前租户可见的启用模型选项（按 kind 过滤），
 	// 权限码 sys:knowledge:query（知识库管理员无需 sys:model:query）。
-	ListModelOptions(context.Context, *ListModelOptionsRequest) (*ModelOptionSet, error)
+	ListModelOptions(context.Context, *ListModelOptionsRequest) (*ListModelOptionsResponse, error)
 	// UpdateLibrary UpdateLibrary 覆盖知识库可变字段（name/status/remark/embedding_model_key/
 	// chunk_size/chunk_overlap/contextual_chunking/有效期限；chunk_delimiter
 	// 省略时保持原值）；不可见与不存在统一 404。
-	UpdateLibrary(context.Context, *UpdateLibraryRequest) (*Library, error)
+	UpdateLibrary(context.Context, *UpdateLibraryRequest) (*UpdateLibraryResponse, error)
 }
 
 func RegisterLibraryServiceHTTPServer(s *http.Server, srv LibraryServiceHTTPServer) {
@@ -68,7 +67,7 @@ func _LibraryService_CreateLibrary0_HTTP_Handler(srv LibraryServiceHTTPServer) f
 		if err != nil {
 			return err
 		}
-		reply := out.(*Library)
+		reply := out.(*CreateLibraryResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -90,7 +89,7 @@ func _LibraryService_GetLibrary0_HTTP_Handler(srv LibraryServiceHTTPServer) func
 		if err != nil {
 			return err
 		}
-		reply := out.(*Library)
+		reply := out.(*GetLibraryResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -112,7 +111,7 @@ func _LibraryService_ListLibraries0_HTTP_Handler(srv LibraryServiceHTTPServer) f
 		if err != nil {
 			return err
 		}
-		reply := out.(*LibrarySet)
+		reply := out.(*ListLibrariesResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -134,7 +133,7 @@ func _LibraryService_UpdateLibrary0_HTTP_Handler(srv LibraryServiceHTTPServer) f
 		if err != nil {
 			return err
 		}
-		reply := out.(*Library)
+		reply := out.(*UpdateLibraryResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -156,7 +155,7 @@ func _LibraryService_DeleteLibrary0_HTTP_Handler(srv LibraryServiceHTTPServer) f
 		if err != nil {
 			return err
 		}
-		reply := out.(*emptypb.Empty)
+		reply := out.(*DeleteLibraryResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -175,28 +174,28 @@ func _LibraryService_ListModelOptions0_HTTP_Handler(srv LibraryServiceHTTPServer
 		if err != nil {
 			return err
 		}
-		reply := out.(*ModelOptionSet)
+		reply := out.(*ListModelOptionsResponse)
 		return ctx.Result(200, reply)
 	}
 }
 
 type LibraryServiceHTTPClient interface {
 	// CreateLibrary CreateLibrary 创建知识库（创建人缺省为归属人）。
-	CreateLibrary(ctx context.Context, req *CreateLibraryRequest, opts ...http.CallOption) (rsp *Library, err error)
+	CreateLibrary(ctx context.Context, req *CreateLibraryRequest, opts ...http.CallOption) (rsp *CreateLibraryResponse, err error)
 	// DeleteLibrary DeleteLibrary 软删除知识库；存在未删除条目时拒绝；不可见与不存在
 	// 统一 404。
-	DeleteLibrary(ctx context.Context, req *DeleteLibraryRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
+	DeleteLibrary(ctx context.Context, req *DeleteLibraryRequest, opts ...http.CallOption) (rsp *DeleteLibraryResponse, err error)
 	// GetLibrary GetLibrary 按 id 查询调用方可见的知识库（不可见与不存在统一 404）。
-	GetLibrary(ctx context.Context, req *GetLibraryRequest, opts ...http.CallOption) (rsp *Library, err error)
+	GetLibrary(ctx context.Context, req *GetLibraryRequest, opts ...http.CallOption) (rsp *GetLibraryResponse, err error)
 	// ListLibraries ListLibraries 按动态查询协议返回一页调用方可见的知识库。
-	ListLibraries(ctx context.Context, req *ListLibrariesRequest, opts ...http.CallOption) (rsp *LibrarySet, err error)
+	ListLibraries(ctx context.Context, req *ListLibrariesRequest, opts ...http.CallOption) (rsp *ListLibrariesResponse, err error)
 	// ListModelOptions ListModelOptions 返回当前租户可见的启用模型选项（按 kind 过滤），
 	// 权限码 sys:knowledge:query（知识库管理员无需 sys:model:query）。
-	ListModelOptions(ctx context.Context, req *ListModelOptionsRequest, opts ...http.CallOption) (rsp *ModelOptionSet, err error)
+	ListModelOptions(ctx context.Context, req *ListModelOptionsRequest, opts ...http.CallOption) (rsp *ListModelOptionsResponse, err error)
 	// UpdateLibrary UpdateLibrary 覆盖知识库可变字段（name/status/remark/embedding_model_key/
 	// chunk_size/chunk_overlap/contextual_chunking/有效期限；chunk_delimiter
 	// 省略时保持原值）；不可见与不存在统一 404。
-	UpdateLibrary(ctx context.Context, req *UpdateLibraryRequest, opts ...http.CallOption) (rsp *Library, err error)
+	UpdateLibrary(ctx context.Context, req *UpdateLibraryRequest, opts ...http.CallOption) (rsp *UpdateLibraryResponse, err error)
 }
 
 type LibraryServiceHTTPClientImpl struct {
@@ -208,8 +207,8 @@ func NewLibraryServiceHTTPClient(client *http.Client) LibraryServiceHTTPClient {
 }
 
 // CreateLibrary CreateLibrary 创建知识库（创建人缺省为归属人）。
-func (c *LibraryServiceHTTPClientImpl) CreateLibrary(ctx context.Context, in *CreateLibraryRequest, opts ...http.CallOption) (*Library, error) {
-	var out Library
+func (c *LibraryServiceHTTPClientImpl) CreateLibrary(ctx context.Context, in *CreateLibraryRequest, opts ...http.CallOption) (*CreateLibraryResponse, error) {
+	var out CreateLibraryResponse
 	pattern := "/v1/knowledge/libraries/create"
 	path := http.BuildPath(pattern, in)
 	opts = append([]http.CallOption{
@@ -227,8 +226,8 @@ func (c *LibraryServiceHTTPClientImpl) CreateLibrary(ctx context.Context, in *Cr
 
 // DeleteLibrary DeleteLibrary 软删除知识库；存在未删除条目时拒绝；不可见与不存在
 // 统一 404。
-func (c *LibraryServiceHTTPClientImpl) DeleteLibrary(ctx context.Context, in *DeleteLibraryRequest, opts ...http.CallOption) (*emptypb.Empty, error) {
-	var out emptypb.Empty
+func (c *LibraryServiceHTTPClientImpl) DeleteLibrary(ctx context.Context, in *DeleteLibraryRequest, opts ...http.CallOption) (*DeleteLibraryResponse, error) {
+	var out DeleteLibraryResponse
 	pattern := "/v1/knowledge/libraries/{id}"
 	path := http.BuildPath(pattern, in, http.WithQueryParams())
 	opts = append([]http.CallOption{
@@ -244,8 +243,8 @@ func (c *LibraryServiceHTTPClientImpl) DeleteLibrary(ctx context.Context, in *De
 }
 
 // GetLibrary GetLibrary 按 id 查询调用方可见的知识库（不可见与不存在统一 404）。
-func (c *LibraryServiceHTTPClientImpl) GetLibrary(ctx context.Context, in *GetLibraryRequest, opts ...http.CallOption) (*Library, error) {
-	var out Library
+func (c *LibraryServiceHTTPClientImpl) GetLibrary(ctx context.Context, in *GetLibraryRequest, opts ...http.CallOption) (*GetLibraryResponse, error) {
+	var out GetLibraryResponse
 	pattern := "/v1/knowledge/libraries/{id}"
 	path := http.BuildPath(pattern, in, http.WithQueryParams())
 	opts = append([]http.CallOption{
@@ -261,8 +260,8 @@ func (c *LibraryServiceHTTPClientImpl) GetLibrary(ctx context.Context, in *GetLi
 }
 
 // ListLibraries ListLibraries 按动态查询协议返回一页调用方可见的知识库。
-func (c *LibraryServiceHTTPClientImpl) ListLibraries(ctx context.Context, in *ListLibrariesRequest, opts ...http.CallOption) (*LibrarySet, error) {
-	var out LibrarySet
+func (c *LibraryServiceHTTPClientImpl) ListLibraries(ctx context.Context, in *ListLibrariesRequest, opts ...http.CallOption) (*ListLibrariesResponse, error) {
+	var out ListLibrariesResponse
 	pattern := "/v1/knowledge/libraries/list"
 	path := http.BuildPath(pattern, in, http.WithQueryParams(), http.WithOmitFields("query"))
 	opts = append([]http.CallOption{
@@ -280,8 +279,8 @@ func (c *LibraryServiceHTTPClientImpl) ListLibraries(ctx context.Context, in *Li
 
 // ListModelOptions ListModelOptions 返回当前租户可见的启用模型选项（按 kind 过滤），
 // 权限码 sys:knowledge:query（知识库管理员无需 sys:model:query）。
-func (c *LibraryServiceHTTPClientImpl) ListModelOptions(ctx context.Context, in *ListModelOptionsRequest, opts ...http.CallOption) (*ModelOptionSet, error) {
-	var out ModelOptionSet
+func (c *LibraryServiceHTTPClientImpl) ListModelOptions(ctx context.Context, in *ListModelOptionsRequest, opts ...http.CallOption) (*ListModelOptionsResponse, error) {
+	var out ListModelOptionsResponse
 	pattern := "/v1/knowledge/model-options"
 	path := http.BuildPath(pattern, in, http.WithQueryParams())
 	opts = append([]http.CallOption{
@@ -299,8 +298,8 @@ func (c *LibraryServiceHTTPClientImpl) ListModelOptions(ctx context.Context, in 
 // UpdateLibrary UpdateLibrary 覆盖知识库可变字段（name/status/remark/embedding_model_key/
 // chunk_size/chunk_overlap/contextual_chunking/有效期限；chunk_delimiter
 // 省略时保持原值）；不可见与不存在统一 404。
-func (c *LibraryServiceHTTPClientImpl) UpdateLibrary(ctx context.Context, in *UpdateLibraryRequest, opts ...http.CallOption) (*Library, error) {
-	var out Library
+func (c *LibraryServiceHTTPClientImpl) UpdateLibrary(ctx context.Context, in *UpdateLibraryRequest, opts ...http.CallOption) (*UpdateLibraryResponse, error) {
+	var out UpdateLibraryResponse
 	pattern := "/v1/knowledge/libraries/update"
 	path := http.BuildPath(pattern, in, http.WithQueryParams(), http.WithOmitFields("library"))
 	opts = append([]http.CallOption{
@@ -330,37 +329,37 @@ const OperationDocumentServiceUpdateDocument = "/knowledge.v1.DocumentService/Up
 type DocumentServiceHTTPServer interface {
 	// CreateDocument CreateDocument 创建条目（text / markdown）并登记首摄事件（所属库必须
 	// 可见）：返回的条目处于同步中状态，向量化由后台完成。
-	CreateDocument(context.Context, *CreateDocumentRequest) (*Document, error)
+	CreateDocument(context.Context, *CreateDocumentRequest) (*CreateDocumentResponse, error)
 	// DeleteDocument DeleteDocument 软删除条目并清理其 chunk；所属库不可见与不存在统一 404。
-	DeleteDocument(context.Context, *DeleteDocumentRequest) (*emptypb.Empty, error)
+	DeleteDocument(context.Context, *DeleteDocumentRequest) (*DeleteDocumentResponse, error)
 	// GetDocument GetDocument 按 id 查询条目（含正文；所属库不可见与不存在统一 404）。
-	GetDocument(context.Context, *GetDocumentRequest) (*Document, error)
+	GetDocument(context.Context, *GetDocumentRequest) (*GetDocumentResponse, error)
 	// GetDocumentChunk GetDocumentChunk 按切片 ID 反查单个分片原文与所属条目摘要：检索留痕
 	// 的命中切片可能已被重摄淘汰（保留期内仍可反查原文），故不以现行分片
 	// 枚举为口径，按 ID 点查；所属库不可见与切片不存在统一 404。
-	GetDocumentChunk(context.Context, *GetDocumentChunkRequest) (*DocumentChunkDetail, error)
+	GetDocumentChunk(context.Context, *GetDocumentChunkRequest) (*GetDocumentChunkResponse, error)
 	// ListDocumentChunks ListDocumentChunks 返回条目在向量存储中的实际分片（按分片序），
 	// 供管理页查看切分结果；分片正文按原文返回，不含向量。
-	ListDocumentChunks(context.Context, *ListDocumentChunksRequest) (*DocumentChunkSet, error)
+	ListDocumentChunks(context.Context, *ListDocumentChunksRequest) (*ListDocumentChunksResponse, error)
 	// ListDocuments ListDocuments 按动态查询协议返回一页调用方可见库内的条目（列表不
 	// 返回正文）。
-	ListDocuments(context.Context, *ListDocumentsRequest) (*DocumentSet, error)
+	ListDocuments(context.Context, *ListDocumentsRequest) (*ListDocumentsResponse, error)
 	// ListLibraryDocuments ListLibraryDocuments 分页返回指定库下的条目（管理面子列表；宿主 id
 	// 在路径参数，规避动态协议整型过滤值的 JSON number 精度限制；库不可见
 	// 统一 404）。
-	ListLibraryDocuments(context.Context, *ListLibraryDocumentsRequest) (*DocumentSet, error)
+	ListLibraryDocuments(context.Context, *ListLibraryDocumentsRequest) (*ListLibraryDocumentsResponse, error)
 	// ReindexDocument ReindexDocument 重建指定条目的向量（异步）：登记重建事件并返回处于
 	// 同步中状态的条目，正文与当前配置的重新摄取由后台完成。
-	ReindexDocument(context.Context, *ReindexDocumentRequest) (*Document, error)
+	ReindexDocument(context.Context, *ReindexDocumentRequest) (*ReindexDocumentResponse, error)
 	// SearchDocuments SearchDocuments 在调用方可见的知识库内做向量检索（与 Agent 检索工具
 	// 同一用例：可见库集合现场解析、条目参与、处于有效期内），权限码
 	// sys:knowledge:query。命中按检索分降序（rerank 分或 RRF 融合分，见
 	// SearchHit.score），正文按原文返回，渲染方按普通文本处理。
-	SearchDocuments(context.Context, *SearchDocumentsRequest) (*SearchDocumentsReply, error)
+	SearchDocuments(context.Context, *SearchDocumentsRequest) (*SearchDocumentsResponse, error)
 	// UpdateDocument UpdateDocument 覆盖条目可变字段（title/content/source_name/status/
 	// 有效期限）；正文变更时登记重摄事件（返回的条目处于同步中状态，向
 	// 量化由后台完成）；所属库不可见与不存在统一 404。
-	UpdateDocument(context.Context, *UpdateDocumentRequest) (*Document, error)
+	UpdateDocument(context.Context, *UpdateDocumentRequest) (*UpdateDocumentResponse, error)
 }
 
 func RegisterDocumentServiceHTTPServer(s *http.Server, srv DocumentServiceHTTPServer) {
@@ -391,7 +390,7 @@ func _DocumentService_CreateDocument0_HTTP_Handler(srv DocumentServiceHTTPServer
 		if err != nil {
 			return err
 		}
-		reply := out.(*Document)
+		reply := out.(*CreateDocumentResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -413,7 +412,7 @@ func _DocumentService_ListDocumentChunks0_HTTP_Handler(srv DocumentServiceHTTPSe
 		if err != nil {
 			return err
 		}
-		reply := out.(*DocumentChunkSet)
+		reply := out.(*ListDocumentChunksResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -435,7 +434,7 @@ func _DocumentService_GetDocumentChunk0_HTTP_Handler(srv DocumentServiceHTTPServ
 		if err != nil {
 			return err
 		}
-		reply := out.(*DocumentChunkDetail)
+		reply := out.(*GetDocumentChunkResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -457,7 +456,7 @@ func _DocumentService_GetDocument0_HTTP_Handler(srv DocumentServiceHTTPServer) f
 		if err != nil {
 			return err
 		}
-		reply := out.(*Document)
+		reply := out.(*GetDocumentResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -479,7 +478,7 @@ func _DocumentService_ListDocuments0_HTTP_Handler(srv DocumentServiceHTTPServer)
 		if err != nil {
 			return err
 		}
-		reply := out.(*DocumentSet)
+		reply := out.(*ListDocumentsResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -501,7 +500,7 @@ func _DocumentService_ListLibraryDocuments0_HTTP_Handler(srv DocumentServiceHTTP
 		if err != nil {
 			return err
 		}
-		reply := out.(*DocumentSet)
+		reply := out.(*ListLibraryDocumentsResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -523,7 +522,7 @@ func _DocumentService_UpdateDocument0_HTTP_Handler(srv DocumentServiceHTTPServer
 		if err != nil {
 			return err
 		}
-		reply := out.(*Document)
+		reply := out.(*UpdateDocumentResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -545,7 +544,7 @@ func _DocumentService_DeleteDocument0_HTTP_Handler(srv DocumentServiceHTTPServer
 		if err != nil {
 			return err
 		}
-		reply := out.(*emptypb.Empty)
+		reply := out.(*DeleteDocumentResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -567,7 +566,7 @@ func _DocumentService_ReindexDocument0_HTTP_Handler(srv DocumentServiceHTTPServe
 		if err != nil {
 			return err
 		}
-		reply := out.(*Document)
+		reply := out.(*ReindexDocumentResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -586,7 +585,7 @@ func _DocumentService_SearchDocuments0_HTTP_Handler(srv DocumentServiceHTTPServe
 		if err != nil {
 			return err
 		}
-		reply := out.(*SearchDocumentsReply)
+		reply := out.(*SearchDocumentsResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -594,37 +593,37 @@ func _DocumentService_SearchDocuments0_HTTP_Handler(srv DocumentServiceHTTPServe
 type DocumentServiceHTTPClient interface {
 	// CreateDocument CreateDocument 创建条目（text / markdown）并登记首摄事件（所属库必须
 	// 可见）：返回的条目处于同步中状态，向量化由后台完成。
-	CreateDocument(ctx context.Context, req *CreateDocumentRequest, opts ...http.CallOption) (rsp *Document, err error)
+	CreateDocument(ctx context.Context, req *CreateDocumentRequest, opts ...http.CallOption) (rsp *CreateDocumentResponse, err error)
 	// DeleteDocument DeleteDocument 软删除条目并清理其 chunk；所属库不可见与不存在统一 404。
-	DeleteDocument(ctx context.Context, req *DeleteDocumentRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
+	DeleteDocument(ctx context.Context, req *DeleteDocumentRequest, opts ...http.CallOption) (rsp *DeleteDocumentResponse, err error)
 	// GetDocument GetDocument 按 id 查询条目（含正文；所属库不可见与不存在统一 404）。
-	GetDocument(ctx context.Context, req *GetDocumentRequest, opts ...http.CallOption) (rsp *Document, err error)
+	GetDocument(ctx context.Context, req *GetDocumentRequest, opts ...http.CallOption) (rsp *GetDocumentResponse, err error)
 	// GetDocumentChunk GetDocumentChunk 按切片 ID 反查单个分片原文与所属条目摘要：检索留痕
 	// 的命中切片可能已被重摄淘汰（保留期内仍可反查原文），故不以现行分片
 	// 枚举为口径，按 ID 点查；所属库不可见与切片不存在统一 404。
-	GetDocumentChunk(ctx context.Context, req *GetDocumentChunkRequest, opts ...http.CallOption) (rsp *DocumentChunkDetail, err error)
+	GetDocumentChunk(ctx context.Context, req *GetDocumentChunkRequest, opts ...http.CallOption) (rsp *GetDocumentChunkResponse, err error)
 	// ListDocumentChunks ListDocumentChunks 返回条目在向量存储中的实际分片（按分片序），
 	// 供管理页查看切分结果；分片正文按原文返回，不含向量。
-	ListDocumentChunks(ctx context.Context, req *ListDocumentChunksRequest, opts ...http.CallOption) (rsp *DocumentChunkSet, err error)
+	ListDocumentChunks(ctx context.Context, req *ListDocumentChunksRequest, opts ...http.CallOption) (rsp *ListDocumentChunksResponse, err error)
 	// ListDocuments ListDocuments 按动态查询协议返回一页调用方可见库内的条目（列表不
 	// 返回正文）。
-	ListDocuments(ctx context.Context, req *ListDocumentsRequest, opts ...http.CallOption) (rsp *DocumentSet, err error)
+	ListDocuments(ctx context.Context, req *ListDocumentsRequest, opts ...http.CallOption) (rsp *ListDocumentsResponse, err error)
 	// ListLibraryDocuments ListLibraryDocuments 分页返回指定库下的条目（管理面子列表；宿主 id
 	// 在路径参数，规避动态协议整型过滤值的 JSON number 精度限制；库不可见
 	// 统一 404）。
-	ListLibraryDocuments(ctx context.Context, req *ListLibraryDocumentsRequest, opts ...http.CallOption) (rsp *DocumentSet, err error)
+	ListLibraryDocuments(ctx context.Context, req *ListLibraryDocumentsRequest, opts ...http.CallOption) (rsp *ListLibraryDocumentsResponse, err error)
 	// ReindexDocument ReindexDocument 重建指定条目的向量（异步）：登记重建事件并返回处于
 	// 同步中状态的条目，正文与当前配置的重新摄取由后台完成。
-	ReindexDocument(ctx context.Context, req *ReindexDocumentRequest, opts ...http.CallOption) (rsp *Document, err error)
+	ReindexDocument(ctx context.Context, req *ReindexDocumentRequest, opts ...http.CallOption) (rsp *ReindexDocumentResponse, err error)
 	// SearchDocuments SearchDocuments 在调用方可见的知识库内做向量检索（与 Agent 检索工具
 	// 同一用例：可见库集合现场解析、条目参与、处于有效期内），权限码
 	// sys:knowledge:query。命中按检索分降序（rerank 分或 RRF 融合分，见
 	// SearchHit.score），正文按原文返回，渲染方按普通文本处理。
-	SearchDocuments(ctx context.Context, req *SearchDocumentsRequest, opts ...http.CallOption) (rsp *SearchDocumentsReply, err error)
+	SearchDocuments(ctx context.Context, req *SearchDocumentsRequest, opts ...http.CallOption) (rsp *SearchDocumentsResponse, err error)
 	// UpdateDocument UpdateDocument 覆盖条目可变字段（title/content/source_name/status/
 	// 有效期限）；正文变更时登记重摄事件（返回的条目处于同步中状态，向
 	// 量化由后台完成）；所属库不可见与不存在统一 404。
-	UpdateDocument(ctx context.Context, req *UpdateDocumentRequest, opts ...http.CallOption) (rsp *Document, err error)
+	UpdateDocument(ctx context.Context, req *UpdateDocumentRequest, opts ...http.CallOption) (rsp *UpdateDocumentResponse, err error)
 }
 
 type DocumentServiceHTTPClientImpl struct {
@@ -637,8 +636,8 @@ func NewDocumentServiceHTTPClient(client *http.Client) DocumentServiceHTTPClient
 
 // CreateDocument CreateDocument 创建条目（text / markdown）并登记首摄事件（所属库必须
 // 可见）：返回的条目处于同步中状态，向量化由后台完成。
-func (c *DocumentServiceHTTPClientImpl) CreateDocument(ctx context.Context, in *CreateDocumentRequest, opts ...http.CallOption) (*Document, error) {
-	var out Document
+func (c *DocumentServiceHTTPClientImpl) CreateDocument(ctx context.Context, in *CreateDocumentRequest, opts ...http.CallOption) (*CreateDocumentResponse, error) {
+	var out CreateDocumentResponse
 	pattern := "/v1/knowledge/documents/create"
 	path := http.BuildPath(pattern, in)
 	opts = append([]http.CallOption{
@@ -655,8 +654,8 @@ func (c *DocumentServiceHTTPClientImpl) CreateDocument(ctx context.Context, in *
 }
 
 // DeleteDocument DeleteDocument 软删除条目并清理其 chunk；所属库不可见与不存在统一 404。
-func (c *DocumentServiceHTTPClientImpl) DeleteDocument(ctx context.Context, in *DeleteDocumentRequest, opts ...http.CallOption) (*emptypb.Empty, error) {
-	var out emptypb.Empty
+func (c *DocumentServiceHTTPClientImpl) DeleteDocument(ctx context.Context, in *DeleteDocumentRequest, opts ...http.CallOption) (*DeleteDocumentResponse, error) {
+	var out DeleteDocumentResponse
 	pattern := "/v1/knowledge/documents/{id}"
 	path := http.BuildPath(pattern, in, http.WithQueryParams())
 	opts = append([]http.CallOption{
@@ -672,8 +671,8 @@ func (c *DocumentServiceHTTPClientImpl) DeleteDocument(ctx context.Context, in *
 }
 
 // GetDocument GetDocument 按 id 查询条目（含正文；所属库不可见与不存在统一 404）。
-func (c *DocumentServiceHTTPClientImpl) GetDocument(ctx context.Context, in *GetDocumentRequest, opts ...http.CallOption) (*Document, error) {
-	var out Document
+func (c *DocumentServiceHTTPClientImpl) GetDocument(ctx context.Context, in *GetDocumentRequest, opts ...http.CallOption) (*GetDocumentResponse, error) {
+	var out GetDocumentResponse
 	pattern := "/v1/knowledge/documents/{id}"
 	path := http.BuildPath(pattern, in, http.WithQueryParams())
 	opts = append([]http.CallOption{
@@ -691,8 +690,8 @@ func (c *DocumentServiceHTTPClientImpl) GetDocument(ctx context.Context, in *Get
 // GetDocumentChunk GetDocumentChunk 按切片 ID 反查单个分片原文与所属条目摘要：检索留痕
 // 的命中切片可能已被重摄淘汰（保留期内仍可反查原文），故不以现行分片
 // 枚举为口径，按 ID 点查；所属库不可见与切片不存在统一 404。
-func (c *DocumentServiceHTTPClientImpl) GetDocumentChunk(ctx context.Context, in *GetDocumentChunkRequest, opts ...http.CallOption) (*DocumentChunkDetail, error) {
-	var out DocumentChunkDetail
+func (c *DocumentServiceHTTPClientImpl) GetDocumentChunk(ctx context.Context, in *GetDocumentChunkRequest, opts ...http.CallOption) (*GetDocumentChunkResponse, error) {
+	var out GetDocumentChunkResponse
 	pattern := "/v1/knowledge/documents/chunks/{chunk_id}"
 	path := http.BuildPath(pattern, in, http.WithQueryParams())
 	opts = append([]http.CallOption{
@@ -709,8 +708,8 @@ func (c *DocumentServiceHTTPClientImpl) GetDocumentChunk(ctx context.Context, in
 
 // ListDocumentChunks ListDocumentChunks 返回条目在向量存储中的实际分片（按分片序），
 // 供管理页查看切分结果；分片正文按原文返回，不含向量。
-func (c *DocumentServiceHTTPClientImpl) ListDocumentChunks(ctx context.Context, in *ListDocumentChunksRequest, opts ...http.CallOption) (*DocumentChunkSet, error) {
-	var out DocumentChunkSet
+func (c *DocumentServiceHTTPClientImpl) ListDocumentChunks(ctx context.Context, in *ListDocumentChunksRequest, opts ...http.CallOption) (*ListDocumentChunksResponse, error) {
+	var out ListDocumentChunksResponse
 	pattern := "/v1/knowledge/documents/{id}/chunks"
 	path := http.BuildPath(pattern, in, http.WithQueryParams())
 	opts = append([]http.CallOption{
@@ -727,8 +726,8 @@ func (c *DocumentServiceHTTPClientImpl) ListDocumentChunks(ctx context.Context, 
 
 // ListDocuments ListDocuments 按动态查询协议返回一页调用方可见库内的条目（列表不
 // 返回正文）。
-func (c *DocumentServiceHTTPClientImpl) ListDocuments(ctx context.Context, in *ListDocumentsRequest, opts ...http.CallOption) (*DocumentSet, error) {
-	var out DocumentSet
+func (c *DocumentServiceHTTPClientImpl) ListDocuments(ctx context.Context, in *ListDocumentsRequest, opts ...http.CallOption) (*ListDocumentsResponse, error) {
+	var out ListDocumentsResponse
 	pattern := "/v1/knowledge/documents/list"
 	path := http.BuildPath(pattern, in, http.WithQueryParams(), http.WithOmitFields("query"))
 	opts = append([]http.CallOption{
@@ -747,8 +746,8 @@ func (c *DocumentServiceHTTPClientImpl) ListDocuments(ctx context.Context, in *L
 // ListLibraryDocuments ListLibraryDocuments 分页返回指定库下的条目（管理面子列表；宿主 id
 // 在路径参数，规避动态协议整型过滤值的 JSON number 精度限制；库不可见
 // 统一 404）。
-func (c *DocumentServiceHTTPClientImpl) ListLibraryDocuments(ctx context.Context, in *ListLibraryDocumentsRequest, opts ...http.CallOption) (*DocumentSet, error) {
-	var out DocumentSet
+func (c *DocumentServiceHTTPClientImpl) ListLibraryDocuments(ctx context.Context, in *ListLibraryDocumentsRequest, opts ...http.CallOption) (*ListLibraryDocumentsResponse, error) {
+	var out ListLibraryDocumentsResponse
 	pattern := "/v1/knowledge/libraries/{id}/documents"
 	path := http.BuildPath(pattern, in, http.WithQueryParams())
 	opts = append([]http.CallOption{
@@ -765,8 +764,8 @@ func (c *DocumentServiceHTTPClientImpl) ListLibraryDocuments(ctx context.Context
 
 // ReindexDocument ReindexDocument 重建指定条目的向量（异步）：登记重建事件并返回处于
 // 同步中状态的条目，正文与当前配置的重新摄取由后台完成。
-func (c *DocumentServiceHTTPClientImpl) ReindexDocument(ctx context.Context, in *ReindexDocumentRequest, opts ...http.CallOption) (*Document, error) {
-	var out Document
+func (c *DocumentServiceHTTPClientImpl) ReindexDocument(ctx context.Context, in *ReindexDocumentRequest, opts ...http.CallOption) (*ReindexDocumentResponse, error) {
+	var out ReindexDocumentResponse
 	pattern := "/v1/knowledge/documents/{id}/reindex"
 	path := http.BuildPath(pattern, in)
 	opts = append([]http.CallOption{
@@ -786,8 +785,8 @@ func (c *DocumentServiceHTTPClientImpl) ReindexDocument(ctx context.Context, in 
 // 同一用例：可见库集合现场解析、条目参与、处于有效期内），权限码
 // sys:knowledge:query。命中按检索分降序（rerank 分或 RRF 融合分，见
 // SearchHit.score），正文按原文返回，渲染方按普通文本处理。
-func (c *DocumentServiceHTTPClientImpl) SearchDocuments(ctx context.Context, in *SearchDocumentsRequest, opts ...http.CallOption) (*SearchDocumentsReply, error) {
-	var out SearchDocumentsReply
+func (c *DocumentServiceHTTPClientImpl) SearchDocuments(ctx context.Context, in *SearchDocumentsRequest, opts ...http.CallOption) (*SearchDocumentsResponse, error) {
+	var out SearchDocumentsResponse
 	pattern := "/v1/knowledge/documents/search"
 	path := http.BuildPath(pattern, in)
 	opts = append([]http.CallOption{
@@ -806,8 +805,8 @@ func (c *DocumentServiceHTTPClientImpl) SearchDocuments(ctx context.Context, in 
 // UpdateDocument UpdateDocument 覆盖条目可变字段（title/content/source_name/status/
 // 有效期限）；正文变更时登记重摄事件（返回的条目处于同步中状态，向
 // 量化由后台完成）；所属库不可见与不存在统一 404。
-func (c *DocumentServiceHTTPClientImpl) UpdateDocument(ctx context.Context, in *UpdateDocumentRequest, opts ...http.CallOption) (*Document, error) {
-	var out Document
+func (c *DocumentServiceHTTPClientImpl) UpdateDocument(ctx context.Context, in *UpdateDocumentRequest, opts ...http.CallOption) (*UpdateDocumentResponse, error) {
+	var out UpdateDocumentResponse
 	pattern := "/v1/knowledge/documents/update"
 	path := http.BuildPath(pattern, in, http.WithQueryParams(), http.WithOmitFields("document"))
 	opts = append([]http.CallOption{

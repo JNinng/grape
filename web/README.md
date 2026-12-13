@@ -199,7 +199,7 @@ npm 构建会覆盖占位页，提交前用
 
 - `manage/data-table.tsx` 消费 query.v1 动态查询协议：`where` 恒 AND、
   `sort`、分页信封（`total` 为字符串型 int64）。列集/顺序/表头/排序/
-  显隐/页大小上限全部响应 ListSchema；表头点击循环 asc → desc → 回落
+  显隐/页大小上限全部响应 GetListSchemaResponse；表头点击循环 asc → desc → 回落
   `defaultSort`；筛选或写操作后回第 1 页；schema 加载失败给可重试横幅，
   不静默降级。表头吸附（纵向滚动列名恒可见）、首载骨架行、总量已知时
   渲染页码窗口（当前 ±2 + 首尾）、列设置支持「恢复默认」；长文本列
@@ -218,7 +218,7 @@ npm 构建会覆盖占位页，提交前用
 - 删除/撤销等破坏性动作：失败保留确认弹窗并内联展示可读错误（指引类
   信息不随 toast 消失），提交中禁用双按钮并出 spinner；字典数据删除与
   用户组成员移除也有二次确认。
-- ListSchema 消费模式：各页经 `api/querySchema.ts` 拉取
+- GetListSchemaResponse 消费模式：各页经 `api/querySchema.ts` 拉取
   `GET /v1/query/schema?resource=`，据此生成列定义与筛选字段；默认排序
   取 schema 的 `defaultSort`。资源的 List 能力是服务端确定性产出，前端
   不自行猜测可排序性与显隐。

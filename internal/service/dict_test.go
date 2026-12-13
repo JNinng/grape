@@ -115,8 +115,8 @@ func TestDictServiceReadsIdentityFromContext(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get dict type: %v", err)
 	}
-	if out.GetId() != 5 {
-		t.Fatalf("dict type id = %d, want 5", out.GetId())
+	if out.GetDictType().GetId() != 5 {
+		t.Fatalf("dict type id = %d, want 5", out.GetDictType().GetId())
 	}
 	if repo.callsCount != 1 || repo.gotAuth != auth {
 		t.Fatalf("usecase auth = %+v (calls %d), want %+v once", repo.gotAuth, repo.callsCount, auth)
@@ -289,8 +289,8 @@ func TestDictServiceCreateDictDataForwardsHostAndValueSemantics(t *testing.T) {
 	if repo.createdData == nil || repo.createdData.DictTypeID != 5 || repo.createdData.ValueType != "integer" || repo.createdData.SortOrder != 3 {
 		t.Fatalf("repo created = %+v, want host 5/integer/sort 3", repo.createdData)
 	}
-	if out.GetId() != 10 {
-		t.Fatalf("out id = %d, want 10", out.GetId())
+	if out.GetDictData().GetId() != 10 {
+		t.Fatalf("out id = %d, want 10", out.GetDictData().GetId())
 	}
 }
 
@@ -344,11 +344,11 @@ func TestDictServiceGetDictDataMapsTimestamps(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get dict data: %v", err)
 	}
-	if out.GetCreatedAt().AsTime() != created {
-		t.Fatalf("created_at = %v, want %v", out.GetCreatedAt().AsTime(), created)
+	if out.GetDictData().GetCreatedAt().AsTime() != created {
+		t.Fatalf("created_at = %v, want %v", out.GetDictData().GetCreatedAt().AsTime(), created)
 	}
-	if out.GetUpdatedAt().AsTime() != updated {
-		t.Fatalf("updated_at = %v, want %v", out.GetUpdatedAt().AsTime(), updated)
+	if out.GetDictData().GetUpdatedAt().AsTime() != updated {
+		t.Fatalf("updated_at = %v, want %v", out.GetDictData().GetUpdatedAt().AsTime(), updated)
 	}
 }
 

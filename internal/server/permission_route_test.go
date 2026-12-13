@@ -133,7 +133,7 @@ func TestPermissionRoute_no_permission_returns_403_with_perm_reason(t *testing.T
 	if rec.Code != http.StatusForbidden {
 		t.Fatalf("status = %d, want 403\n%s", rec.Code, rec.Body.String())
 	}
-	if !strings.Contains(rec.Body.String(), "PERM_ACCESS_DENIED") {
+	if !strings.Contains(rec.Body.String(), "ERROR_REASON_PERM_ACCESS_DENIED") {
 		t.Fatalf("body missing PERM_ACCESS_DENIED reason:\n%s", rec.Body.String())
 	}
 }

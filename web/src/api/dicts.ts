@@ -118,7 +118,7 @@ export async function createDictType(dictType: CreateDictTypeInput): Promise<Dic
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as DictTypeDTO
+  return ((await res.json()) as { dictType: DictTypeDTO }).dictType
 }
 
 // fetchDictType 调用 GET /v1/dict-types/{id}：跨租户不可见等同不存在
@@ -128,7 +128,7 @@ export async function fetchDictType(id: string): Promise<DictTypeDTO> {
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as DictTypeDTO
+  return ((await res.json()) as { dictType: DictTypeDTO }).dictType
 }
 
 // listDictTypes 调用 POST /v1/dict-types/list（body: "query"，Query 消息即
@@ -157,7 +157,7 @@ export async function updateDictType(dictType: UpdateDictTypeInput): Promise<Dic
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as DictTypeDTO
+  return ((await res.json()) as { dictType: DictTypeDTO }).dictType
 }
 
 // deleteDictType 调用 DELETE /v1/dict-types/{id}（软删除；存在未删除字典
@@ -180,7 +180,7 @@ export async function createDictData(dictData: CreateDictDataInput): Promise<Dic
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as DictDataDTO
+  return ((await res.json()) as { dictData: DictDataDTO }).dictData
 }
 
 // fetchDictData 调用 GET /v1/dict-data/{id}。
@@ -189,7 +189,7 @@ export async function fetchDictData(id: string): Promise<DictDataDTO> {
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as DictDataDTO
+  return ((await res.json()) as { dictData: DictDataDTO }).dictData
 }
 
 // listDictDatas 调用 POST /v1/dict-data/list；按 dictTypeId 过滤即可取某
@@ -218,7 +218,7 @@ export async function updateDictData(dictData: UpdateDictDataInput): Promise<Dic
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as DictDataDTO
+  return ((await res.json()) as { dictData: DictDataDTO }).dictData
 }
 
 // deleteDictData 调用 DELETE /v1/dict-data/{id}（软删除；宿主类型不受影响）。

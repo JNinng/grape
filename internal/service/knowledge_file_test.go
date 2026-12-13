@@ -101,8 +101,8 @@ func TestKnowledgeUploadInputOf_form_errors_rejected_as_invalid_argument(t *test
 		"not multipart": httptest.NewRequest(http.MethodPost, "/v1/knowledge/documents/upload", strings.NewReader("plain")),
 	}
 	for name, req := range cases {
-		if _, err := knowledgeUploadInputOf(req); !isReason(err, "DOCUMENT_INVALID_ARGUMENT") {
-			t.Fatalf("%s: err = %v, want DOCUMENT_INVALID_ARGUMENT", name, err)
+		if _, err := knowledgeUploadInputOf(req); !isReason(err, "ERROR_REASON_DOCUMENT_INVALID_ARGUMENT") {
+			t.Fatalf("%s: err = %v, want ERROR_REASON_DOCUMENT_INVALID_ARGUMENT", name, err)
 		}
 	}
 }
@@ -127,8 +127,8 @@ func TestUploadDocument_without_token_fails_closed(t *testing.T) {
 	req := multipartUploadRequest(t, true, "a.txt", map[string]string{"libraryId": "1"})
 
 	_, err := svc.uploadDocument(req)
-	if !isReason(err, sessionv1.ErrorReason_SESSION_INVALID.String()) {
-		t.Fatalf("err = %v, want %s", err, sessionv1.ErrorReason_SESSION_INVALID.String())
+	if !isReason(err, sessionv1.ErrorReason_ERROR_REASON_SESSION_INVALID.String()) {
+		t.Fatalf("err = %v, want %s", err, sessionv1.ErrorReason_ERROR_REASON_SESSION_INVALID.String())
 	}
 }
 

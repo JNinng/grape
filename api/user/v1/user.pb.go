@@ -10,7 +10,6 @@ import (
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
-	emptypb "google.golang.org/protobuf/types/known/emptypb"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	v1 "grape/api/query/v1"
 	reflect "reflect"
@@ -210,8 +209,8 @@ func (x *User) GetDeletedAt() *timestamppb.Timestamp {
 	return nil
 }
 
-// UserSet 是 ListUsers 返回的分页集合。
-type UserSet struct {
+// ListUsersResponse 是 ListUsers 返回的分页集合。
+type ListUsersResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// 本页用户，顺序遵循查询中的 sort；零命中时键省略（空集合不输出），客户端按空数组处理。
 	Items []*User `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
@@ -227,20 +226,20 @@ type UserSet struct {
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *UserSet) Reset() {
-	*x = UserSet{}
+func (x *ListUsersResponse) Reset() {
+	*x = ListUsersResponse{}
 	mi := &file_user_v1_user_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *UserSet) String() string {
+func (x *ListUsersResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*UserSet) ProtoMessage() {}
+func (*ListUsersResponse) ProtoMessage() {}
 
-func (x *UserSet) ProtoReflect() protoreflect.Message {
+func (x *ListUsersResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_user_v1_user_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -252,44 +251,256 @@ func (x *UserSet) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use UserSet.ProtoReflect.Descriptor instead.
-func (*UserSet) Descriptor() ([]byte, []int) {
+// Deprecated: Use ListUsersResponse.ProtoReflect.Descriptor instead.
+func (*ListUsersResponse) Descriptor() ([]byte, []int) {
 	return file_user_v1_user_proto_rawDescGZIP(), []int{1}
 }
 
-func (x *UserSet) GetItems() []*User {
+func (x *ListUsersResponse) GetItems() []*User {
 	if x != nil {
 		return x.Items
 	}
 	return nil
 }
 
-func (x *UserSet) GetTotal() int64 {
+func (x *ListUsersResponse) GetTotal() int64 {
 	if x != nil && x.Total != nil {
 		return *x.Total
 	}
 	return 0
 }
 
-func (x *UserSet) GetHasMore() bool {
+func (x *ListUsersResponse) GetHasMore() bool {
 	if x != nil {
 		return x.HasMore
 	}
 	return false
 }
 
-func (x *UserSet) GetNextCursor() string {
+func (x *ListUsersResponse) GetNextCursor() string {
 	if x != nil {
 		return x.NextCursor
 	}
 	return ""
 }
 
-func (x *UserSet) GetPage() int32 {
+func (x *ListUsersResponse) GetPage() int32 {
 	if x != nil {
 		return x.Page
 	}
 	return 0
+}
+
+// CreateUserResponse 是 UserService.CreateUser 的输出。
+type CreateUserResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 创建后的用户。
+	User          *User `protobuf:"bytes,1,opt,name=user,proto3" json:"user,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateUserResponse) Reset() {
+	*x = CreateUserResponse{}
+	mi := &file_user_v1_user_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateUserResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateUserResponse) ProtoMessage() {}
+
+func (x *CreateUserResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_user_v1_user_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateUserResponse.ProtoReflect.Descriptor instead.
+func (*CreateUserResponse) Descriptor() ([]byte, []int) {
+	return file_user_v1_user_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *CreateUserResponse) GetUser() *User {
+	if x != nil {
+		return x.User
+	}
+	return nil
+}
+
+// GetUserResponse 是 UserService.GetUser 的输出。
+type GetUserResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 目标用户。
+	User          *User `protobuf:"bytes,1,opt,name=user,proto3" json:"user,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetUserResponse) Reset() {
+	*x = GetUserResponse{}
+	mi := &file_user_v1_user_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetUserResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetUserResponse) ProtoMessage() {}
+
+func (x *GetUserResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_user_v1_user_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetUserResponse.ProtoReflect.Descriptor instead.
+func (*GetUserResponse) Descriptor() ([]byte, []int) {
+	return file_user_v1_user_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *GetUserResponse) GetUser() *User {
+	if x != nil {
+		return x.User
+	}
+	return nil
+}
+
+// UpdateUserResponse 是 UserService.UpdateUser 的输出。
+type UpdateUserResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 更新后的用户。
+	User          *User `protobuf:"bytes,1,opt,name=user,proto3" json:"user,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateUserResponse) Reset() {
+	*x = UpdateUserResponse{}
+	mi := &file_user_v1_user_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateUserResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateUserResponse) ProtoMessage() {}
+
+func (x *UpdateUserResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_user_v1_user_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateUserResponse.ProtoReflect.Descriptor instead.
+func (*UpdateUserResponse) Descriptor() ([]byte, []int) {
+	return file_user_v1_user_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *UpdateUserResponse) GetUser() *User {
+	if x != nil {
+		return x.User
+	}
+	return nil
+}
+
+// SetUserPasswordResponse 是 UserService.SetUserPassword 的输出：无字段。
+type SetUserPasswordResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetUserPasswordResponse) Reset() {
+	*x = SetUserPasswordResponse{}
+	mi := &file_user_v1_user_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetUserPasswordResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetUserPasswordResponse) ProtoMessage() {}
+
+func (x *SetUserPasswordResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_user_v1_user_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetUserPasswordResponse.ProtoReflect.Descriptor instead.
+func (*SetUserPasswordResponse) Descriptor() ([]byte, []int) {
+	return file_user_v1_user_proto_rawDescGZIP(), []int{5}
+}
+
+// DeleteUserResponse 是 UserService.DeleteUser 的输出：无字段。
+type DeleteUserResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteUserResponse) Reset() {
+	*x = DeleteUserResponse{}
+	mi := &file_user_v1_user_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteUserResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteUserResponse) ProtoMessage() {}
+
+func (x *DeleteUserResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_user_v1_user_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteUserResponse.ProtoReflect.Descriptor instead.
+func (*DeleteUserResponse) Descriptor() ([]byte, []int) {
+	return file_user_v1_user_proto_rawDescGZIP(), []int{6}
 }
 
 // CreateUserRequest 是 UserService.CreateUser 的输入。
@@ -305,7 +516,7 @@ type CreateUserRequest struct {
 
 func (x *CreateUserRequest) Reset() {
 	*x = CreateUserRequest{}
-	mi := &file_user_v1_user_proto_msgTypes[2]
+	mi := &file_user_v1_user_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -317,7 +528,7 @@ func (x *CreateUserRequest) String() string {
 func (*CreateUserRequest) ProtoMessage() {}
 
 func (x *CreateUserRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_user_v1_user_proto_msgTypes[2]
+	mi := &file_user_v1_user_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -330,7 +541,7 @@ func (x *CreateUserRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateUserRequest.ProtoReflect.Descriptor instead.
 func (*CreateUserRequest) Descriptor() ([]byte, []int) {
-	return file_user_v1_user_proto_rawDescGZIP(), []int{2}
+	return file_user_v1_user_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *CreateUserRequest) GetUser() *User {
@@ -358,7 +569,7 @@ type GetUserRequest struct {
 
 func (x *GetUserRequest) Reset() {
 	*x = GetUserRequest{}
-	mi := &file_user_v1_user_proto_msgTypes[3]
+	mi := &file_user_v1_user_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -370,7 +581,7 @@ func (x *GetUserRequest) String() string {
 func (*GetUserRequest) ProtoMessage() {}
 
 func (x *GetUserRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_user_v1_user_proto_msgTypes[3]
+	mi := &file_user_v1_user_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -383,7 +594,7 @@ func (x *GetUserRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUserRequest.ProtoReflect.Descriptor instead.
 func (*GetUserRequest) Descriptor() ([]byte, []int) {
-	return file_user_v1_user_proto_rawDescGZIP(), []int{3}
+	return file_user_v1_user_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *GetUserRequest) GetId() int64 {
@@ -404,7 +615,7 @@ type ListUsersRequest struct {
 
 func (x *ListUsersRequest) Reset() {
 	*x = ListUsersRequest{}
-	mi := &file_user_v1_user_proto_msgTypes[4]
+	mi := &file_user_v1_user_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -416,7 +627,7 @@ func (x *ListUsersRequest) String() string {
 func (*ListUsersRequest) ProtoMessage() {}
 
 func (x *ListUsersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_user_v1_user_proto_msgTypes[4]
+	mi := &file_user_v1_user_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -429,7 +640,7 @@ func (x *ListUsersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListUsersRequest.ProtoReflect.Descriptor instead.
 func (*ListUsersRequest) Descriptor() ([]byte, []int) {
-	return file_user_v1_user_proto_rawDescGZIP(), []int{4}
+	return file_user_v1_user_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *ListUsersRequest) GetQuery() *v1.Query {
@@ -451,7 +662,7 @@ type UpdateUserRequest struct {
 
 func (x *UpdateUserRequest) Reset() {
 	*x = UpdateUserRequest{}
-	mi := &file_user_v1_user_proto_msgTypes[5]
+	mi := &file_user_v1_user_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -463,7 +674,7 @@ func (x *UpdateUserRequest) String() string {
 func (*UpdateUserRequest) ProtoMessage() {}
 
 func (x *UpdateUserRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_user_v1_user_proto_msgTypes[5]
+	mi := &file_user_v1_user_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -476,7 +687,7 @@ func (x *UpdateUserRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateUserRequest.ProtoReflect.Descriptor instead.
 func (*UpdateUserRequest) Descriptor() ([]byte, []int) {
-	return file_user_v1_user_proto_rawDescGZIP(), []int{5}
+	return file_user_v1_user_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *UpdateUserRequest) GetUser() *User {
@@ -499,7 +710,7 @@ type SetUserPasswordRequest struct {
 
 func (x *SetUserPasswordRequest) Reset() {
 	*x = SetUserPasswordRequest{}
-	mi := &file_user_v1_user_proto_msgTypes[6]
+	mi := &file_user_v1_user_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -511,7 +722,7 @@ func (x *SetUserPasswordRequest) String() string {
 func (*SetUserPasswordRequest) ProtoMessage() {}
 
 func (x *SetUserPasswordRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_user_v1_user_proto_msgTypes[6]
+	mi := &file_user_v1_user_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -524,7 +735,7 @@ func (x *SetUserPasswordRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetUserPasswordRequest.ProtoReflect.Descriptor instead.
 func (*SetUserPasswordRequest) Descriptor() ([]byte, []int) {
-	return file_user_v1_user_proto_rawDescGZIP(), []int{6}
+	return file_user_v1_user_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *SetUserPasswordRequest) GetId() int64 {
@@ -552,7 +763,7 @@ type DeleteUserRequest struct {
 
 func (x *DeleteUserRequest) Reset() {
 	*x = DeleteUserRequest{}
-	mi := &file_user_v1_user_proto_msgTypes[7]
+	mi := &file_user_v1_user_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -564,7 +775,7 @@ func (x *DeleteUserRequest) String() string {
 func (*DeleteUserRequest) ProtoMessage() {}
 
 func (x *DeleteUserRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_user_v1_user_proto_msgTypes[7]
+	mi := &file_user_v1_user_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -577,7 +788,7 @@ func (x *DeleteUserRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteUserRequest.ProtoReflect.Descriptor instead.
 func (*DeleteUserRequest) Descriptor() ([]byte, []int) {
-	return file_user_v1_user_proto_rawDescGZIP(), []int{7}
+	return file_user_v1_user_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *DeleteUserRequest) GetId() int64 {
@@ -600,7 +811,7 @@ type AssignRolesRequest struct {
 
 func (x *AssignRolesRequest) Reset() {
 	*x = AssignRolesRequest{}
-	mi := &file_user_v1_user_proto_msgTypes[8]
+	mi := &file_user_v1_user_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -612,7 +823,7 @@ func (x *AssignRolesRequest) String() string {
 func (*AssignRolesRequest) ProtoMessage() {}
 
 func (x *AssignRolesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_user_v1_user_proto_msgTypes[8]
+	mi := &file_user_v1_user_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -625,7 +836,7 @@ func (x *AssignRolesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AssignRolesRequest.ProtoReflect.Descriptor instead.
 func (*AssignRolesRequest) Descriptor() ([]byte, []int) {
-	return file_user_v1_user_proto_rawDescGZIP(), []int{8}
+	return file_user_v1_user_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *AssignRolesRequest) GetUserId() int64 {
@@ -642,8 +853,8 @@ func (x *AssignRolesRequest) GetRoleIds() []int64 {
 	return nil
 }
 
-// AssignRolesReply 是 UserService.AssignRoles 的输出。
-type AssignRolesReply struct {
+// AssignRolesResponse 是 UserService.AssignRoles 的输出。
+type AssignRolesResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// 实际新增的映射条数（目标用户已拥有的角色跳过）。
 	Added         int64 `protobuf:"varint,1,opt,name=added,proto3" json:"added,omitempty"`
@@ -651,21 +862,21 @@ type AssignRolesReply struct {
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *AssignRolesReply) Reset() {
-	*x = AssignRolesReply{}
-	mi := &file_user_v1_user_proto_msgTypes[9]
+func (x *AssignRolesResponse) Reset() {
+	*x = AssignRolesResponse{}
+	mi := &file_user_v1_user_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *AssignRolesReply) String() string {
+func (x *AssignRolesResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*AssignRolesReply) ProtoMessage() {}
+func (*AssignRolesResponse) ProtoMessage() {}
 
-func (x *AssignRolesReply) ProtoReflect() protoreflect.Message {
-	mi := &file_user_v1_user_proto_msgTypes[9]
+func (x *AssignRolesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_user_v1_user_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -676,14 +887,135 @@ func (x *AssignRolesReply) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use AssignRolesReply.ProtoReflect.Descriptor instead.
-func (*AssignRolesReply) Descriptor() ([]byte, []int) {
-	return file_user_v1_user_proto_rawDescGZIP(), []int{9}
+// Deprecated: Use AssignRolesResponse.ProtoReflect.Descriptor instead.
+func (*AssignRolesResponse) Descriptor() ([]byte, []int) {
+	return file_user_v1_user_proto_rawDescGZIP(), []int{14}
 }
 
-func (x *AssignRolesReply) GetAdded() int64 {
+func (x *AssignRolesResponse) GetAdded() int64 {
 	if x != nil {
 		return x.Added
+	}
+	return 0
+}
+
+// TransferUserOwnerResponse 是 UserService.TransferUserOwner 的输出。
+type TransferUserOwnerResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 归属变更后的用户。
+	User          *User `protobuf:"bytes,1,opt,name=user,proto3" json:"user,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TransferUserOwnerResponse) Reset() {
+	*x = TransferUserOwnerResponse{}
+	mi := &file_user_v1_user_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TransferUserOwnerResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TransferUserOwnerResponse) ProtoMessage() {}
+
+func (x *TransferUserOwnerResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_user_v1_user_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TransferUserOwnerResponse.ProtoReflect.Descriptor instead.
+func (*TransferUserOwnerResponse) Descriptor() ([]byte, []int) {
+	return file_user_v1_user_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *TransferUserOwnerResponse) GetUser() *User {
+	if x != nil {
+		return x.User
+	}
+	return nil
+}
+
+// ListAssignableRolesResponse 是 UserService.ListAssignableRoles 的输出：
+// 选项一页结果（items/has_more/page 与 query.v1.Option 协议同口径，total
+// v1 不返回，以 limit+1 判定 has_more）。
+type ListAssignableRolesResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 本页候选项；零命中时键省略（空集合不输出），客户端按空数组处理。
+	Items []*v1.Option `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
+	// 是否还有后续页。
+	HasMore bool `protobuf:"varint,2,opt,name=has_more,json=hasMore,proto3" json:"has_more,omitempty"`
+	// 匹配总数；v1 不使用。
+	Total *int64 `protobuf:"varint,3,opt,name=total,proto3,oneof" json:"total,omitempty"`
+	// 当前页码；服务端归一化后的值。
+	Page          int32 `protobuf:"varint,4,opt,name=page,proto3" json:"page,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListAssignableRolesResponse) Reset() {
+	*x = ListAssignableRolesResponse{}
+	mi := &file_user_v1_user_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListAssignableRolesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListAssignableRolesResponse) ProtoMessage() {}
+
+func (x *ListAssignableRolesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_user_v1_user_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListAssignableRolesResponse.ProtoReflect.Descriptor instead.
+func (*ListAssignableRolesResponse) Descriptor() ([]byte, []int) {
+	return file_user_v1_user_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *ListAssignableRolesResponse) GetItems() []*v1.Option {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+func (x *ListAssignableRolesResponse) GetHasMore() bool {
+	if x != nil {
+		return x.HasMore
+	}
+	return false
+}
+
+func (x *ListAssignableRolesResponse) GetTotal() int64 {
+	if x != nil && x.Total != nil {
+		return *x.Total
+	}
+	return 0
+}
+
+func (x *ListAssignableRolesResponse) GetPage() int32 {
+	if x != nil {
+		return x.Page
 	}
 	return 0
 }
@@ -705,7 +1037,7 @@ type TransferUserOwnerRequest struct {
 
 func (x *TransferUserOwnerRequest) Reset() {
 	*x = TransferUserOwnerRequest{}
-	mi := &file_user_v1_user_proto_msgTypes[10]
+	mi := &file_user_v1_user_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -717,7 +1049,7 @@ func (x *TransferUserOwnerRequest) String() string {
 func (*TransferUserOwnerRequest) ProtoMessage() {}
 
 func (x *TransferUserOwnerRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_user_v1_user_proto_msgTypes[10]
+	mi := &file_user_v1_user_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -730,7 +1062,7 @@ func (x *TransferUserOwnerRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TransferUserOwnerRequest.ProtoReflect.Descriptor instead.
 func (*TransferUserOwnerRequest) Descriptor() ([]byte, []int) {
-	return file_user_v1_user_proto_rawDescGZIP(), []int{10}
+	return file_user_v1_user_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *TransferUserOwnerRequest) GetId() int64 {
@@ -774,7 +1106,7 @@ type ListAssignableRolesRequest struct {
 
 func (x *ListAssignableRolesRequest) Reset() {
 	*x = ListAssignableRolesRequest{}
-	mi := &file_user_v1_user_proto_msgTypes[11]
+	mi := &file_user_v1_user_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -786,7 +1118,7 @@ func (x *ListAssignableRolesRequest) String() string {
 func (*ListAssignableRolesRequest) ProtoMessage() {}
 
 func (x *ListAssignableRolesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_user_v1_user_proto_msgTypes[11]
+	mi := &file_user_v1_user_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -799,7 +1131,7 @@ func (x *ListAssignableRolesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAssignableRolesRequest.ProtoReflect.Descriptor instead.
 func (*ListAssignableRolesRequest) Descriptor() ([]byte, []int) {
-	return file_user_v1_user_proto_rawDescGZIP(), []int{11}
+	return file_user_v1_user_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *ListAssignableRolesRequest) GetTargetUserId() int64 {
@@ -827,7 +1159,7 @@ type ListUserRolesRequest struct {
 
 func (x *ListUserRolesRequest) Reset() {
 	*x = ListUserRolesRequest{}
-	mi := &file_user_v1_user_proto_msgTypes[12]
+	mi := &file_user_v1_user_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -839,7 +1171,7 @@ func (x *ListUserRolesRequest) String() string {
 func (*ListUserRolesRequest) ProtoMessage() {}
 
 func (x *ListUserRolesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_user_v1_user_proto_msgTypes[12]
+	mi := &file_user_v1_user_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -852,7 +1184,7 @@ func (x *ListUserRolesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListUserRolesRequest.ProtoReflect.Descriptor instead.
 func (*ListUserRolesRequest) Descriptor() ([]byte, []int) {
-	return file_user_v1_user_proto_rawDescGZIP(), []int{12}
+	return file_user_v1_user_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *ListUserRolesRequest) GetUserId() int64 {
@@ -877,7 +1209,7 @@ type SetUserRolesRequest struct {
 
 func (x *SetUserRolesRequest) Reset() {
 	*x = SetUserRolesRequest{}
-	mi := &file_user_v1_user_proto_msgTypes[13]
+	mi := &file_user_v1_user_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -889,7 +1221,7 @@ func (x *SetUserRolesRequest) String() string {
 func (*SetUserRolesRequest) ProtoMessage() {}
 
 func (x *SetUserRolesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_user_v1_user_proto_msgTypes[13]
+	mi := &file_user_v1_user_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -902,7 +1234,7 @@ func (x *SetUserRolesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetUserRolesRequest.ProtoReflect.Descriptor instead.
 func (*SetUserRolesRequest) Descriptor() ([]byte, []int) {
-	return file_user_v1_user_proto_rawDescGZIP(), []int{13}
+	return file_user_v1_user_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *SetUserRolesRequest) GetUserId() int64 {
@@ -926,8 +1258,8 @@ func (x *SetUserRolesRequest) GetExpectedVersion() string {
 	return ""
 }
 
-// ListOwnerOptionsRequest 是归属候选三端点的输入。
-type ListOwnerOptionsRequest struct {
+// ListOwnerUserOptionsRequest 是 UserService.ListOwnerUserOptions 的输入。
+type ListOwnerUserOptionsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// 关键字与分页。
 	Query         *v1.OptionQuery `protobuf:"bytes,1,opt,name=query,proto3" json:"query,omitempty"`
@@ -935,21 +1267,21 @@ type ListOwnerOptionsRequest struct {
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *ListOwnerOptionsRequest) Reset() {
-	*x = ListOwnerOptionsRequest{}
-	mi := &file_user_v1_user_proto_msgTypes[14]
+func (x *ListOwnerUserOptionsRequest) Reset() {
+	*x = ListOwnerUserOptionsRequest{}
+	mi := &file_user_v1_user_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ListOwnerOptionsRequest) String() string {
+func (x *ListOwnerUserOptionsRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ListOwnerOptionsRequest) ProtoMessage() {}
+func (*ListOwnerUserOptionsRequest) ProtoMessage() {}
 
-func (x *ListOwnerOptionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_user_v1_user_proto_msgTypes[14]
+func (x *ListOwnerUserOptionsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_user_v1_user_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -960,20 +1292,112 @@ func (x *ListOwnerOptionsRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ListOwnerOptionsRequest.ProtoReflect.Descriptor instead.
-func (*ListOwnerOptionsRequest) Descriptor() ([]byte, []int) {
-	return file_user_v1_user_proto_rawDescGZIP(), []int{14}
+// Deprecated: Use ListOwnerUserOptionsRequest.ProtoReflect.Descriptor instead.
+func (*ListOwnerUserOptionsRequest) Descriptor() ([]byte, []int) {
+	return file_user_v1_user_proto_rawDescGZIP(), []int{21}
 }
 
-func (x *ListOwnerOptionsRequest) GetQuery() *v1.OptionQuery {
+func (x *ListOwnerUserOptionsRequest) GetQuery() *v1.OptionQuery {
 	if x != nil {
 		return x.Query
 	}
 	return nil
 }
 
-// UserRoleSet 是 UserService.ListUserRoles / SetUserRoles 的输出。
-type UserRoleSet struct {
+// ListOwnerDeptOptionsRequest 是 UserService.ListOwnerDeptOptions 的输入。
+type ListOwnerDeptOptionsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 关键字与分页。
+	Query         *v1.OptionQuery `protobuf:"bytes,1,opt,name=query,proto3" json:"query,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListOwnerDeptOptionsRequest) Reset() {
+	*x = ListOwnerDeptOptionsRequest{}
+	mi := &file_user_v1_user_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListOwnerDeptOptionsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListOwnerDeptOptionsRequest) ProtoMessage() {}
+
+func (x *ListOwnerDeptOptionsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_user_v1_user_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListOwnerDeptOptionsRequest.ProtoReflect.Descriptor instead.
+func (*ListOwnerDeptOptionsRequest) Descriptor() ([]byte, []int) {
+	return file_user_v1_user_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *ListOwnerDeptOptionsRequest) GetQuery() *v1.OptionQuery {
+	if x != nil {
+		return x.Query
+	}
+	return nil
+}
+
+// ListOwnerGroupOptionsRequest 是 UserService.ListOwnerGroupOptions 的输入。
+type ListOwnerGroupOptionsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 关键字与分页。
+	Query         *v1.OptionQuery `protobuf:"bytes,1,opt,name=query,proto3" json:"query,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListOwnerGroupOptionsRequest) Reset() {
+	*x = ListOwnerGroupOptionsRequest{}
+	mi := &file_user_v1_user_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListOwnerGroupOptionsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListOwnerGroupOptionsRequest) ProtoMessage() {}
+
+func (x *ListOwnerGroupOptionsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_user_v1_user_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListOwnerGroupOptionsRequest.ProtoReflect.Descriptor instead.
+func (*ListOwnerGroupOptionsRequest) Descriptor() ([]byte, []int) {
+	return file_user_v1_user_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *ListOwnerGroupOptionsRequest) GetQuery() *v1.OptionQuery {
+	if x != nil {
+		return x.Query
+	}
+	return nil
+}
+
+// ListUserRolesResponse 是 UserService.ListUserRoles 的输出。
+type ListUserRolesResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// 当前可管理范围的角色（assigned=true）；按名称、ID 稳定排序。
 	Items []*v1.Option `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
@@ -985,21 +1409,21 @@ type UserRoleSet struct {
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *UserRoleSet) Reset() {
-	*x = UserRoleSet{}
-	mi := &file_user_v1_user_proto_msgTypes[15]
+func (x *ListUserRolesResponse) Reset() {
+	*x = ListUserRolesResponse{}
+	mi := &file_user_v1_user_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *UserRoleSet) String() string {
+func (x *ListUserRolesResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*UserRoleSet) ProtoMessage() {}
+func (*ListUserRolesResponse) ProtoMessage() {}
 
-func (x *UserRoleSet) ProtoReflect() protoreflect.Message {
-	mi := &file_user_v1_user_proto_msgTypes[15]
+func (x *ListUserRolesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_user_v1_user_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1010,30 +1434,449 @@ func (x *UserRoleSet) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use UserRoleSet.ProtoReflect.Descriptor instead.
-func (*UserRoleSet) Descriptor() ([]byte, []int) {
-	return file_user_v1_user_proto_rawDescGZIP(), []int{15}
+// Deprecated: Use ListUserRolesResponse.ProtoReflect.Descriptor instead.
+func (*ListUserRolesResponse) Descriptor() ([]byte, []int) {
+	return file_user_v1_user_proto_rawDescGZIP(), []int{24}
 }
 
-func (x *UserRoleSet) GetItems() []*v1.Option {
+func (x *ListUserRolesResponse) GetItems() []*v1.Option {
 	if x != nil {
 		return x.Items
 	}
 	return nil
 }
 
-func (x *UserRoleSet) GetUnmanagedCount() int64 {
+func (x *ListUserRolesResponse) GetUnmanagedCount() int64 {
 	if x != nil {
 		return x.UnmanagedCount
 	}
 	return 0
 }
 
-func (x *UserRoleSet) GetVersion() string {
+func (x *ListUserRolesResponse) GetVersion() string {
 	if x != nil {
 		return x.Version
 	}
 	return ""
+}
+
+// SetUserRolesResponse 是 UserService.SetUserRoles 的输出（设置后的最新
+// 集合与版本，供客户端就地刷新）。
+type SetUserRolesResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 当前可管理范围的角色（assigned=true）；按名称、ID 稳定排序。
+	Items []*v1.Option `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
+	// locked 角色数量（不在调用方管理范围的既有角色；不暴露明细）。
+	UnmanagedCount int64 `protobuf:"varint,2,opt,name=unmanaged_count,json=unmanagedCount,proto3" json:"unmanaged_count,omitempty"`
+	// 含 user_id 与排序后可管理角色 ID 的 hash；提交 SetUserRoles 时原样回传。
+	Version       string `protobuf:"bytes,3,opt,name=version,proto3" json:"version,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetUserRolesResponse) Reset() {
+	*x = SetUserRolesResponse{}
+	mi := &file_user_v1_user_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetUserRolesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetUserRolesResponse) ProtoMessage() {}
+
+func (x *SetUserRolesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_user_v1_user_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetUserRolesResponse.ProtoReflect.Descriptor instead.
+func (*SetUserRolesResponse) Descriptor() ([]byte, []int) {
+	return file_user_v1_user_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *SetUserRolesResponse) GetItems() []*v1.Option {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+func (x *SetUserRolesResponse) GetUnmanagedCount() int64 {
+	if x != nil {
+		return x.UnmanagedCount
+	}
+	return 0
+}
+
+func (x *SetUserRolesResponse) GetVersion() string {
+	if x != nil {
+		return x.Version
+	}
+	return ""
+}
+
+// ListOwnerUserOptionsResponse 是 UserService.ListOwnerUserOptions 的输出：
+// 选项一页结果（items/has_more/page 与 query.v1.Option 协议同口径，total
+// v1 不返回，以 limit+1 判定 has_more）。
+type ListOwnerUserOptionsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 本页候选项；零命中时键省略（空集合不输出），客户端按空数组处理。
+	Items []*v1.Option `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
+	// 是否还有后续页。
+	HasMore bool `protobuf:"varint,2,opt,name=has_more,json=hasMore,proto3" json:"has_more,omitempty"`
+	// 匹配总数；v1 不使用。
+	Total *int64 `protobuf:"varint,3,opt,name=total,proto3,oneof" json:"total,omitempty"`
+	// 当前页码；服务端归一化后的值。
+	Page          int32 `protobuf:"varint,4,opt,name=page,proto3" json:"page,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListOwnerUserOptionsResponse) Reset() {
+	*x = ListOwnerUserOptionsResponse{}
+	mi := &file_user_v1_user_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListOwnerUserOptionsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListOwnerUserOptionsResponse) ProtoMessage() {}
+
+func (x *ListOwnerUserOptionsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_user_v1_user_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListOwnerUserOptionsResponse.ProtoReflect.Descriptor instead.
+func (*ListOwnerUserOptionsResponse) Descriptor() ([]byte, []int) {
+	return file_user_v1_user_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *ListOwnerUserOptionsResponse) GetItems() []*v1.Option {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+func (x *ListOwnerUserOptionsResponse) GetHasMore() bool {
+	if x != nil {
+		return x.HasMore
+	}
+	return false
+}
+
+func (x *ListOwnerUserOptionsResponse) GetTotal() int64 {
+	if x != nil && x.Total != nil {
+		return *x.Total
+	}
+	return 0
+}
+
+func (x *ListOwnerUserOptionsResponse) GetPage() int32 {
+	if x != nil {
+		return x.Page
+	}
+	return 0
+}
+
+// ListOwnerDeptOptionsResponse 是 UserService.ListOwnerDeptOptions 的输出：
+// 选项一页结果（items/has_more/page 与 query.v1.Option 协议同口径，total
+// v1 不返回，以 limit+1 判定 has_more）。
+type ListOwnerDeptOptionsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 本页候选项；零命中时键省略（空集合不输出），客户端按空数组处理。
+	Items []*v1.Option `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
+	// 是否还有后续页。
+	HasMore bool `protobuf:"varint,2,opt,name=has_more,json=hasMore,proto3" json:"has_more,omitempty"`
+	// 匹配总数；v1 不使用。
+	Total *int64 `protobuf:"varint,3,opt,name=total,proto3,oneof" json:"total,omitempty"`
+	// 当前页码；服务端归一化后的值。
+	Page          int32 `protobuf:"varint,4,opt,name=page,proto3" json:"page,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListOwnerDeptOptionsResponse) Reset() {
+	*x = ListOwnerDeptOptionsResponse{}
+	mi := &file_user_v1_user_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListOwnerDeptOptionsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListOwnerDeptOptionsResponse) ProtoMessage() {}
+
+func (x *ListOwnerDeptOptionsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_user_v1_user_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListOwnerDeptOptionsResponse.ProtoReflect.Descriptor instead.
+func (*ListOwnerDeptOptionsResponse) Descriptor() ([]byte, []int) {
+	return file_user_v1_user_proto_rawDescGZIP(), []int{27}
+}
+
+func (x *ListOwnerDeptOptionsResponse) GetItems() []*v1.Option {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+func (x *ListOwnerDeptOptionsResponse) GetHasMore() bool {
+	if x != nil {
+		return x.HasMore
+	}
+	return false
+}
+
+func (x *ListOwnerDeptOptionsResponse) GetTotal() int64 {
+	if x != nil && x.Total != nil {
+		return *x.Total
+	}
+	return 0
+}
+
+func (x *ListOwnerDeptOptionsResponse) GetPage() int32 {
+	if x != nil {
+		return x.Page
+	}
+	return 0
+}
+
+// ListOwnerGroupOptionsResponse 是 UserService.ListOwnerGroupOptions 的输出：
+// 选项一页结果（items/has_more/page 与 query.v1.Option 协议同口径，total
+// v1 不返回，以 limit+1 判定 has_more）。
+type ListOwnerGroupOptionsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 本页候选项；零命中时键省略（空集合不输出），客户端按空数组处理。
+	Items []*v1.Option `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
+	// 是否还有后续页。
+	HasMore bool `protobuf:"varint,2,opt,name=has_more,json=hasMore,proto3" json:"has_more,omitempty"`
+	// 匹配总数；v1 不使用。
+	Total *int64 `protobuf:"varint,3,opt,name=total,proto3,oneof" json:"total,omitempty"`
+	// 当前页码；服务端归一化后的值。
+	Page          int32 `protobuf:"varint,4,opt,name=page,proto3" json:"page,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListOwnerGroupOptionsResponse) Reset() {
+	*x = ListOwnerGroupOptionsResponse{}
+	mi := &file_user_v1_user_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListOwnerGroupOptionsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListOwnerGroupOptionsResponse) ProtoMessage() {}
+
+func (x *ListOwnerGroupOptionsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_user_v1_user_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListOwnerGroupOptionsResponse.ProtoReflect.Descriptor instead.
+func (*ListOwnerGroupOptionsResponse) Descriptor() ([]byte, []int) {
+	return file_user_v1_user_proto_rawDescGZIP(), []int{28}
+}
+
+func (x *ListOwnerGroupOptionsResponse) GetItems() []*v1.Option {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+func (x *ListOwnerGroupOptionsResponse) GetHasMore() bool {
+	if x != nil {
+		return x.HasMore
+	}
+	return false
+}
+
+func (x *ListOwnerGroupOptionsResponse) GetTotal() int64 {
+	if x != nil && x.Total != nil {
+		return *x.Total
+	}
+	return 0
+}
+
+func (x *ListOwnerGroupOptionsResponse) GetPage() int32 {
+	if x != nil {
+		return x.Page
+	}
+	return 0
+}
+
+// GetMyProfileResponse 是 UserService.GetMyProfile 的输出。
+type GetMyProfileResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 当前认证用户的个人资料。
+	User          *User `protobuf:"bytes,1,opt,name=user,proto3" json:"user,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetMyProfileResponse) Reset() {
+	*x = GetMyProfileResponse{}
+	mi := &file_user_v1_user_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetMyProfileResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetMyProfileResponse) ProtoMessage() {}
+
+func (x *GetMyProfileResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_user_v1_user_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetMyProfileResponse.ProtoReflect.Descriptor instead.
+func (*GetMyProfileResponse) Descriptor() ([]byte, []int) {
+	return file_user_v1_user_proto_rawDescGZIP(), []int{29}
+}
+
+func (x *GetMyProfileResponse) GetUser() *User {
+	if x != nil {
+		return x.User
+	}
+	return nil
+}
+
+// UpdateMyProfileResponse 是 UserService.UpdateMyProfile 的输出。
+type UpdateMyProfileResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 更新后的个人资料。
+	User          *User `protobuf:"bytes,1,opt,name=user,proto3" json:"user,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateMyProfileResponse) Reset() {
+	*x = UpdateMyProfileResponse{}
+	mi := &file_user_v1_user_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateMyProfileResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateMyProfileResponse) ProtoMessage() {}
+
+func (x *UpdateMyProfileResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_user_v1_user_proto_msgTypes[30]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateMyProfileResponse.ProtoReflect.Descriptor instead.
+func (*UpdateMyProfileResponse) Descriptor() ([]byte, []int) {
+	return file_user_v1_user_proto_rawDescGZIP(), []int{30}
+}
+
+func (x *UpdateMyProfileResponse) GetUser() *User {
+	if x != nil {
+		return x.User
+	}
+	return nil
+}
+
+// ChangeMyPasswordResponse 是 UserService.ChangeMyPassword 的输出：无字段。
+type ChangeMyPasswordResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ChangeMyPasswordResponse) Reset() {
+	*x = ChangeMyPasswordResponse{}
+	mi := &file_user_v1_user_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ChangeMyPasswordResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ChangeMyPasswordResponse) ProtoMessage() {}
+
+func (x *ChangeMyPasswordResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_user_v1_user_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ChangeMyPasswordResponse.ProtoReflect.Descriptor instead.
+func (*ChangeMyPasswordResponse) Descriptor() ([]byte, []int) {
+	return file_user_v1_user_proto_rawDescGZIP(), []int{31}
 }
 
 // GetMyProfileRequest 是 UserService.GetMyProfile 的输入；目标恒取认证
@@ -1046,7 +1889,7 @@ type GetMyProfileRequest struct {
 
 func (x *GetMyProfileRequest) Reset() {
 	*x = GetMyProfileRequest{}
-	mi := &file_user_v1_user_proto_msgTypes[16]
+	mi := &file_user_v1_user_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1058,7 +1901,7 @@ func (x *GetMyProfileRequest) String() string {
 func (*GetMyProfileRequest) ProtoMessage() {}
 
 func (x *GetMyProfileRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_user_v1_user_proto_msgTypes[16]
+	mi := &file_user_v1_user_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1071,7 +1914,7 @@ func (x *GetMyProfileRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMyProfileRequest.ProtoReflect.Descriptor instead.
 func (*GetMyProfileRequest) Descriptor() ([]byte, []int) {
-	return file_user_v1_user_proto_rawDescGZIP(), []int{16}
+	return file_user_v1_user_proto_rawDescGZIP(), []int{32}
 }
 
 // UpdateMyProfileRequest 是 UserService.UpdateMyProfile 的输入：覆盖语义，
@@ -1094,7 +1937,7 @@ type UpdateMyProfileRequest struct {
 
 func (x *UpdateMyProfileRequest) Reset() {
 	*x = UpdateMyProfileRequest{}
-	mi := &file_user_v1_user_proto_msgTypes[17]
+	mi := &file_user_v1_user_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1106,7 +1949,7 @@ func (x *UpdateMyProfileRequest) String() string {
 func (*UpdateMyProfileRequest) ProtoMessage() {}
 
 func (x *UpdateMyProfileRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_user_v1_user_proto_msgTypes[17]
+	mi := &file_user_v1_user_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1119,7 +1962,7 @@ func (x *UpdateMyProfileRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateMyProfileRequest.ProtoReflect.Descriptor instead.
 func (*UpdateMyProfileRequest) Descriptor() ([]byte, []int) {
-	return file_user_v1_user_proto_rawDescGZIP(), []int{17}
+	return file_user_v1_user_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *UpdateMyProfileRequest) GetNickname() string {
@@ -1170,7 +2013,7 @@ type ChangeMyPasswordRequest struct {
 
 func (x *ChangeMyPasswordRequest) Reset() {
 	*x = ChangeMyPasswordRequest{}
-	mi := &file_user_v1_user_proto_msgTypes[18]
+	mi := &file_user_v1_user_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1182,7 +2025,7 @@ func (x *ChangeMyPasswordRequest) String() string {
 func (*ChangeMyPasswordRequest) ProtoMessage() {}
 
 func (x *ChangeMyPasswordRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_user_v1_user_proto_msgTypes[18]
+	mi := &file_user_v1_user_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1195,7 +2038,7 @@ func (x *ChangeMyPasswordRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChangeMyPasswordRequest.ProtoReflect.Descriptor instead.
 func (*ChangeMyPasswordRequest) Descriptor() ([]byte, []int) {
-	return file_user_v1_user_proto_rawDescGZIP(), []int{18}
+	return file_user_v1_user_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *ChangeMyPasswordRequest) GetOldPassword() string {
@@ -1216,7 +2059,7 @@ var File_user_v1_user_proto protoreflect.FileDescriptor
 
 const file_user_v1_user_proto_rawDesc = "" +
 	"\n" +
-	"\x12user/v1/user.proto\x12\auser.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x14query/v1/query.proto\"\xa9\x05\n" +
+	"\x12user/v1/user.proto\x12\auser.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x14query/v1/query.proto\"\xa9\x05\n" +
 	"\x04User\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1b\n" +
 	"\x06status\x18\x02 \x01(\x05H\x00R\x06status\x88\x01\x01\x12\x12\n" +
@@ -1246,15 +2089,23 @@ const file_user_v1_user_proto_rawDesc = "" +
 	"\a_remarkB\x10\n" +
 	"\x0e_owner_user_idB\x10\n" +
 	"\x0e_owner_dept_idB\x16\n" +
-	"\x14_owner_user_group_id\"\xa3\x01\n" +
-	"\aUserSet\x12#\n" +
+	"\x14_owner_user_group_id\"\xad\x01\n" +
+	"\x11ListUsersResponse\x12#\n" +
 	"\x05items\x18\x01 \x03(\v2\r.user.v1.UserR\x05items\x12\x19\n" +
 	"\x05total\x18\x02 \x01(\x03H\x00R\x05total\x88\x01\x01\x12\x19\n" +
 	"\bhas_more\x18\x03 \x01(\bR\ahasMore\x12\x1f\n" +
 	"\vnext_cursor\x18\x04 \x01(\tR\n" +
 	"nextCursor\x12\x12\n" +
 	"\x04page\x18\x05 \x01(\x05R\x04pageB\b\n" +
-	"\x06_total\"\\\n" +
+	"\x06_total\"7\n" +
+	"\x12CreateUserResponse\x12!\n" +
+	"\x04user\x18\x01 \x01(\v2\r.user.v1.UserR\x04user\"4\n" +
+	"\x0fGetUserResponse\x12!\n" +
+	"\x04user\x18\x01 \x01(\v2\r.user.v1.UserR\x04user\"7\n" +
+	"\x12UpdateUserResponse\x12!\n" +
+	"\x04user\x18\x01 \x01(\v2\r.user.v1.UserR\x04user\"\x19\n" +
+	"\x17SetUserPasswordResponse\"\x14\n" +
+	"\x12DeleteUserResponse\"\\\n" +
 	"\x11CreateUserRequest\x12&\n" +
 	"\x04user\x18\x01 \x01(\v2\r.user.v1.UserB\x03\xe0A\x02R\x04user\x12\x1f\n" +
 	"\bpassword\x18\x02 \x01(\tB\x03\xe0A\x02R\bpassword\"%\n" +
@@ -1271,9 +2122,17 @@ const file_user_v1_user_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\"R\n" +
 	"\x12AssignRolesRequest\x12\x1c\n" +
 	"\auser_id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x06userId\x12\x1e\n" +
-	"\brole_ids\x18\x02 \x03(\x03B\x03\xe0A\x02R\aroleIds\"(\n" +
-	"\x10AssignRolesReply\x12\x14\n" +
-	"\x05added\x18\x01 \x01(\x03R\x05added\"\xf1\x01\n" +
+	"\brole_ids\x18\x02 \x03(\x03B\x03\xe0A\x02R\aroleIds\"+\n" +
+	"\x13AssignRolesResponse\x12\x14\n" +
+	"\x05added\x18\x01 \x01(\x03R\x05added\">\n" +
+	"\x19TransferUserOwnerResponse\x12!\n" +
+	"\x04user\x18\x01 \x01(\v2\r.user.v1.UserR\x04user\"\x99\x01\n" +
+	"\x1bListAssignableRolesResponse\x12&\n" +
+	"\x05items\x18\x01 \x03(\v2\x10.query.v1.OptionR\x05items\x12\x19\n" +
+	"\bhas_more\x18\x02 \x01(\bR\ahasMore\x12\x19\n" +
+	"\x05total\x18\x03 \x01(\x03H\x00R\x05total\x88\x01\x01\x12\x12\n" +
+	"\x04page\x18\x04 \x01(\x05R\x04pageB\b\n" +
+	"\x06_total\"\xf1\x01\n" +
 	"\x18TransferUserOwnerRequest\x12\x13\n" +
 	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\x12'\n" +
 	"\rowner_user_id\x18\x02 \x01(\x03H\x00R\vownerUserId\x88\x01\x01\x12'\n" +
@@ -1290,13 +2149,44 @@ const file_user_v1_user_proto_rawDesc = "" +
 	"\x13SetUserRolesRequest\x12\x1c\n" +
 	"\auser_id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x06userId\x12\x19\n" +
 	"\brole_ids\x18\x02 \x03(\x03R\aroleIds\x12.\n" +
-	"\x10expected_version\x18\x03 \x01(\tB\x03\xe0A\x02R\x0fexpectedVersion\"F\n" +
-	"\x17ListOwnerOptionsRequest\x12+\n" +
-	"\x05query\x18\x01 \x01(\v2\x15.query.v1.OptionQueryR\x05query\"x\n" +
-	"\vUserRoleSet\x12&\n" +
+	"\x10expected_version\x18\x03 \x01(\tB\x03\xe0A\x02R\x0fexpectedVersion\"J\n" +
+	"\x1bListOwnerUserOptionsRequest\x12+\n" +
+	"\x05query\x18\x01 \x01(\v2\x15.query.v1.OptionQueryR\x05query\"J\n" +
+	"\x1bListOwnerDeptOptionsRequest\x12+\n" +
+	"\x05query\x18\x01 \x01(\v2\x15.query.v1.OptionQueryR\x05query\"K\n" +
+	"\x1cListOwnerGroupOptionsRequest\x12+\n" +
+	"\x05query\x18\x01 \x01(\v2\x15.query.v1.OptionQueryR\x05query\"\x82\x01\n" +
+	"\x15ListUserRolesResponse\x12&\n" +
 	"\x05items\x18\x01 \x03(\v2\x10.query.v1.OptionR\x05items\x12'\n" +
 	"\x0funmanaged_count\x18\x02 \x01(\x03R\x0eunmanagedCount\x12\x18\n" +
-	"\aversion\x18\x03 \x01(\tR\aversion\"\x15\n" +
+	"\aversion\x18\x03 \x01(\tR\aversion\"\x81\x01\n" +
+	"\x14SetUserRolesResponse\x12&\n" +
+	"\x05items\x18\x01 \x03(\v2\x10.query.v1.OptionR\x05items\x12'\n" +
+	"\x0funmanaged_count\x18\x02 \x01(\x03R\x0eunmanagedCount\x12\x18\n" +
+	"\aversion\x18\x03 \x01(\tR\aversion\"\x9a\x01\n" +
+	"\x1cListOwnerUserOptionsResponse\x12&\n" +
+	"\x05items\x18\x01 \x03(\v2\x10.query.v1.OptionR\x05items\x12\x19\n" +
+	"\bhas_more\x18\x02 \x01(\bR\ahasMore\x12\x19\n" +
+	"\x05total\x18\x03 \x01(\x03H\x00R\x05total\x88\x01\x01\x12\x12\n" +
+	"\x04page\x18\x04 \x01(\x05R\x04pageB\b\n" +
+	"\x06_total\"\x9a\x01\n" +
+	"\x1cListOwnerDeptOptionsResponse\x12&\n" +
+	"\x05items\x18\x01 \x03(\v2\x10.query.v1.OptionR\x05items\x12\x19\n" +
+	"\bhas_more\x18\x02 \x01(\bR\ahasMore\x12\x19\n" +
+	"\x05total\x18\x03 \x01(\x03H\x00R\x05total\x88\x01\x01\x12\x12\n" +
+	"\x04page\x18\x04 \x01(\x05R\x04pageB\b\n" +
+	"\x06_total\"\x9b\x01\n" +
+	"\x1dListOwnerGroupOptionsResponse\x12&\n" +
+	"\x05items\x18\x01 \x03(\v2\x10.query.v1.OptionR\x05items\x12\x19\n" +
+	"\bhas_more\x18\x02 \x01(\bR\ahasMore\x12\x19\n" +
+	"\x05total\x18\x03 \x01(\x03H\x00R\x05total\x88\x01\x01\x12\x12\n" +
+	"\x04page\x18\x04 \x01(\x05R\x04pageB\b\n" +
+	"\x06_total\"9\n" +
+	"\x14GetMyProfileResponse\x12!\n" +
+	"\x04user\x18\x01 \x01(\v2\r.user.v1.UserR\x04user\"<\n" +
+	"\x17UpdateMyProfileResponse\x12!\n" +
+	"\x04user\x18\x01 \x01(\v2\r.user.v1.UserR\x04user\"\x1a\n" +
+	"\x18ChangeMyPasswordResponse\"\x15\n" +
 	"\x13GetMyProfileRequest\"\xbe\x01\n" +
 	"\x16UpdateMyProfileRequest\x12\x1a\n" +
 	"\bnickname\x18\x01 \x01(\tR\bnickname\x12\x19\n" +
@@ -1309,28 +2199,28 @@ const file_user_v1_user_proto_rawDesc = "" +
 	"\a_remark\"i\n" +
 	"\x17ChangeMyPasswordRequest\x12&\n" +
 	"\fold_password\x18\x01 \x01(\tB\x03\xe0A\x02R\voldPassword\x12&\n" +
-	"\fnew_password\x18\x02 \x01(\tB\x03\xe0A\x02R\vnewPassword2\xc6\r\n" +
-	"\vUserService\x12T\n" +
+	"\fnew_password\x18\x02 \x01(\tB\x03\xe0A\x02R\vnewPassword2\xb8\x0f\n" +
+	"\vUserService\x12b\n" +
 	"\n" +
-	"CreateUser\x12\x1a.user.v1.CreateUserRequest\x1a\r.user.v1.User\"\x1b\x82\xd3\xe4\x93\x02\x15:\x01*\"\x10/v1/users/create\x12I\n" +
-	"\aGetUser\x12\x17.user.v1.GetUserRequest\x1a\r.user.v1.User\"\x16\x82\xd3\xe4\x93\x02\x10\x12\x0e/v1/users/{id}\x12W\n" +
-	"\tListUsers\x12\x19.user.v1.ListUsersRequest\x1a\x10.user.v1.UserSet\"\x1d\x82\xd3\xe4\x93\x02\x17:\x05query\"\x0e/v1/users/list\x12W\n" +
+	"CreateUser\x12\x1a.user.v1.CreateUserRequest\x1a\x1b.user.v1.CreateUserResponse\"\x1b\x82\xd3\xe4\x93\x02\x15:\x01*\"\x10/v1/users/create\x12T\n" +
+	"\aGetUser\x12\x17.user.v1.GetUserRequest\x1a\x18.user.v1.GetUserResponse\"\x16\x82\xd3\xe4\x93\x02\x10\x12\x0e/v1/users/{id}\x12a\n" +
+	"\tListUsers\x12\x19.user.v1.ListUsersRequest\x1a\x1a.user.v1.ListUsersResponse\"\x1d\x82\xd3\xe4\x93\x02\x17:\x05query\"\x0e/v1/users/list\x12e\n" +
 	"\n" +
-	"UpdateUser\x12\x1a.user.v1.UpdateUserRequest\x1a\r.user.v1.User\"\x1e\x82\xd3\xe4\x93\x02\x18:\x04user\x1a\x10/v1/users/update\x12i\n" +
-	"\x0fSetUserPassword\x12\x1f.user.v1.SetUserPasswordRequest\x1a\x16.google.protobuf.Empty\"\x1d\x82\xd3\xe4\x93\x02\x17:\x01*\"\x12/v1/users/password\x12X\n" +
+	"UpdateUser\x12\x1a.user.v1.UpdateUserRequest\x1a\x1b.user.v1.UpdateUserResponse\"\x1e\x82\xd3\xe4\x93\x02\x18:\x04user\x1a\x10/v1/users/update\x12s\n" +
+	"\x0fSetUserPassword\x12\x1f.user.v1.SetUserPasswordRequest\x1a .user.v1.SetUserPasswordResponse\"\x1d\x82\xd3\xe4\x93\x02\x17:\x01*\"\x12/v1/users/password\x12]\n" +
 	"\n" +
-	"DeleteUser\x12\x1a.user.v1.DeleteUserRequest\x1a\x16.google.protobuf.Empty\"\x16\x82\xd3\xe4\x93\x02\x10*\x0e/v1/users/{id}\x12h\n" +
-	"\vAssignRoles\x12\x1b.user.v1.AssignRolesRequest\x1a\x19.user.v1.AssignRolesReply\"!\x82\xd3\xe4\x93\x02\x1b:\x01*\"\x16/v1/users/assign-roles\x12j\n" +
-	"\x11TransferUserOwner\x12!.user.v1.TransferUserOwnerRequest\x1a\r.user.v1.User\"#\x82\xd3\xe4\x93\x02\x1d:\x01*\"\x18/v1/users/transfer-owner\x12v\n" +
-	"\x13ListAssignableRoles\x12#.user.v1.ListAssignableRolesRequest\x1a\x13.query.v1.OptionSet\"%\x82\xd3\xe4\x93\x02\x1f:\x01*\"\x1a/v1/users/assignable-roles\x12g\n" +
-	"\rListUserRoles\x12\x1d.user.v1.ListUserRolesRequest\x1a\x14.user.v1.UserRoleSet\"!\x82\xd3\xe4\x93\x02\x1b\x12\x19/v1/users/{user_id}/roles\x12b\n" +
-	"\fSetUserRoles\x12\x1c.user.v1.SetUserRolesRequest\x1a\x14.user.v1.UserRoleSet\"\x1e\x82\xd3\xe4\x93\x02\x18:\x01*\"\x13/v1/users/set-roles\x12v\n" +
-	"\x14ListOwnerUserOptions\x12 .user.v1.ListOwnerOptionsRequest\x1a\x13.query.v1.OptionSet\"'\x82\xd3\xe4\x93\x02!:\x01*\"\x1c/v1/users/owner-user-options\x12v\n" +
-	"\x14ListOwnerDeptOptions\x12 .user.v1.ListOwnerOptionsRequest\x1a\x13.query.v1.OptionSet\"'\x82\xd3\xe4\x93\x02!:\x01*\"\x1c/v1/users/owner-dept-options\x12x\n" +
-	"\x15ListOwnerGroupOptions\x12 .user.v1.ListOwnerOptionsRequest\x1a\x13.query.v1.OptionSet\"(\x82\xd3\xe4\x93\x02\":\x01*\"\x1d/v1/users/owner-group-options\x12P\n" +
-	"\fGetMyProfile\x12\x1c.user.v1.GetMyProfileRequest\x1a\r.user.v1.User\"\x13\x82\xd3\xe4\x93\x02\r\x12\v/v1/profile\x12Y\n" +
-	"\x0fUpdateMyProfile\x12\x1f.user.v1.UpdateMyProfileRequest\x1a\r.user.v1.User\"\x16\x82\xd3\xe4\x93\x02\x10:\x01*\x1a\v/v1/profile\x12m\n" +
-	"\x10ChangeMyPassword\x12 .user.v1.ChangeMyPasswordRequest\x1a\x16.google.protobuf.Empty\"\x1f\x82\xd3\xe4\x93\x02\x19:\x01*\"\x14/v1/profile/passwordB=\n" +
+	"DeleteUser\x12\x1a.user.v1.DeleteUserRequest\x1a\x1b.user.v1.DeleteUserResponse\"\x16\x82\xd3\xe4\x93\x02\x10*\x0e/v1/users/{id}\x12k\n" +
+	"\vAssignRoles\x12\x1b.user.v1.AssignRolesRequest\x1a\x1c.user.v1.AssignRolesResponse\"!\x82\xd3\xe4\x93\x02\x1b:\x01*\"\x16/v1/users/assign-roles\x12\x7f\n" +
+	"\x11TransferUserOwner\x12!.user.v1.TransferUserOwnerRequest\x1a\".user.v1.TransferUserOwnerResponse\"#\x82\xd3\xe4\x93\x02\x1d:\x01*\"\x18/v1/users/transfer-owner\x12\x87\x01\n" +
+	"\x13ListAssignableRoles\x12#.user.v1.ListAssignableRolesRequest\x1a$.user.v1.ListAssignableRolesResponse\"%\x82\xd3\xe4\x93\x02\x1f:\x01*\"\x1a/v1/users/assignable-roles\x12q\n" +
+	"\rListUserRoles\x12\x1d.user.v1.ListUserRolesRequest\x1a\x1e.user.v1.ListUserRolesResponse\"!\x82\xd3\xe4\x93\x02\x1b\x12\x19/v1/users/{user_id}/roles\x12k\n" +
+	"\fSetUserRoles\x12\x1c.user.v1.SetUserRolesRequest\x1a\x1d.user.v1.SetUserRolesResponse\"\x1e\x82\xd3\xe4\x93\x02\x18:\x01*\"\x13/v1/users/set-roles\x12\x8c\x01\n" +
+	"\x14ListOwnerUserOptions\x12$.user.v1.ListOwnerUserOptionsRequest\x1a%.user.v1.ListOwnerUserOptionsResponse\"'\x82\xd3\xe4\x93\x02!:\x01*\"\x1c/v1/users/owner-user-options\x12\x8c\x01\n" +
+	"\x14ListOwnerDeptOptions\x12$.user.v1.ListOwnerDeptOptionsRequest\x1a%.user.v1.ListOwnerDeptOptionsResponse\"'\x82\xd3\xe4\x93\x02!:\x01*\"\x1c/v1/users/owner-dept-options\x12\x90\x01\n" +
+	"\x15ListOwnerGroupOptions\x12%.user.v1.ListOwnerGroupOptionsRequest\x1a&.user.v1.ListOwnerGroupOptionsResponse\"(\x82\xd3\xe4\x93\x02\":\x01*\"\x1d/v1/users/owner-group-options\x12`\n" +
+	"\fGetMyProfile\x12\x1c.user.v1.GetMyProfileRequest\x1a\x1d.user.v1.GetMyProfileResponse\"\x13\x82\xd3\xe4\x93\x02\r\x12\v/v1/profile\x12l\n" +
+	"\x0fUpdateMyProfile\x12\x1f.user.v1.UpdateMyProfileRequest\x1a .user.v1.UpdateMyProfileResponse\"\x16\x82\xd3\xe4\x93\x02\x10:\x01*\x1a\v/v1/profile\x12x\n" +
+	"\x10ChangeMyPassword\x12 .user.v1.ChangeMyPasswordRequest\x1a!.user.v1.ChangeMyPasswordResponse\"\x1f\x82\xd3\xe4\x93\x02\x19:\x01*\"\x14/v1/profile/passwordB=\n" +
 	"\x18io.grpc.examples.user.v1B\tUserProtoP\x01Z\x14grape/api/user/v1;v1b\x06proto3"
 
 var (
@@ -1345,84 +2235,111 @@ func file_user_v1_user_proto_rawDescGZIP() []byte {
 	return file_user_v1_user_proto_rawDescData
 }
 
-var file_user_v1_user_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
+var file_user_v1_user_proto_msgTypes = make([]protoimpl.MessageInfo, 35)
 var file_user_v1_user_proto_goTypes = []any{
-	(*User)(nil),                       // 0: user.v1.User
-	(*UserSet)(nil),                    // 1: user.v1.UserSet
-	(*CreateUserRequest)(nil),          // 2: user.v1.CreateUserRequest
-	(*GetUserRequest)(nil),             // 3: user.v1.GetUserRequest
-	(*ListUsersRequest)(nil),           // 4: user.v1.ListUsersRequest
-	(*UpdateUserRequest)(nil),          // 5: user.v1.UpdateUserRequest
-	(*SetUserPasswordRequest)(nil),     // 6: user.v1.SetUserPasswordRequest
-	(*DeleteUserRequest)(nil),          // 7: user.v1.DeleteUserRequest
-	(*AssignRolesRequest)(nil),         // 8: user.v1.AssignRolesRequest
-	(*AssignRolesReply)(nil),           // 9: user.v1.AssignRolesReply
-	(*TransferUserOwnerRequest)(nil),   // 10: user.v1.TransferUserOwnerRequest
-	(*ListAssignableRolesRequest)(nil), // 11: user.v1.ListAssignableRolesRequest
-	(*ListUserRolesRequest)(nil),       // 12: user.v1.ListUserRolesRequest
-	(*SetUserRolesRequest)(nil),        // 13: user.v1.SetUserRolesRequest
-	(*ListOwnerOptionsRequest)(nil),    // 14: user.v1.ListOwnerOptionsRequest
-	(*UserRoleSet)(nil),                // 15: user.v1.UserRoleSet
-	(*GetMyProfileRequest)(nil),        // 16: user.v1.GetMyProfileRequest
-	(*UpdateMyProfileRequest)(nil),     // 17: user.v1.UpdateMyProfileRequest
-	(*ChangeMyPasswordRequest)(nil),    // 18: user.v1.ChangeMyPasswordRequest
-	(*timestamppb.Timestamp)(nil),      // 19: google.protobuf.Timestamp
-	(*v1.Query)(nil),                   // 20: query.v1.Query
-	(*v1.OptionQuery)(nil),             // 21: query.v1.OptionQuery
-	(*v1.Option)(nil),                  // 22: query.v1.Option
-	(*emptypb.Empty)(nil),              // 23: google.protobuf.Empty
-	(*v1.OptionSet)(nil),               // 24: query.v1.OptionSet
+	(*User)(nil),                          // 0: user.v1.User
+	(*ListUsersResponse)(nil),             // 1: user.v1.ListUsersResponse
+	(*CreateUserResponse)(nil),            // 2: user.v1.CreateUserResponse
+	(*GetUserResponse)(nil),               // 3: user.v1.GetUserResponse
+	(*UpdateUserResponse)(nil),            // 4: user.v1.UpdateUserResponse
+	(*SetUserPasswordResponse)(nil),       // 5: user.v1.SetUserPasswordResponse
+	(*DeleteUserResponse)(nil),            // 6: user.v1.DeleteUserResponse
+	(*CreateUserRequest)(nil),             // 7: user.v1.CreateUserRequest
+	(*GetUserRequest)(nil),                // 8: user.v1.GetUserRequest
+	(*ListUsersRequest)(nil),              // 9: user.v1.ListUsersRequest
+	(*UpdateUserRequest)(nil),             // 10: user.v1.UpdateUserRequest
+	(*SetUserPasswordRequest)(nil),        // 11: user.v1.SetUserPasswordRequest
+	(*DeleteUserRequest)(nil),             // 12: user.v1.DeleteUserRequest
+	(*AssignRolesRequest)(nil),            // 13: user.v1.AssignRolesRequest
+	(*AssignRolesResponse)(nil),           // 14: user.v1.AssignRolesResponse
+	(*TransferUserOwnerResponse)(nil),     // 15: user.v1.TransferUserOwnerResponse
+	(*ListAssignableRolesResponse)(nil),   // 16: user.v1.ListAssignableRolesResponse
+	(*TransferUserOwnerRequest)(nil),      // 17: user.v1.TransferUserOwnerRequest
+	(*ListAssignableRolesRequest)(nil),    // 18: user.v1.ListAssignableRolesRequest
+	(*ListUserRolesRequest)(nil),          // 19: user.v1.ListUserRolesRequest
+	(*SetUserRolesRequest)(nil),           // 20: user.v1.SetUserRolesRequest
+	(*ListOwnerUserOptionsRequest)(nil),   // 21: user.v1.ListOwnerUserOptionsRequest
+	(*ListOwnerDeptOptionsRequest)(nil),   // 22: user.v1.ListOwnerDeptOptionsRequest
+	(*ListOwnerGroupOptionsRequest)(nil),  // 23: user.v1.ListOwnerGroupOptionsRequest
+	(*ListUserRolesResponse)(nil),         // 24: user.v1.ListUserRolesResponse
+	(*SetUserRolesResponse)(nil),          // 25: user.v1.SetUserRolesResponse
+	(*ListOwnerUserOptionsResponse)(nil),  // 26: user.v1.ListOwnerUserOptionsResponse
+	(*ListOwnerDeptOptionsResponse)(nil),  // 27: user.v1.ListOwnerDeptOptionsResponse
+	(*ListOwnerGroupOptionsResponse)(nil), // 28: user.v1.ListOwnerGroupOptionsResponse
+	(*GetMyProfileResponse)(nil),          // 29: user.v1.GetMyProfileResponse
+	(*UpdateMyProfileResponse)(nil),       // 30: user.v1.UpdateMyProfileResponse
+	(*ChangeMyPasswordResponse)(nil),      // 31: user.v1.ChangeMyPasswordResponse
+	(*GetMyProfileRequest)(nil),           // 32: user.v1.GetMyProfileRequest
+	(*UpdateMyProfileRequest)(nil),        // 33: user.v1.UpdateMyProfileRequest
+	(*ChangeMyPasswordRequest)(nil),       // 34: user.v1.ChangeMyPasswordRequest
+	(*timestamppb.Timestamp)(nil),         // 35: google.protobuf.Timestamp
+	(*v1.Query)(nil),                      // 36: query.v1.Query
+	(*v1.Option)(nil),                     // 37: query.v1.Option
+	(*v1.OptionQuery)(nil),                // 38: query.v1.OptionQuery
 }
 var file_user_v1_user_proto_depIdxs = []int32{
-	19, // 0: user.v1.User.created_at:type_name -> google.protobuf.Timestamp
-	19, // 1: user.v1.User.updated_at:type_name -> google.protobuf.Timestamp
-	19, // 2: user.v1.User.deleted_at:type_name -> google.protobuf.Timestamp
-	0,  // 3: user.v1.UserSet.items:type_name -> user.v1.User
-	0,  // 4: user.v1.CreateUserRequest.user:type_name -> user.v1.User
-	20, // 5: user.v1.ListUsersRequest.query:type_name -> query.v1.Query
-	0,  // 6: user.v1.UpdateUserRequest.user:type_name -> user.v1.User
-	21, // 7: user.v1.ListAssignableRolesRequest.query:type_name -> query.v1.OptionQuery
-	21, // 8: user.v1.ListOwnerOptionsRequest.query:type_name -> query.v1.OptionQuery
-	22, // 9: user.v1.UserRoleSet.items:type_name -> query.v1.Option
-	2,  // 10: user.v1.UserService.CreateUser:input_type -> user.v1.CreateUserRequest
-	3,  // 11: user.v1.UserService.GetUser:input_type -> user.v1.GetUserRequest
-	4,  // 12: user.v1.UserService.ListUsers:input_type -> user.v1.ListUsersRequest
-	5,  // 13: user.v1.UserService.UpdateUser:input_type -> user.v1.UpdateUserRequest
-	6,  // 14: user.v1.UserService.SetUserPassword:input_type -> user.v1.SetUserPasswordRequest
-	7,  // 15: user.v1.UserService.DeleteUser:input_type -> user.v1.DeleteUserRequest
-	8,  // 16: user.v1.UserService.AssignRoles:input_type -> user.v1.AssignRolesRequest
-	10, // 17: user.v1.UserService.TransferUserOwner:input_type -> user.v1.TransferUserOwnerRequest
-	11, // 18: user.v1.UserService.ListAssignableRoles:input_type -> user.v1.ListAssignableRolesRequest
-	12, // 19: user.v1.UserService.ListUserRoles:input_type -> user.v1.ListUserRolesRequest
-	13, // 20: user.v1.UserService.SetUserRoles:input_type -> user.v1.SetUserRolesRequest
-	14, // 21: user.v1.UserService.ListOwnerUserOptions:input_type -> user.v1.ListOwnerOptionsRequest
-	14, // 22: user.v1.UserService.ListOwnerDeptOptions:input_type -> user.v1.ListOwnerOptionsRequest
-	14, // 23: user.v1.UserService.ListOwnerGroupOptions:input_type -> user.v1.ListOwnerOptionsRequest
-	16, // 24: user.v1.UserService.GetMyProfile:input_type -> user.v1.GetMyProfileRequest
-	17, // 25: user.v1.UserService.UpdateMyProfile:input_type -> user.v1.UpdateMyProfileRequest
-	18, // 26: user.v1.UserService.ChangeMyPassword:input_type -> user.v1.ChangeMyPasswordRequest
-	0,  // 27: user.v1.UserService.CreateUser:output_type -> user.v1.User
-	0,  // 28: user.v1.UserService.GetUser:output_type -> user.v1.User
-	1,  // 29: user.v1.UserService.ListUsers:output_type -> user.v1.UserSet
-	0,  // 30: user.v1.UserService.UpdateUser:output_type -> user.v1.User
-	23, // 31: user.v1.UserService.SetUserPassword:output_type -> google.protobuf.Empty
-	23, // 32: user.v1.UserService.DeleteUser:output_type -> google.protobuf.Empty
-	9,  // 33: user.v1.UserService.AssignRoles:output_type -> user.v1.AssignRolesReply
-	0,  // 34: user.v1.UserService.TransferUserOwner:output_type -> user.v1.User
-	24, // 35: user.v1.UserService.ListAssignableRoles:output_type -> query.v1.OptionSet
-	15, // 36: user.v1.UserService.ListUserRoles:output_type -> user.v1.UserRoleSet
-	15, // 37: user.v1.UserService.SetUserRoles:output_type -> user.v1.UserRoleSet
-	24, // 38: user.v1.UserService.ListOwnerUserOptions:output_type -> query.v1.OptionSet
-	24, // 39: user.v1.UserService.ListOwnerDeptOptions:output_type -> query.v1.OptionSet
-	24, // 40: user.v1.UserService.ListOwnerGroupOptions:output_type -> query.v1.OptionSet
-	0,  // 41: user.v1.UserService.GetMyProfile:output_type -> user.v1.User
-	0,  // 42: user.v1.UserService.UpdateMyProfile:output_type -> user.v1.User
-	23, // 43: user.v1.UserService.ChangeMyPassword:output_type -> google.protobuf.Empty
-	27, // [27:44] is the sub-list for method output_type
-	10, // [10:27] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	35, // 0: user.v1.User.created_at:type_name -> google.protobuf.Timestamp
+	35, // 1: user.v1.User.updated_at:type_name -> google.protobuf.Timestamp
+	35, // 2: user.v1.User.deleted_at:type_name -> google.protobuf.Timestamp
+	0,  // 3: user.v1.ListUsersResponse.items:type_name -> user.v1.User
+	0,  // 4: user.v1.CreateUserResponse.user:type_name -> user.v1.User
+	0,  // 5: user.v1.GetUserResponse.user:type_name -> user.v1.User
+	0,  // 6: user.v1.UpdateUserResponse.user:type_name -> user.v1.User
+	0,  // 7: user.v1.CreateUserRequest.user:type_name -> user.v1.User
+	36, // 8: user.v1.ListUsersRequest.query:type_name -> query.v1.Query
+	0,  // 9: user.v1.UpdateUserRequest.user:type_name -> user.v1.User
+	0,  // 10: user.v1.TransferUserOwnerResponse.user:type_name -> user.v1.User
+	37, // 11: user.v1.ListAssignableRolesResponse.items:type_name -> query.v1.Option
+	38, // 12: user.v1.ListAssignableRolesRequest.query:type_name -> query.v1.OptionQuery
+	38, // 13: user.v1.ListOwnerUserOptionsRequest.query:type_name -> query.v1.OptionQuery
+	38, // 14: user.v1.ListOwnerDeptOptionsRequest.query:type_name -> query.v1.OptionQuery
+	38, // 15: user.v1.ListOwnerGroupOptionsRequest.query:type_name -> query.v1.OptionQuery
+	37, // 16: user.v1.ListUserRolesResponse.items:type_name -> query.v1.Option
+	37, // 17: user.v1.SetUserRolesResponse.items:type_name -> query.v1.Option
+	37, // 18: user.v1.ListOwnerUserOptionsResponse.items:type_name -> query.v1.Option
+	37, // 19: user.v1.ListOwnerDeptOptionsResponse.items:type_name -> query.v1.Option
+	37, // 20: user.v1.ListOwnerGroupOptionsResponse.items:type_name -> query.v1.Option
+	0,  // 21: user.v1.GetMyProfileResponse.user:type_name -> user.v1.User
+	0,  // 22: user.v1.UpdateMyProfileResponse.user:type_name -> user.v1.User
+	7,  // 23: user.v1.UserService.CreateUser:input_type -> user.v1.CreateUserRequest
+	8,  // 24: user.v1.UserService.GetUser:input_type -> user.v1.GetUserRequest
+	9,  // 25: user.v1.UserService.ListUsers:input_type -> user.v1.ListUsersRequest
+	10, // 26: user.v1.UserService.UpdateUser:input_type -> user.v1.UpdateUserRequest
+	11, // 27: user.v1.UserService.SetUserPassword:input_type -> user.v1.SetUserPasswordRequest
+	12, // 28: user.v1.UserService.DeleteUser:input_type -> user.v1.DeleteUserRequest
+	13, // 29: user.v1.UserService.AssignRoles:input_type -> user.v1.AssignRolesRequest
+	17, // 30: user.v1.UserService.TransferUserOwner:input_type -> user.v1.TransferUserOwnerRequest
+	18, // 31: user.v1.UserService.ListAssignableRoles:input_type -> user.v1.ListAssignableRolesRequest
+	19, // 32: user.v1.UserService.ListUserRoles:input_type -> user.v1.ListUserRolesRequest
+	20, // 33: user.v1.UserService.SetUserRoles:input_type -> user.v1.SetUserRolesRequest
+	21, // 34: user.v1.UserService.ListOwnerUserOptions:input_type -> user.v1.ListOwnerUserOptionsRequest
+	22, // 35: user.v1.UserService.ListOwnerDeptOptions:input_type -> user.v1.ListOwnerDeptOptionsRequest
+	23, // 36: user.v1.UserService.ListOwnerGroupOptions:input_type -> user.v1.ListOwnerGroupOptionsRequest
+	32, // 37: user.v1.UserService.GetMyProfile:input_type -> user.v1.GetMyProfileRequest
+	33, // 38: user.v1.UserService.UpdateMyProfile:input_type -> user.v1.UpdateMyProfileRequest
+	34, // 39: user.v1.UserService.ChangeMyPassword:input_type -> user.v1.ChangeMyPasswordRequest
+	2,  // 40: user.v1.UserService.CreateUser:output_type -> user.v1.CreateUserResponse
+	3,  // 41: user.v1.UserService.GetUser:output_type -> user.v1.GetUserResponse
+	1,  // 42: user.v1.UserService.ListUsers:output_type -> user.v1.ListUsersResponse
+	4,  // 43: user.v1.UserService.UpdateUser:output_type -> user.v1.UpdateUserResponse
+	5,  // 44: user.v1.UserService.SetUserPassword:output_type -> user.v1.SetUserPasswordResponse
+	6,  // 45: user.v1.UserService.DeleteUser:output_type -> user.v1.DeleteUserResponse
+	14, // 46: user.v1.UserService.AssignRoles:output_type -> user.v1.AssignRolesResponse
+	15, // 47: user.v1.UserService.TransferUserOwner:output_type -> user.v1.TransferUserOwnerResponse
+	16, // 48: user.v1.UserService.ListAssignableRoles:output_type -> user.v1.ListAssignableRolesResponse
+	24, // 49: user.v1.UserService.ListUserRoles:output_type -> user.v1.ListUserRolesResponse
+	25, // 50: user.v1.UserService.SetUserRoles:output_type -> user.v1.SetUserRolesResponse
+	26, // 51: user.v1.UserService.ListOwnerUserOptions:output_type -> user.v1.ListOwnerUserOptionsResponse
+	27, // 52: user.v1.UserService.ListOwnerDeptOptions:output_type -> user.v1.ListOwnerDeptOptionsResponse
+	28, // 53: user.v1.UserService.ListOwnerGroupOptions:output_type -> user.v1.ListOwnerGroupOptionsResponse
+	29, // 54: user.v1.UserService.GetMyProfile:output_type -> user.v1.GetMyProfileResponse
+	30, // 55: user.v1.UserService.UpdateMyProfile:output_type -> user.v1.UpdateMyProfileResponse
+	31, // 56: user.v1.UserService.ChangeMyPassword:output_type -> user.v1.ChangeMyPasswordResponse
+	40, // [40:57] is the sub-list for method output_type
+	23, // [23:40] is the sub-list for method input_type
+	23, // [23:23] is the sub-list for extension type_name
+	23, // [23:23] is the sub-list for extension extendee
+	0,  // [0:23] is the sub-list for field type_name
 }
 
 func init() { file_user_v1_user_proto_init() }
@@ -1432,15 +2349,19 @@ func file_user_v1_user_proto_init() {
 	}
 	file_user_v1_user_proto_msgTypes[0].OneofWrappers = []any{}
 	file_user_v1_user_proto_msgTypes[1].OneofWrappers = []any{}
-	file_user_v1_user_proto_msgTypes[10].OneofWrappers = []any{}
+	file_user_v1_user_proto_msgTypes[16].OneofWrappers = []any{}
 	file_user_v1_user_proto_msgTypes[17].OneofWrappers = []any{}
+	file_user_v1_user_proto_msgTypes[26].OneofWrappers = []any{}
+	file_user_v1_user_proto_msgTypes[27].OneofWrappers = []any{}
+	file_user_v1_user_proto_msgTypes[28].OneofWrappers = []any{}
+	file_user_v1_user_proto_msgTypes[33].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_user_v1_user_proto_rawDesc), len(file_user_v1_user_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   19,
+			NumMessages:   35,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

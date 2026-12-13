@@ -25,17 +25,17 @@ type SessionServiceHTTPServer interface {
 	// Login Login 校验用户名与口令并签发会话：口令按库内算法标识校验，通过
 	// 且非当前首选算法时透明重哈希（算法平滑升级）。失败统一返回
 	// INVALID_CREDENTIALS（防枚举）；账号禁用返回 USER_DISABLED。
-	Login(context.Context, *LoginRequest) (*LoginReply, error)
+	Login(context.Context, *LoginRequest) (*LoginResponse, error)
 	// Logout Logout 撤销当前请求所持访问令牌所属的登录会话，会话级撤销同时使
 	// 该会话的刷新令牌失效。端点免认证（凭据就是令牌本身，且重复登出
 	// 必须幂等）：缺 Authorization 头或格式非法返回 SESSION_INVALID；
 	// 令牌对应会话已撤销、不存在或不匹配时同样成功返回（无内容可撤销，
 	// 也不泄露会话状态），重放登出不报错。
-	Logout(context.Context, *LogoutRequest) (*LogoutReply, error)
+	Logout(context.Context, *LogoutRequest) (*LogoutResponse, error)
 	// Refresh Refresh 以刷新令牌轮换一对新令牌：访问令牌与刷新令牌都是独立
 	// 随机值，旧刷新令牌随即失效。刷新令牌无效/过期/已轮换返回
 	// SESSION_INVALID。
-	Refresh(context.Context, *RefreshRequest) (*LoginReply, error)
+	Refresh(context.Context, *RefreshRequest) (*RefreshResponse, error)
 }
 
 func RegisterSessionServiceHTTPServer(s *http.Server, srv SessionServiceHTTPServer) {
@@ -59,7 +59,7 @@ func _SessionService_Login0_HTTP_Handler(srv SessionServiceHTTPServer) func(ctx 
 		if err != nil {
 			return err
 		}
-		reply := out.(*LoginReply)
+		reply := out.(*LoginResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -78,7 +78,7 @@ func _SessionService_Refresh0_HTTP_Handler(srv SessionServiceHTTPServer) func(ct
 		if err != nil {
 			return err
 		}
-		reply := out.(*LoginReply)
+		reply := out.(*RefreshResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -97,7 +97,7 @@ func _SessionService_Logout0_HTTP_Handler(srv SessionServiceHTTPServer) func(ctx
 		if err != nil {
 			return err
 		}
-		reply := out.(*LogoutReply)
+		reply := out.(*LogoutResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -106,17 +106,17 @@ type SessionServiceHTTPClient interface {
 	// Login Login 校验用户名与口令并签发会话：口令按库内算法标识校验，通过
 	// 且非当前首选算法时透明重哈希（算法平滑升级）。失败统一返回
 	// INVALID_CREDENTIALS（防枚举）；账号禁用返回 USER_DISABLED。
-	Login(ctx context.Context, req *LoginRequest, opts ...http.CallOption) (rsp *LoginReply, err error)
+	Login(ctx context.Context, req *LoginRequest, opts ...http.CallOption) (rsp *LoginResponse, err error)
 	// Logout Logout 撤销当前请求所持访问令牌所属的登录会话，会话级撤销同时使
 	// 该会话的刷新令牌失效。端点免认证（凭据就是令牌本身，且重复登出
 	// 必须幂等）：缺 Authorization 头或格式非法返回 SESSION_INVALID；
 	// 令牌对应会话已撤销、不存在或不匹配时同样成功返回（无内容可撤销，
 	// 也不泄露会话状态），重放登出不报错。
-	Logout(ctx context.Context, req *LogoutRequest, opts ...http.CallOption) (rsp *LogoutReply, err error)
+	Logout(ctx context.Context, req *LogoutRequest, opts ...http.CallOption) (rsp *LogoutResponse, err error)
 	// Refresh Refresh 以刷新令牌轮换一对新令牌：访问令牌与刷新令牌都是独立
 	// 随机值，旧刷新令牌随即失效。刷新令牌无效/过期/已轮换返回
 	// SESSION_INVALID。
-	Refresh(ctx context.Context, req *RefreshRequest, opts ...http.CallOption) (rsp *LoginReply, err error)
+	Refresh(ctx context.Context, req *RefreshRequest, opts ...http.CallOption) (rsp *RefreshResponse, err error)
 }
 
 type SessionServiceHTTPClientImpl struct {
@@ -130,8 +130,8 @@ func NewSessionServiceHTTPClient(client *http.Client) SessionServiceHTTPClient {
 // Login Login 校验用户名与口令并签发会话：口令按库内算法标识校验，通过
 // 且非当前首选算法时透明重哈希（算法平滑升级）。失败统一返回
 // INVALID_CREDENTIALS（防枚举）；账号禁用返回 USER_DISABLED。
-func (c *SessionServiceHTTPClientImpl) Login(ctx context.Context, in *LoginRequest, opts ...http.CallOption) (*LoginReply, error) {
-	var out LoginReply
+func (c *SessionServiceHTTPClientImpl) Login(ctx context.Context, in *LoginRequest, opts ...http.CallOption) (*LoginResponse, error) {
+	var out LoginResponse
 	pattern := "/v1/auth/login"
 	path := http.BuildPath(pattern, in)
 	opts = append([]http.CallOption{
@@ -152,8 +152,8 @@ func (c *SessionServiceHTTPClientImpl) Login(ctx context.Context, in *LoginReque
 // 必须幂等）：缺 Authorization 头或格式非法返回 SESSION_INVALID；
 // 令牌对应会话已撤销、不存在或不匹配时同样成功返回（无内容可撤销，
 // 也不泄露会话状态），重放登出不报错。
-func (c *SessionServiceHTTPClientImpl) Logout(ctx context.Context, in *LogoutRequest, opts ...http.CallOption) (*LogoutReply, error) {
-	var out LogoutReply
+func (c *SessionServiceHTTPClientImpl) Logout(ctx context.Context, in *LogoutRequest, opts ...http.CallOption) (*LogoutResponse, error) {
+	var out LogoutResponse
 	pattern := "/v1/auth/logout"
 	path := http.BuildPath(pattern, in)
 	opts = append([]http.CallOption{
@@ -172,8 +172,8 @@ func (c *SessionServiceHTTPClientImpl) Logout(ctx context.Context, in *LogoutReq
 // Refresh Refresh 以刷新令牌轮换一对新令牌：访问令牌与刷新令牌都是独立
 // 随机值，旧刷新令牌随即失效。刷新令牌无效/过期/已轮换返回
 // SESSION_INVALID。
-func (c *SessionServiceHTTPClientImpl) Refresh(ctx context.Context, in *RefreshRequest, opts ...http.CallOption) (*LoginReply, error) {
-	var out LoginReply
+func (c *SessionServiceHTTPClientImpl) Refresh(ctx context.Context, in *RefreshRequest, opts ...http.CallOption) (*RefreshResponse, error) {
+	var out RefreshResponse
 	pattern := "/v1/auth/refresh"
 	path := http.BuildPath(pattern, in)
 	opts = append([]http.CallOption{

@@ -80,7 +80,7 @@ describe('EntityPopover', () => {
   })
 
   it('maps_the_backend_perm_access_denied_reason_to_a_friendly_message', async () => {
-    mockLoadChunkDetail.mockRejectedValue(new ApiError('permission denied', 'PERM_ACCESS_DENIED'))
+    mockLoadChunkDetail.mockRejectedValue(new ApiError('permission denied', 'ERROR_REASON_PERM_ACCESS_DENIED'))
     const user = userEvent.setup()
     render(<ChunkIdPopover chunkId="doc-1" />)
     await user.click(screen.getByRole('button', { name: '分片 doc-1' }))

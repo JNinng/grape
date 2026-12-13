@@ -107,7 +107,7 @@ export async function createDept(dept: CreateDeptInput): Promise<DeptDTO> {
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as DeptDTO
+  return ((await res.json()) as { dept: DeptDTO }).dept
 }
 
 // fetchDept 调用 GET /v1/depts/{id}：跨租户不可见等同不存在（404 语义）。
@@ -116,7 +116,7 @@ export async function fetchDept(id: string): Promise<DeptDTO> {
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as DeptDTO
+  return ((await res.json()) as { dept: DeptDTO }).dept
 }
 
 // listDepts 调用 POST /v1/depts/list（body: "query"，Query 消息即体，
@@ -146,7 +146,7 @@ export async function updateDept(dept: UpdateDeptInput): Promise<DeptDTO> {
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as DeptDTO
+  return ((await res.json()) as { dept: DeptDTO }).dept
 }
 
 // moveDept 调用 POST /v1/depts/move（body: "*"）；parentId 缺省表示移为
@@ -160,7 +160,7 @@ export async function moveDept(id: string, parentId?: string): Promise<DeptDTO> 
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as DeptDTO
+  return ((await res.json()) as { dept: DeptDTO }).dept
 }
 
 // deleteDept 调用 DELETE /v1/depts/{id}（软删除）；存在未删除直接子部门

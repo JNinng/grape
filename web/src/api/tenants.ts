@@ -86,7 +86,7 @@ export async function createTenant(tenant: CreateTenantInput): Promise<TenantDTO
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as TenantDTO
+  return ((await res.json()) as { tenant: TenantDTO }).tenant
 }
 
 // fetchTenant 调用 GET /v1/tenants/{id}：目标不存在、已软删或租户树外
@@ -96,7 +96,7 @@ export async function fetchTenant(id: string): Promise<TenantDTO> {
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as TenantDTO
+  return ((await res.json()) as { tenant: TenantDTO }).tenant
 }
 
 // listTenants 调用 POST /v1/tenants/list（body: "query"，Query 消息即体，
@@ -125,7 +125,7 @@ export async function updateTenant(tenant: UpdateTenantInput): Promise<TenantDTO
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as TenantDTO
+  return ((await res.json()) as { tenant: TenantDTO }).tenant
 }
 
 // deleteTenant 调用 DELETE /v1/tenants/{id}（软删除；存在未删除子租户时
@@ -144,7 +144,7 @@ export async function disableTenant(id: string): Promise<TenantDTO> {
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as TenantDTO
+  return ((await res.json()) as { tenant: TenantDTO }).tenant
 }
 
 // restoreTenant 调用 POST /v1/tenants/{id}/restore（status 置 1，幂等目标
@@ -154,5 +154,5 @@ export async function restoreTenant(id: string): Promise<TenantDTO> {
   if (!res.ok) {
     throw await toApiError(res)
   }
-  return (await res.json()) as TenantDTO
+  return ((await res.json()) as { tenant: TenantDTO }).tenant
 }

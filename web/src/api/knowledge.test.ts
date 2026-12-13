@@ -87,7 +87,7 @@ function documentDTO(overrides: Record<string, unknown> = {}): Record<string, un
 
 describe('knowledge api', () => {
   it('creates_a_library_with_the_wrapped_library_body', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, libraryDTO()))
+    fetchMock.mockResolvedValue(jsonResponse(200, { library: libraryDTO() }))
     await createLibrary({ status: 1, name: '手册', chunkSize: 800, chunkOverlap: 100 })
     expect(fetchMock).toHaveBeenCalledTimes(1)
     const call = fetchMock.mock.calls[0]
@@ -99,14 +99,14 @@ describe('knowledge api', () => {
   })
 
   it('creates_a_library_with_an_explicit_empty_chunk_delimiter', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, libraryDTO({ chunkDelimiter: '' })))
+    fetchMock.mockResolvedValue(jsonResponse(200, { library: libraryDTO({ chunkDelimiter: '' }) }))
     const created = await createLibrary({ name: '手册', chunkDelimiter: '' })
     expect(body(fetchMock.mock.calls[0])).toEqual({ library: { name: '手册', chunkDelimiter: '' } })
     expect(created.chunkDelimiter).toBe('')
   })
 
   it('updates_a_library_with_the_library_message_as_body', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, libraryDTO()))
+    fetchMock.mockResolvedValue(jsonResponse(200, { library: libraryDTO() }))
     await updateLibrary({ id: '100', status: 0, name: '手册', chunkSize: 800, chunkOverlap: 100 })
     const call = fetchMock.mock.calls[0]
     expect(String(call[0])).toBe('/v1/knowledge/libraries/update')
@@ -142,7 +142,7 @@ describe('knowledge api', () => {
   })
 
   it('creates_a_document_with_the_wrapped_document_body', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, documentDTO()))
+    fetchMock.mockResolvedValue(jsonResponse(200, { document: documentDTO() }))
     await createDocument({ libraryId: '100', kind: 'text', title: '退款政策', content: '正文' })
     const call = fetchMock.mock.calls[0]
     expect(String(call[0])).toBe('/v1/knowledge/documents/create')
@@ -153,7 +153,7 @@ describe('knowledge api', () => {
   })
 
   it('updates_a_document_with_the_document_message_as_body', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, documentDTO()))
+    fetchMock.mockResolvedValue(jsonResponse(200, { document: documentDTO() }))
     await updateDocument({ id: '200', status: 0, title: '退款政策' })
     const call = fetchMock.mock.calls[0]
     expect(String(call[0])).toBe('/v1/knowledge/documents/update')
@@ -178,7 +178,7 @@ describe('knowledge api', () => {
   })
 
   it('reindexes_a_document_with_an_empty_body', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, documentDTO()))
+    fetchMock.mockResolvedValue(jsonResponse(200, { document: documentDTO() }))
     await reindexDocument('200')
     const call = fetchMock.mock.calls[0]
     expect(String(call[0])).toBe('/v1/knowledge/documents/200/reindex')
@@ -203,11 +203,11 @@ describe('knowledge api', () => {
 
   it('search_reply_with_omitted_zero_values_is_normalized', async () => {
     fetchMock.mockResolvedValue(
-      jsonResponse(200, { items: [{ documentId: '200#0#a1b2c3d4', content: '正文' }], total: 1 }),
+      jsonResponse(200, { items: [{ chunkId: '200#0#a1b2c3d4', content: '正文' }], total: 1 }),
     )
     const result = await searchDocuments({ query: '年假' })
     expect(result).toEqual({
-      items: [{ documentId: '200#0#a1b2c3d4', sourceId: '', sourceName: '', anchor: '', score: 0, content: '正文' }],
+      items: [{ chunkId: '200#0#a1b2c3d4', sourceId: '', sourceName: '', anchor: '', score: 0, content: '正文' }],
       total: 1,
     })
   })
@@ -220,7 +220,7 @@ describe('knowledge api', () => {
 
   it('search_error_response_throws_api_error', async () => {
     fetchMock.mockResolvedValue(
-      jsonResponse(503, { code: 503, reason: 'SEARCH_UNAVAILABLE', message: 'knowledge search is unavailable' }),
+      jsonResponse(503, { code: 503, reason: 'ERROR_REASON_SEARCH_UNAVAILABLE', message: 'knowledge search is unavailable' }),
     )
     await expect(searchDocuments({ query: '年假' })).rejects.toThrow('knowledge search is unavailable')
   })
@@ -245,7 +245,7 @@ describe('knowledge chunk api', () => {
 
   it('chunk_error_response_throws_api_error', async () => {
     fetchMock.mockResolvedValue(
-      jsonResponse(503, { code: 503, reason: 'DOCUMENT_CHUNKS_UNAVAILABLE', message: 'knowledge document chunks unavailable' }),
+      jsonResponse(503, { code: 503, reason: 'ERROR_REASON_DOCUMENT_CHUNKS_UNAVAILABLE', message: 'knowledge document chunks unavailable' }),
     )
     await expect(listDocumentChunks('200')).rejects.toThrow('knowledge document chunks unavailable')
   })

@@ -26,32 +26,32 @@ type ErrorReason int32
 
 const (
 	// 缺省值，不使用。
-	ErrorReason_MODEL_UNSPECIFIED ErrorReason = 0
+	ErrorReason_ERROR_REASON_MODEL_UNSPECIFIED ErrorReason = 0
 	// 目标模型不存在（含跨租户不可见与平台行对租户不可写）。
-	ErrorReason_MODEL_NOT_FOUND ErrorReason = 1
+	ErrorReason_ERROR_REASON_MODEL_NOT_FOUND ErrorReason = 1
 	// 模型请求参数非法（类别未知、键不合法、嵌入维度非 1024 等）。
-	ErrorReason_MODEL_INVALID_ARGUMENT ErrorReason = 2
+	ErrorReason_ERROR_REASON_MODEL_INVALID_ARGUMENT ErrorReason = 2
 	// 唯一约束冲突（租户/平台内未删除行间 model_key 已被占用）。
-	ErrorReason_MODEL_ALREADY_EXISTS ErrorReason = 3
+	ErrorReason_ERROR_REASON_MODEL_ALREADY_EXISTS ErrorReason = 3
 	// 模型密钥不可用（登记表缺少该业务键材料或密文损坏）。
-	ErrorReason_MODEL_SECRET_UNAVAILABLE ErrorReason = 4
+	ErrorReason_ERROR_REASON_MODEL_SECRET_UNAVAILABLE ErrorReason = 4
 )
 
 // Enum value maps for ErrorReason.
 var (
 	ErrorReason_name = map[int32]string{
-		0: "MODEL_UNSPECIFIED",
-		1: "MODEL_NOT_FOUND",
-		2: "MODEL_INVALID_ARGUMENT",
-		3: "MODEL_ALREADY_EXISTS",
-		4: "MODEL_SECRET_UNAVAILABLE",
+		0: "ERROR_REASON_MODEL_UNSPECIFIED",
+		1: "ERROR_REASON_MODEL_NOT_FOUND",
+		2: "ERROR_REASON_MODEL_INVALID_ARGUMENT",
+		3: "ERROR_REASON_MODEL_ALREADY_EXISTS",
+		4: "ERROR_REASON_MODEL_SECRET_UNAVAILABLE",
 	}
 	ErrorReason_value = map[string]int32{
-		"MODEL_UNSPECIFIED":        0,
-		"MODEL_NOT_FOUND":          1,
-		"MODEL_INVALID_ARGUMENT":   2,
-		"MODEL_ALREADY_EXISTS":     3,
-		"MODEL_SECRET_UNAVAILABLE": 4,
+		"ERROR_REASON_MODEL_UNSPECIFIED":        0,
+		"ERROR_REASON_MODEL_NOT_FOUND":          1,
+		"ERROR_REASON_MODEL_INVALID_ARGUMENT":   2,
+		"ERROR_REASON_MODEL_ALREADY_EXISTS":     3,
+		"ERROR_REASON_MODEL_SECRET_UNAVAILABLE": 4,
 	}
 )
 
@@ -86,13 +86,13 @@ var File_model_v1_error_reason_proto protoreflect.FileDescriptor
 
 const file_model_v1_error_reason_proto_rawDesc = "" +
 	"\n" +
-	"\x1bmodel/v1/error_reason.proto\x12\bmodel.v1*\x8d\x01\n" +
-	"\vErrorReason\x12\x15\n" +
-	"\x11MODEL_UNSPECIFIED\x10\x00\x12\x13\n" +
-	"\x0fMODEL_NOT_FOUND\x10\x01\x12\x1a\n" +
-	"\x16MODEL_INVALID_ARGUMENT\x10\x02\x12\x18\n" +
-	"\x14MODEL_ALREADY_EXISTS\x10\x03\x12\x1c\n" +
-	"\x18MODEL_SECRET_UNAVAILABLE\x10\x04BA\n" +
+	"\x1bmodel/v1/error_reason.proto\x12\bmodel.v1*\xce\x01\n" +
+	"\vErrorReason\x12\"\n" +
+	"\x1eERROR_REASON_MODEL_UNSPECIFIED\x10\x00\x12 \n" +
+	"\x1cERROR_REASON_MODEL_NOT_FOUND\x10\x01\x12'\n" +
+	"#ERROR_REASON_MODEL_INVALID_ARGUMENT\x10\x02\x12%\n" +
+	"!ERROR_REASON_MODEL_ALREADY_EXISTS\x10\x03\x12)\n" +
+	"%ERROR_REASON_MODEL_SECRET_UNAVAILABLE\x10\x04BA\n" +
 	"\x19io.grpc.examples.model.v1P\x01Z\x15grape/api/model/v1;v1\xa2\x02\n" +
 	"APIModelV1b\x06proto3"
 

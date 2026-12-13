@@ -129,7 +129,7 @@ function translationDTO(overrides: Record<string, unknown> = {}): Record<string,
 
 describe('createConfig', () => {
   it('posts_the_wrapped_config_message', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, configDTO()))
+    fetchMock.mockResolvedValue(jsonResponse(200, { config: configDTO() }))
 
     const created = await createConfig({ name: 'SMTP 主机', configKey: 'smtp.host', valueType: 'string' })
 
@@ -143,27 +143,27 @@ describe('createConfig', () => {
   })
 
   it('propagates_the_duplicate_key_conflict', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(409, { reason: 'CONFIG_ALREADY_EXISTS', message: 'config already exists' }))
+    fetchMock.mockResolvedValue(jsonResponse(409, { reason: 'ERROR_REASON_CONFIG_ALREADY_EXISTS', message: 'config already exists' }))
 
     await expect(createConfig({ name: 'x', configKey: 'smtp.host', valueType: 'string' })).rejects.toMatchObject({
       message: 'config already exists',
-      reason: 'CONFIG_ALREADY_EXISTS',
+      reason: 'ERROR_REASON_CONFIG_ALREADY_EXISTS',
     })
   })
 
   it('exposes_the_reason_when_the_error_body_has_no_message', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(409, { reason: 'CONFIG_ALREADY_EXISTS' }))
+    fetchMock.mockResolvedValue(jsonResponse(409, { reason: 'ERROR_REASON_CONFIG_ALREADY_EXISTS' }))
 
     await expect(createConfig({ name: 'x', configKey: 'smtp.host', valueType: 'string' })).rejects.toMatchObject({
-      message: 'CONFIG_ALREADY_EXISTS',
-      reason: 'CONFIG_ALREADY_EXISTS',
+      message: 'ERROR_REASON_CONFIG_ALREADY_EXISTS',
+      reason: 'ERROR_REASON_CONFIG_ALREADY_EXISTS',
     })
   })
 })
 
 describe('fetchConfig', () => {
   it('gets_the_config_by_id_path', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, configDTO()))
+    fetchMock.mockResolvedValue(jsonResponse(200, { config: configDTO() }))
 
     const config = await fetchConfig('11')
 
@@ -173,7 +173,7 @@ describe('fetchConfig', () => {
   })
 
   it('propagates_the_not_found_message', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(404, { reason: 'CONFIG_NOT_FOUND', message: 'config not found' }))
+    fetchMock.mockResolvedValue(jsonResponse(404, { reason: 'ERROR_REASON_CONFIG_NOT_FOUND', message: 'config not found' }))
 
     await expect(fetchConfig('999')).rejects.toThrow('config not found')
   })
@@ -208,7 +208,7 @@ describe('listConfigs', () => {
 
 describe('updateConfig', () => {
   it('puts_the_config_message_as_the_request_body', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, configDTO({ name: '新名' })))
+    fetchMock.mockResolvedValue(jsonResponse(200, { config: configDTO({ name: '新名' }) }))
 
     await updateConfig({ id: '11', status: 0, name: '新名', value: 'v', remark: 'r' })
 
@@ -219,7 +219,7 @@ describe('updateConfig', () => {
   })
 
   it('propagates_the_backend_rejection', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(400, { reason: 'CONFIG_INVALID_ARGUMENT', message: 'invalid config argument' }))
+    fetchMock.mockResolvedValue(jsonResponse(400, { reason: 'ERROR_REASON_CONFIG_INVALID_ARGUMENT', message: 'invalid config argument' }))
 
     await expect(updateConfig({ id: '11', status: 1, name: '' })).rejects.toThrow('invalid config argument')
   })
@@ -236,7 +236,7 @@ describe('deleteConfig', () => {
   })
 
   it('propagates_the_backend_rejection', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(404, { reason: 'CONFIG_NOT_FOUND', message: 'config not found' }))
+    fetchMock.mockResolvedValue(jsonResponse(404, { reason: 'ERROR_REASON_CONFIG_NOT_FOUND', message: 'config not found' }))
 
     await expect(deleteConfig('999')).rejects.toThrow('config not found')
   })
@@ -246,7 +246,7 @@ describe('deleteConfig', () => {
 
 describe('createTenantConfig', () => {
   it('posts_the_wrapped_tenant_config_message', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, tenantConfigDTO()))
+    fetchMock.mockResolvedValue(jsonResponse(200, { tenantConfig: tenantConfigDTO() }))
 
     const created = await createTenantConfig({ name: '租户主题', configKey: 'ui.theme', valueType: 'string' })
 
@@ -260,7 +260,7 @@ describe('createTenantConfig', () => {
 
   it('propagates_the_duplicate_key_conflict', async () => {
     fetchMock.mockResolvedValue(
-      jsonResponse(409, { reason: 'TENANT_CONFIG_ALREADY_EXISTS', message: 'tenant config already exists' }),
+      jsonResponse(409, { reason: 'ERROR_REASON_TENANT_CONFIG_ALREADY_EXISTS', message: 'tenant config already exists' }),
     )
 
     await expect(createTenantConfig({ name: 'x', configKey: 'k', valueType: 'string' })).rejects.toThrow(
@@ -271,7 +271,7 @@ describe('createTenantConfig', () => {
 
 describe('fetchTenantConfig', () => {
   it('gets_the_tenant_config_by_id_path', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, tenantConfigDTO()))
+    fetchMock.mockResolvedValue(jsonResponse(200, { tenantConfig: tenantConfigDTO() }))
 
     const config = await fetchTenantConfig('21')
 
@@ -282,7 +282,7 @@ describe('fetchTenantConfig', () => {
 
   it('propagates_the_not_found_message', async () => {
     fetchMock.mockResolvedValue(
-      jsonResponse(404, { reason: 'TENANT_CONFIG_NOT_FOUND', message: 'tenant config not found' }),
+      jsonResponse(404, { reason: 'ERROR_REASON_TENANT_CONFIG_NOT_FOUND', message: 'tenant config not found' }),
     )
 
     await expect(fetchTenantConfig('999')).rejects.toThrow('tenant config not found')
@@ -306,7 +306,7 @@ describe('listTenantConfigs', () => {
 
 describe('updateTenantConfig', () => {
   it('puts_the_tenant_config_message_as_the_request_body', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, tenantConfigDTO({ name: '新名' })))
+    fetchMock.mockResolvedValue(jsonResponse(200, { tenantConfig: tenantConfigDTO({ name: '新名' }) }))
 
     await updateTenantConfig({ id: '21', status: 1, name: '新名', value: 'v', remark: 'r' })
 
@@ -317,7 +317,7 @@ describe('updateTenantConfig', () => {
 
   it('propagates_the_backend_rejection', async () => {
     fetchMock.mockResolvedValue(
-      jsonResponse(400, { reason: 'TENANT_CONFIG_INVALID_ARGUMENT', message: 'invalid tenant config argument' }),
+      jsonResponse(400, { reason: 'ERROR_REASON_TENANT_CONFIG_INVALID_ARGUMENT', message: 'invalid tenant config argument' }),
     )
 
     await expect(updateTenantConfig({ id: '21', status: 1, name: '' })).rejects.toThrow('invalid tenant config argument')
@@ -336,7 +336,7 @@ describe('deleteTenantConfig', () => {
 
   it('propagates_the_backend_rejection', async () => {
     fetchMock.mockResolvedValue(
-      jsonResponse(404, { reason: 'TENANT_CONFIG_NOT_FOUND', message: 'tenant config not found' }),
+      jsonResponse(404, { reason: 'ERROR_REASON_TENANT_CONFIG_NOT_FOUND', message: 'tenant config not found' }),
     )
 
     await expect(deleteTenantConfig('999')).rejects.toThrow('tenant config not found')
@@ -347,7 +347,7 @@ describe('deleteTenantConfig', () => {
 
 describe('createFeatureFlag', () => {
   it('posts_the_wrapped_feature_flag_message', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, featureFlagDTO()))
+    fetchMock.mockResolvedValue(jsonResponse(200, { featureFlag: featureFlagDTO() }))
 
     const created = await createFeatureFlag({ name: '导出功能', flagKey: 'export_enabled', isEnabled: true })
 
@@ -361,7 +361,7 @@ describe('createFeatureFlag', () => {
 
   it('propagates_the_duplicate_flag_key_conflict', async () => {
     fetchMock.mockResolvedValue(
-      jsonResponse(409, { reason: 'FEATURE_FLAG_ALREADY_EXISTS', message: 'feature flag already exists' }),
+      jsonResponse(409, { reason: 'ERROR_REASON_FEATURE_FLAG_ALREADY_EXISTS', message: 'feature flag already exists' }),
     )
 
     await expect(createFeatureFlag({ name: 'x', flagKey: 'export_enabled' })).rejects.toThrow(
@@ -372,7 +372,7 @@ describe('createFeatureFlag', () => {
 
 describe('fetchFeatureFlag', () => {
   it('gets_the_feature_flag_by_id_path', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, featureFlagDTO()))
+    fetchMock.mockResolvedValue(jsonResponse(200, { featureFlag: featureFlagDTO() }))
 
     const flag = await fetchFeatureFlag('31')
 
@@ -383,7 +383,7 @@ describe('fetchFeatureFlag', () => {
 
   it('propagates_the_not_found_message', async () => {
     fetchMock.mockResolvedValue(
-      jsonResponse(404, { reason: 'FEATURE_FLAG_NOT_FOUND', message: 'feature flag not found' }),
+      jsonResponse(404, { reason: 'ERROR_REASON_FEATURE_FLAG_NOT_FOUND', message: 'feature flag not found' }),
     )
 
     await expect(fetchFeatureFlag('999')).rejects.toThrow('feature flag not found')
@@ -407,7 +407,7 @@ describe('listFeatureFlags', () => {
 
 describe('updateFeatureFlag', () => {
   it('puts_the_coverage_semantics_body_with_status_and_is_enabled', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, featureFlagDTO({ isEnabled: false, status: 0 })))
+    fetchMock.mockResolvedValue(jsonResponse(200, { featureFlag: featureFlagDTO({ isEnabled: false, status: 0 }) }))
 
     await updateFeatureFlag({
       id: '31',
@@ -432,7 +432,7 @@ describe('updateFeatureFlag', () => {
 
   it('propagates_the_backend_rejection', async () => {
     fetchMock.mockResolvedValue(
-      jsonResponse(400, { reason: 'FEATURE_FLAG_INVALID_ARGUMENT', message: 'invalid feature flag argument' }),
+      jsonResponse(400, { reason: 'ERROR_REASON_FEATURE_FLAG_INVALID_ARGUMENT', message: 'invalid feature flag argument' }),
     )
 
     await expect(updateFeatureFlag({ id: '31', status: 2, name: 'x', isEnabled: true })).rejects.toThrow(
@@ -453,7 +453,7 @@ describe('deleteFeatureFlag', () => {
 
   it('propagates_the_backend_rejection', async () => {
     fetchMock.mockResolvedValue(
-      jsonResponse(404, { reason: 'FEATURE_FLAG_NOT_FOUND', message: 'feature flag not found' }),
+      jsonResponse(404, { reason: 'ERROR_REASON_FEATURE_FLAG_NOT_FOUND', message: 'feature flag not found' }),
     )
 
     await expect(deleteFeatureFlag('999')).rejects.toThrow('feature flag not found')
@@ -464,7 +464,7 @@ describe('deleteFeatureFlag', () => {
 
 describe('createTranslation', () => {
   it('posts_the_wrapped_translation_message_with_the_int64_row_id_as_a_string', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, translationDTO()))
+    fetchMock.mockResolvedValue(jsonResponse(200, { translation: translationDTO() }))
 
     const created = await createTranslation({
       tableName: 'sys_menu',
@@ -491,7 +491,7 @@ describe('createTranslation', () => {
 
   it('propagates_the_invalid_argument_rejection', async () => {
     fetchMock.mockResolvedValue(
-      jsonResponse(400, { reason: 'TRANSLATION_INVALID_ARGUMENT', message: 'invalid translation argument' }),
+      jsonResponse(400, { reason: 'ERROR_REASON_TRANSLATION_INVALID_ARGUMENT', message: 'invalid translation argument' }),
     )
 
     await expect(
@@ -502,7 +502,7 @@ describe('createTranslation', () => {
 
 describe('fetchTranslation', () => {
   it('gets_the_translation_by_id_path', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, translationDTO()))
+    fetchMock.mockResolvedValue(jsonResponse(200, { translation: translationDTO() }))
 
     const translation = await fetchTranslation('41')
 
@@ -513,7 +513,7 @@ describe('fetchTranslation', () => {
 
   it('propagates_the_not_found_message', async () => {
     fetchMock.mockResolvedValue(
-      jsonResponse(404, { reason: 'TRANSLATION_NOT_FOUND', message: 'translation not found' }),
+      jsonResponse(404, { reason: 'ERROR_REASON_TRANSLATION_NOT_FOUND', message: 'translation not found' }),
     )
 
     await expect(fetchTranslation('999')).rejects.toThrow('translation not found')
@@ -537,7 +537,7 @@ describe('listTranslations', () => {
 
 describe('updateTranslation', () => {
   it('puts_only_the_mutable_fields_on_update', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, translationDTO({ value: '系统配置' })))
+    fetchMock.mockResolvedValue(jsonResponse(200, { translation: translationDTO({ value: '系统配置' }) }))
 
     await updateTranslation({ id: '41', status: 1, value: '系统配置', remark: 'r' })
 
@@ -548,7 +548,7 @@ describe('updateTranslation', () => {
 
   it('propagates_the_backend_rejection', async () => {
     fetchMock.mockResolvedValue(
-      jsonResponse(400, { reason: 'TRANSLATION_INVALID_ARGUMENT', message: 'invalid translation argument' }),
+      jsonResponse(400, { reason: 'ERROR_REASON_TRANSLATION_INVALID_ARGUMENT', message: 'invalid translation argument' }),
     )
 
     await expect(updateTranslation({ id: '41', status: 1, value: ' ' })).rejects.toThrow('invalid translation argument')
@@ -567,7 +567,7 @@ describe('deleteTranslation', () => {
 
   it('propagates_the_backend_rejection', async () => {
     fetchMock.mockResolvedValue(
-      jsonResponse(404, { reason: 'TRANSLATION_NOT_FOUND', message: 'translation not found' }),
+      jsonResponse(404, { reason: 'ERROR_REASON_TRANSLATION_NOT_FOUND', message: 'translation not found' }),
     )
 
     await expect(deleteTranslation('999')).rejects.toThrow('translation not found')

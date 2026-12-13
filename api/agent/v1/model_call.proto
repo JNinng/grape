@@ -21,7 +21,7 @@ service AgentModelCallService {
   // ListModelCalls 按动态查询协议返回一页模型调用留痕（时间倒序缺省排序）。
   // 过滤表达式非法、字段未知、操作符不允许、条件冲突、跨表游标均返回
   // INVALID_ARGUMENT。
-  rpc ListModelCalls (ListModelCallsRequest) returns (ModelCallLogSet) {
+  rpc ListModelCalls (ListModelCallsRequest) returns (ListModelCallsResponse) {
     option (google.api.http) = {
       post: "/v1/agent/model-calls/list"
       body: "query"
@@ -70,8 +70,8 @@ message ModelCallLog {
   google.protobuf.Timestamp created_at = 16;
 }
 
-// ModelCallLogSet 是 ListModelCalls 返回的分页集合。
-message ModelCallLogSet {
+// ListModelCallsResponse 是 ListModelCalls 返回的分页集合。
+message ListModelCallsResponse {
   // 本页模型调用留痕，顺序遵循查询中的 sort；零命中时键省略（空集合不输出），客户端按空数组处理。
   repeated ModelCallLog items = 1;
   // 匹配的总行数。include_total 设为 false 时不出现，JSON 响应中未设置时键省略。

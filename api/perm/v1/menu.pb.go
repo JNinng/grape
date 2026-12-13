@@ -10,7 +10,6 @@ import (
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
-	emptypb "google.golang.org/protobuf/types/known/emptypb"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
@@ -274,8 +273,8 @@ func (x *MenuTreeNode) GetChildren() []*MenuTreeNode {
 	return nil
 }
 
-// MenuTreeReply 是 GetMenuTree 返回的树形集合。
-type MenuTreeReply struct {
+// GetMenuTreeResponse 是 GetMenuTree 返回的树形集合。
+type GetMenuTreeResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// 根节点集合（parent_id 为空的菜单，父引用缺失的行按根兜底挂载）；无根
 	// 节点时键省略（空集合不输出），客户端按空数组处理。
@@ -286,20 +285,20 @@ type MenuTreeReply struct {
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *MenuTreeReply) Reset() {
-	*x = MenuTreeReply{}
+func (x *GetMenuTreeResponse) Reset() {
+	*x = GetMenuTreeResponse{}
 	mi := &file_perm_v1_menu_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *MenuTreeReply) String() string {
+func (x *GetMenuTreeResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*MenuTreeReply) ProtoMessage() {}
+func (*GetMenuTreeResponse) ProtoMessage() {}
 
-func (x *MenuTreeReply) ProtoReflect() protoreflect.Message {
+func (x *GetMenuTreeResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_perm_v1_menu_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -311,23 +310,244 @@ func (x *MenuTreeReply) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use MenuTreeReply.ProtoReflect.Descriptor instead.
-func (*MenuTreeReply) Descriptor() ([]byte, []int) {
+// Deprecated: Use GetMenuTreeResponse.ProtoReflect.Descriptor instead.
+func (*GetMenuTreeResponse) Descriptor() ([]byte, []int) {
 	return file_perm_v1_menu_proto_rawDescGZIP(), []int{2}
 }
 
-func (x *MenuTreeReply) GetRoots() []*MenuTreeNode {
+func (x *GetMenuTreeResponse) GetRoots() []*MenuTreeNode {
 	if x != nil {
 		return x.Roots
 	}
 	return nil
 }
 
-func (x *MenuTreeReply) GetTotal() int64 {
+func (x *GetMenuTreeResponse) GetTotal() int64 {
 	if x != nil {
 		return x.Total
 	}
 	return 0
+}
+
+// GetMenuResponse 是 MenuService.GetMenu 的输出。
+type GetMenuResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 目标菜单。
+	Menu          *Menu `protobuf:"bytes,1,opt,name=menu,proto3" json:"menu,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetMenuResponse) Reset() {
+	*x = GetMenuResponse{}
+	mi := &file_perm_v1_menu_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetMenuResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetMenuResponse) ProtoMessage() {}
+
+func (x *GetMenuResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_perm_v1_menu_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetMenuResponse.ProtoReflect.Descriptor instead.
+func (*GetMenuResponse) Descriptor() ([]byte, []int) {
+	return file_perm_v1_menu_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *GetMenuResponse) GetMenu() *Menu {
+	if x != nil {
+		return x.Menu
+	}
+	return nil
+}
+
+// CreateMenuSuperResponse 是 MenuService.CreateMenuSuper 的输出。
+type CreateMenuSuperResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 创建后的菜单。
+	Menu          *Menu `protobuf:"bytes,1,opt,name=menu,proto3" json:"menu,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateMenuSuperResponse) Reset() {
+	*x = CreateMenuSuperResponse{}
+	mi := &file_perm_v1_menu_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateMenuSuperResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateMenuSuperResponse) ProtoMessage() {}
+
+func (x *CreateMenuSuperResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_perm_v1_menu_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateMenuSuperResponse.ProtoReflect.Descriptor instead.
+func (*CreateMenuSuperResponse) Descriptor() ([]byte, []int) {
+	return file_perm_v1_menu_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *CreateMenuSuperResponse) GetMenu() *Menu {
+	if x != nil {
+		return x.Menu
+	}
+	return nil
+}
+
+// UpdateMenuSuperResponse 是 MenuService.UpdateMenuSuper 的输出。
+type UpdateMenuSuperResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 更新后的菜单。
+	Menu          *Menu `protobuf:"bytes,1,opt,name=menu,proto3" json:"menu,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateMenuSuperResponse) Reset() {
+	*x = UpdateMenuSuperResponse{}
+	mi := &file_perm_v1_menu_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateMenuSuperResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateMenuSuperResponse) ProtoMessage() {}
+
+func (x *UpdateMenuSuperResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_perm_v1_menu_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateMenuSuperResponse.ProtoReflect.Descriptor instead.
+func (*UpdateMenuSuperResponse) Descriptor() ([]byte, []int) {
+	return file_perm_v1_menu_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *UpdateMenuSuperResponse) GetMenu() *Menu {
+	if x != nil {
+		return x.Menu
+	}
+	return nil
+}
+
+// MoveMenuSuperResponse 是 MenuService.MoveMenuSuper 的输出。
+type MoveMenuSuperResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 移动后的菜单。
+	Menu          *Menu `protobuf:"bytes,1,opt,name=menu,proto3" json:"menu,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MoveMenuSuperResponse) Reset() {
+	*x = MoveMenuSuperResponse{}
+	mi := &file_perm_v1_menu_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MoveMenuSuperResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MoveMenuSuperResponse) ProtoMessage() {}
+
+func (x *MoveMenuSuperResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_perm_v1_menu_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MoveMenuSuperResponse.ProtoReflect.Descriptor instead.
+func (*MoveMenuSuperResponse) Descriptor() ([]byte, []int) {
+	return file_perm_v1_menu_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *MoveMenuSuperResponse) GetMenu() *Menu {
+	if x != nil {
+		return x.Menu
+	}
+	return nil
+}
+
+// DeleteMenuSuperResponse 是 MenuService.DeleteMenuSuper 的输出：无字段。
+type DeleteMenuSuperResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteMenuSuperResponse) Reset() {
+	*x = DeleteMenuSuperResponse{}
+	mi := &file_perm_v1_menu_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteMenuSuperResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteMenuSuperResponse) ProtoMessage() {}
+
+func (x *DeleteMenuSuperResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_perm_v1_menu_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteMenuSuperResponse.ProtoReflect.Descriptor instead.
+func (*DeleteMenuSuperResponse) Descriptor() ([]byte, []int) {
+	return file_perm_v1_menu_proto_rawDescGZIP(), []int{7}
 }
 
 // GetMenuTreeRequest 是 MenuService.GetMenuTree 的输入。
@@ -339,7 +559,7 @@ type GetMenuTreeRequest struct {
 
 func (x *GetMenuTreeRequest) Reset() {
 	*x = GetMenuTreeRequest{}
-	mi := &file_perm_v1_menu_proto_msgTypes[3]
+	mi := &file_perm_v1_menu_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -351,7 +571,7 @@ func (x *GetMenuTreeRequest) String() string {
 func (*GetMenuTreeRequest) ProtoMessage() {}
 
 func (x *GetMenuTreeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_perm_v1_menu_proto_msgTypes[3]
+	mi := &file_perm_v1_menu_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -364,7 +584,7 @@ func (x *GetMenuTreeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMenuTreeRequest.ProtoReflect.Descriptor instead.
 func (*GetMenuTreeRequest) Descriptor() ([]byte, []int) {
-	return file_perm_v1_menu_proto_rawDescGZIP(), []int{3}
+	return file_perm_v1_menu_proto_rawDescGZIP(), []int{8}
 }
 
 // GetMenuRequest 是 MenuService.GetMenu 的输入。
@@ -378,7 +598,7 @@ type GetMenuRequest struct {
 
 func (x *GetMenuRequest) Reset() {
 	*x = GetMenuRequest{}
-	mi := &file_perm_v1_menu_proto_msgTypes[4]
+	mi := &file_perm_v1_menu_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -390,7 +610,7 @@ func (x *GetMenuRequest) String() string {
 func (*GetMenuRequest) ProtoMessage() {}
 
 func (x *GetMenuRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_perm_v1_menu_proto_msgTypes[4]
+	mi := &file_perm_v1_menu_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -403,7 +623,7 @@ func (x *GetMenuRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMenuRequest.ProtoReflect.Descriptor instead.
 func (*GetMenuRequest) Descriptor() ([]byte, []int) {
-	return file_perm_v1_menu_proto_rawDescGZIP(), []int{4}
+	return file_perm_v1_menu_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *GetMenuRequest) GetId() int64 {
@@ -425,7 +645,7 @@ type CreateMenuSuperRequest struct {
 
 func (x *CreateMenuSuperRequest) Reset() {
 	*x = CreateMenuSuperRequest{}
-	mi := &file_perm_v1_menu_proto_msgTypes[5]
+	mi := &file_perm_v1_menu_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -437,7 +657,7 @@ func (x *CreateMenuSuperRequest) String() string {
 func (*CreateMenuSuperRequest) ProtoMessage() {}
 
 func (x *CreateMenuSuperRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_perm_v1_menu_proto_msgTypes[5]
+	mi := &file_perm_v1_menu_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -450,7 +670,7 @@ func (x *CreateMenuSuperRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateMenuSuperRequest.ProtoReflect.Descriptor instead.
 func (*CreateMenuSuperRequest) Descriptor() ([]byte, []int) {
-	return file_perm_v1_menu_proto_rawDescGZIP(), []int{5}
+	return file_perm_v1_menu_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *CreateMenuSuperRequest) GetMenu() *Menu {
@@ -472,7 +692,7 @@ type UpdateMenuSuperRequest struct {
 
 func (x *UpdateMenuSuperRequest) Reset() {
 	*x = UpdateMenuSuperRequest{}
-	mi := &file_perm_v1_menu_proto_msgTypes[6]
+	mi := &file_perm_v1_menu_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -484,7 +704,7 @@ func (x *UpdateMenuSuperRequest) String() string {
 func (*UpdateMenuSuperRequest) ProtoMessage() {}
 
 func (x *UpdateMenuSuperRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_perm_v1_menu_proto_msgTypes[6]
+	mi := &file_perm_v1_menu_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -497,7 +717,7 @@ func (x *UpdateMenuSuperRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateMenuSuperRequest.ProtoReflect.Descriptor instead.
 func (*UpdateMenuSuperRequest) Descriptor() ([]byte, []int) {
-	return file_perm_v1_menu_proto_rawDescGZIP(), []int{6}
+	return file_perm_v1_menu_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *UpdateMenuSuperRequest) GetMenu() *Menu {
@@ -521,7 +741,7 @@ type MoveMenuSuperRequest struct {
 
 func (x *MoveMenuSuperRequest) Reset() {
 	*x = MoveMenuSuperRequest{}
-	mi := &file_perm_v1_menu_proto_msgTypes[7]
+	mi := &file_perm_v1_menu_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -533,7 +753,7 @@ func (x *MoveMenuSuperRequest) String() string {
 func (*MoveMenuSuperRequest) ProtoMessage() {}
 
 func (x *MoveMenuSuperRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_perm_v1_menu_proto_msgTypes[7]
+	mi := &file_perm_v1_menu_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -546,7 +766,7 @@ func (x *MoveMenuSuperRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MoveMenuSuperRequest.ProtoReflect.Descriptor instead.
 func (*MoveMenuSuperRequest) Descriptor() ([]byte, []int) {
-	return file_perm_v1_menu_proto_rawDescGZIP(), []int{7}
+	return file_perm_v1_menu_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *MoveMenuSuperRequest) GetId() int64 {
@@ -574,7 +794,7 @@ type DeleteMenuSuperRequest struct {
 
 func (x *DeleteMenuSuperRequest) Reset() {
 	*x = DeleteMenuSuperRequest{}
-	mi := &file_perm_v1_menu_proto_msgTypes[8]
+	mi := &file_perm_v1_menu_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -586,7 +806,7 @@ func (x *DeleteMenuSuperRequest) String() string {
 func (*DeleteMenuSuperRequest) ProtoMessage() {}
 
 func (x *DeleteMenuSuperRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_perm_v1_menu_proto_msgTypes[8]
+	mi := &file_perm_v1_menu_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -599,7 +819,7 @@ func (x *DeleteMenuSuperRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteMenuSuperRequest.ProtoReflect.Descriptor instead.
 func (*DeleteMenuSuperRequest) Descriptor() ([]byte, []int) {
-	return file_perm_v1_menu_proto_rawDescGZIP(), []int{8}
+	return file_perm_v1_menu_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *DeleteMenuSuperRequest) GetId() int64 {
@@ -613,7 +833,7 @@ var File_perm_v1_menu_proto protoreflect.FileDescriptor
 
 const file_perm_v1_menu_proto_rawDesc = "" +
 	"\n" +
-	"\x12perm/v1/menu.proto\x12\aperm.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xc6\x05\n" +
+	"\x12perm/v1/menu.proto\x12\aperm.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xc6\x05\n" +
 	"\x04Menu\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1b\n" +
 	"\x06status\x18\x02 \x01(\x05H\x00R\x06status\x88\x01\x01\x12\x12\n" +
@@ -651,10 +871,19 @@ const file_perm_v1_menu_proto_rawDesc = "" +
 	"\a_remark\"d\n" +
 	"\fMenuTreeNode\x12!\n" +
 	"\x04menu\x18\x01 \x01(\v2\r.perm.v1.MenuR\x04menu\x121\n" +
-	"\bchildren\x18\x02 \x03(\v2\x15.perm.v1.MenuTreeNodeR\bchildren\"R\n" +
-	"\rMenuTreeReply\x12+\n" +
+	"\bchildren\x18\x02 \x03(\v2\x15.perm.v1.MenuTreeNodeR\bchildren\"X\n" +
+	"\x13GetMenuTreeResponse\x12+\n" +
 	"\x05roots\x18\x01 \x03(\v2\x15.perm.v1.MenuTreeNodeR\x05roots\x12\x14\n" +
-	"\x05total\x18\x02 \x01(\x03R\x05total\"\x14\n" +
+	"\x05total\x18\x02 \x01(\x03R\x05total\"4\n" +
+	"\x0fGetMenuResponse\x12!\n" +
+	"\x04menu\x18\x01 \x01(\v2\r.perm.v1.MenuR\x04menu\"<\n" +
+	"\x17CreateMenuSuperResponse\x12!\n" +
+	"\x04menu\x18\x01 \x01(\v2\r.perm.v1.MenuR\x04menu\"<\n" +
+	"\x17UpdateMenuSuperResponse\x12!\n" +
+	"\x04menu\x18\x01 \x01(\v2\r.perm.v1.MenuR\x04menu\":\n" +
+	"\x15MoveMenuSuperResponse\x12!\n" +
+	"\x04menu\x18\x01 \x01(\v2\r.perm.v1.MenuR\x04menu\"\x19\n" +
+	"\x17DeleteMenuSuperResponse\"\x14\n" +
 	"\x12GetMenuTreeRequest\"%\n" +
 	"\x0eGetMenuRequest\x12\x13\n" +
 	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\"@\n" +
@@ -668,14 +897,14 @@ const file_perm_v1_menu_proto_rawDesc = "" +
 	"\n" +
 	"_parent_id\"-\n" +
 	"\x16DeleteMenuSuperRequest\x12\x13\n" +
-	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id2\xb5\x04\n" +
-	"\vMenuService\x12Z\n" +
-	"\vGetMenuTree\x12\x1b.perm.v1.GetMenuTreeRequest\x1a\x16.perm.v1.MenuTreeReply\"\x16\x82\xd3\xe4\x93\x02\x10\x12\x0e/v1/menus/tree\x12I\n" +
-	"\aGetMenu\x12\x17.perm.v1.GetMenuRequest\x1a\r.perm.v1.Menu\"\x16\x82\xd3\xe4\x93\x02\x10\x12\x0e/v1/menus/{id}\x12^\n" +
-	"\x0fCreateMenuSuper\x12\x1f.perm.v1.CreateMenuSuperRequest\x1a\r.perm.v1.Menu\"\x1b\x82\xd3\xe4\x93\x02\x15:\x01*\"\x10/v1/menus/create\x12a\n" +
-	"\x0fUpdateMenuSuper\x12\x1f.perm.v1.UpdateMenuSuperRequest\x1a\r.perm.v1.Menu\"\x1e\x82\xd3\xe4\x93\x02\x18:\x04menu\x1a\x10/v1/menus/update\x12X\n" +
-	"\rMoveMenuSuper\x12\x1d.perm.v1.MoveMenuSuperRequest\x1a\r.perm.v1.Menu\"\x19\x82\xd3\xe4\x93\x02\x13:\x01*\x1a\x0e/v1/menus/move\x12b\n" +
-	"\x0fDeleteMenuSuper\x12\x1f.perm.v1.DeleteMenuSuperRequest\x1a\x16.google.protobuf.Empty\"\x16\x82\xd3\xe4\x93\x02\x10*\x0e/v1/menus/{id}B=\n" +
+	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id2\x87\x05\n" +
+	"\vMenuService\x12`\n" +
+	"\vGetMenuTree\x12\x1b.perm.v1.GetMenuTreeRequest\x1a\x1c.perm.v1.GetMenuTreeResponse\"\x16\x82\xd3\xe4\x93\x02\x10\x12\x0e/v1/menus/tree\x12T\n" +
+	"\aGetMenu\x12\x17.perm.v1.GetMenuRequest\x1a\x18.perm.v1.GetMenuResponse\"\x16\x82\xd3\xe4\x93\x02\x10\x12\x0e/v1/menus/{id}\x12q\n" +
+	"\x0fCreateMenuSuper\x12\x1f.perm.v1.CreateMenuSuperRequest\x1a .perm.v1.CreateMenuSuperResponse\"\x1b\x82\xd3\xe4\x93\x02\x15:\x01*\"\x10/v1/menus/create\x12t\n" +
+	"\x0fUpdateMenuSuper\x12\x1f.perm.v1.UpdateMenuSuperRequest\x1a .perm.v1.UpdateMenuSuperResponse\"\x1e\x82\xd3\xe4\x93\x02\x18:\x04menu\x1a\x10/v1/menus/update\x12i\n" +
+	"\rMoveMenuSuper\x12\x1d.perm.v1.MoveMenuSuperRequest\x1a\x1e.perm.v1.MoveMenuSuperResponse\"\x19\x82\xd3\xe4\x93\x02\x13:\x01*\x1a\x0e/v1/menus/move\x12l\n" +
+	"\x0fDeleteMenuSuper\x12\x1f.perm.v1.DeleteMenuSuperRequest\x1a .perm.v1.DeleteMenuSuperResponse\"\x16\x82\xd3\xe4\x93\x02\x10*\x0e/v1/menus/{id}B=\n" +
 	"\x18io.grpc.examples.perm.v1B\tMenuProtoP\x01Z\x14grape/api/perm/v1;v1b\x06proto3"
 
 var (
@@ -690,46 +919,54 @@ func file_perm_v1_menu_proto_rawDescGZIP() []byte {
 	return file_perm_v1_menu_proto_rawDescData
 }
 
-var file_perm_v1_menu_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
+var file_perm_v1_menu_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
 var file_perm_v1_menu_proto_goTypes = []any{
-	(*Menu)(nil),                   // 0: perm.v1.Menu
-	(*MenuTreeNode)(nil),           // 1: perm.v1.MenuTreeNode
-	(*MenuTreeReply)(nil),          // 2: perm.v1.MenuTreeReply
-	(*GetMenuTreeRequest)(nil),     // 3: perm.v1.GetMenuTreeRequest
-	(*GetMenuRequest)(nil),         // 4: perm.v1.GetMenuRequest
-	(*CreateMenuSuperRequest)(nil), // 5: perm.v1.CreateMenuSuperRequest
-	(*UpdateMenuSuperRequest)(nil), // 6: perm.v1.UpdateMenuSuperRequest
-	(*MoveMenuSuperRequest)(nil),   // 7: perm.v1.MoveMenuSuperRequest
-	(*DeleteMenuSuperRequest)(nil), // 8: perm.v1.DeleteMenuSuperRequest
-	(*timestamppb.Timestamp)(nil),  // 9: google.protobuf.Timestamp
-	(*emptypb.Empty)(nil),          // 10: google.protobuf.Empty
+	(*Menu)(nil),                    // 0: perm.v1.Menu
+	(*MenuTreeNode)(nil),            // 1: perm.v1.MenuTreeNode
+	(*GetMenuTreeResponse)(nil),     // 2: perm.v1.GetMenuTreeResponse
+	(*GetMenuResponse)(nil),         // 3: perm.v1.GetMenuResponse
+	(*CreateMenuSuperResponse)(nil), // 4: perm.v1.CreateMenuSuperResponse
+	(*UpdateMenuSuperResponse)(nil), // 5: perm.v1.UpdateMenuSuperResponse
+	(*MoveMenuSuperResponse)(nil),   // 6: perm.v1.MoveMenuSuperResponse
+	(*DeleteMenuSuperResponse)(nil), // 7: perm.v1.DeleteMenuSuperResponse
+	(*GetMenuTreeRequest)(nil),      // 8: perm.v1.GetMenuTreeRequest
+	(*GetMenuRequest)(nil),          // 9: perm.v1.GetMenuRequest
+	(*CreateMenuSuperRequest)(nil),  // 10: perm.v1.CreateMenuSuperRequest
+	(*UpdateMenuSuperRequest)(nil),  // 11: perm.v1.UpdateMenuSuperRequest
+	(*MoveMenuSuperRequest)(nil),    // 12: perm.v1.MoveMenuSuperRequest
+	(*DeleteMenuSuperRequest)(nil),  // 13: perm.v1.DeleteMenuSuperRequest
+	(*timestamppb.Timestamp)(nil),   // 14: google.protobuf.Timestamp
 }
 var file_perm_v1_menu_proto_depIdxs = []int32{
-	9,  // 0: perm.v1.Menu.created_at:type_name -> google.protobuf.Timestamp
-	9,  // 1: perm.v1.Menu.updated_at:type_name -> google.protobuf.Timestamp
-	9,  // 2: perm.v1.Menu.deleted_at:type_name -> google.protobuf.Timestamp
+	14, // 0: perm.v1.Menu.created_at:type_name -> google.protobuf.Timestamp
+	14, // 1: perm.v1.Menu.updated_at:type_name -> google.protobuf.Timestamp
+	14, // 2: perm.v1.Menu.deleted_at:type_name -> google.protobuf.Timestamp
 	0,  // 3: perm.v1.MenuTreeNode.menu:type_name -> perm.v1.Menu
 	1,  // 4: perm.v1.MenuTreeNode.children:type_name -> perm.v1.MenuTreeNode
-	1,  // 5: perm.v1.MenuTreeReply.roots:type_name -> perm.v1.MenuTreeNode
-	0,  // 6: perm.v1.CreateMenuSuperRequest.menu:type_name -> perm.v1.Menu
-	0,  // 7: perm.v1.UpdateMenuSuperRequest.menu:type_name -> perm.v1.Menu
-	3,  // 8: perm.v1.MenuService.GetMenuTree:input_type -> perm.v1.GetMenuTreeRequest
-	4,  // 9: perm.v1.MenuService.GetMenu:input_type -> perm.v1.GetMenuRequest
-	5,  // 10: perm.v1.MenuService.CreateMenuSuper:input_type -> perm.v1.CreateMenuSuperRequest
-	6,  // 11: perm.v1.MenuService.UpdateMenuSuper:input_type -> perm.v1.UpdateMenuSuperRequest
-	7,  // 12: perm.v1.MenuService.MoveMenuSuper:input_type -> perm.v1.MoveMenuSuperRequest
-	8,  // 13: perm.v1.MenuService.DeleteMenuSuper:input_type -> perm.v1.DeleteMenuSuperRequest
-	2,  // 14: perm.v1.MenuService.GetMenuTree:output_type -> perm.v1.MenuTreeReply
-	0,  // 15: perm.v1.MenuService.GetMenu:output_type -> perm.v1.Menu
-	0,  // 16: perm.v1.MenuService.CreateMenuSuper:output_type -> perm.v1.Menu
-	0,  // 17: perm.v1.MenuService.UpdateMenuSuper:output_type -> perm.v1.Menu
-	0,  // 18: perm.v1.MenuService.MoveMenuSuper:output_type -> perm.v1.Menu
-	10, // 19: perm.v1.MenuService.DeleteMenuSuper:output_type -> google.protobuf.Empty
-	14, // [14:20] is the sub-list for method output_type
-	8,  // [8:14] is the sub-list for method input_type
-	8,  // [8:8] is the sub-list for extension type_name
-	8,  // [8:8] is the sub-list for extension extendee
-	0,  // [0:8] is the sub-list for field type_name
+	1,  // 5: perm.v1.GetMenuTreeResponse.roots:type_name -> perm.v1.MenuTreeNode
+	0,  // 6: perm.v1.GetMenuResponse.menu:type_name -> perm.v1.Menu
+	0,  // 7: perm.v1.CreateMenuSuperResponse.menu:type_name -> perm.v1.Menu
+	0,  // 8: perm.v1.UpdateMenuSuperResponse.menu:type_name -> perm.v1.Menu
+	0,  // 9: perm.v1.MoveMenuSuperResponse.menu:type_name -> perm.v1.Menu
+	0,  // 10: perm.v1.CreateMenuSuperRequest.menu:type_name -> perm.v1.Menu
+	0,  // 11: perm.v1.UpdateMenuSuperRequest.menu:type_name -> perm.v1.Menu
+	8,  // 12: perm.v1.MenuService.GetMenuTree:input_type -> perm.v1.GetMenuTreeRequest
+	9,  // 13: perm.v1.MenuService.GetMenu:input_type -> perm.v1.GetMenuRequest
+	10, // 14: perm.v1.MenuService.CreateMenuSuper:input_type -> perm.v1.CreateMenuSuperRequest
+	11, // 15: perm.v1.MenuService.UpdateMenuSuper:input_type -> perm.v1.UpdateMenuSuperRequest
+	12, // 16: perm.v1.MenuService.MoveMenuSuper:input_type -> perm.v1.MoveMenuSuperRequest
+	13, // 17: perm.v1.MenuService.DeleteMenuSuper:input_type -> perm.v1.DeleteMenuSuperRequest
+	2,  // 18: perm.v1.MenuService.GetMenuTree:output_type -> perm.v1.GetMenuTreeResponse
+	3,  // 19: perm.v1.MenuService.GetMenu:output_type -> perm.v1.GetMenuResponse
+	4,  // 20: perm.v1.MenuService.CreateMenuSuper:output_type -> perm.v1.CreateMenuSuperResponse
+	5,  // 21: perm.v1.MenuService.UpdateMenuSuper:output_type -> perm.v1.UpdateMenuSuperResponse
+	6,  // 22: perm.v1.MenuService.MoveMenuSuper:output_type -> perm.v1.MoveMenuSuperResponse
+	7,  // 23: perm.v1.MenuService.DeleteMenuSuper:output_type -> perm.v1.DeleteMenuSuperResponse
+	18, // [18:24] is the sub-list for method output_type
+	12, // [12:18] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_perm_v1_menu_proto_init() }
@@ -738,14 +975,14 @@ func file_perm_v1_menu_proto_init() {
 		return
 	}
 	file_perm_v1_menu_proto_msgTypes[0].OneofWrappers = []any{}
-	file_perm_v1_menu_proto_msgTypes[7].OneofWrappers = []any{}
+	file_perm_v1_menu_proto_msgTypes[12].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_perm_v1_menu_proto_rawDesc), len(file_perm_v1_menu_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   9,
+			NumMessages:   14,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

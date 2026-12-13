@@ -139,8 +139,8 @@ func TestConfigServiceReadsIdentityFromContext(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get config: %v", err)
 	}
-	if out.GetId() != 5 {
-		t.Fatalf("config id = %d, want 5", out.GetId())
+	if out.GetConfig().GetId() != 5 {
+		t.Fatalf("config id = %d, want 5", out.GetConfig().GetId())
 	}
 	if repo.callsCount != 1 || repo.gotAuth != auth {
 		t.Fatalf("usecase auth = %+v (calls %d), want %+v once", repo.gotAuth, repo.callsCount, auth)
@@ -296,11 +296,11 @@ func TestConfigServiceGetConfigMapsTimestamps(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get config: %v", err)
 	}
-	if out.GetCreatedAt().AsTime() != created {
-		t.Fatalf("created_at = %v, want %v", out.GetCreatedAt().AsTime(), created)
+	if out.GetConfig().GetCreatedAt().AsTime() != created {
+		t.Fatalf("created_at = %v, want %v", out.GetConfig().GetCreatedAt().AsTime(), created)
 	}
-	if out.GetUpdatedAt().AsTime() != updated {
-		t.Fatalf("updated_at = %v, want %v", out.GetUpdatedAt().AsTime(), updated)
+	if out.GetConfig().GetUpdatedAt().AsTime() != updated {
+		t.Fatalf("updated_at = %v, want %v", out.GetConfig().GetUpdatedAt().AsTime(), updated)
 	}
 }
 
@@ -339,8 +339,8 @@ func TestTenantConfigServiceReadsIdentityFromContext(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get tenant config: %v", err)
 	}
-	if out.GetId() != 5 || out.GetTenantId() != "t-1" {
-		t.Fatalf("tenant config = (%d, %q), want (5, t-1)", out.GetId(), out.GetTenantId())
+	if out.GetTenantConfig().GetId() != 5 || out.GetTenantConfig().GetTenantId() != "t-1" {
+		t.Fatalf("tenant config = (%d, %q), want (5, t-1)", out.GetTenantConfig().GetId(), out.GetTenantConfig().GetTenantId())
 	}
 	if repo.callsCount != 1 || repo.gotAuth != auth {
 		t.Fatalf("usecase auth = %+v (calls %d), want %+v once", repo.gotAuth, repo.callsCount, auth)
@@ -378,8 +378,8 @@ func TestTenantConfigServiceCreateTenantConfigIgnoresTenantID(t *testing.T) {
 	if repo.created.Status != biz.ConfigStatusEnabled {
 		t.Fatalf("repo created status = %d, want enabled", repo.created.Status)
 	}
-	if out.GetTenantId() != "t-1" {
-		t.Fatalf("out tenant id = %q, want t-1", out.GetTenantId())
+	if out.GetTenantConfig().GetTenantId() != "t-1" {
+		t.Fatalf("out tenant id = %q, want t-1", out.GetTenantConfig().GetTenantId())
 	}
 }
 
@@ -794,8 +794,8 @@ func TestFeatureFlagServiceReadsIdentityFromContext(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get feature flag: %v", err)
 	}
-	if out.GetId() != 5 || out.GetTenantId() != "t-1" {
-		t.Fatalf("feature flag = (%d, %q), want (5, t-1)", out.GetId(), out.GetTenantId())
+	if out.GetFeatureFlag().GetId() != 5 || out.GetFeatureFlag().GetTenantId() != "t-1" {
+		t.Fatalf("feature flag = (%d, %q), want (5, t-1)", out.GetFeatureFlag().GetId(), out.GetFeatureFlag().GetTenantId())
 	}
 	if repo.callsCount != 1 || repo.gotAuth != auth {
 		t.Fatalf("usecase auth = %+v (calls %d), want %+v once", repo.gotAuth, repo.callsCount, auth)
@@ -871,8 +871,8 @@ func TestFeatureFlagServiceCreateIgnoresTenantID(t *testing.T) {
 	if repo.created == nil || repo.created.TenantID != "" {
 		t.Fatalf("repo created tenant id = %+v, want empty (forged value dropped)", repo.created)
 	}
-	if out.GetTenantId() != "t-1" {
-		t.Fatalf("out tenant id = %q, want t-1", out.GetTenantId())
+	if out.GetFeatureFlag().GetTenantId() != "t-1" {
+		t.Fatalf("out tenant id = %q, want t-1", out.GetFeatureFlag().GetTenantId())
 	}
 }
 
@@ -1020,8 +1020,8 @@ func TestTranslationServiceReadsIdentityFromContext(t *testing.T) {
 	if err != nil {
 		t.Fatalf("get translation: %v", err)
 	}
-	if out.GetId() != 5 || out.GetTenantId() != "t-1" {
-		t.Fatalf("translation = (%d, %q), want (5, t-1)", out.GetId(), out.GetTenantId())
+	if out.GetTranslation().GetId() != 5 || out.GetTranslation().GetTenantId() != "t-1" {
+		t.Fatalf("translation = (%d, %q), want (5, t-1)", out.GetTranslation().GetId(), out.GetTranslation().GetTenantId())
 	}
 	if repo.callsCount != 1 || repo.gotAuth != auth {
 		t.Fatalf("usecase auth = %+v (calls %d), want %+v once", repo.gotAuth, repo.callsCount, auth)
@@ -1067,8 +1067,8 @@ func TestTranslationServiceCreateMapsFieldsAndIgnoresTenant(t *testing.T) {
 	if repo.created.Value != "Hello" {
 		t.Fatalf("repo created value = %q, want trimmed Hello", repo.created.Value)
 	}
-	if out.GetTenantId() != "t-1" {
-		t.Fatalf("out tenant id = %q, want t-1", out.GetTenantId())
+	if out.GetTranslation().GetTenantId() != "t-1" {
+		t.Fatalf("out tenant id = %q, want t-1", out.GetTranslation().GetTenantId())
 	}
 }
 

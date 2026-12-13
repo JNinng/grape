@@ -9,7 +9,6 @@ package v1
 import (
 	context "context"
 	http "github.com/go-kratos/kratos/v3/transport/http"
-	emptypb "google.golang.org/protobuf/types/known/emptypb"
 )
 
 // This is a compile-time assertion to ensure that this generated file
@@ -32,25 +31,25 @@ type ConfigServiceHTTPServer interface {
 	// 在 string/integer/boolean/float/json 白名单内，否则返回
 	// INVALID_ARGUMENT 且不写入。id、created_by/updated_by 与时间戳在
 	// 输入中被忽略。
-	CreateConfigSuper(context.Context, *CreateConfigSuperRequest) (*Config, error)
+	CreateConfigSuper(context.Context, *CreateConfigSuperRequest) (*CreateConfigSuperResponse, error)
 	// DeleteConfigSuper DeleteConfigSuper 软删除全局配置（deleted_at 置位）。
 	// 仅平台（根）租户可写：子租户即使持有权限码也返回
 	// CONFIG_PLATFORM_REQUIRED（403）。
 	// 目标不存在或已软删返回 NOT_FOUND。唯一约束限定未删除行间，软删后
 	// config_key 可复用。
-	DeleteConfigSuper(context.Context, *DeleteConfigSuperRequest) (*emptypb.Empty, error)
+	DeleteConfigSuper(context.Context, *DeleteConfigSuperRequest) (*DeleteConfigSuperResponse, error)
 	// GetConfig GetConfig 按 id 查询单个全局配置。目标不存在或已软删返回 NOT_FOUND。
-	GetConfig(context.Context, *GetConfigRequest) (*Config, error)
+	GetConfig(context.Context, *GetConfigRequest) (*GetConfigResponse, error)
 	// ListConfigs ListConfigs 按动态查询协议返回一页全局配置（供检索与分页表格）。
 	// 过滤表达式非法、字段未知、操作符不允许、条件冲突、跨表游标均返回
 	// INVALID_ARGUMENT。
-	ListConfigs(context.Context, *ListConfigsRequest) (*ConfigSet, error)
+	ListConfigs(context.Context, *ListConfigsRequest) (*ListConfigsResponse, error)
 	// UpdateConfigSuper UpdateConfigSuper 覆盖可变字段（name、status、value、remark）。
 	// 仅平台（根）租户可写：子租户即使持有权限码也返回
 	// CONFIG_PLATFORM_REQUIRED（403）。
 	// config_key 与 value_type 是身份/值语义列，在输入中被忽略。目标
 	// 不存在或已软删返回 NOT_FOUND。
-	UpdateConfigSuper(context.Context, *UpdateConfigSuperRequest) (*Config, error)
+	UpdateConfigSuper(context.Context, *UpdateConfigSuperRequest) (*UpdateConfigSuperResponse, error)
 }
 
 func RegisterConfigServiceHTTPServer(s *http.Server, srv ConfigServiceHTTPServer) {
@@ -76,7 +75,7 @@ func _ConfigService_CreateConfigSuper0_HTTP_Handler(srv ConfigServiceHTTPServer)
 		if err != nil {
 			return err
 		}
-		reply := out.(*Config)
+		reply := out.(*CreateConfigSuperResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -98,7 +97,7 @@ func _ConfigService_GetConfig0_HTTP_Handler(srv ConfigServiceHTTPServer) func(ct
 		if err != nil {
 			return err
 		}
-		reply := out.(*Config)
+		reply := out.(*GetConfigResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -120,7 +119,7 @@ func _ConfigService_ListConfigs0_HTTP_Handler(srv ConfigServiceHTTPServer) func(
 		if err != nil {
 			return err
 		}
-		reply := out.(*ConfigSet)
+		reply := out.(*ListConfigsResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -142,7 +141,7 @@ func _ConfigService_UpdateConfigSuper0_HTTP_Handler(srv ConfigServiceHTTPServer)
 		if err != nil {
 			return err
 		}
-		reply := out.(*Config)
+		reply := out.(*UpdateConfigSuperResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -164,7 +163,7 @@ func _ConfigService_DeleteConfigSuper0_HTTP_Handler(srv ConfigServiceHTTPServer)
 		if err != nil {
 			return err
 		}
-		reply := out.(*emptypb.Empty)
+		reply := out.(*DeleteConfigSuperResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -177,25 +176,25 @@ type ConfigServiceHTTPClient interface {
 	// 在 string/integer/boolean/float/json 白名单内，否则返回
 	// INVALID_ARGUMENT 且不写入。id、created_by/updated_by 与时间戳在
 	// 输入中被忽略。
-	CreateConfigSuper(ctx context.Context, req *CreateConfigSuperRequest, opts ...http.CallOption) (rsp *Config, err error)
+	CreateConfigSuper(ctx context.Context, req *CreateConfigSuperRequest, opts ...http.CallOption) (rsp *CreateConfigSuperResponse, err error)
 	// DeleteConfigSuper DeleteConfigSuper 软删除全局配置（deleted_at 置位）。
 	// 仅平台（根）租户可写：子租户即使持有权限码也返回
 	// CONFIG_PLATFORM_REQUIRED（403）。
 	// 目标不存在或已软删返回 NOT_FOUND。唯一约束限定未删除行间，软删后
 	// config_key 可复用。
-	DeleteConfigSuper(ctx context.Context, req *DeleteConfigSuperRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
+	DeleteConfigSuper(ctx context.Context, req *DeleteConfigSuperRequest, opts ...http.CallOption) (rsp *DeleteConfigSuperResponse, err error)
 	// GetConfig GetConfig 按 id 查询单个全局配置。目标不存在或已软删返回 NOT_FOUND。
-	GetConfig(ctx context.Context, req *GetConfigRequest, opts ...http.CallOption) (rsp *Config, err error)
+	GetConfig(ctx context.Context, req *GetConfigRequest, opts ...http.CallOption) (rsp *GetConfigResponse, err error)
 	// ListConfigs ListConfigs 按动态查询协议返回一页全局配置（供检索与分页表格）。
 	// 过滤表达式非法、字段未知、操作符不允许、条件冲突、跨表游标均返回
 	// INVALID_ARGUMENT。
-	ListConfigs(ctx context.Context, req *ListConfigsRequest, opts ...http.CallOption) (rsp *ConfigSet, err error)
+	ListConfigs(ctx context.Context, req *ListConfigsRequest, opts ...http.CallOption) (rsp *ListConfigsResponse, err error)
 	// UpdateConfigSuper UpdateConfigSuper 覆盖可变字段（name、status、value、remark）。
 	// 仅平台（根）租户可写：子租户即使持有权限码也返回
 	// CONFIG_PLATFORM_REQUIRED（403）。
 	// config_key 与 value_type 是身份/值语义列，在输入中被忽略。目标
 	// 不存在或已软删返回 NOT_FOUND。
-	UpdateConfigSuper(ctx context.Context, req *UpdateConfigSuperRequest, opts ...http.CallOption) (rsp *Config, err error)
+	UpdateConfigSuper(ctx context.Context, req *UpdateConfigSuperRequest, opts ...http.CallOption) (rsp *UpdateConfigSuperResponse, err error)
 }
 
 type ConfigServiceHTTPClientImpl struct {
@@ -213,8 +212,8 @@ func NewConfigServiceHTTPClient(client *http.Client) ConfigServiceHTTPClient {
 // 在 string/integer/boolean/float/json 白名单内，否则返回
 // INVALID_ARGUMENT 且不写入。id、created_by/updated_by 与时间戳在
 // 输入中被忽略。
-func (c *ConfigServiceHTTPClientImpl) CreateConfigSuper(ctx context.Context, in *CreateConfigSuperRequest, opts ...http.CallOption) (*Config, error) {
-	var out Config
+func (c *ConfigServiceHTTPClientImpl) CreateConfigSuper(ctx context.Context, in *CreateConfigSuperRequest, opts ...http.CallOption) (*CreateConfigSuperResponse, error) {
+	var out CreateConfigSuperResponse
 	pattern := "/v1/configs/create"
 	path := http.BuildPath(pattern, in)
 	opts = append([]http.CallOption{
@@ -235,8 +234,8 @@ func (c *ConfigServiceHTTPClientImpl) CreateConfigSuper(ctx context.Context, in 
 // CONFIG_PLATFORM_REQUIRED（403）。
 // 目标不存在或已软删返回 NOT_FOUND。唯一约束限定未删除行间，软删后
 // config_key 可复用。
-func (c *ConfigServiceHTTPClientImpl) DeleteConfigSuper(ctx context.Context, in *DeleteConfigSuperRequest, opts ...http.CallOption) (*emptypb.Empty, error) {
-	var out emptypb.Empty
+func (c *ConfigServiceHTTPClientImpl) DeleteConfigSuper(ctx context.Context, in *DeleteConfigSuperRequest, opts ...http.CallOption) (*DeleteConfigSuperResponse, error) {
+	var out DeleteConfigSuperResponse
 	pattern := "/v1/configs/{id}"
 	path := http.BuildPath(pattern, in, http.WithQueryParams())
 	opts = append([]http.CallOption{
@@ -252,8 +251,8 @@ func (c *ConfigServiceHTTPClientImpl) DeleteConfigSuper(ctx context.Context, in 
 }
 
 // GetConfig GetConfig 按 id 查询单个全局配置。目标不存在或已软删返回 NOT_FOUND。
-func (c *ConfigServiceHTTPClientImpl) GetConfig(ctx context.Context, in *GetConfigRequest, opts ...http.CallOption) (*Config, error) {
-	var out Config
+func (c *ConfigServiceHTTPClientImpl) GetConfig(ctx context.Context, in *GetConfigRequest, opts ...http.CallOption) (*GetConfigResponse, error) {
+	var out GetConfigResponse
 	pattern := "/v1/configs/{id}"
 	path := http.BuildPath(pattern, in, http.WithQueryParams())
 	opts = append([]http.CallOption{
@@ -271,8 +270,8 @@ func (c *ConfigServiceHTTPClientImpl) GetConfig(ctx context.Context, in *GetConf
 // ListConfigs ListConfigs 按动态查询协议返回一页全局配置（供检索与分页表格）。
 // 过滤表达式非法、字段未知、操作符不允许、条件冲突、跨表游标均返回
 // INVALID_ARGUMENT。
-func (c *ConfigServiceHTTPClientImpl) ListConfigs(ctx context.Context, in *ListConfigsRequest, opts ...http.CallOption) (*ConfigSet, error) {
-	var out ConfigSet
+func (c *ConfigServiceHTTPClientImpl) ListConfigs(ctx context.Context, in *ListConfigsRequest, opts ...http.CallOption) (*ListConfigsResponse, error) {
+	var out ListConfigsResponse
 	pattern := "/v1/configs/list"
 	path := http.BuildPath(pattern, in, http.WithQueryParams(), http.WithOmitFields("query"))
 	opts = append([]http.CallOption{
@@ -293,8 +292,8 @@ func (c *ConfigServiceHTTPClientImpl) ListConfigs(ctx context.Context, in *ListC
 // CONFIG_PLATFORM_REQUIRED（403）。
 // config_key 与 value_type 是身份/值语义列，在输入中被忽略。目标
 // 不存在或已软删返回 NOT_FOUND。
-func (c *ConfigServiceHTTPClientImpl) UpdateConfigSuper(ctx context.Context, in *UpdateConfigSuperRequest, opts ...http.CallOption) (*Config, error) {
-	var out Config
+func (c *ConfigServiceHTTPClientImpl) UpdateConfigSuper(ctx context.Context, in *UpdateConfigSuperRequest, opts ...http.CallOption) (*UpdateConfigSuperResponse, error) {
+	var out UpdateConfigSuperResponse
 	pattern := "/v1/configs/update"
 	path := http.BuildPath(pattern, in, http.WithQueryParams(), http.WithOmitFields("config"))
 	opts = append([]http.CallOption{
@@ -321,21 +320,21 @@ type TenantConfigServiceHTTPServer interface {
 	// 唯一，冲突返回 ALREADY_EXISTS；value_type 白名单口径同全局配置。
 	// tenant_id 不取请求值，由 RLS 会话变量落值；id、created_by/
 	// updated_by 与时间戳在输入中被忽略。
-	CreateTenantConfig(context.Context, *CreateTenantConfigRequest) (*TenantConfig, error)
+	CreateTenantConfig(context.Context, *CreateTenantConfigRequest) (*CreateTenantConfigResponse, error)
 	// DeleteTenantConfig DeleteTenantConfig 软删除租户配置（deleted_at 置位）。跨租户或已
 	// 软删目标返回 NOT_FOUND（RLS 天然不可见）。软删后租户内 config_key
 	// 可复用。
-	DeleteTenantConfig(context.Context, *DeleteTenantConfigRequest) (*emptypb.Empty, error)
+	DeleteTenantConfig(context.Context, *DeleteTenantConfigRequest) (*DeleteTenantConfigResponse, error)
 	// GetTenantConfig GetTenantConfig 按 id 查询单个租户配置。跨租户不可见等同不存在
 	//（NOT_FOUND）；已软删同样返回 NOT_FOUND。
-	GetTenantConfig(context.Context, *GetTenantConfigRequest) (*TenantConfig, error)
+	GetTenantConfig(context.Context, *GetTenantConfigRequest) (*GetTenantConfigResponse, error)
 	// ListTenantConfigs ListTenantConfigs 按动态查询协议返回一页租户配置（仅本租户可见）。
 	// 协议错误返回 INVALID_ARGUMENT。
-	ListTenantConfigs(context.Context, *ListTenantConfigsRequest) (*TenantConfigSet, error)
+	ListTenantConfigs(context.Context, *ListTenantConfigsRequest) (*ListTenantConfigsResponse, error)
 	// UpdateTenantConfig UpdateTenantConfig 覆盖可变字段（name、status、value、remark）。
 	// config_key、value_type 与 tenant_id 创建后不可变，在输入中被忽略。
 	// 跨租户或已软删目标返回 NOT_FOUND。
-	UpdateTenantConfig(context.Context, *UpdateTenantConfigRequest) (*TenantConfig, error)
+	UpdateTenantConfig(context.Context, *UpdateTenantConfigRequest) (*UpdateTenantConfigResponse, error)
 }
 
 func RegisterTenantConfigServiceHTTPServer(s *http.Server, srv TenantConfigServiceHTTPServer) {
@@ -361,7 +360,7 @@ func _TenantConfigService_CreateTenantConfig0_HTTP_Handler(srv TenantConfigServi
 		if err != nil {
 			return err
 		}
-		reply := out.(*TenantConfig)
+		reply := out.(*CreateTenantConfigResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -383,7 +382,7 @@ func _TenantConfigService_GetTenantConfig0_HTTP_Handler(srv TenantConfigServiceH
 		if err != nil {
 			return err
 		}
-		reply := out.(*TenantConfig)
+		reply := out.(*GetTenantConfigResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -405,7 +404,7 @@ func _TenantConfigService_ListTenantConfigs0_HTTP_Handler(srv TenantConfigServic
 		if err != nil {
 			return err
 		}
-		reply := out.(*TenantConfigSet)
+		reply := out.(*ListTenantConfigsResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -427,7 +426,7 @@ func _TenantConfigService_UpdateTenantConfig0_HTTP_Handler(srv TenantConfigServi
 		if err != nil {
 			return err
 		}
-		reply := out.(*TenantConfig)
+		reply := out.(*UpdateTenantConfigResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -449,7 +448,7 @@ func _TenantConfigService_DeleteTenantConfig0_HTTP_Handler(srv TenantConfigServi
 		if err != nil {
 			return err
 		}
-		reply := out.(*emptypb.Empty)
+		reply := out.(*DeleteTenantConfigResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -459,21 +458,21 @@ type TenantConfigServiceHTTPClient interface {
 	// 唯一，冲突返回 ALREADY_EXISTS；value_type 白名单口径同全局配置。
 	// tenant_id 不取请求值，由 RLS 会话变量落值；id、created_by/
 	// updated_by 与时间戳在输入中被忽略。
-	CreateTenantConfig(ctx context.Context, req *CreateTenantConfigRequest, opts ...http.CallOption) (rsp *TenantConfig, err error)
+	CreateTenantConfig(ctx context.Context, req *CreateTenantConfigRequest, opts ...http.CallOption) (rsp *CreateTenantConfigResponse, err error)
 	// DeleteTenantConfig DeleteTenantConfig 软删除租户配置（deleted_at 置位）。跨租户或已
 	// 软删目标返回 NOT_FOUND（RLS 天然不可见）。软删后租户内 config_key
 	// 可复用。
-	DeleteTenantConfig(ctx context.Context, req *DeleteTenantConfigRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
+	DeleteTenantConfig(ctx context.Context, req *DeleteTenantConfigRequest, opts ...http.CallOption) (rsp *DeleteTenantConfigResponse, err error)
 	// GetTenantConfig GetTenantConfig 按 id 查询单个租户配置。跨租户不可见等同不存在
 	//（NOT_FOUND）；已软删同样返回 NOT_FOUND。
-	GetTenantConfig(ctx context.Context, req *GetTenantConfigRequest, opts ...http.CallOption) (rsp *TenantConfig, err error)
+	GetTenantConfig(ctx context.Context, req *GetTenantConfigRequest, opts ...http.CallOption) (rsp *GetTenantConfigResponse, err error)
 	// ListTenantConfigs ListTenantConfigs 按动态查询协议返回一页租户配置（仅本租户可见）。
 	// 协议错误返回 INVALID_ARGUMENT。
-	ListTenantConfigs(ctx context.Context, req *ListTenantConfigsRequest, opts ...http.CallOption) (rsp *TenantConfigSet, err error)
+	ListTenantConfigs(ctx context.Context, req *ListTenantConfigsRequest, opts ...http.CallOption) (rsp *ListTenantConfigsResponse, err error)
 	// UpdateTenantConfig UpdateTenantConfig 覆盖可变字段（name、status、value、remark）。
 	// config_key、value_type 与 tenant_id 创建后不可变，在输入中被忽略。
 	// 跨租户或已软删目标返回 NOT_FOUND。
-	UpdateTenantConfig(ctx context.Context, req *UpdateTenantConfigRequest, opts ...http.CallOption) (rsp *TenantConfig, err error)
+	UpdateTenantConfig(ctx context.Context, req *UpdateTenantConfigRequest, opts ...http.CallOption) (rsp *UpdateTenantConfigResponse, err error)
 }
 
 type TenantConfigServiceHTTPClientImpl struct {
@@ -488,8 +487,8 @@ func NewTenantConfigServiceHTTPClient(client *http.Client) TenantConfigServiceHT
 // 唯一，冲突返回 ALREADY_EXISTS；value_type 白名单口径同全局配置。
 // tenant_id 不取请求值，由 RLS 会话变量落值；id、created_by/
 // updated_by 与时间戳在输入中被忽略。
-func (c *TenantConfigServiceHTTPClientImpl) CreateTenantConfig(ctx context.Context, in *CreateTenantConfigRequest, opts ...http.CallOption) (*TenantConfig, error) {
-	var out TenantConfig
+func (c *TenantConfigServiceHTTPClientImpl) CreateTenantConfig(ctx context.Context, in *CreateTenantConfigRequest, opts ...http.CallOption) (*CreateTenantConfigResponse, error) {
+	var out CreateTenantConfigResponse
 	pattern := "/v1/tenant-configs/create"
 	path := http.BuildPath(pattern, in)
 	opts = append([]http.CallOption{
@@ -508,8 +507,8 @@ func (c *TenantConfigServiceHTTPClientImpl) CreateTenantConfig(ctx context.Conte
 // DeleteTenantConfig DeleteTenantConfig 软删除租户配置（deleted_at 置位）。跨租户或已
 // 软删目标返回 NOT_FOUND（RLS 天然不可见）。软删后租户内 config_key
 // 可复用。
-func (c *TenantConfigServiceHTTPClientImpl) DeleteTenantConfig(ctx context.Context, in *DeleteTenantConfigRequest, opts ...http.CallOption) (*emptypb.Empty, error) {
-	var out emptypb.Empty
+func (c *TenantConfigServiceHTTPClientImpl) DeleteTenantConfig(ctx context.Context, in *DeleteTenantConfigRequest, opts ...http.CallOption) (*DeleteTenantConfigResponse, error) {
+	var out DeleteTenantConfigResponse
 	pattern := "/v1/tenant-configs/{id}"
 	path := http.BuildPath(pattern, in, http.WithQueryParams())
 	opts = append([]http.CallOption{
@@ -526,8 +525,8 @@ func (c *TenantConfigServiceHTTPClientImpl) DeleteTenantConfig(ctx context.Conte
 
 // GetTenantConfig GetTenantConfig 按 id 查询单个租户配置。跨租户不可见等同不存在
 //（NOT_FOUND）；已软删同样返回 NOT_FOUND。
-func (c *TenantConfigServiceHTTPClientImpl) GetTenantConfig(ctx context.Context, in *GetTenantConfigRequest, opts ...http.CallOption) (*TenantConfig, error) {
-	var out TenantConfig
+func (c *TenantConfigServiceHTTPClientImpl) GetTenantConfig(ctx context.Context, in *GetTenantConfigRequest, opts ...http.CallOption) (*GetTenantConfigResponse, error) {
+	var out GetTenantConfigResponse
 	pattern := "/v1/tenant-configs/{id}"
 	path := http.BuildPath(pattern, in, http.WithQueryParams())
 	opts = append([]http.CallOption{
@@ -544,8 +543,8 @@ func (c *TenantConfigServiceHTTPClientImpl) GetTenantConfig(ctx context.Context,
 
 // ListTenantConfigs ListTenantConfigs 按动态查询协议返回一页租户配置（仅本租户可见）。
 // 协议错误返回 INVALID_ARGUMENT。
-func (c *TenantConfigServiceHTTPClientImpl) ListTenantConfigs(ctx context.Context, in *ListTenantConfigsRequest, opts ...http.CallOption) (*TenantConfigSet, error) {
-	var out TenantConfigSet
+func (c *TenantConfigServiceHTTPClientImpl) ListTenantConfigs(ctx context.Context, in *ListTenantConfigsRequest, opts ...http.CallOption) (*ListTenantConfigsResponse, error) {
+	var out ListTenantConfigsResponse
 	pattern := "/v1/tenant-configs/list"
 	path := http.BuildPath(pattern, in, http.WithQueryParams(), http.WithOmitFields("query"))
 	opts = append([]http.CallOption{
@@ -564,8 +563,8 @@ func (c *TenantConfigServiceHTTPClientImpl) ListTenantConfigs(ctx context.Contex
 // UpdateTenantConfig UpdateTenantConfig 覆盖可变字段（name、status、value、remark）。
 // config_key、value_type 与 tenant_id 创建后不可变，在输入中被忽略。
 // 跨租户或已软删目标返回 NOT_FOUND。
-func (c *TenantConfigServiceHTTPClientImpl) UpdateTenantConfig(ctx context.Context, in *UpdateTenantConfigRequest, opts ...http.CallOption) (*TenantConfig, error) {
-	var out TenantConfig
+func (c *TenantConfigServiceHTTPClientImpl) UpdateTenantConfig(ctx context.Context, in *UpdateTenantConfigRequest, opts ...http.CallOption) (*UpdateTenantConfigResponse, error) {
+	var out UpdateTenantConfigResponse
 	pattern := "/v1/tenant-configs/update"
 	path := http.BuildPath(pattern, in, http.WithQueryParams(), http.WithOmitFields("tenantConfig"))
 	opts = append([]http.CallOption{
@@ -592,20 +591,20 @@ type FeatureFlagServiceHTTPServer interface {
 	// 冲突返回 ALREADY_EXISTS；name/flag_key 必填（TrimSpace 后落库，长度
 	// 按 trim 后计），description/remark 各不超过 512。tenant_id 不取请求
 	// 值；id、created_by/updated_by 与时间戳在输入中被忽略。
-	CreateFeatureFlag(context.Context, *CreateFeatureFlagRequest) (*FeatureFlag, error)
+	CreateFeatureFlag(context.Context, *CreateFeatureFlagRequest) (*CreateFeatureFlagResponse, error)
 	// DeleteFeatureFlag DeleteFeatureFlag 软删除功能开关（deleted_at 置位）。跨租户或已软删
 	// 目标返回 NOT_FOUND（RLS 天然不可见）。软删后租户内 flag_key 可复用。
-	DeleteFeatureFlag(context.Context, *DeleteFeatureFlagRequest) (*emptypb.Empty, error)
+	DeleteFeatureFlag(context.Context, *DeleteFeatureFlagRequest) (*DeleteFeatureFlagResponse, error)
 	// GetFeatureFlag GetFeatureFlag 按 id 查询单个功能开关。跨租户不可见等同不存在
 	//（NOT_FOUND）；已软删同样返回 NOT_FOUND。
-	GetFeatureFlag(context.Context, *GetFeatureFlagRequest) (*FeatureFlag, error)
+	GetFeatureFlag(context.Context, *GetFeatureFlagRequest) (*GetFeatureFlagResponse, error)
 	// ListFeatureFlags ListFeatureFlags 按动态查询协议返回一页功能开关（仅本租户可见）。
 	// 协议错误返回 INVALID_ARGUMENT。
-	ListFeatureFlags(context.Context, *ListFeatureFlagsRequest) (*FeatureFlagSet, error)
+	ListFeatureFlags(context.Context, *ListFeatureFlagsRequest) (*ListFeatureFlagsResponse, error)
 	// UpdateFeatureFlag UpdateFeatureFlag 覆盖可变字段（name、description、is_enabled、
 	// remark、status）。flag_key 与 tenant_id 创建后不可变，在输入中被
 	// 忽略。跨租户或已软删目标返回 NOT_FOUND。
-	UpdateFeatureFlag(context.Context, *UpdateFeatureFlagRequest) (*FeatureFlag, error)
+	UpdateFeatureFlag(context.Context, *UpdateFeatureFlagRequest) (*UpdateFeatureFlagResponse, error)
 }
 
 func RegisterFeatureFlagServiceHTTPServer(s *http.Server, srv FeatureFlagServiceHTTPServer) {
@@ -631,7 +630,7 @@ func _FeatureFlagService_CreateFeatureFlag0_HTTP_Handler(srv FeatureFlagServiceH
 		if err != nil {
 			return err
 		}
-		reply := out.(*FeatureFlag)
+		reply := out.(*CreateFeatureFlagResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -653,7 +652,7 @@ func _FeatureFlagService_GetFeatureFlag0_HTTP_Handler(srv FeatureFlagServiceHTTP
 		if err != nil {
 			return err
 		}
-		reply := out.(*FeatureFlag)
+		reply := out.(*GetFeatureFlagResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -675,7 +674,7 @@ func _FeatureFlagService_ListFeatureFlags0_HTTP_Handler(srv FeatureFlagServiceHT
 		if err != nil {
 			return err
 		}
-		reply := out.(*FeatureFlagSet)
+		reply := out.(*ListFeatureFlagsResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -697,7 +696,7 @@ func _FeatureFlagService_UpdateFeatureFlag0_HTTP_Handler(srv FeatureFlagServiceH
 		if err != nil {
 			return err
 		}
-		reply := out.(*FeatureFlag)
+		reply := out.(*UpdateFeatureFlagResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -719,7 +718,7 @@ func _FeatureFlagService_DeleteFeatureFlag0_HTTP_Handler(srv FeatureFlagServiceH
 		if err != nil {
 			return err
 		}
-		reply := out.(*emptypb.Empty)
+		reply := out.(*DeleteFeatureFlagResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -729,20 +728,20 @@ type FeatureFlagServiceHTTPClient interface {
 	// 冲突返回 ALREADY_EXISTS；name/flag_key 必填（TrimSpace 后落库，长度
 	// 按 trim 后计），description/remark 各不超过 512。tenant_id 不取请求
 	// 值；id、created_by/updated_by 与时间戳在输入中被忽略。
-	CreateFeatureFlag(ctx context.Context, req *CreateFeatureFlagRequest, opts ...http.CallOption) (rsp *FeatureFlag, err error)
+	CreateFeatureFlag(ctx context.Context, req *CreateFeatureFlagRequest, opts ...http.CallOption) (rsp *CreateFeatureFlagResponse, err error)
 	// DeleteFeatureFlag DeleteFeatureFlag 软删除功能开关（deleted_at 置位）。跨租户或已软删
 	// 目标返回 NOT_FOUND（RLS 天然不可见）。软删后租户内 flag_key 可复用。
-	DeleteFeatureFlag(ctx context.Context, req *DeleteFeatureFlagRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
+	DeleteFeatureFlag(ctx context.Context, req *DeleteFeatureFlagRequest, opts ...http.CallOption) (rsp *DeleteFeatureFlagResponse, err error)
 	// GetFeatureFlag GetFeatureFlag 按 id 查询单个功能开关。跨租户不可见等同不存在
 	//（NOT_FOUND）；已软删同样返回 NOT_FOUND。
-	GetFeatureFlag(ctx context.Context, req *GetFeatureFlagRequest, opts ...http.CallOption) (rsp *FeatureFlag, err error)
+	GetFeatureFlag(ctx context.Context, req *GetFeatureFlagRequest, opts ...http.CallOption) (rsp *GetFeatureFlagResponse, err error)
 	// ListFeatureFlags ListFeatureFlags 按动态查询协议返回一页功能开关（仅本租户可见）。
 	// 协议错误返回 INVALID_ARGUMENT。
-	ListFeatureFlags(ctx context.Context, req *ListFeatureFlagsRequest, opts ...http.CallOption) (rsp *FeatureFlagSet, err error)
+	ListFeatureFlags(ctx context.Context, req *ListFeatureFlagsRequest, opts ...http.CallOption) (rsp *ListFeatureFlagsResponse, err error)
 	// UpdateFeatureFlag UpdateFeatureFlag 覆盖可变字段（name、description、is_enabled、
 	// remark、status）。flag_key 与 tenant_id 创建后不可变，在输入中被
 	// 忽略。跨租户或已软删目标返回 NOT_FOUND。
-	UpdateFeatureFlag(ctx context.Context, req *UpdateFeatureFlagRequest, opts ...http.CallOption) (rsp *FeatureFlag, err error)
+	UpdateFeatureFlag(ctx context.Context, req *UpdateFeatureFlagRequest, opts ...http.CallOption) (rsp *UpdateFeatureFlagResponse, err error)
 }
 
 type FeatureFlagServiceHTTPClientImpl struct {
@@ -757,8 +756,8 @@ func NewFeatureFlagServiceHTTPClient(client *http.Client) FeatureFlagServiceHTTP
 // 冲突返回 ALREADY_EXISTS；name/flag_key 必填（TrimSpace 后落库，长度
 // 按 trim 后计），description/remark 各不超过 512。tenant_id 不取请求
 // 值；id、created_by/updated_by 与时间戳在输入中被忽略。
-func (c *FeatureFlagServiceHTTPClientImpl) CreateFeatureFlag(ctx context.Context, in *CreateFeatureFlagRequest, opts ...http.CallOption) (*FeatureFlag, error) {
-	var out FeatureFlag
+func (c *FeatureFlagServiceHTTPClientImpl) CreateFeatureFlag(ctx context.Context, in *CreateFeatureFlagRequest, opts ...http.CallOption) (*CreateFeatureFlagResponse, error) {
+	var out CreateFeatureFlagResponse
 	pattern := "/v1/feature-flags/create"
 	path := http.BuildPath(pattern, in)
 	opts = append([]http.CallOption{
@@ -776,8 +775,8 @@ func (c *FeatureFlagServiceHTTPClientImpl) CreateFeatureFlag(ctx context.Context
 
 // DeleteFeatureFlag DeleteFeatureFlag 软删除功能开关（deleted_at 置位）。跨租户或已软删
 // 目标返回 NOT_FOUND（RLS 天然不可见）。软删后租户内 flag_key 可复用。
-func (c *FeatureFlagServiceHTTPClientImpl) DeleteFeatureFlag(ctx context.Context, in *DeleteFeatureFlagRequest, opts ...http.CallOption) (*emptypb.Empty, error) {
-	var out emptypb.Empty
+func (c *FeatureFlagServiceHTTPClientImpl) DeleteFeatureFlag(ctx context.Context, in *DeleteFeatureFlagRequest, opts ...http.CallOption) (*DeleteFeatureFlagResponse, error) {
+	var out DeleteFeatureFlagResponse
 	pattern := "/v1/feature-flags/{id}"
 	path := http.BuildPath(pattern, in, http.WithQueryParams())
 	opts = append([]http.CallOption{
@@ -794,8 +793,8 @@ func (c *FeatureFlagServiceHTTPClientImpl) DeleteFeatureFlag(ctx context.Context
 
 // GetFeatureFlag GetFeatureFlag 按 id 查询单个功能开关。跨租户不可见等同不存在
 //（NOT_FOUND）；已软删同样返回 NOT_FOUND。
-func (c *FeatureFlagServiceHTTPClientImpl) GetFeatureFlag(ctx context.Context, in *GetFeatureFlagRequest, opts ...http.CallOption) (*FeatureFlag, error) {
-	var out FeatureFlag
+func (c *FeatureFlagServiceHTTPClientImpl) GetFeatureFlag(ctx context.Context, in *GetFeatureFlagRequest, opts ...http.CallOption) (*GetFeatureFlagResponse, error) {
+	var out GetFeatureFlagResponse
 	pattern := "/v1/feature-flags/{id}"
 	path := http.BuildPath(pattern, in, http.WithQueryParams())
 	opts = append([]http.CallOption{
@@ -812,8 +811,8 @@ func (c *FeatureFlagServiceHTTPClientImpl) GetFeatureFlag(ctx context.Context, i
 
 // ListFeatureFlags ListFeatureFlags 按动态查询协议返回一页功能开关（仅本租户可见）。
 // 协议错误返回 INVALID_ARGUMENT。
-func (c *FeatureFlagServiceHTTPClientImpl) ListFeatureFlags(ctx context.Context, in *ListFeatureFlagsRequest, opts ...http.CallOption) (*FeatureFlagSet, error) {
-	var out FeatureFlagSet
+func (c *FeatureFlagServiceHTTPClientImpl) ListFeatureFlags(ctx context.Context, in *ListFeatureFlagsRequest, opts ...http.CallOption) (*ListFeatureFlagsResponse, error) {
+	var out ListFeatureFlagsResponse
 	pattern := "/v1/feature-flags/list"
 	path := http.BuildPath(pattern, in, http.WithQueryParams(), http.WithOmitFields("query"))
 	opts = append([]http.CallOption{
@@ -832,8 +831,8 @@ func (c *FeatureFlagServiceHTTPClientImpl) ListFeatureFlags(ctx context.Context,
 // UpdateFeatureFlag UpdateFeatureFlag 覆盖可变字段（name、description、is_enabled、
 // remark、status）。flag_key 与 tenant_id 创建后不可变，在输入中被
 // 忽略。跨租户或已软删目标返回 NOT_FOUND。
-func (c *FeatureFlagServiceHTTPClientImpl) UpdateFeatureFlag(ctx context.Context, in *UpdateFeatureFlagRequest, opts ...http.CallOption) (*FeatureFlag, error) {
-	var out FeatureFlag
+func (c *FeatureFlagServiceHTTPClientImpl) UpdateFeatureFlag(ctx context.Context, in *UpdateFeatureFlagRequest, opts ...http.CallOption) (*UpdateFeatureFlagResponse, error) {
+	var out UpdateFeatureFlagResponse
 	pattern := "/v1/feature-flags/update"
 	path := http.BuildPath(pattern, in, http.WithQueryParams(), http.WithOmitFields("featureFlag"))
 	opts = append([]http.CallOption{
@@ -862,20 +861,20 @@ type TranslationServiceHTTPServer interface {
 	// ≤10，value 必填（TrimSpace 后非空，落库 trim 后的值），remark ≤512。
 	// tenant_id 不取请求值；id、created_by/updated_by 与时间戳在输入中被
 	// 忽略。
-	CreateTranslation(context.Context, *CreateTranslationRequest) (*Translation, error)
+	CreateTranslation(context.Context, *CreateTranslationRequest) (*CreateTranslationResponse, error)
 	// DeleteTranslation DeleteTranslation 软删除翻译（deleted_at 置位）。跨租户或已软删目标
 	// 返回 NOT_FOUND（RLS 天然不可见）。软删后同一身份四元组可复用。
-	DeleteTranslation(context.Context, *DeleteTranslationRequest) (*emptypb.Empty, error)
+	DeleteTranslation(context.Context, *DeleteTranslationRequest) (*DeleteTranslationResponse, error)
 	// GetTranslation GetTranslation 按 id 查询单个翻译。跨租户不可见等同不存在
 	//（NOT_FOUND）；已软删同样返回 NOT_FOUND。
-	GetTranslation(context.Context, *GetTranslationRequest) (*Translation, error)
+	GetTranslation(context.Context, *GetTranslationRequest) (*GetTranslationResponse, error)
 	// ListTranslations ListTranslations 按动态查询协议返回一页翻译（仅本租户可见）。
 	// 协议错误返回 INVALID_ARGUMENT。
-	ListTranslations(context.Context, *ListTranslationsRequest) (*TranslationSet, error)
+	ListTranslations(context.Context, *ListTranslationsRequest) (*ListTranslationsResponse, error)
 	// UpdateTranslation UpdateTranslation 覆盖可变字段（status、value、remark）。table_name、
 	// row_id、column_name、locale 与 tenant_id 创建后不可变，在输入中被
 	// 忽略。跨租户或已软删目标返回 NOT_FOUND。
-	UpdateTranslation(context.Context, *UpdateTranslationRequest) (*Translation, error)
+	UpdateTranslation(context.Context, *UpdateTranslationRequest) (*UpdateTranslationResponse, error)
 }
 
 func RegisterTranslationServiceHTTPServer(s *http.Server, srv TranslationServiceHTTPServer) {
@@ -901,7 +900,7 @@ func _TranslationService_CreateTranslation0_HTTP_Handler(srv TranslationServiceH
 		if err != nil {
 			return err
 		}
-		reply := out.(*Translation)
+		reply := out.(*CreateTranslationResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -923,7 +922,7 @@ func _TranslationService_GetTranslation0_HTTP_Handler(srv TranslationServiceHTTP
 		if err != nil {
 			return err
 		}
-		reply := out.(*Translation)
+		reply := out.(*GetTranslationResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -945,7 +944,7 @@ func _TranslationService_ListTranslations0_HTTP_Handler(srv TranslationServiceHT
 		if err != nil {
 			return err
 		}
-		reply := out.(*TranslationSet)
+		reply := out.(*ListTranslationsResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -967,7 +966,7 @@ func _TranslationService_UpdateTranslation0_HTTP_Handler(srv TranslationServiceH
 		if err != nil {
 			return err
 		}
-		reply := out.(*Translation)
+		reply := out.(*UpdateTranslationResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -989,7 +988,7 @@ func _TranslationService_DeleteTranslation0_HTTP_Handler(srv TranslationServiceH
 		if err != nil {
 			return err
 		}
-		reply := out.(*emptypb.Empty)
+		reply := out.(*DeleteTranslationResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -1001,20 +1000,20 @@ type TranslationServiceHTTPClient interface {
 	// ≤10，value 必填（TrimSpace 后非空，落库 trim 后的值），remark ≤512。
 	// tenant_id 不取请求值；id、created_by/updated_by 与时间戳在输入中被
 	// 忽略。
-	CreateTranslation(ctx context.Context, req *CreateTranslationRequest, opts ...http.CallOption) (rsp *Translation, err error)
+	CreateTranslation(ctx context.Context, req *CreateTranslationRequest, opts ...http.CallOption) (rsp *CreateTranslationResponse, err error)
 	// DeleteTranslation DeleteTranslation 软删除翻译（deleted_at 置位）。跨租户或已软删目标
 	// 返回 NOT_FOUND（RLS 天然不可见）。软删后同一身份四元组可复用。
-	DeleteTranslation(ctx context.Context, req *DeleteTranslationRequest, opts ...http.CallOption) (rsp *emptypb.Empty, err error)
+	DeleteTranslation(ctx context.Context, req *DeleteTranslationRequest, opts ...http.CallOption) (rsp *DeleteTranslationResponse, err error)
 	// GetTranslation GetTranslation 按 id 查询单个翻译。跨租户不可见等同不存在
 	//（NOT_FOUND）；已软删同样返回 NOT_FOUND。
-	GetTranslation(ctx context.Context, req *GetTranslationRequest, opts ...http.CallOption) (rsp *Translation, err error)
+	GetTranslation(ctx context.Context, req *GetTranslationRequest, opts ...http.CallOption) (rsp *GetTranslationResponse, err error)
 	// ListTranslations ListTranslations 按动态查询协议返回一页翻译（仅本租户可见）。
 	// 协议错误返回 INVALID_ARGUMENT。
-	ListTranslations(ctx context.Context, req *ListTranslationsRequest, opts ...http.CallOption) (rsp *TranslationSet, err error)
+	ListTranslations(ctx context.Context, req *ListTranslationsRequest, opts ...http.CallOption) (rsp *ListTranslationsResponse, err error)
 	// UpdateTranslation UpdateTranslation 覆盖可变字段（status、value、remark）。table_name、
 	// row_id、column_name、locale 与 tenant_id 创建后不可变，在输入中被
 	// 忽略。跨租户或已软删目标返回 NOT_FOUND。
-	UpdateTranslation(ctx context.Context, req *UpdateTranslationRequest, opts ...http.CallOption) (rsp *Translation, err error)
+	UpdateTranslation(ctx context.Context, req *UpdateTranslationRequest, opts ...http.CallOption) (rsp *UpdateTranslationResponse, err error)
 }
 
 type TranslationServiceHTTPClientImpl struct {
@@ -1031,8 +1030,8 @@ func NewTranslationServiceHTTPClient(client *http.Client) TranslationServiceHTTP
 // ≤10，value 必填（TrimSpace 后非空，落库 trim 后的值），remark ≤512。
 // tenant_id 不取请求值；id、created_by/updated_by 与时间戳在输入中被
 // 忽略。
-func (c *TranslationServiceHTTPClientImpl) CreateTranslation(ctx context.Context, in *CreateTranslationRequest, opts ...http.CallOption) (*Translation, error) {
-	var out Translation
+func (c *TranslationServiceHTTPClientImpl) CreateTranslation(ctx context.Context, in *CreateTranslationRequest, opts ...http.CallOption) (*CreateTranslationResponse, error) {
+	var out CreateTranslationResponse
 	pattern := "/v1/translations/create"
 	path := http.BuildPath(pattern, in)
 	opts = append([]http.CallOption{
@@ -1050,8 +1049,8 @@ func (c *TranslationServiceHTTPClientImpl) CreateTranslation(ctx context.Context
 
 // DeleteTranslation DeleteTranslation 软删除翻译（deleted_at 置位）。跨租户或已软删目标
 // 返回 NOT_FOUND（RLS 天然不可见）。软删后同一身份四元组可复用。
-func (c *TranslationServiceHTTPClientImpl) DeleteTranslation(ctx context.Context, in *DeleteTranslationRequest, opts ...http.CallOption) (*emptypb.Empty, error) {
-	var out emptypb.Empty
+func (c *TranslationServiceHTTPClientImpl) DeleteTranslation(ctx context.Context, in *DeleteTranslationRequest, opts ...http.CallOption) (*DeleteTranslationResponse, error) {
+	var out DeleteTranslationResponse
 	pattern := "/v1/translations/{id}"
 	path := http.BuildPath(pattern, in, http.WithQueryParams())
 	opts = append([]http.CallOption{
@@ -1068,8 +1067,8 @@ func (c *TranslationServiceHTTPClientImpl) DeleteTranslation(ctx context.Context
 
 // GetTranslation GetTranslation 按 id 查询单个翻译。跨租户不可见等同不存在
 //（NOT_FOUND）；已软删同样返回 NOT_FOUND。
-func (c *TranslationServiceHTTPClientImpl) GetTranslation(ctx context.Context, in *GetTranslationRequest, opts ...http.CallOption) (*Translation, error) {
-	var out Translation
+func (c *TranslationServiceHTTPClientImpl) GetTranslation(ctx context.Context, in *GetTranslationRequest, opts ...http.CallOption) (*GetTranslationResponse, error) {
+	var out GetTranslationResponse
 	pattern := "/v1/translations/{id}"
 	path := http.BuildPath(pattern, in, http.WithQueryParams())
 	opts = append([]http.CallOption{
@@ -1086,8 +1085,8 @@ func (c *TranslationServiceHTTPClientImpl) GetTranslation(ctx context.Context, i
 
 // ListTranslations ListTranslations 按动态查询协议返回一页翻译（仅本租户可见）。
 // 协议错误返回 INVALID_ARGUMENT。
-func (c *TranslationServiceHTTPClientImpl) ListTranslations(ctx context.Context, in *ListTranslationsRequest, opts ...http.CallOption) (*TranslationSet, error) {
-	var out TranslationSet
+func (c *TranslationServiceHTTPClientImpl) ListTranslations(ctx context.Context, in *ListTranslationsRequest, opts ...http.CallOption) (*ListTranslationsResponse, error) {
+	var out ListTranslationsResponse
 	pattern := "/v1/translations/list"
 	path := http.BuildPath(pattern, in, http.WithQueryParams(), http.WithOmitFields("query"))
 	opts = append([]http.CallOption{
@@ -1106,8 +1105,8 @@ func (c *TranslationServiceHTTPClientImpl) ListTranslations(ctx context.Context,
 // UpdateTranslation UpdateTranslation 覆盖可变字段（status、value、remark）。table_name、
 // row_id、column_name、locale 与 tenant_id 创建后不可变，在输入中被
 // 忽略。跨租户或已软删目标返回 NOT_FOUND。
-func (c *TranslationServiceHTTPClientImpl) UpdateTranslation(ctx context.Context, in *UpdateTranslationRequest, opts ...http.CallOption) (*Translation, error) {
-	var out Translation
+func (c *TranslationServiceHTTPClientImpl) UpdateTranslation(ctx context.Context, in *UpdateTranslationRequest, opts ...http.CallOption) (*UpdateTranslationResponse, error) {
+	var out UpdateTranslationResponse
 	pattern := "/v1/translations/update"
 	path := http.BuildPath(pattern, in, http.WithQueryParams(), http.WithOmitFields("translation"))
 	opts = append([]http.CallOption{

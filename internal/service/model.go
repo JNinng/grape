@@ -6,7 +6,6 @@ import (
 	modelv1 "grape/api/model/v1"
 	"grape/internal/biz"
 
-	"google.golang.org/protobuf/types/known/emptypb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -23,7 +22,7 @@ func NewModelService(uc *biz.ModelUsecase) *ModelService {
 }
 
 // CreateModel 创建租户模型行。
-func (s *ModelService) CreateModel(ctx context.Context, req *modelv1.CreateModelRequest) (*modelv1.Model, error) {
+func (s *ModelService) CreateModel(ctx context.Context, req *modelv1.CreateModelRequest) (*modelv1.CreateModelResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -36,11 +35,11 @@ func (s *ModelService) CreateModel(ctx context.Context, req *modelv1.CreateModel
 	if err != nil {
 		return nil, err
 	}
-	return toProtoModel(out), nil
+	return &modelv1.CreateModelResponse{Model: toProtoModel(out)}, nil
 }
 
 // GetModel 按 id 查询模型。
-func (s *ModelService) GetModel(ctx context.Context, req *modelv1.GetModelRequest) (*modelv1.Model, error) {
+func (s *ModelService) GetModel(ctx context.Context, req *modelv1.GetModelRequest) (*modelv1.GetModelResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -49,11 +48,11 @@ func (s *ModelService) GetModel(ctx context.Context, req *modelv1.GetModelReques
 	if err != nil {
 		return nil, err
 	}
-	return toProtoModel(out), nil
+	return &modelv1.GetModelResponse{Model: toProtoModel(out)}, nil
 }
 
 // ListModels 返回可见模型清单。
-func (s *ModelService) ListModels(ctx context.Context, req *modelv1.ListModelsRequest) (*modelv1.ModelSet, error) {
+func (s *ModelService) ListModels(ctx context.Context, req *modelv1.ListModelsRequest) (*modelv1.ListModelsResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -66,11 +65,11 @@ func (s *ModelService) ListModels(ctx context.Context, req *modelv1.ListModelsRe
 	for _, m := range out {
 		items = append(items, toProtoModel(m))
 	}
-	return &modelv1.ModelSet{Items: items}, nil
+	return &modelv1.ListModelsResponse{Items: items}, nil
 }
 
 // UpdateModel 覆盖租户模型行可变字段；status 必填。
-func (s *ModelService) UpdateModel(ctx context.Context, req *modelv1.UpdateModelRequest) (*modelv1.Model, error) {
+func (s *ModelService) UpdateModel(ctx context.Context, req *modelv1.UpdateModelRequest) (*modelv1.UpdateModelResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -83,11 +82,11 @@ func (s *ModelService) UpdateModel(ctx context.Context, req *modelv1.UpdateModel
 	if err != nil {
 		return nil, err
 	}
-	return toProtoModel(out), nil
+	return &modelv1.UpdateModelResponse{Model: toProtoModel(out)}, nil
 }
 
 // DeleteModel 软删除租户模型行。
-func (s *ModelService) DeleteModel(ctx context.Context, req *modelv1.DeleteModelRequest) (*emptypb.Empty, error) {
+func (s *ModelService) DeleteModel(ctx context.Context, req *modelv1.DeleteModelRequest) (*modelv1.DeleteModelResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -95,11 +94,11 @@ func (s *ModelService) DeleteModel(ctx context.Context, req *modelv1.DeleteModel
 	if err := s.uc.DeleteModel(ctx, auth, req.GetId()); err != nil {
 		return nil, err
 	}
-	return &emptypb.Empty{}, nil
+	return &modelv1.DeleteModelResponse{}, nil
 }
 
 // CreateModelSuper 创建平台模型行（super 写面）。
-func (s *ModelService) CreateModelSuper(ctx context.Context, req *modelv1.CreateModelSuperRequest) (*modelv1.Model, error) {
+func (s *ModelService) CreateModelSuper(ctx context.Context, req *modelv1.CreateModelSuperRequest) (*modelv1.CreateModelSuperResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -112,11 +111,11 @@ func (s *ModelService) CreateModelSuper(ctx context.Context, req *modelv1.Create
 	if err != nil {
 		return nil, err
 	}
-	return toProtoModel(out), nil
+	return &modelv1.CreateModelSuperResponse{Model: toProtoModel(out)}, nil
 }
 
 // UpdateModelSuper 覆盖平台模型行可变字段（super 写面）；status 必填。
-func (s *ModelService) UpdateModelSuper(ctx context.Context, req *modelv1.UpdateModelSuperRequest) (*modelv1.Model, error) {
+func (s *ModelService) UpdateModelSuper(ctx context.Context, req *modelv1.UpdateModelSuperRequest) (*modelv1.UpdateModelSuperResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -129,11 +128,11 @@ func (s *ModelService) UpdateModelSuper(ctx context.Context, req *modelv1.Update
 	if err != nil {
 		return nil, err
 	}
-	return toProtoModel(out), nil
+	return &modelv1.UpdateModelSuperResponse{Model: toProtoModel(out)}, nil
 }
 
 // DeleteModelSuper 软删除平台模型行（super 写面）。
-func (s *ModelService) DeleteModelSuper(ctx context.Context, req *modelv1.DeleteModelSuperRequest) (*emptypb.Empty, error) {
+func (s *ModelService) DeleteModelSuper(ctx context.Context, req *modelv1.DeleteModelSuperRequest) (*modelv1.DeleteModelSuperResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
@@ -141,7 +140,7 @@ func (s *ModelService) DeleteModelSuper(ctx context.Context, req *modelv1.Delete
 	if err := s.uc.DeleteModelPlatform(ctx, auth, req.GetId()); err != nil {
 		return nil, err
 	}
-	return &emptypb.Empty{}, nil
+	return &modelv1.DeleteModelSuperResponse{}, nil
 }
 
 func modelFromProto(in *modelv1.Model) *biz.ModelCfg {

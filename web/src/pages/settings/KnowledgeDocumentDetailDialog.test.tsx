@@ -173,7 +173,7 @@ describe('KnowledgeDocumentDetailDialog', () => {
 
   it('chunk_load_failure_shows_error', async () => {
     mockListDocumentChunks.mockRejectedValue(
-      new ApiError('knowledge document chunks unavailable', 'DOCUMENT_CHUNKS_UNAVAILABLE'),
+      new ApiError('knowledge document chunks unavailable', 'ERROR_REASON_DOCUMENT_CHUNKS_UNAVAILABLE'),
     )
     const { dialog } = renderDialog()
     expect(await within(dialog).findByText(/加载分片失败/)).toBeInTheDocument()

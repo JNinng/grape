@@ -22,7 +22,7 @@ const OperationQueryServiceGetListSchema = "/query.v1.QueryService/GetListSchema
 type QueryServiceHTTPServer interface {
 	// GetListSchema GetListSchema 返回资源的 List 能力 schema（字段、操作符、排序、分页配置）。
 	// 请求的资源未收录时返回 INVALID_ARGUMENT。
-	GetListSchema(context.Context, *GetListSchemaRequest) (*ListSchema, error)
+	GetListSchema(context.Context, *GetListSchemaRequest) (*GetListSchemaResponse, error)
 }
 
 func RegisterQueryServiceHTTPServer(s *http.Server, srv QueryServiceHTTPServer) {
@@ -44,7 +44,7 @@ func _QueryService_GetListSchema0_HTTP_Handler(srv QueryServiceHTTPServer) func(
 		if err != nil {
 			return err
 		}
-		reply := out.(*ListSchema)
+		reply := out.(*GetListSchemaResponse)
 		return ctx.Result(200, reply)
 	}
 }
@@ -52,7 +52,7 @@ func _QueryService_GetListSchema0_HTTP_Handler(srv QueryServiceHTTPServer) func(
 type QueryServiceHTTPClient interface {
 	// GetListSchema GetListSchema 返回资源的 List 能力 schema（字段、操作符、排序、分页配置）。
 	// 请求的资源未收录时返回 INVALID_ARGUMENT。
-	GetListSchema(ctx context.Context, req *GetListSchemaRequest, opts ...http.CallOption) (rsp *ListSchema, err error)
+	GetListSchema(ctx context.Context, req *GetListSchemaRequest, opts ...http.CallOption) (rsp *GetListSchemaResponse, err error)
 }
 
 type QueryServiceHTTPClientImpl struct {
@@ -65,8 +65,8 @@ func NewQueryServiceHTTPClient(client *http.Client) QueryServiceHTTPClient {
 
 // GetListSchema GetListSchema 返回资源的 List 能力 schema（字段、操作符、排序、分页配置）。
 // 请求的资源未收录时返回 INVALID_ARGUMENT。
-func (c *QueryServiceHTTPClientImpl) GetListSchema(ctx context.Context, in *GetListSchemaRequest, opts ...http.CallOption) (*ListSchema, error) {
-	var out ListSchema
+func (c *QueryServiceHTTPClientImpl) GetListSchema(ctx context.Context, in *GetListSchemaRequest, opts ...http.CallOption) (*GetListSchemaResponse, error) {
+	var out GetListSchemaResponse
 	pattern := "/v1/query/schema"
 	path := http.BuildPath(pattern, in, http.WithQueryParams())
 	opts = append([]http.CallOption{

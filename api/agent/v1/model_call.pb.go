@@ -210,8 +210,8 @@ func (x *ModelCallLog) GetCreatedAt() *timestamppb.Timestamp {
 	return nil
 }
 
-// ModelCallLogSet 是 ListModelCalls 返回的分页集合。
-type ModelCallLogSet struct {
+// ListModelCallsResponse 是 ListModelCalls 返回的分页集合。
+type ListModelCallsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// 本页模型调用留痕，顺序遵循查询中的 sort；零命中时键省略（空集合不输出），客户端按空数组处理。
 	Items []*ModelCallLog `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
@@ -227,20 +227,20 @@ type ModelCallLogSet struct {
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *ModelCallLogSet) Reset() {
-	*x = ModelCallLogSet{}
+func (x *ListModelCallsResponse) Reset() {
+	*x = ListModelCallsResponse{}
 	mi := &file_agent_v1_model_call_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ModelCallLogSet) String() string {
+func (x *ListModelCallsResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ModelCallLogSet) ProtoMessage() {}
+func (*ListModelCallsResponse) ProtoMessage() {}
 
-func (x *ModelCallLogSet) ProtoReflect() protoreflect.Message {
+func (x *ListModelCallsResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_agent_v1_model_call_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -252,40 +252,40 @@ func (x *ModelCallLogSet) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ModelCallLogSet.ProtoReflect.Descriptor instead.
-func (*ModelCallLogSet) Descriptor() ([]byte, []int) {
+// Deprecated: Use ListModelCallsResponse.ProtoReflect.Descriptor instead.
+func (*ListModelCallsResponse) Descriptor() ([]byte, []int) {
 	return file_agent_v1_model_call_proto_rawDescGZIP(), []int{1}
 }
 
-func (x *ModelCallLogSet) GetItems() []*ModelCallLog {
+func (x *ListModelCallsResponse) GetItems() []*ModelCallLog {
 	if x != nil {
 		return x.Items
 	}
 	return nil
 }
 
-func (x *ModelCallLogSet) GetTotal() int64 {
+func (x *ListModelCallsResponse) GetTotal() int64 {
 	if x != nil && x.Total != nil {
 		return *x.Total
 	}
 	return 0
 }
 
-func (x *ModelCallLogSet) GetHasMore() bool {
+func (x *ListModelCallsResponse) GetHasMore() bool {
 	if x != nil {
 		return x.HasMore
 	}
 	return false
 }
 
-func (x *ModelCallLogSet) GetNextCursor() string {
+func (x *ListModelCallsResponse) GetNextCursor() string {
 	if x != nil {
 		return x.NextCursor
 	}
 	return ""
 }
 
-func (x *ModelCallLogSet) GetPage() int32 {
+func (x *ListModelCallsResponse) GetPage() int32 {
 	if x != nil {
 		return x.Page
 	}
@@ -375,8 +375,8 @@ const file_agent_v1_model_call_proto_rawDesc = "" +
 	"\r_input_tokensB\x10\n" +
 	"\x0e_output_tokensB\x0e\n" +
 	"\f_duration_msB\b\n" +
-	"\x06_error\"\xb4\x01\n" +
-	"\x0fModelCallLogSet\x12,\n" +
+	"\x06_error\"\xbb\x01\n" +
+	"\x16ListModelCallsResponse\x12,\n" +
 	"\x05items\x18\x01 \x03(\v2\x16.agent.v1.ModelCallLogR\x05items\x12\x19\n" +
 	"\x05total\x18\x02 \x01(\x03H\x00R\x05total\x88\x01\x01\x12\x19\n" +
 	"\bhas_more\x18\x03 \x01(\bR\ahasMore\x12\x1f\n" +
@@ -385,9 +385,9 @@ const file_agent_v1_model_call_proto_rawDesc = "" +
 	"\x04page\x18\x05 \x01(\x05R\x04pageB\b\n" +
 	"\x06_total\">\n" +
 	"\x15ListModelCallsRequest\x12%\n" +
-	"\x05query\x18\x01 \x01(\v2\x0f.query.v1.QueryR\x05query2\x90\x01\n" +
-	"\x15AgentModelCallService\x12w\n" +
-	"\x0eListModelCalls\x12\x1f.agent.v1.ListModelCallsRequest\x1a\x19.agent.v1.ModelCallLogSet\")\x82\xd3\xe4\x93\x02#:\x05query\"\x1a/v1/agent/model-calls/listBI\n" +
+	"\x05query\x18\x01 \x01(\v2\x0f.query.v1.QueryR\x05query2\x97\x01\n" +
+	"\x15AgentModelCallService\x12~\n" +
+	"\x0eListModelCalls\x12\x1f.agent.v1.ListModelCallsRequest\x1a .agent.v1.ListModelCallsResponse\")\x82\xd3\xe4\x93\x02#:\x05query\"\x1a/v1/agent/model-calls/listBI\n" +
 	"\x19io.grpc.examples.agent.v1B\x0eModelCallProtoP\x01Z\x1agrape/api/agent/v1;agentv1b\x06proto3"
 
 var (
@@ -404,18 +404,18 @@ func file_agent_v1_model_call_proto_rawDescGZIP() []byte {
 
 var file_agent_v1_model_call_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
 var file_agent_v1_model_call_proto_goTypes = []any{
-	(*ModelCallLog)(nil),          // 0: agent.v1.ModelCallLog
-	(*ModelCallLogSet)(nil),       // 1: agent.v1.ModelCallLogSet
-	(*ListModelCallsRequest)(nil), // 2: agent.v1.ListModelCallsRequest
-	(*timestamppb.Timestamp)(nil), // 3: google.protobuf.Timestamp
-	(*v1.Query)(nil),              // 4: query.v1.Query
+	(*ModelCallLog)(nil),           // 0: agent.v1.ModelCallLog
+	(*ListModelCallsResponse)(nil), // 1: agent.v1.ListModelCallsResponse
+	(*ListModelCallsRequest)(nil),  // 2: agent.v1.ListModelCallsRequest
+	(*timestamppb.Timestamp)(nil),  // 3: google.protobuf.Timestamp
+	(*v1.Query)(nil),               // 4: query.v1.Query
 }
 var file_agent_v1_model_call_proto_depIdxs = []int32{
 	3, // 0: agent.v1.ModelCallLog.created_at:type_name -> google.protobuf.Timestamp
-	0, // 1: agent.v1.ModelCallLogSet.items:type_name -> agent.v1.ModelCallLog
+	0, // 1: agent.v1.ListModelCallsResponse.items:type_name -> agent.v1.ModelCallLog
 	4, // 2: agent.v1.ListModelCallsRequest.query:type_name -> query.v1.Query
 	2, // 3: agent.v1.AgentModelCallService.ListModelCalls:input_type -> agent.v1.ListModelCallsRequest
-	1, // 4: agent.v1.AgentModelCallService.ListModelCalls:output_type -> agent.v1.ModelCallLogSet
+	1, // 4: agent.v1.AgentModelCallService.ListModelCalls:output_type -> agent.v1.ListModelCallsResponse
 	4, // [4:5] is the sub-list for method output_type
 	3, // [3:4] is the sub-list for method input_type
 	3, // [3:3] is the sub-list for extension type_name

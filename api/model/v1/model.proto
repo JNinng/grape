@@ -4,7 +4,6 @@ package model.v1;
 
 import "google/api/annotations.proto";
 import "google/api/field_behavior.proto";
-import "google/protobuf/empty.proto";
 import "google/protobuf/timestamp.proto";
 
 option go_package = "grape/api/model/v1;v1";
@@ -22,7 +21,7 @@ option java_outer_classname = "ModelProto";
 // 只允许 1024 维。
 service ModelService {
   // CreateModel 创建本租户模型行。
-  rpc CreateModel (CreateModelRequest) returns (Model) {
+  rpc CreateModel (CreateModelRequest) returns (CreateModelResponse) {
     option (google.api.http) = {
       post: "/v1/models/create"
       body: "*"
@@ -30,14 +29,14 @@ service ModelService {
   }
 
   // GetModel 按 id 查询模型（本租户行或平台行）。
-  rpc GetModel (GetModelRequest) returns (Model) {
+  rpc GetModel (GetModelRequest) returns (GetModelResponse) {
     option (google.api.http) = {
       get: "/v1/models/{id}"
     };
   }
 
   // ListModels 返回可见模型清单（本租户行 + 平台行，含停用；固定列表）。
-  rpc ListModels (ListModelsRequest) returns (ModelSet) {
+  rpc ListModels (ListModelsRequest) returns (ListModelsResponse) {
     option (google.api.http) = {
       get: "/v1/models"
     };
@@ -45,7 +44,7 @@ service ModelService {
 
   // UpdateModel 覆盖本租户模型行的可变字段。类别与 model_key 是创建后
   // 不可变的身份列，更新协议不承载它们，客户端无法伪造。
-  rpc UpdateModel (UpdateModelRequest) returns (Model) {
+  rpc UpdateModel (UpdateModelRequest) returns (UpdateModelResponse) {
     option (google.api.http) = {
       put: "/v1/models/update"
       body: "*"
@@ -53,14 +52,14 @@ service ModelService {
   }
 
   // DeleteModel 软删除本租户模型行。
-  rpc DeleteModel (DeleteModelRequest) returns (google.protobuf.Empty) {
+  rpc DeleteModel (DeleteModelRequest) returns (DeleteModelResponse) {
     option (google.api.http) = {
       delete: "/v1/models/{id}"
     };
   }
 
   // CreateModelSuper 创建平台模型行（super 写面）。
-  rpc CreateModelSuper (CreateModelSuperRequest) returns (Model) {
+  rpc CreateModelSuper (CreateModelSuperRequest) returns (CreateModelSuperResponse) {
     option (google.api.http) = {
       post: "/v1/models/platform/create"
       body: "*"
@@ -70,7 +69,7 @@ service ModelService {
   // UpdateModelSuper 覆盖平台模型行可变字段（super 写面）。类别与
   // model_key 是创建后不可变的身份列，更新协议不承载它们，客户端无法
   // 伪造。
-  rpc UpdateModelSuper (UpdateModelSuperRequest) returns (Model) {
+  rpc UpdateModelSuper (UpdateModelSuperRequest) returns (UpdateModelSuperResponse) {
     option (google.api.http) = {
       put: "/v1/models/platform/update"
       body: "*"
@@ -78,7 +77,7 @@ service ModelService {
   }
 
   // DeleteModelSuper 软删除平台模型行（super 写面）。
-  rpc DeleteModelSuper (DeleteModelSuperRequest) returns (google.protobuf.Empty) {
+  rpc DeleteModelSuper (DeleteModelSuperRequest) returns (DeleteModelSuperResponse) {
     option (google.api.http) = {
       delete: "/v1/models/platform/{id}"
     };
@@ -134,9 +133,47 @@ message Model {
   optional int32 max_output_tokens = 21;
 }
 
-// ModelSet 是 ListModels 的固定集合（不分页）。
-message ModelSet {
+// ListModelsResponse 是 ListModels 的固定集合（不分页）。
+message ListModelsResponse {
   repeated Model items = 1;
+}
+
+// CreateModelResponse 是 ModelService.CreateModel 的输出。
+message CreateModelResponse {
+  // 创建后的租户模型行。
+  Model model = 1;
+}
+
+// GetModelResponse 是 ModelService.GetModel 的输出。
+message GetModelResponse {
+  // 目标模型行。
+  Model model = 1;
+}
+
+// UpdateModelResponse 是 ModelService.UpdateModel 的输出。
+message UpdateModelResponse {
+  // 更新后的租户模型行。
+  Model model = 1;
+}
+
+// DeleteModelResponse 是 ModelService.DeleteModel 的输出：无字段。
+message DeleteModelResponse {
+}
+
+// CreateModelSuperResponse 是 ModelService.CreateModelSuper 的输出。
+message CreateModelSuperResponse {
+  // 创建后的平台模型行。
+  Model model = 1;
+}
+
+// UpdateModelSuperResponse 是 ModelService.UpdateModelSuper 的输出。
+message UpdateModelSuperResponse {
+  // 更新后的平台模型行。
+  Model model = 1;
+}
+
+// DeleteModelSuperResponse 是 ModelService.DeleteModelSuper 的输出：无字段。
+message DeleteModelSuperResponse {
 }
 
 // CreateModelRequest 是 ModelService.CreateModel 的输入。

@@ -10,7 +10,6 @@ import (
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
-	emptypb "google.golang.org/protobuf/types/known/emptypb"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	v1 "grape/api/query/v1"
 	reflect "reflect"
@@ -153,8 +152,8 @@ func (x *DictType) GetDeletedAt() *timestamppb.Timestamp {
 	return nil
 }
 
-// DictTypeSet 是 ListDictTypes 返回的分页集合。
-type DictTypeSet struct {
+// ListDictTypesResponse 是 ListDictTypes 返回的分页集合。
+type ListDictTypesResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// 本页字典类型，顺序遵循查询中的 sort；零命中时键省略（空集合不输出），客户端按空数组处理。
 	Items []*DictType `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
@@ -170,20 +169,20 @@ type DictTypeSet struct {
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *DictTypeSet) Reset() {
-	*x = DictTypeSet{}
+func (x *ListDictTypesResponse) Reset() {
+	*x = ListDictTypesResponse{}
 	mi := &file_dict_v1_dict_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *DictTypeSet) String() string {
+func (x *ListDictTypesResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*DictTypeSet) ProtoMessage() {}
+func (*ListDictTypesResponse) ProtoMessage() {}
 
-func (x *DictTypeSet) ProtoReflect() protoreflect.Message {
+func (x *ListDictTypesResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_dict_v1_dict_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -195,40 +194,40 @@ func (x *DictTypeSet) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use DictTypeSet.ProtoReflect.Descriptor instead.
-func (*DictTypeSet) Descriptor() ([]byte, []int) {
+// Deprecated: Use ListDictTypesResponse.ProtoReflect.Descriptor instead.
+func (*ListDictTypesResponse) Descriptor() ([]byte, []int) {
 	return file_dict_v1_dict_proto_rawDescGZIP(), []int{1}
 }
 
-func (x *DictTypeSet) GetItems() []*DictType {
+func (x *ListDictTypesResponse) GetItems() []*DictType {
 	if x != nil {
 		return x.Items
 	}
 	return nil
 }
 
-func (x *DictTypeSet) GetTotal() int64 {
+func (x *ListDictTypesResponse) GetTotal() int64 {
 	if x != nil && x.Total != nil {
 		return *x.Total
 	}
 	return 0
 }
 
-func (x *DictTypeSet) GetHasMore() bool {
+func (x *ListDictTypesResponse) GetHasMore() bool {
 	if x != nil {
 		return x.HasMore
 	}
 	return false
 }
 
-func (x *DictTypeSet) GetNextCursor() string {
+func (x *ListDictTypesResponse) GetNextCursor() string {
 	if x != nil {
 		return x.NextCursor
 	}
 	return ""
 }
 
-func (x *DictTypeSet) GetPage() int32 {
+func (x *ListDictTypesResponse) GetPage() int32 {
 	if x != nil {
 		return x.Page
 	}
@@ -390,10 +389,9 @@ func (x *DictData) GetDeletedAt() *timestamppb.Timestamp {
 	return nil
 }
 
-// DictDataSet 是 ListDictDatas / ListDictTypeDatas 共用的分页集合：
-// 前者为动态协议信封（page/next_cursor 按 mode 填充），后者为固定 offset
-// 模式（page 填归一化后的实际页码，next_cursor 恒空）。
-type DictDataSet struct {
+// ListDictDatasResponse 是 ListDictDatas 返回的分页集合：动态协议信封
+// （page/next_cursor 按 mode 填充）。
+type ListDictDatasResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// 本页字典数据，顺序遵循查询中的 sort；零命中时键省略（空集合不输出），客户端按空数组处理。
 	Items []*DictData `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
@@ -409,20 +407,20 @@ type DictDataSet struct {
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *DictDataSet) Reset() {
-	*x = DictDataSet{}
+func (x *ListDictDatasResponse) Reset() {
+	*x = ListDictDatasResponse{}
 	mi := &file_dict_v1_dict_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *DictDataSet) String() string {
+func (x *ListDictDatasResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*DictDataSet) ProtoMessage() {}
+func (*ListDictDatasResponse) ProtoMessage() {}
 
-func (x *DictDataSet) ProtoReflect() protoreflect.Message {
+func (x *ListDictDatasResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_dict_v1_dict_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -434,44 +432,478 @@ func (x *DictDataSet) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use DictDataSet.ProtoReflect.Descriptor instead.
-func (*DictDataSet) Descriptor() ([]byte, []int) {
+// Deprecated: Use ListDictDatasResponse.ProtoReflect.Descriptor instead.
+func (*ListDictDatasResponse) Descriptor() ([]byte, []int) {
 	return file_dict_v1_dict_proto_rawDescGZIP(), []int{3}
 }
 
-func (x *DictDataSet) GetItems() []*DictData {
+func (x *ListDictDatasResponse) GetItems() []*DictData {
 	if x != nil {
 		return x.Items
 	}
 	return nil
 }
 
-func (x *DictDataSet) GetTotal() int64 {
+func (x *ListDictDatasResponse) GetTotal() int64 {
 	if x != nil && x.Total != nil {
 		return *x.Total
 	}
 	return 0
 }
 
-func (x *DictDataSet) GetHasMore() bool {
+func (x *ListDictDatasResponse) GetHasMore() bool {
 	if x != nil {
 		return x.HasMore
 	}
 	return false
 }
 
-func (x *DictDataSet) GetNextCursor() string {
+func (x *ListDictDatasResponse) GetNextCursor() string {
 	if x != nil {
 		return x.NextCursor
 	}
 	return ""
 }
 
-func (x *DictDataSet) GetPage() int32 {
+func (x *ListDictDatasResponse) GetPage() int32 {
 	if x != nil {
 		return x.Page
 	}
 	return 0
+}
+
+// ListDictTypeDatasResponse 是 ListDictTypeDatas 返回的分页集合：固定
+// offset 模式（page 填归一化后的实际页码，next_cursor 恒空）。
+type ListDictTypeDatasResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 本页字典数据，按 sort_order 升序（同序按 id 升序）；零命中时键省略
+	//（空集合不输出），客户端按空数组处理。
+	Items []*DictData `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
+	// 匹配的总行数。include_total 设为 false 时不出现，JSON 响应中未设置时键省略。
+	Total *int64 `protobuf:"varint,2,opt,name=total,proto3,oneof" json:"total,omitempty"`
+	// 是否还有后续页；JSON 响应中为 false 时键省略，客户端按 false 处理。
+	HasMore bool `protobuf:"varint,3,opt,name=has_more,json=hasMore,proto3" json:"has_more,omitempty"`
+	// 游标模式下一页的游标；末页及无更多结果时为空，JSON 响应中为空串时键省略。
+	NextCursor string `protobuf:"bytes,4,opt,name=next_cursor,json=nextCursor,proto3" json:"next_cursor,omitempty"`
+	// offset 模式下的当前页码；游标模式下为 0，JSON 响应中为 0 时键省略。
+	Page          int32 `protobuf:"varint,5,opt,name=page,proto3" json:"page,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListDictTypeDatasResponse) Reset() {
+	*x = ListDictTypeDatasResponse{}
+	mi := &file_dict_v1_dict_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListDictTypeDatasResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListDictTypeDatasResponse) ProtoMessage() {}
+
+func (x *ListDictTypeDatasResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_dict_v1_dict_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListDictTypeDatasResponse.ProtoReflect.Descriptor instead.
+func (*ListDictTypeDatasResponse) Descriptor() ([]byte, []int) {
+	return file_dict_v1_dict_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *ListDictTypeDatasResponse) GetItems() []*DictData {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+func (x *ListDictTypeDatasResponse) GetTotal() int64 {
+	if x != nil && x.Total != nil {
+		return *x.Total
+	}
+	return 0
+}
+
+func (x *ListDictTypeDatasResponse) GetHasMore() bool {
+	if x != nil {
+		return x.HasMore
+	}
+	return false
+}
+
+func (x *ListDictTypeDatasResponse) GetNextCursor() string {
+	if x != nil {
+		return x.NextCursor
+	}
+	return ""
+}
+
+func (x *ListDictTypeDatasResponse) GetPage() int32 {
+	if x != nil {
+		return x.Page
+	}
+	return 0
+}
+
+// CreateDictTypeResponse 是 DictService.CreateDictType 的输出。
+type CreateDictTypeResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 创建后的字典类型。
+	DictType      *DictType `protobuf:"bytes,1,opt,name=dict_type,json=dictType,proto3" json:"dict_type,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateDictTypeResponse) Reset() {
+	*x = CreateDictTypeResponse{}
+	mi := &file_dict_v1_dict_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateDictTypeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateDictTypeResponse) ProtoMessage() {}
+
+func (x *CreateDictTypeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_dict_v1_dict_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateDictTypeResponse.ProtoReflect.Descriptor instead.
+func (*CreateDictTypeResponse) Descriptor() ([]byte, []int) {
+	return file_dict_v1_dict_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *CreateDictTypeResponse) GetDictType() *DictType {
+	if x != nil {
+		return x.DictType
+	}
+	return nil
+}
+
+// GetDictTypeResponse 是 DictService.GetDictType 的输出。
+type GetDictTypeResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 目标字典类型。
+	DictType      *DictType `protobuf:"bytes,1,opt,name=dict_type,json=dictType,proto3" json:"dict_type,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetDictTypeResponse) Reset() {
+	*x = GetDictTypeResponse{}
+	mi := &file_dict_v1_dict_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetDictTypeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetDictTypeResponse) ProtoMessage() {}
+
+func (x *GetDictTypeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_dict_v1_dict_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetDictTypeResponse.ProtoReflect.Descriptor instead.
+func (*GetDictTypeResponse) Descriptor() ([]byte, []int) {
+	return file_dict_v1_dict_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *GetDictTypeResponse) GetDictType() *DictType {
+	if x != nil {
+		return x.DictType
+	}
+	return nil
+}
+
+// UpdateDictTypeResponse 是 DictService.UpdateDictType 的输出。
+type UpdateDictTypeResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 更新后的字典类型。
+	DictType      *DictType `protobuf:"bytes,1,opt,name=dict_type,json=dictType,proto3" json:"dict_type,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateDictTypeResponse) Reset() {
+	*x = UpdateDictTypeResponse{}
+	mi := &file_dict_v1_dict_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateDictTypeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateDictTypeResponse) ProtoMessage() {}
+
+func (x *UpdateDictTypeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_dict_v1_dict_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateDictTypeResponse.ProtoReflect.Descriptor instead.
+func (*UpdateDictTypeResponse) Descriptor() ([]byte, []int) {
+	return file_dict_v1_dict_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *UpdateDictTypeResponse) GetDictType() *DictType {
+	if x != nil {
+		return x.DictType
+	}
+	return nil
+}
+
+// DeleteDictTypeResponse 是 DictService.DeleteDictType 的输出：无字段。
+type DeleteDictTypeResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteDictTypeResponse) Reset() {
+	*x = DeleteDictTypeResponse{}
+	mi := &file_dict_v1_dict_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteDictTypeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteDictTypeResponse) ProtoMessage() {}
+
+func (x *DeleteDictTypeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_dict_v1_dict_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteDictTypeResponse.ProtoReflect.Descriptor instead.
+func (*DeleteDictTypeResponse) Descriptor() ([]byte, []int) {
+	return file_dict_v1_dict_proto_rawDescGZIP(), []int{8}
+}
+
+// CreateDictDataResponse 是 DictService.CreateDictData 的输出。
+type CreateDictDataResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 创建后的字典数据。
+	DictData      *DictData `protobuf:"bytes,1,opt,name=dict_data,json=dictData,proto3" json:"dict_data,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateDictDataResponse) Reset() {
+	*x = CreateDictDataResponse{}
+	mi := &file_dict_v1_dict_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateDictDataResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateDictDataResponse) ProtoMessage() {}
+
+func (x *CreateDictDataResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_dict_v1_dict_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateDictDataResponse.ProtoReflect.Descriptor instead.
+func (*CreateDictDataResponse) Descriptor() ([]byte, []int) {
+	return file_dict_v1_dict_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *CreateDictDataResponse) GetDictData() *DictData {
+	if x != nil {
+		return x.DictData
+	}
+	return nil
+}
+
+// GetDictDataResponse 是 DictService.GetDictData 的输出。
+type GetDictDataResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 目标字典数据。
+	DictData      *DictData `protobuf:"bytes,1,opt,name=dict_data,json=dictData,proto3" json:"dict_data,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetDictDataResponse) Reset() {
+	*x = GetDictDataResponse{}
+	mi := &file_dict_v1_dict_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetDictDataResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetDictDataResponse) ProtoMessage() {}
+
+func (x *GetDictDataResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_dict_v1_dict_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetDictDataResponse.ProtoReflect.Descriptor instead.
+func (*GetDictDataResponse) Descriptor() ([]byte, []int) {
+	return file_dict_v1_dict_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *GetDictDataResponse) GetDictData() *DictData {
+	if x != nil {
+		return x.DictData
+	}
+	return nil
+}
+
+// UpdateDictDataResponse 是 DictService.UpdateDictData 的输出。
+type UpdateDictDataResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 更新后的字典数据。
+	DictData      *DictData `protobuf:"bytes,1,opt,name=dict_data,json=dictData,proto3" json:"dict_data,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateDictDataResponse) Reset() {
+	*x = UpdateDictDataResponse{}
+	mi := &file_dict_v1_dict_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateDictDataResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateDictDataResponse) ProtoMessage() {}
+
+func (x *UpdateDictDataResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_dict_v1_dict_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateDictDataResponse.ProtoReflect.Descriptor instead.
+func (*UpdateDictDataResponse) Descriptor() ([]byte, []int) {
+	return file_dict_v1_dict_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *UpdateDictDataResponse) GetDictData() *DictData {
+	if x != nil {
+		return x.DictData
+	}
+	return nil
+}
+
+// DeleteDictDataResponse 是 DictService.DeleteDictData 的输出：无字段。
+type DeleteDictDataResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteDictDataResponse) Reset() {
+	*x = DeleteDictDataResponse{}
+	mi := &file_dict_v1_dict_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteDictDataResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteDictDataResponse) ProtoMessage() {}
+
+func (x *DeleteDictDataResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_dict_v1_dict_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteDictDataResponse.ProtoReflect.Descriptor instead.
+func (*DeleteDictDataResponse) Descriptor() ([]byte, []int) {
+	return file_dict_v1_dict_proto_rawDescGZIP(), []int{12}
 }
 
 // CreateDictTypeRequest 是 DictService.CreateDictType 的输入。
@@ -485,7 +917,7 @@ type CreateDictTypeRequest struct {
 
 func (x *CreateDictTypeRequest) Reset() {
 	*x = CreateDictTypeRequest{}
-	mi := &file_dict_v1_dict_proto_msgTypes[4]
+	mi := &file_dict_v1_dict_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -497,7 +929,7 @@ func (x *CreateDictTypeRequest) String() string {
 func (*CreateDictTypeRequest) ProtoMessage() {}
 
 func (x *CreateDictTypeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_dict_v1_dict_proto_msgTypes[4]
+	mi := &file_dict_v1_dict_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -510,7 +942,7 @@ func (x *CreateDictTypeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateDictTypeRequest.ProtoReflect.Descriptor instead.
 func (*CreateDictTypeRequest) Descriptor() ([]byte, []int) {
-	return file_dict_v1_dict_proto_rawDescGZIP(), []int{4}
+	return file_dict_v1_dict_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *CreateDictTypeRequest) GetDictType() *DictType {
@@ -531,7 +963,7 @@ type GetDictTypeRequest struct {
 
 func (x *GetDictTypeRequest) Reset() {
 	*x = GetDictTypeRequest{}
-	mi := &file_dict_v1_dict_proto_msgTypes[5]
+	mi := &file_dict_v1_dict_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -543,7 +975,7 @@ func (x *GetDictTypeRequest) String() string {
 func (*GetDictTypeRequest) ProtoMessage() {}
 
 func (x *GetDictTypeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_dict_v1_dict_proto_msgTypes[5]
+	mi := &file_dict_v1_dict_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -556,7 +988,7 @@ func (x *GetDictTypeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDictTypeRequest.ProtoReflect.Descriptor instead.
 func (*GetDictTypeRequest) Descriptor() ([]byte, []int) {
-	return file_dict_v1_dict_proto_rawDescGZIP(), []int{5}
+	return file_dict_v1_dict_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *GetDictTypeRequest) GetId() int64 {
@@ -577,7 +1009,7 @@ type ListDictTypesRequest struct {
 
 func (x *ListDictTypesRequest) Reset() {
 	*x = ListDictTypesRequest{}
-	mi := &file_dict_v1_dict_proto_msgTypes[6]
+	mi := &file_dict_v1_dict_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -589,7 +1021,7 @@ func (x *ListDictTypesRequest) String() string {
 func (*ListDictTypesRequest) ProtoMessage() {}
 
 func (x *ListDictTypesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_dict_v1_dict_proto_msgTypes[6]
+	mi := &file_dict_v1_dict_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -602,7 +1034,7 @@ func (x *ListDictTypesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListDictTypesRequest.ProtoReflect.Descriptor instead.
 func (*ListDictTypesRequest) Descriptor() ([]byte, []int) {
-	return file_dict_v1_dict_proto_rawDescGZIP(), []int{6}
+	return file_dict_v1_dict_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *ListDictTypesRequest) GetQuery() *v1.Query {
@@ -624,7 +1056,7 @@ type UpdateDictTypeRequest struct {
 
 func (x *UpdateDictTypeRequest) Reset() {
 	*x = UpdateDictTypeRequest{}
-	mi := &file_dict_v1_dict_proto_msgTypes[7]
+	mi := &file_dict_v1_dict_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -636,7 +1068,7 @@ func (x *UpdateDictTypeRequest) String() string {
 func (*UpdateDictTypeRequest) ProtoMessage() {}
 
 func (x *UpdateDictTypeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_dict_v1_dict_proto_msgTypes[7]
+	mi := &file_dict_v1_dict_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -649,7 +1081,7 @@ func (x *UpdateDictTypeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateDictTypeRequest.ProtoReflect.Descriptor instead.
 func (*UpdateDictTypeRequest) Descriptor() ([]byte, []int) {
-	return file_dict_v1_dict_proto_rawDescGZIP(), []int{7}
+	return file_dict_v1_dict_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *UpdateDictTypeRequest) GetDictType() *DictType {
@@ -670,7 +1102,7 @@ type DeleteDictTypeRequest struct {
 
 func (x *DeleteDictTypeRequest) Reset() {
 	*x = DeleteDictTypeRequest{}
-	mi := &file_dict_v1_dict_proto_msgTypes[8]
+	mi := &file_dict_v1_dict_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -682,7 +1114,7 @@ func (x *DeleteDictTypeRequest) String() string {
 func (*DeleteDictTypeRequest) ProtoMessage() {}
 
 func (x *DeleteDictTypeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_dict_v1_dict_proto_msgTypes[8]
+	mi := &file_dict_v1_dict_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -695,7 +1127,7 @@ func (x *DeleteDictTypeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteDictTypeRequest.ProtoReflect.Descriptor instead.
 func (*DeleteDictTypeRequest) Descriptor() ([]byte, []int) {
-	return file_dict_v1_dict_proto_rawDescGZIP(), []int{8}
+	return file_dict_v1_dict_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *DeleteDictTypeRequest) GetId() int64 {
@@ -717,7 +1149,7 @@ type CreateDictDataRequest struct {
 
 func (x *CreateDictDataRequest) Reset() {
 	*x = CreateDictDataRequest{}
-	mi := &file_dict_v1_dict_proto_msgTypes[9]
+	mi := &file_dict_v1_dict_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -729,7 +1161,7 @@ func (x *CreateDictDataRequest) String() string {
 func (*CreateDictDataRequest) ProtoMessage() {}
 
 func (x *CreateDictDataRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_dict_v1_dict_proto_msgTypes[9]
+	mi := &file_dict_v1_dict_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -742,7 +1174,7 @@ func (x *CreateDictDataRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateDictDataRequest.ProtoReflect.Descriptor instead.
 func (*CreateDictDataRequest) Descriptor() ([]byte, []int) {
-	return file_dict_v1_dict_proto_rawDescGZIP(), []int{9}
+	return file_dict_v1_dict_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *CreateDictDataRequest) GetDictData() *DictData {
@@ -763,7 +1195,7 @@ type GetDictDataRequest struct {
 
 func (x *GetDictDataRequest) Reset() {
 	*x = GetDictDataRequest{}
-	mi := &file_dict_v1_dict_proto_msgTypes[10]
+	mi := &file_dict_v1_dict_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -775,7 +1207,7 @@ func (x *GetDictDataRequest) String() string {
 func (*GetDictDataRequest) ProtoMessage() {}
 
 func (x *GetDictDataRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_dict_v1_dict_proto_msgTypes[10]
+	mi := &file_dict_v1_dict_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -788,7 +1220,7 @@ func (x *GetDictDataRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDictDataRequest.ProtoReflect.Descriptor instead.
 func (*GetDictDataRequest) Descriptor() ([]byte, []int) {
-	return file_dict_v1_dict_proto_rawDescGZIP(), []int{10}
+	return file_dict_v1_dict_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *GetDictDataRequest) GetId() int64 {
@@ -809,7 +1241,7 @@ type ListDictDatasRequest struct {
 
 func (x *ListDictDatasRequest) Reset() {
 	*x = ListDictDatasRequest{}
-	mi := &file_dict_v1_dict_proto_msgTypes[11]
+	mi := &file_dict_v1_dict_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -821,7 +1253,7 @@ func (x *ListDictDatasRequest) String() string {
 func (*ListDictDatasRequest) ProtoMessage() {}
 
 func (x *ListDictDatasRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_dict_v1_dict_proto_msgTypes[11]
+	mi := &file_dict_v1_dict_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -834,7 +1266,7 @@ func (x *ListDictDatasRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListDictDatasRequest.ProtoReflect.Descriptor instead.
 func (*ListDictDatasRequest) Descriptor() ([]byte, []int) {
-	return file_dict_v1_dict_proto_rawDescGZIP(), []int{11}
+	return file_dict_v1_dict_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *ListDictDatasRequest) GetQuery() *v1.Query {
@@ -860,7 +1292,7 @@ type ListDictTypeDatasRequest struct {
 
 func (x *ListDictTypeDatasRequest) Reset() {
 	*x = ListDictTypeDatasRequest{}
-	mi := &file_dict_v1_dict_proto_msgTypes[12]
+	mi := &file_dict_v1_dict_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -872,7 +1304,7 @@ func (x *ListDictTypeDatasRequest) String() string {
 func (*ListDictTypeDatasRequest) ProtoMessage() {}
 
 func (x *ListDictTypeDatasRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_dict_v1_dict_proto_msgTypes[12]
+	mi := &file_dict_v1_dict_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -885,7 +1317,7 @@ func (x *ListDictTypeDatasRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListDictTypeDatasRequest.ProtoReflect.Descriptor instead.
 func (*ListDictTypeDatasRequest) Descriptor() ([]byte, []int) {
-	return file_dict_v1_dict_proto_rawDescGZIP(), []int{12}
+	return file_dict_v1_dict_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *ListDictTypeDatasRequest) GetId() int64 {
@@ -921,7 +1353,7 @@ type UpdateDictDataRequest struct {
 
 func (x *UpdateDictDataRequest) Reset() {
 	*x = UpdateDictDataRequest{}
-	mi := &file_dict_v1_dict_proto_msgTypes[13]
+	mi := &file_dict_v1_dict_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -933,7 +1365,7 @@ func (x *UpdateDictDataRequest) String() string {
 func (*UpdateDictDataRequest) ProtoMessage() {}
 
 func (x *UpdateDictDataRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_dict_v1_dict_proto_msgTypes[13]
+	mi := &file_dict_v1_dict_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -946,7 +1378,7 @@ func (x *UpdateDictDataRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateDictDataRequest.ProtoReflect.Descriptor instead.
 func (*UpdateDictDataRequest) Descriptor() ([]byte, []int) {
-	return file_dict_v1_dict_proto_rawDescGZIP(), []int{13}
+	return file_dict_v1_dict_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *UpdateDictDataRequest) GetDictData() *DictData {
@@ -967,7 +1399,7 @@ type DeleteDictDataRequest struct {
 
 func (x *DeleteDictDataRequest) Reset() {
 	*x = DeleteDictDataRequest{}
-	mi := &file_dict_v1_dict_proto_msgTypes[14]
+	mi := &file_dict_v1_dict_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -979,7 +1411,7 @@ func (x *DeleteDictDataRequest) String() string {
 func (*DeleteDictDataRequest) ProtoMessage() {}
 
 func (x *DeleteDictDataRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_dict_v1_dict_proto_msgTypes[14]
+	mi := &file_dict_v1_dict_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -992,7 +1424,7 @@ func (x *DeleteDictDataRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteDictDataRequest.ProtoReflect.Descriptor instead.
 func (*DeleteDictDataRequest) Descriptor() ([]byte, []int) {
-	return file_dict_v1_dict_proto_rawDescGZIP(), []int{14}
+	return file_dict_v1_dict_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *DeleteDictDataRequest) GetId() int64 {
@@ -1006,7 +1438,7 @@ var File_dict_v1_dict_proto protoreflect.FileDescriptor
 
 const file_dict_v1_dict_proto_rawDesc = "" +
 	"\n" +
-	"\x12dict/v1/dict.proto\x12\adict.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x14query/v1/query.proto\"\x81\x03\n" +
+	"\x12dict/v1/dict.proto\x12\adict.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x14query/v1/query.proto\"\x81\x03\n" +
 	"\bDictType\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1b\n" +
 	"\x06status\x18\x02 \x01(\x05H\x00R\x06status\x88\x01\x01\x12\x12\n" +
@@ -1025,8 +1457,8 @@ const file_dict_v1_dict_proto_rawDesc = "" +
 	"deleted_at\x18\n" +
 	" \x01(\v2\x1a.google.protobuf.TimestampR\tdeletedAtB\t\n" +
 	"\a_statusB\t\n" +
-	"\a_remark\"\xab\x01\n" +
-	"\vDictTypeSet\x12'\n" +
+	"\a_remark\"\xb5\x01\n" +
+	"\x15ListDictTypesResponse\x12'\n" +
 	"\x05items\x18\x01 \x03(\v2\x11.dict.v1.DictTypeR\x05items\x12\x19\n" +
 	"\x05total\x18\x02 \x01(\x03H\x00R\x05total\x88\x01\x01\x12\x19\n" +
 	"\bhas_more\x18\x03 \x01(\bR\ahasMore\x12\x1f\n" +
@@ -1058,15 +1490,37 @@ const file_dict_v1_dict_proto_rawDesc = "" +
 	"\n" +
 	"deleted_at\x18\r \x01(\v2\x1a.google.protobuf.TimestampR\tdeletedAtB\t\n" +
 	"\a_statusB\t\n" +
-	"\a_remark\"\xab\x01\n" +
-	"\vDictDataSet\x12'\n" +
+	"\a_remark\"\xb5\x01\n" +
+	"\x15ListDictDatasResponse\x12'\n" +
 	"\x05items\x18\x01 \x03(\v2\x11.dict.v1.DictDataR\x05items\x12\x19\n" +
 	"\x05total\x18\x02 \x01(\x03H\x00R\x05total\x88\x01\x01\x12\x19\n" +
 	"\bhas_more\x18\x03 \x01(\bR\ahasMore\x12\x1f\n" +
 	"\vnext_cursor\x18\x04 \x01(\tR\n" +
 	"nextCursor\x12\x12\n" +
 	"\x04page\x18\x05 \x01(\x05R\x04pageB\b\n" +
-	"\x06_total\"L\n" +
+	"\x06_total\"\xb9\x01\n" +
+	"\x19ListDictTypeDatasResponse\x12'\n" +
+	"\x05items\x18\x01 \x03(\v2\x11.dict.v1.DictDataR\x05items\x12\x19\n" +
+	"\x05total\x18\x02 \x01(\x03H\x00R\x05total\x88\x01\x01\x12\x19\n" +
+	"\bhas_more\x18\x03 \x01(\bR\ahasMore\x12\x1f\n" +
+	"\vnext_cursor\x18\x04 \x01(\tR\n" +
+	"nextCursor\x12\x12\n" +
+	"\x04page\x18\x05 \x01(\x05R\x04pageB\b\n" +
+	"\x06_total\"H\n" +
+	"\x16CreateDictTypeResponse\x12.\n" +
+	"\tdict_type\x18\x01 \x01(\v2\x11.dict.v1.DictTypeR\bdictType\"E\n" +
+	"\x13GetDictTypeResponse\x12.\n" +
+	"\tdict_type\x18\x01 \x01(\v2\x11.dict.v1.DictTypeR\bdictType\"H\n" +
+	"\x16UpdateDictTypeResponse\x12.\n" +
+	"\tdict_type\x18\x01 \x01(\v2\x11.dict.v1.DictTypeR\bdictType\"\x18\n" +
+	"\x16DeleteDictTypeResponse\"H\n" +
+	"\x16CreateDictDataResponse\x12.\n" +
+	"\tdict_data\x18\x01 \x01(\v2\x11.dict.v1.DictDataR\bdictData\"E\n" +
+	"\x13GetDictDataResponse\x12.\n" +
+	"\tdict_data\x18\x01 \x01(\v2\x11.dict.v1.DictDataR\bdictData\"H\n" +
+	"\x16UpdateDictDataResponse\x12.\n" +
+	"\tdict_data\x18\x01 \x01(\v2\x11.dict.v1.DictDataR\bdictData\"\x18\n" +
+	"\x16DeleteDictDataResponse\"L\n" +
 	"\x15CreateDictTypeRequest\x123\n" +
 	"\tdict_type\x18\x01 \x01(\v2\x11.dict.v1.DictTypeB\x03\xe0A\x02R\bdictType\")\n" +
 	"\x12GetDictTypeRequest\x12\x13\n" +
@@ -1090,19 +1544,20 @@ const file_dict_v1_dict_proto_rawDesc = "" +
 	"\x15UpdateDictDataRequest\x123\n" +
 	"\tdict_data\x18\x01 \x01(\v2\x11.dict.v1.DictDataB\x03\xe0A\x02R\bdictData\",\n" +
 	"\x15DeleteDictDataRequest\x12\x13\n" +
-	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id2\xfe\b\n" +
-	"\vDictService\x12e\n" +
-	"\x0eCreateDictType\x12\x1e.dict.v1.CreateDictTypeRequest\x1a\x11.dict.v1.DictType\" \x82\xd3\xe4\x93\x02\x1a:\x01*\"\x15/v1/dict-types/create\x12Z\n" +
-	"\vGetDictType\x12\x1b.dict.v1.GetDictTypeRequest\x1a\x11.dict.v1.DictType\"\x1b\x82\xd3\xe4\x93\x02\x15\x12\x13/v1/dict-types/{id}\x12h\n" +
-	"\rListDictTypes\x12\x1d.dict.v1.ListDictTypesRequest\x1a\x14.dict.v1.DictTypeSet\"\"\x82\xd3\xe4\x93\x02\x1c:\x05query\"\x13/v1/dict-types/list\x12m\n" +
-	"\x0eUpdateDictType\x12\x1e.dict.v1.UpdateDictTypeRequest\x1a\x11.dict.v1.DictType\"(\x82\xd3\xe4\x93\x02\":\tdict_type\x1a\x15/v1/dict-types/update\x12e\n" +
-	"\x0eDeleteDictType\x12\x1e.dict.v1.DeleteDictTypeRequest\x1a\x16.google.protobuf.Empty\"\x1b\x82\xd3\xe4\x93\x02\x15*\x13/v1/dict-types/{id}\x12d\n" +
-	"\x0eCreateDictData\x12\x1e.dict.v1.CreateDictDataRequest\x1a\x11.dict.v1.DictData\"\x1f\x82\xd3\xe4\x93\x02\x19:\x01*\"\x14/v1/dict-data/create\x12Y\n" +
-	"\vGetDictData\x12\x1b.dict.v1.GetDictDataRequest\x1a\x11.dict.v1.DictData\"\x1a\x82\xd3\xe4\x93\x02\x14\x12\x12/v1/dict-data/{id}\x12g\n" +
-	"\rListDictDatas\x12\x1d.dict.v1.ListDictDatasRequest\x1a\x14.dict.v1.DictDataSet\"!\x82\xd3\xe4\x93\x02\x1b:\x05query\"\x12/v1/dict-data/list\x12n\n" +
-	"\x11ListDictTypeDatas\x12!.dict.v1.ListDictTypeDatasRequest\x1a\x14.dict.v1.DictDataSet\" \x82\xd3\xe4\x93\x02\x1a\x12\x18/v1/dict-types/{id}/data\x12l\n" +
-	"\x0eUpdateDictData\x12\x1e.dict.v1.UpdateDictDataRequest\x1a\x11.dict.v1.DictData\"'\x82\xd3\xe4\x93\x02!:\tdict_data\x1a\x14/v1/dict-data/update\x12d\n" +
-	"\x0eDeleteDictData\x12\x1e.dict.v1.DeleteDictDataRequest\x1a\x16.google.protobuf.Empty\"\x1a\x82\xd3\xe4\x93\x02\x14*\x12/v1/dict-data/{id}B=\n" +
+	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id2\x80\n" +
+	"\n" +
+	"\vDictService\x12s\n" +
+	"\x0eCreateDictType\x12\x1e.dict.v1.CreateDictTypeRequest\x1a\x1f.dict.v1.CreateDictTypeResponse\" \x82\xd3\xe4\x93\x02\x1a:\x01*\"\x15/v1/dict-types/create\x12e\n" +
+	"\vGetDictType\x12\x1b.dict.v1.GetDictTypeRequest\x1a\x1c.dict.v1.GetDictTypeResponse\"\x1b\x82\xd3\xe4\x93\x02\x15\x12\x13/v1/dict-types/{id}\x12r\n" +
+	"\rListDictTypes\x12\x1d.dict.v1.ListDictTypesRequest\x1a\x1e.dict.v1.ListDictTypesResponse\"\"\x82\xd3\xe4\x93\x02\x1c:\x05query\"\x13/v1/dict-types/list\x12{\n" +
+	"\x0eUpdateDictType\x12\x1e.dict.v1.UpdateDictTypeRequest\x1a\x1f.dict.v1.UpdateDictTypeResponse\"(\x82\xd3\xe4\x93\x02\":\tdict_type\x1a\x15/v1/dict-types/update\x12n\n" +
+	"\x0eDeleteDictType\x12\x1e.dict.v1.DeleteDictTypeRequest\x1a\x1f.dict.v1.DeleteDictTypeResponse\"\x1b\x82\xd3\xe4\x93\x02\x15*\x13/v1/dict-types/{id}\x12r\n" +
+	"\x0eCreateDictData\x12\x1e.dict.v1.CreateDictDataRequest\x1a\x1f.dict.v1.CreateDictDataResponse\"\x1f\x82\xd3\xe4\x93\x02\x19:\x01*\"\x14/v1/dict-data/create\x12d\n" +
+	"\vGetDictData\x12\x1b.dict.v1.GetDictDataRequest\x1a\x1c.dict.v1.GetDictDataResponse\"\x1a\x82\xd3\xe4\x93\x02\x14\x12\x12/v1/dict-data/{id}\x12q\n" +
+	"\rListDictDatas\x12\x1d.dict.v1.ListDictDatasRequest\x1a\x1e.dict.v1.ListDictDatasResponse\"!\x82\xd3\xe4\x93\x02\x1b:\x05query\"\x12/v1/dict-data/list\x12|\n" +
+	"\x11ListDictTypeDatas\x12!.dict.v1.ListDictTypeDatasRequest\x1a\".dict.v1.ListDictTypeDatasResponse\" \x82\xd3\xe4\x93\x02\x1a\x12\x18/v1/dict-types/{id}/data\x12z\n" +
+	"\x0eUpdateDictData\x12\x1e.dict.v1.UpdateDictDataRequest\x1a\x1f.dict.v1.UpdateDictDataResponse\"'\x82\xd3\xe4\x93\x02!:\tdict_data\x1a\x14/v1/dict-data/update\x12m\n" +
+	"\x0eDeleteDictData\x12\x1e.dict.v1.DeleteDictDataRequest\x1a\x1f.dict.v1.DeleteDictDataResponse\"\x1a\x82\xd3\xe4\x93\x02\x14*\x12/v1/dict-data/{id}B=\n" +
 	"\x18io.grpc.examples.dict.v1B\tDictProtoP\x01Z\x14grape/api/dict/v1;v1b\x06proto3"
 
 var (
@@ -1117,69 +1572,84 @@ func file_dict_v1_dict_proto_rawDescGZIP() []byte {
 	return file_dict_v1_dict_proto_rawDescData
 }
 
-var file_dict_v1_dict_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
+var file_dict_v1_dict_proto_msgTypes = make([]protoimpl.MessageInfo, 24)
 var file_dict_v1_dict_proto_goTypes = []any{
-	(*DictType)(nil),                 // 0: dict.v1.DictType
-	(*DictTypeSet)(nil),              // 1: dict.v1.DictTypeSet
-	(*DictData)(nil),                 // 2: dict.v1.DictData
-	(*DictDataSet)(nil),              // 3: dict.v1.DictDataSet
-	(*CreateDictTypeRequest)(nil),    // 4: dict.v1.CreateDictTypeRequest
-	(*GetDictTypeRequest)(nil),       // 5: dict.v1.GetDictTypeRequest
-	(*ListDictTypesRequest)(nil),     // 6: dict.v1.ListDictTypesRequest
-	(*UpdateDictTypeRequest)(nil),    // 7: dict.v1.UpdateDictTypeRequest
-	(*DeleteDictTypeRequest)(nil),    // 8: dict.v1.DeleteDictTypeRequest
-	(*CreateDictDataRequest)(nil),    // 9: dict.v1.CreateDictDataRequest
-	(*GetDictDataRequest)(nil),       // 10: dict.v1.GetDictDataRequest
-	(*ListDictDatasRequest)(nil),     // 11: dict.v1.ListDictDatasRequest
-	(*ListDictTypeDatasRequest)(nil), // 12: dict.v1.ListDictTypeDatasRequest
-	(*UpdateDictDataRequest)(nil),    // 13: dict.v1.UpdateDictDataRequest
-	(*DeleteDictDataRequest)(nil),    // 14: dict.v1.DeleteDictDataRequest
-	(*timestamppb.Timestamp)(nil),    // 15: google.protobuf.Timestamp
-	(*v1.Query)(nil),                 // 16: query.v1.Query
-	(*emptypb.Empty)(nil),            // 17: google.protobuf.Empty
+	(*DictType)(nil),                  // 0: dict.v1.DictType
+	(*ListDictTypesResponse)(nil),     // 1: dict.v1.ListDictTypesResponse
+	(*DictData)(nil),                  // 2: dict.v1.DictData
+	(*ListDictDatasResponse)(nil),     // 3: dict.v1.ListDictDatasResponse
+	(*ListDictTypeDatasResponse)(nil), // 4: dict.v1.ListDictTypeDatasResponse
+	(*CreateDictTypeResponse)(nil),    // 5: dict.v1.CreateDictTypeResponse
+	(*GetDictTypeResponse)(nil),       // 6: dict.v1.GetDictTypeResponse
+	(*UpdateDictTypeResponse)(nil),    // 7: dict.v1.UpdateDictTypeResponse
+	(*DeleteDictTypeResponse)(nil),    // 8: dict.v1.DeleteDictTypeResponse
+	(*CreateDictDataResponse)(nil),    // 9: dict.v1.CreateDictDataResponse
+	(*GetDictDataResponse)(nil),       // 10: dict.v1.GetDictDataResponse
+	(*UpdateDictDataResponse)(nil),    // 11: dict.v1.UpdateDictDataResponse
+	(*DeleteDictDataResponse)(nil),    // 12: dict.v1.DeleteDictDataResponse
+	(*CreateDictTypeRequest)(nil),     // 13: dict.v1.CreateDictTypeRequest
+	(*GetDictTypeRequest)(nil),        // 14: dict.v1.GetDictTypeRequest
+	(*ListDictTypesRequest)(nil),      // 15: dict.v1.ListDictTypesRequest
+	(*UpdateDictTypeRequest)(nil),     // 16: dict.v1.UpdateDictTypeRequest
+	(*DeleteDictTypeRequest)(nil),     // 17: dict.v1.DeleteDictTypeRequest
+	(*CreateDictDataRequest)(nil),     // 18: dict.v1.CreateDictDataRequest
+	(*GetDictDataRequest)(nil),        // 19: dict.v1.GetDictDataRequest
+	(*ListDictDatasRequest)(nil),      // 20: dict.v1.ListDictDatasRequest
+	(*ListDictTypeDatasRequest)(nil),  // 21: dict.v1.ListDictTypeDatasRequest
+	(*UpdateDictDataRequest)(nil),     // 22: dict.v1.UpdateDictDataRequest
+	(*DeleteDictDataRequest)(nil),     // 23: dict.v1.DeleteDictDataRequest
+	(*timestamppb.Timestamp)(nil),     // 24: google.protobuf.Timestamp
+	(*v1.Query)(nil),                  // 25: query.v1.Query
 }
 var file_dict_v1_dict_proto_depIdxs = []int32{
-	15, // 0: dict.v1.DictType.created_at:type_name -> google.protobuf.Timestamp
-	15, // 1: dict.v1.DictType.updated_at:type_name -> google.protobuf.Timestamp
-	15, // 2: dict.v1.DictType.deleted_at:type_name -> google.protobuf.Timestamp
-	0,  // 3: dict.v1.DictTypeSet.items:type_name -> dict.v1.DictType
-	15, // 4: dict.v1.DictData.created_at:type_name -> google.protobuf.Timestamp
-	15, // 5: dict.v1.DictData.updated_at:type_name -> google.protobuf.Timestamp
-	15, // 6: dict.v1.DictData.deleted_at:type_name -> google.protobuf.Timestamp
-	2,  // 7: dict.v1.DictDataSet.items:type_name -> dict.v1.DictData
-	0,  // 8: dict.v1.CreateDictTypeRequest.dict_type:type_name -> dict.v1.DictType
-	16, // 9: dict.v1.ListDictTypesRequest.query:type_name -> query.v1.Query
-	0,  // 10: dict.v1.UpdateDictTypeRequest.dict_type:type_name -> dict.v1.DictType
-	2,  // 11: dict.v1.CreateDictDataRequest.dict_data:type_name -> dict.v1.DictData
-	16, // 12: dict.v1.ListDictDatasRequest.query:type_name -> query.v1.Query
-	2,  // 13: dict.v1.UpdateDictDataRequest.dict_data:type_name -> dict.v1.DictData
-	4,  // 14: dict.v1.DictService.CreateDictType:input_type -> dict.v1.CreateDictTypeRequest
-	5,  // 15: dict.v1.DictService.GetDictType:input_type -> dict.v1.GetDictTypeRequest
-	6,  // 16: dict.v1.DictService.ListDictTypes:input_type -> dict.v1.ListDictTypesRequest
-	7,  // 17: dict.v1.DictService.UpdateDictType:input_type -> dict.v1.UpdateDictTypeRequest
-	8,  // 18: dict.v1.DictService.DeleteDictType:input_type -> dict.v1.DeleteDictTypeRequest
-	9,  // 19: dict.v1.DictService.CreateDictData:input_type -> dict.v1.CreateDictDataRequest
-	10, // 20: dict.v1.DictService.GetDictData:input_type -> dict.v1.GetDictDataRequest
-	11, // 21: dict.v1.DictService.ListDictDatas:input_type -> dict.v1.ListDictDatasRequest
-	12, // 22: dict.v1.DictService.ListDictTypeDatas:input_type -> dict.v1.ListDictTypeDatasRequest
-	13, // 23: dict.v1.DictService.UpdateDictData:input_type -> dict.v1.UpdateDictDataRequest
-	14, // 24: dict.v1.DictService.DeleteDictData:input_type -> dict.v1.DeleteDictDataRequest
-	0,  // 25: dict.v1.DictService.CreateDictType:output_type -> dict.v1.DictType
-	0,  // 26: dict.v1.DictService.GetDictType:output_type -> dict.v1.DictType
-	1,  // 27: dict.v1.DictService.ListDictTypes:output_type -> dict.v1.DictTypeSet
-	0,  // 28: dict.v1.DictService.UpdateDictType:output_type -> dict.v1.DictType
-	17, // 29: dict.v1.DictService.DeleteDictType:output_type -> google.protobuf.Empty
-	2,  // 30: dict.v1.DictService.CreateDictData:output_type -> dict.v1.DictData
-	2,  // 31: dict.v1.DictService.GetDictData:output_type -> dict.v1.DictData
-	3,  // 32: dict.v1.DictService.ListDictDatas:output_type -> dict.v1.DictDataSet
-	3,  // 33: dict.v1.DictService.ListDictTypeDatas:output_type -> dict.v1.DictDataSet
-	2,  // 34: dict.v1.DictService.UpdateDictData:output_type -> dict.v1.DictData
-	17, // 35: dict.v1.DictService.DeleteDictData:output_type -> google.protobuf.Empty
-	25, // [25:36] is the sub-list for method output_type
-	14, // [14:25] is the sub-list for method input_type
-	14, // [14:14] is the sub-list for extension type_name
-	14, // [14:14] is the sub-list for extension extendee
-	0,  // [0:14] is the sub-list for field type_name
+	24, // 0: dict.v1.DictType.created_at:type_name -> google.protobuf.Timestamp
+	24, // 1: dict.v1.DictType.updated_at:type_name -> google.protobuf.Timestamp
+	24, // 2: dict.v1.DictType.deleted_at:type_name -> google.protobuf.Timestamp
+	0,  // 3: dict.v1.ListDictTypesResponse.items:type_name -> dict.v1.DictType
+	24, // 4: dict.v1.DictData.created_at:type_name -> google.protobuf.Timestamp
+	24, // 5: dict.v1.DictData.updated_at:type_name -> google.protobuf.Timestamp
+	24, // 6: dict.v1.DictData.deleted_at:type_name -> google.protobuf.Timestamp
+	2,  // 7: dict.v1.ListDictDatasResponse.items:type_name -> dict.v1.DictData
+	2,  // 8: dict.v1.ListDictTypeDatasResponse.items:type_name -> dict.v1.DictData
+	0,  // 9: dict.v1.CreateDictTypeResponse.dict_type:type_name -> dict.v1.DictType
+	0,  // 10: dict.v1.GetDictTypeResponse.dict_type:type_name -> dict.v1.DictType
+	0,  // 11: dict.v1.UpdateDictTypeResponse.dict_type:type_name -> dict.v1.DictType
+	2,  // 12: dict.v1.CreateDictDataResponse.dict_data:type_name -> dict.v1.DictData
+	2,  // 13: dict.v1.GetDictDataResponse.dict_data:type_name -> dict.v1.DictData
+	2,  // 14: dict.v1.UpdateDictDataResponse.dict_data:type_name -> dict.v1.DictData
+	0,  // 15: dict.v1.CreateDictTypeRequest.dict_type:type_name -> dict.v1.DictType
+	25, // 16: dict.v1.ListDictTypesRequest.query:type_name -> query.v1.Query
+	0,  // 17: dict.v1.UpdateDictTypeRequest.dict_type:type_name -> dict.v1.DictType
+	2,  // 18: dict.v1.CreateDictDataRequest.dict_data:type_name -> dict.v1.DictData
+	25, // 19: dict.v1.ListDictDatasRequest.query:type_name -> query.v1.Query
+	2,  // 20: dict.v1.UpdateDictDataRequest.dict_data:type_name -> dict.v1.DictData
+	13, // 21: dict.v1.DictService.CreateDictType:input_type -> dict.v1.CreateDictTypeRequest
+	14, // 22: dict.v1.DictService.GetDictType:input_type -> dict.v1.GetDictTypeRequest
+	15, // 23: dict.v1.DictService.ListDictTypes:input_type -> dict.v1.ListDictTypesRequest
+	16, // 24: dict.v1.DictService.UpdateDictType:input_type -> dict.v1.UpdateDictTypeRequest
+	17, // 25: dict.v1.DictService.DeleteDictType:input_type -> dict.v1.DeleteDictTypeRequest
+	18, // 26: dict.v1.DictService.CreateDictData:input_type -> dict.v1.CreateDictDataRequest
+	19, // 27: dict.v1.DictService.GetDictData:input_type -> dict.v1.GetDictDataRequest
+	20, // 28: dict.v1.DictService.ListDictDatas:input_type -> dict.v1.ListDictDatasRequest
+	21, // 29: dict.v1.DictService.ListDictTypeDatas:input_type -> dict.v1.ListDictTypeDatasRequest
+	22, // 30: dict.v1.DictService.UpdateDictData:input_type -> dict.v1.UpdateDictDataRequest
+	23, // 31: dict.v1.DictService.DeleteDictData:input_type -> dict.v1.DeleteDictDataRequest
+	5,  // 32: dict.v1.DictService.CreateDictType:output_type -> dict.v1.CreateDictTypeResponse
+	6,  // 33: dict.v1.DictService.GetDictType:output_type -> dict.v1.GetDictTypeResponse
+	1,  // 34: dict.v1.DictService.ListDictTypes:output_type -> dict.v1.ListDictTypesResponse
+	7,  // 35: dict.v1.DictService.UpdateDictType:output_type -> dict.v1.UpdateDictTypeResponse
+	8,  // 36: dict.v1.DictService.DeleteDictType:output_type -> dict.v1.DeleteDictTypeResponse
+	9,  // 37: dict.v1.DictService.CreateDictData:output_type -> dict.v1.CreateDictDataResponse
+	10, // 38: dict.v1.DictService.GetDictData:output_type -> dict.v1.GetDictDataResponse
+	3,  // 39: dict.v1.DictService.ListDictDatas:output_type -> dict.v1.ListDictDatasResponse
+	4,  // 40: dict.v1.DictService.ListDictTypeDatas:output_type -> dict.v1.ListDictTypeDatasResponse
+	11, // 41: dict.v1.DictService.UpdateDictData:output_type -> dict.v1.UpdateDictDataResponse
+	12, // 42: dict.v1.DictService.DeleteDictData:output_type -> dict.v1.DeleteDictDataResponse
+	32, // [32:43] is the sub-list for method output_type
+	21, // [21:32] is the sub-list for method input_type
+	21, // [21:21] is the sub-list for extension type_name
+	21, // [21:21] is the sub-list for extension extendee
+	0,  // [0:21] is the sub-list for field type_name
 }
 
 func init() { file_dict_v1_dict_proto_init() }
@@ -1191,13 +1661,14 @@ func file_dict_v1_dict_proto_init() {
 	file_dict_v1_dict_proto_msgTypes[1].OneofWrappers = []any{}
 	file_dict_v1_dict_proto_msgTypes[2].OneofWrappers = []any{}
 	file_dict_v1_dict_proto_msgTypes[3].OneofWrappers = []any{}
+	file_dict_v1_dict_proto_msgTypes[4].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_dict_v1_dict_proto_rawDesc), len(file_dict_v1_dict_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   15,
+			NumMessages:   24,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

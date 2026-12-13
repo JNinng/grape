@@ -10,7 +10,6 @@ import (
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
-	emptypb "google.golang.org/protobuf/types/known/emptypb"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
@@ -253,28 +252,28 @@ func (x *Model) GetMaxOutputTokens() int32 {
 	return 0
 }
 
-// ModelSet 是 ListModels 的固定集合（不分页）。
-type ModelSet struct {
+// ListModelsResponse 是 ListModels 的固定集合（不分页）。
+type ListModelsResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Items         []*Model               `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *ModelSet) Reset() {
-	*x = ModelSet{}
+func (x *ListModelsResponse) Reset() {
+	*x = ListModelsResponse{}
 	mi := &file_model_v1_model_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ModelSet) String() string {
+func (x *ListModelsResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ModelSet) ProtoMessage() {}
+func (*ListModelsResponse) ProtoMessage() {}
 
-func (x *ModelSet) ProtoReflect() protoreflect.Message {
+func (x *ListModelsResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_model_v1_model_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -286,16 +285,320 @@ func (x *ModelSet) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ModelSet.ProtoReflect.Descriptor instead.
-func (*ModelSet) Descriptor() ([]byte, []int) {
+// Deprecated: Use ListModelsResponse.ProtoReflect.Descriptor instead.
+func (*ListModelsResponse) Descriptor() ([]byte, []int) {
 	return file_model_v1_model_proto_rawDescGZIP(), []int{1}
 }
 
-func (x *ModelSet) GetItems() []*Model {
+func (x *ListModelsResponse) GetItems() []*Model {
 	if x != nil {
 		return x.Items
 	}
 	return nil
+}
+
+// CreateModelResponse 是 ModelService.CreateModel 的输出。
+type CreateModelResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 创建后的租户模型行。
+	Model         *Model `protobuf:"bytes,1,opt,name=model,proto3" json:"model,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateModelResponse) Reset() {
+	*x = CreateModelResponse{}
+	mi := &file_model_v1_model_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateModelResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateModelResponse) ProtoMessage() {}
+
+func (x *CreateModelResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_model_v1_model_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateModelResponse.ProtoReflect.Descriptor instead.
+func (*CreateModelResponse) Descriptor() ([]byte, []int) {
+	return file_model_v1_model_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *CreateModelResponse) GetModel() *Model {
+	if x != nil {
+		return x.Model
+	}
+	return nil
+}
+
+// GetModelResponse 是 ModelService.GetModel 的输出。
+type GetModelResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 目标模型行。
+	Model         *Model `protobuf:"bytes,1,opt,name=model,proto3" json:"model,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetModelResponse) Reset() {
+	*x = GetModelResponse{}
+	mi := &file_model_v1_model_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetModelResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetModelResponse) ProtoMessage() {}
+
+func (x *GetModelResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_model_v1_model_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetModelResponse.ProtoReflect.Descriptor instead.
+func (*GetModelResponse) Descriptor() ([]byte, []int) {
+	return file_model_v1_model_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *GetModelResponse) GetModel() *Model {
+	if x != nil {
+		return x.Model
+	}
+	return nil
+}
+
+// UpdateModelResponse 是 ModelService.UpdateModel 的输出。
+type UpdateModelResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 更新后的租户模型行。
+	Model         *Model `protobuf:"bytes,1,opt,name=model,proto3" json:"model,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateModelResponse) Reset() {
+	*x = UpdateModelResponse{}
+	mi := &file_model_v1_model_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateModelResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateModelResponse) ProtoMessage() {}
+
+func (x *UpdateModelResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_model_v1_model_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateModelResponse.ProtoReflect.Descriptor instead.
+func (*UpdateModelResponse) Descriptor() ([]byte, []int) {
+	return file_model_v1_model_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *UpdateModelResponse) GetModel() *Model {
+	if x != nil {
+		return x.Model
+	}
+	return nil
+}
+
+// DeleteModelResponse 是 ModelService.DeleteModel 的输出：无字段。
+type DeleteModelResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteModelResponse) Reset() {
+	*x = DeleteModelResponse{}
+	mi := &file_model_v1_model_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteModelResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteModelResponse) ProtoMessage() {}
+
+func (x *DeleteModelResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_model_v1_model_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteModelResponse.ProtoReflect.Descriptor instead.
+func (*DeleteModelResponse) Descriptor() ([]byte, []int) {
+	return file_model_v1_model_proto_rawDescGZIP(), []int{5}
+}
+
+// CreateModelSuperResponse 是 ModelService.CreateModelSuper 的输出。
+type CreateModelSuperResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 创建后的平台模型行。
+	Model         *Model `protobuf:"bytes,1,opt,name=model,proto3" json:"model,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateModelSuperResponse) Reset() {
+	*x = CreateModelSuperResponse{}
+	mi := &file_model_v1_model_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateModelSuperResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateModelSuperResponse) ProtoMessage() {}
+
+func (x *CreateModelSuperResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_model_v1_model_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateModelSuperResponse.ProtoReflect.Descriptor instead.
+func (*CreateModelSuperResponse) Descriptor() ([]byte, []int) {
+	return file_model_v1_model_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *CreateModelSuperResponse) GetModel() *Model {
+	if x != nil {
+		return x.Model
+	}
+	return nil
+}
+
+// UpdateModelSuperResponse 是 ModelService.UpdateModelSuper 的输出。
+type UpdateModelSuperResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 更新后的平台模型行。
+	Model         *Model `protobuf:"bytes,1,opt,name=model,proto3" json:"model,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateModelSuperResponse) Reset() {
+	*x = UpdateModelSuperResponse{}
+	mi := &file_model_v1_model_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateModelSuperResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateModelSuperResponse) ProtoMessage() {}
+
+func (x *UpdateModelSuperResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_model_v1_model_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateModelSuperResponse.ProtoReflect.Descriptor instead.
+func (*UpdateModelSuperResponse) Descriptor() ([]byte, []int) {
+	return file_model_v1_model_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *UpdateModelSuperResponse) GetModel() *Model {
+	if x != nil {
+		return x.Model
+	}
+	return nil
+}
+
+// DeleteModelSuperResponse 是 ModelService.DeleteModelSuper 的输出：无字段。
+type DeleteModelSuperResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteModelSuperResponse) Reset() {
+	*x = DeleteModelSuperResponse{}
+	mi := &file_model_v1_model_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteModelSuperResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteModelSuperResponse) ProtoMessage() {}
+
+func (x *DeleteModelSuperResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_model_v1_model_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteModelSuperResponse.ProtoReflect.Descriptor instead.
+func (*DeleteModelSuperResponse) Descriptor() ([]byte, []int) {
+	return file_model_v1_model_proto_rawDescGZIP(), []int{8}
 }
 
 // CreateModelRequest 是 ModelService.CreateModel 的输入。
@@ -311,7 +614,7 @@ type CreateModelRequest struct {
 
 func (x *CreateModelRequest) Reset() {
 	*x = CreateModelRequest{}
-	mi := &file_model_v1_model_proto_msgTypes[2]
+	mi := &file_model_v1_model_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -323,7 +626,7 @@ func (x *CreateModelRequest) String() string {
 func (*CreateModelRequest) ProtoMessage() {}
 
 func (x *CreateModelRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_model_v1_model_proto_msgTypes[2]
+	mi := &file_model_v1_model_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -336,7 +639,7 @@ func (x *CreateModelRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateModelRequest.ProtoReflect.Descriptor instead.
 func (*CreateModelRequest) Descriptor() ([]byte, []int) {
-	return file_model_v1_model_proto_rawDescGZIP(), []int{2}
+	return file_model_v1_model_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *CreateModelRequest) GetModel() *Model {
@@ -363,7 +666,7 @@ type GetModelRequest struct {
 
 func (x *GetModelRequest) Reset() {
 	*x = GetModelRequest{}
-	mi := &file_model_v1_model_proto_msgTypes[3]
+	mi := &file_model_v1_model_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -375,7 +678,7 @@ func (x *GetModelRequest) String() string {
 func (*GetModelRequest) ProtoMessage() {}
 
 func (x *GetModelRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_model_v1_model_proto_msgTypes[3]
+	mi := &file_model_v1_model_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -388,7 +691,7 @@ func (x *GetModelRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetModelRequest.ProtoReflect.Descriptor instead.
 func (*GetModelRequest) Descriptor() ([]byte, []int) {
-	return file_model_v1_model_proto_rawDescGZIP(), []int{3}
+	return file_model_v1_model_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *GetModelRequest) GetId() int64 {
@@ -409,7 +712,7 @@ type ListModelsRequest struct {
 
 func (x *ListModelsRequest) Reset() {
 	*x = ListModelsRequest{}
-	mi := &file_model_v1_model_proto_msgTypes[4]
+	mi := &file_model_v1_model_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -421,7 +724,7 @@ func (x *ListModelsRequest) String() string {
 func (*ListModelsRequest) ProtoMessage() {}
 
 func (x *ListModelsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_model_v1_model_proto_msgTypes[4]
+	mi := &file_model_v1_model_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -434,7 +737,7 @@ func (x *ListModelsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListModelsRequest.ProtoReflect.Descriptor instead.
 func (*ListModelsRequest) Descriptor() ([]byte, []int) {
-	return file_model_v1_model_proto_rawDescGZIP(), []int{4}
+	return file_model_v1_model_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *ListModelsRequest) GetKind() string {
@@ -478,7 +781,7 @@ type ModelUpdateSpec struct {
 
 func (x *ModelUpdateSpec) Reset() {
 	*x = ModelUpdateSpec{}
-	mi := &file_model_v1_model_proto_msgTypes[5]
+	mi := &file_model_v1_model_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -490,7 +793,7 @@ func (x *ModelUpdateSpec) String() string {
 func (*ModelUpdateSpec) ProtoMessage() {}
 
 func (x *ModelUpdateSpec) ProtoReflect() protoreflect.Message {
-	mi := &file_model_v1_model_proto_msgTypes[5]
+	mi := &file_model_v1_model_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -503,7 +806,7 @@ func (x *ModelUpdateSpec) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ModelUpdateSpec.ProtoReflect.Descriptor instead.
 func (*ModelUpdateSpec) Descriptor() ([]byte, []int) {
-	return file_model_v1_model_proto_rawDescGZIP(), []int{5}
+	return file_model_v1_model_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *ModelUpdateSpec) GetStatus() int32 {
@@ -600,7 +903,7 @@ type UpdateModelRequest struct {
 
 func (x *UpdateModelRequest) Reset() {
 	*x = UpdateModelRequest{}
-	mi := &file_model_v1_model_proto_msgTypes[6]
+	mi := &file_model_v1_model_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -612,7 +915,7 @@ func (x *UpdateModelRequest) String() string {
 func (*UpdateModelRequest) ProtoMessage() {}
 
 func (x *UpdateModelRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_model_v1_model_proto_msgTypes[6]
+	mi := &file_model_v1_model_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -625,7 +928,7 @@ func (x *UpdateModelRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateModelRequest.ProtoReflect.Descriptor instead.
 func (*UpdateModelRequest) Descriptor() ([]byte, []int) {
-	return file_model_v1_model_proto_rawDescGZIP(), []int{6}
+	return file_model_v1_model_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *UpdateModelRequest) GetId() int64 {
@@ -666,7 +969,7 @@ type DeleteModelRequest struct {
 
 func (x *DeleteModelRequest) Reset() {
 	*x = DeleteModelRequest{}
-	mi := &file_model_v1_model_proto_msgTypes[7]
+	mi := &file_model_v1_model_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -678,7 +981,7 @@ func (x *DeleteModelRequest) String() string {
 func (*DeleteModelRequest) ProtoMessage() {}
 
 func (x *DeleteModelRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_model_v1_model_proto_msgTypes[7]
+	mi := &file_model_v1_model_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -691,7 +994,7 @@ func (x *DeleteModelRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteModelRequest.ProtoReflect.Descriptor instead.
 func (*DeleteModelRequest) Descriptor() ([]byte, []int) {
-	return file_model_v1_model_proto_rawDescGZIP(), []int{7}
+	return file_model_v1_model_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *DeleteModelRequest) GetId() int64 {
@@ -712,7 +1015,7 @@ type CreateModelSuperRequest struct {
 
 func (x *CreateModelSuperRequest) Reset() {
 	*x = CreateModelSuperRequest{}
-	mi := &file_model_v1_model_proto_msgTypes[8]
+	mi := &file_model_v1_model_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -724,7 +1027,7 @@ func (x *CreateModelSuperRequest) String() string {
 func (*CreateModelSuperRequest) ProtoMessage() {}
 
 func (x *CreateModelSuperRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_model_v1_model_proto_msgTypes[8]
+	mi := &file_model_v1_model_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -737,7 +1040,7 @@ func (x *CreateModelSuperRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateModelSuperRequest.ProtoReflect.Descriptor instead.
 func (*CreateModelSuperRequest) Descriptor() ([]byte, []int) {
-	return file_model_v1_model_proto_rawDescGZIP(), []int{8}
+	return file_model_v1_model_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *CreateModelSuperRequest) GetModel() *Model {
@@ -771,7 +1074,7 @@ type UpdateModelSuperRequest struct {
 
 func (x *UpdateModelSuperRequest) Reset() {
 	*x = UpdateModelSuperRequest{}
-	mi := &file_model_v1_model_proto_msgTypes[9]
+	mi := &file_model_v1_model_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -783,7 +1086,7 @@ func (x *UpdateModelSuperRequest) String() string {
 func (*UpdateModelSuperRequest) ProtoMessage() {}
 
 func (x *UpdateModelSuperRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_model_v1_model_proto_msgTypes[9]
+	mi := &file_model_v1_model_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -796,7 +1099,7 @@ func (x *UpdateModelSuperRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateModelSuperRequest.ProtoReflect.Descriptor instead.
 func (*UpdateModelSuperRequest) Descriptor() ([]byte, []int) {
-	return file_model_v1_model_proto_rawDescGZIP(), []int{9}
+	return file_model_v1_model_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *UpdateModelSuperRequest) GetId() int64 {
@@ -837,7 +1140,7 @@ type DeleteModelSuperRequest struct {
 
 func (x *DeleteModelSuperRequest) Reset() {
 	*x = DeleteModelSuperRequest{}
-	mi := &file_model_v1_model_proto_msgTypes[10]
+	mi := &file_model_v1_model_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -849,7 +1152,7 @@ func (x *DeleteModelSuperRequest) String() string {
 func (*DeleteModelSuperRequest) ProtoMessage() {}
 
 func (x *DeleteModelSuperRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_model_v1_model_proto_msgTypes[10]
+	mi := &file_model_v1_model_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -862,7 +1165,7 @@ func (x *DeleteModelSuperRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteModelSuperRequest.ProtoReflect.Descriptor instead.
 func (*DeleteModelSuperRequest) Descriptor() ([]byte, []int) {
-	return file_model_v1_model_proto_rawDescGZIP(), []int{10}
+	return file_model_v1_model_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *DeleteModelSuperRequest) GetId() int64 {
@@ -876,7 +1179,7 @@ var File_model_v1_model_proto protoreflect.FileDescriptor
 
 const file_model_v1_model_proto_rawDesc = "" +
 	"\n" +
-	"\x14model/v1/model.proto\x12\bmodel.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xd5\x06\n" +
+	"\x14model/v1/model.proto\x12\bmodel.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xd5\x06\n" +
 	"\x05Model\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1a\n" +
 	"\bplatform\x18\x02 \x01(\bR\bplatform\x12\x1b\n" +
@@ -914,9 +1217,21 @@ const file_model_v1_model_proto_rawDesc = "" +
 	"\f_api_key_envB\t\n" +
 	"\a_remarkB\x11\n" +
 	"\x0f_context_windowB\x14\n" +
-	"\x12_max_output_tokens\"1\n" +
-	"\bModelSet\x12%\n" +
-	"\x05items\x18\x01 \x03(\v2\x0f.model.v1.ModelR\x05items\"j\n" +
+	"\x12_max_output_tokens\";\n" +
+	"\x12ListModelsResponse\x12%\n" +
+	"\x05items\x18\x01 \x03(\v2\x0f.model.v1.ModelR\x05items\"<\n" +
+	"\x13CreateModelResponse\x12%\n" +
+	"\x05model\x18\x01 \x01(\v2\x0f.model.v1.ModelR\x05model\"9\n" +
+	"\x10GetModelResponse\x12%\n" +
+	"\x05model\x18\x01 \x01(\v2\x0f.model.v1.ModelR\x05model\"<\n" +
+	"\x13UpdateModelResponse\x12%\n" +
+	"\x05model\x18\x01 \x01(\v2\x0f.model.v1.ModelR\x05model\"\x15\n" +
+	"\x13DeleteModelResponse\"A\n" +
+	"\x18CreateModelSuperResponse\x12%\n" +
+	"\x05model\x18\x01 \x01(\v2\x0f.model.v1.ModelR\x05model\"A\n" +
+	"\x18UpdateModelSuperResponse\x12%\n" +
+	"\x05model\x18\x01 \x01(\v2\x0f.model.v1.ModelR\x05model\"\x1a\n" +
+	"\x18DeleteModelSuperResponse\"j\n" +
 	"\x12CreateModelRequest\x12*\n" +
 	"\x05model\x18\x01 \x01(\v2\x0f.model.v1.ModelB\x03\xe0A\x02R\x05model\x12\x1c\n" +
 	"\aapi_key\x18\x02 \x01(\tH\x00R\x06apiKey\x88\x01\x01B\n" +
@@ -972,18 +1287,18 @@ const file_model_v1_model_proto_rawDesc = "" +
 	"\n" +
 	"\b_api_key\".\n" +
 	"\x17DeleteModelSuperRequest\x12\x13\n" +
-	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id2\x97\x06\n" +
-	"\fModelService\x12Z\n" +
-	"\vCreateModel\x12\x1c.model.v1.CreateModelRequest\x1a\x0f.model.v1.Model\"\x1c\x82\xd3\xe4\x93\x02\x16:\x01*\"\x11/v1/models/create\x12O\n" +
-	"\bGetModel\x12\x19.model.v1.GetModelRequest\x1a\x0f.model.v1.Model\"\x17\x82\xd3\xe4\x93\x02\x11\x12\x0f/v1/models/{id}\x12Q\n" +
+	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id2\x83\a\n" +
+	"\fModelService\x12h\n" +
+	"\vCreateModel\x12\x1c.model.v1.CreateModelRequest\x1a\x1d.model.v1.CreateModelResponse\"\x1c\x82\xd3\xe4\x93\x02\x16:\x01*\"\x11/v1/models/create\x12Z\n" +
+	"\bGetModel\x12\x19.model.v1.GetModelRequest\x1a\x1a.model.v1.GetModelResponse\"\x17\x82\xd3\xe4\x93\x02\x11\x12\x0f/v1/models/{id}\x12[\n" +
 	"\n" +
-	"ListModels\x12\x1b.model.v1.ListModelsRequest\x1a\x12.model.v1.ModelSet\"\x12\x82\xd3\xe4\x93\x02\f\x12\n" +
-	"/v1/models\x12Z\n" +
-	"\vUpdateModel\x12\x1c.model.v1.UpdateModelRequest\x1a\x0f.model.v1.Model\"\x1c\x82\xd3\xe4\x93\x02\x16:\x01*\x1a\x11/v1/models/update\x12\\\n" +
-	"\vDeleteModel\x12\x1c.model.v1.DeleteModelRequest\x1a\x16.google.protobuf.Empty\"\x17\x82\xd3\xe4\x93\x02\x11*\x0f/v1/models/{id}\x12m\n" +
-	"\x10CreateModelSuper\x12!.model.v1.CreateModelSuperRequest\x1a\x0f.model.v1.Model\"%\x82\xd3\xe4\x93\x02\x1f:\x01*\"\x1a/v1/models/platform/create\x12m\n" +
-	"\x10UpdateModelSuper\x12!.model.v1.UpdateModelSuperRequest\x1a\x0f.model.v1.Model\"%\x82\xd3\xe4\x93\x02\x1f:\x01*\x1a\x1a/v1/models/platform/update\x12o\n" +
-	"\x10DeleteModelSuper\x12!.model.v1.DeleteModelSuperRequest\x1a\x16.google.protobuf.Empty\" \x82\xd3\xe4\x93\x02\x1a*\x18/v1/models/platform/{id}B@\n" +
+	"ListModels\x12\x1b.model.v1.ListModelsRequest\x1a\x1c.model.v1.ListModelsResponse\"\x12\x82\xd3\xe4\x93\x02\f\x12\n" +
+	"/v1/models\x12h\n" +
+	"\vUpdateModel\x12\x1c.model.v1.UpdateModelRequest\x1a\x1d.model.v1.UpdateModelResponse\"\x1c\x82\xd3\xe4\x93\x02\x16:\x01*\x1a\x11/v1/models/update\x12c\n" +
+	"\vDeleteModel\x12\x1c.model.v1.DeleteModelRequest\x1a\x1d.model.v1.DeleteModelResponse\"\x17\x82\xd3\xe4\x93\x02\x11*\x0f/v1/models/{id}\x12\x80\x01\n" +
+	"\x10CreateModelSuper\x12!.model.v1.CreateModelSuperRequest\x1a\".model.v1.CreateModelSuperResponse\"%\x82\xd3\xe4\x93\x02\x1f:\x01*\"\x1a/v1/models/platform/create\x12\x80\x01\n" +
+	"\x10UpdateModelSuper\x12!.model.v1.UpdateModelSuperRequest\x1a\".model.v1.UpdateModelSuperResponse\"%\x82\xd3\xe4\x93\x02\x1f:\x01*\x1a\x1a/v1/models/platform/update\x12{\n" +
+	"\x10DeleteModelSuper\x12!.model.v1.DeleteModelSuperRequest\x1a\".model.v1.DeleteModelSuperResponse\" \x82\xd3\xe4\x93\x02\x1a*\x18/v1/models/platform/{id}B@\n" +
 	"\x19io.grpc.examples.model.v1B\n" +
 	"ModelProtoP\x01Z\x15grape/api/model/v1;v1b\x06proto3"
 
@@ -999,52 +1314,63 @@ func file_model_v1_model_proto_rawDescGZIP() []byte {
 	return file_model_v1_model_proto_rawDescData
 }
 
-var file_model_v1_model_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
+var file_model_v1_model_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
 var file_model_v1_model_proto_goTypes = []any{
-	(*Model)(nil),                   // 0: model.v1.Model
-	(*ModelSet)(nil),                // 1: model.v1.ModelSet
-	(*CreateModelRequest)(nil),      // 2: model.v1.CreateModelRequest
-	(*GetModelRequest)(nil),         // 3: model.v1.GetModelRequest
-	(*ListModelsRequest)(nil),       // 4: model.v1.ListModelsRequest
-	(*ModelUpdateSpec)(nil),         // 5: model.v1.ModelUpdateSpec
-	(*UpdateModelRequest)(nil),      // 6: model.v1.UpdateModelRequest
-	(*DeleteModelRequest)(nil),      // 7: model.v1.DeleteModelRequest
-	(*CreateModelSuperRequest)(nil), // 8: model.v1.CreateModelSuperRequest
-	(*UpdateModelSuperRequest)(nil), // 9: model.v1.UpdateModelSuperRequest
-	(*DeleteModelSuperRequest)(nil), // 10: model.v1.DeleteModelSuperRequest
-	(*timestamppb.Timestamp)(nil),   // 11: google.protobuf.Timestamp
-	(*emptypb.Empty)(nil),           // 12: google.protobuf.Empty
+	(*Model)(nil),                    // 0: model.v1.Model
+	(*ListModelsResponse)(nil),       // 1: model.v1.ListModelsResponse
+	(*CreateModelResponse)(nil),      // 2: model.v1.CreateModelResponse
+	(*GetModelResponse)(nil),         // 3: model.v1.GetModelResponse
+	(*UpdateModelResponse)(nil),      // 4: model.v1.UpdateModelResponse
+	(*DeleteModelResponse)(nil),      // 5: model.v1.DeleteModelResponse
+	(*CreateModelSuperResponse)(nil), // 6: model.v1.CreateModelSuperResponse
+	(*UpdateModelSuperResponse)(nil), // 7: model.v1.UpdateModelSuperResponse
+	(*DeleteModelSuperResponse)(nil), // 8: model.v1.DeleteModelSuperResponse
+	(*CreateModelRequest)(nil),       // 9: model.v1.CreateModelRequest
+	(*GetModelRequest)(nil),          // 10: model.v1.GetModelRequest
+	(*ListModelsRequest)(nil),        // 11: model.v1.ListModelsRequest
+	(*ModelUpdateSpec)(nil),          // 12: model.v1.ModelUpdateSpec
+	(*UpdateModelRequest)(nil),       // 13: model.v1.UpdateModelRequest
+	(*DeleteModelRequest)(nil),       // 14: model.v1.DeleteModelRequest
+	(*CreateModelSuperRequest)(nil),  // 15: model.v1.CreateModelSuperRequest
+	(*UpdateModelSuperRequest)(nil),  // 16: model.v1.UpdateModelSuperRequest
+	(*DeleteModelSuperRequest)(nil),  // 17: model.v1.DeleteModelSuperRequest
+	(*timestamppb.Timestamp)(nil),    // 18: google.protobuf.Timestamp
 }
 var file_model_v1_model_proto_depIdxs = []int32{
-	11, // 0: model.v1.Model.created_at:type_name -> google.protobuf.Timestamp
-	11, // 1: model.v1.Model.updated_at:type_name -> google.protobuf.Timestamp
-	11, // 2: model.v1.Model.deleted_at:type_name -> google.protobuf.Timestamp
-	0,  // 3: model.v1.ModelSet.items:type_name -> model.v1.Model
-	0,  // 4: model.v1.CreateModelRequest.model:type_name -> model.v1.Model
-	5,  // 5: model.v1.UpdateModelRequest.model:type_name -> model.v1.ModelUpdateSpec
-	0,  // 6: model.v1.CreateModelSuperRequest.model:type_name -> model.v1.Model
-	5,  // 7: model.v1.UpdateModelSuperRequest.model:type_name -> model.v1.ModelUpdateSpec
-	2,  // 8: model.v1.ModelService.CreateModel:input_type -> model.v1.CreateModelRequest
-	3,  // 9: model.v1.ModelService.GetModel:input_type -> model.v1.GetModelRequest
-	4,  // 10: model.v1.ModelService.ListModels:input_type -> model.v1.ListModelsRequest
-	6,  // 11: model.v1.ModelService.UpdateModel:input_type -> model.v1.UpdateModelRequest
-	7,  // 12: model.v1.ModelService.DeleteModel:input_type -> model.v1.DeleteModelRequest
-	8,  // 13: model.v1.ModelService.CreateModelSuper:input_type -> model.v1.CreateModelSuperRequest
-	9,  // 14: model.v1.ModelService.UpdateModelSuper:input_type -> model.v1.UpdateModelSuperRequest
-	10, // 15: model.v1.ModelService.DeleteModelSuper:input_type -> model.v1.DeleteModelSuperRequest
-	0,  // 16: model.v1.ModelService.CreateModel:output_type -> model.v1.Model
-	0,  // 17: model.v1.ModelService.GetModel:output_type -> model.v1.Model
-	1,  // 18: model.v1.ModelService.ListModels:output_type -> model.v1.ModelSet
-	0,  // 19: model.v1.ModelService.UpdateModel:output_type -> model.v1.Model
-	12, // 20: model.v1.ModelService.DeleteModel:output_type -> google.protobuf.Empty
-	0,  // 21: model.v1.ModelService.CreateModelSuper:output_type -> model.v1.Model
-	0,  // 22: model.v1.ModelService.UpdateModelSuper:output_type -> model.v1.Model
-	12, // 23: model.v1.ModelService.DeleteModelSuper:output_type -> google.protobuf.Empty
-	16, // [16:24] is the sub-list for method output_type
-	8,  // [8:16] is the sub-list for method input_type
-	8,  // [8:8] is the sub-list for extension type_name
-	8,  // [8:8] is the sub-list for extension extendee
-	0,  // [0:8] is the sub-list for field type_name
+	18, // 0: model.v1.Model.created_at:type_name -> google.protobuf.Timestamp
+	18, // 1: model.v1.Model.updated_at:type_name -> google.protobuf.Timestamp
+	18, // 2: model.v1.Model.deleted_at:type_name -> google.protobuf.Timestamp
+	0,  // 3: model.v1.ListModelsResponse.items:type_name -> model.v1.Model
+	0,  // 4: model.v1.CreateModelResponse.model:type_name -> model.v1.Model
+	0,  // 5: model.v1.GetModelResponse.model:type_name -> model.v1.Model
+	0,  // 6: model.v1.UpdateModelResponse.model:type_name -> model.v1.Model
+	0,  // 7: model.v1.CreateModelSuperResponse.model:type_name -> model.v1.Model
+	0,  // 8: model.v1.UpdateModelSuperResponse.model:type_name -> model.v1.Model
+	0,  // 9: model.v1.CreateModelRequest.model:type_name -> model.v1.Model
+	12, // 10: model.v1.UpdateModelRequest.model:type_name -> model.v1.ModelUpdateSpec
+	0,  // 11: model.v1.CreateModelSuperRequest.model:type_name -> model.v1.Model
+	12, // 12: model.v1.UpdateModelSuperRequest.model:type_name -> model.v1.ModelUpdateSpec
+	9,  // 13: model.v1.ModelService.CreateModel:input_type -> model.v1.CreateModelRequest
+	10, // 14: model.v1.ModelService.GetModel:input_type -> model.v1.GetModelRequest
+	11, // 15: model.v1.ModelService.ListModels:input_type -> model.v1.ListModelsRequest
+	13, // 16: model.v1.ModelService.UpdateModel:input_type -> model.v1.UpdateModelRequest
+	14, // 17: model.v1.ModelService.DeleteModel:input_type -> model.v1.DeleteModelRequest
+	15, // 18: model.v1.ModelService.CreateModelSuper:input_type -> model.v1.CreateModelSuperRequest
+	16, // 19: model.v1.ModelService.UpdateModelSuper:input_type -> model.v1.UpdateModelSuperRequest
+	17, // 20: model.v1.ModelService.DeleteModelSuper:input_type -> model.v1.DeleteModelSuperRequest
+	2,  // 21: model.v1.ModelService.CreateModel:output_type -> model.v1.CreateModelResponse
+	3,  // 22: model.v1.ModelService.GetModel:output_type -> model.v1.GetModelResponse
+	1,  // 23: model.v1.ModelService.ListModels:output_type -> model.v1.ListModelsResponse
+	4,  // 24: model.v1.ModelService.UpdateModel:output_type -> model.v1.UpdateModelResponse
+	5,  // 25: model.v1.ModelService.DeleteModel:output_type -> model.v1.DeleteModelResponse
+	6,  // 26: model.v1.ModelService.CreateModelSuper:output_type -> model.v1.CreateModelSuperResponse
+	7,  // 27: model.v1.ModelService.UpdateModelSuper:output_type -> model.v1.UpdateModelSuperResponse
+	8,  // 28: model.v1.ModelService.DeleteModelSuper:output_type -> model.v1.DeleteModelSuperResponse
+	21, // [21:29] is the sub-list for method output_type
+	13, // [13:21] is the sub-list for method input_type
+	13, // [13:13] is the sub-list for extension type_name
+	13, // [13:13] is the sub-list for extension extendee
+	0,  // [0:13] is the sub-list for field type_name
 }
 
 func init() { file_model_v1_model_proto_init() }
@@ -1053,19 +1379,19 @@ func file_model_v1_model_proto_init() {
 		return
 	}
 	file_model_v1_model_proto_msgTypes[0].OneofWrappers = []any{}
-	file_model_v1_model_proto_msgTypes[2].OneofWrappers = []any{}
-	file_model_v1_model_proto_msgTypes[4].OneofWrappers = []any{}
-	file_model_v1_model_proto_msgTypes[5].OneofWrappers = []any{}
-	file_model_v1_model_proto_msgTypes[6].OneofWrappers = []any{}
-	file_model_v1_model_proto_msgTypes[8].OneofWrappers = []any{}
 	file_model_v1_model_proto_msgTypes[9].OneofWrappers = []any{}
+	file_model_v1_model_proto_msgTypes[11].OneofWrappers = []any{}
+	file_model_v1_model_proto_msgTypes[12].OneofWrappers = []any{}
+	file_model_v1_model_proto_msgTypes[13].OneofWrappers = []any{}
+	file_model_v1_model_proto_msgTypes[15].OneofWrappers = []any{}
+	file_model_v1_model_proto_msgTypes[16].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_model_v1_model_proto_rawDesc), len(file_model_v1_model_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   11,
+			NumMessages:   18,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

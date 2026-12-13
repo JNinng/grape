@@ -24,7 +24,7 @@ service AuditService {
   // ListLoginLogs 按动态查询协议返回一页登录日志（时间倒序缺省排序）。
   // 过滤表达式非法、字段未知、操作符不允许、条件冲突、跨表游标均返回
   // INVALID_ARGUMENT。
-  rpc ListLoginLogs (ListLoginLogsRequest) returns (LoginLogSet) {
+  rpc ListLoginLogs (ListLoginLogsRequest) returns (ListLoginLogsResponse) {
     option (google.api.http) = {
       post: "/v1/audit/login-logs/list"
       body: "query"
@@ -33,7 +33,7 @@ service AuditService {
 
   // GetLoginLog 按 id 查询单条登录日志。跨租户不可见等同不存在
   //（NOT_FOUND）。
-  rpc GetLoginLog (GetLoginLogRequest) returns (LoginLog) {
+  rpc GetLoginLog (GetLoginLogRequest) returns (GetLoginLogResponse) {
     option (google.api.http) = {
       get: "/v1/audit/login-logs/{id}"
     };
@@ -41,7 +41,7 @@ service AuditService {
 
   // ListOperationLogs 按动态查询协议返回一页操作日志。协议错误返回
   // INVALID_ARGUMENT。
-  rpc ListOperationLogs (ListOperationLogsRequest) returns (OperationLogSet) {
+  rpc ListOperationLogs (ListOperationLogsRequest) returns (ListOperationLogsResponse) {
     option (google.api.http) = {
       post: "/v1/audit/operation-logs/list"
       body: "query"
@@ -50,7 +50,7 @@ service AuditService {
 
   // GetOperationLog 按 id 查询单条操作日志（含操作前后数据快照）。
   // 跨租户不可见等同不存在（NOT_FOUND）。
-  rpc GetOperationLog (GetOperationLogRequest) returns (OperationLog) {
+  rpc GetOperationLog (GetOperationLogRequest) returns (GetOperationLogResponse) {
     option (google.api.http) = {
       get: "/v1/audit/operation-logs/{id}"
     };
@@ -83,8 +83,14 @@ message LoginLog {
   google.protobuf.Timestamp created_at = 11;
 }
 
-// LoginLogSet 是 ListLoginLogs 返回的分页集合。
-message LoginLogSet {
+// GetLoginLogResponse 是 AuditService.GetLoginLog 的输出。
+message GetLoginLogResponse {
+  // 目标登录日志。
+  LoginLog login_log = 1;
+}
+
+// ListLoginLogsResponse 是 ListLoginLogs 返回的分页集合。
+message ListLoginLogsResponse {
   // 本页登录日志，顺序遵循查询中的 sort；零命中时键省略（空集合不输出），客户端按空数组处理。
   repeated LoginLog items = 1;
   // 匹配的总行数。include_total 设为 false 时不出现，JSON 响应中未设置时键省略。
@@ -153,8 +159,14 @@ message OperationLog {
   google.protobuf.Timestamp created_at = 19;
 }
 
-// OperationLogSet 是 ListOperationLogs 返回的分页集合。
-message OperationLogSet {
+// GetOperationLogResponse 是 AuditService.GetOperationLog 的输出。
+message GetOperationLogResponse {
+  // 目标操作日志。
+  OperationLog operation_log = 1;
+}
+
+// ListOperationLogsResponse 是 ListOperationLogs 返回的分页集合。
+message ListOperationLogsResponse {
   // 本页操作日志，顺序遵循查询中的 sort；零命中时键省略（空集合不输出），客户端按空数组处理。
   repeated OperationLog items = 1;
   // 匹配的总行数。include_total 设为 false 时不出现，JSON 响应中未设置时键省略。

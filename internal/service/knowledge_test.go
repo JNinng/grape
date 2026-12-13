@@ -131,7 +131,7 @@ func TestSearchDocuments_valid_request_returns_mapped_hits_and_total(t *testing.
 	hit := reply.GetItems()[0]
 	// Score 是 RRF 融合分：词法路恒空时为单路 rank-1 的 1/(k+1)。
 	wantScore := 1 / (float64(biz.DefaultKnowledgeSearchFusionRRFK) + 1)
-	if hit.GetDocumentId() != "12#0" || hit.GetSourceId() != "12" || hit.GetSourceName() != "员工手册" ||
+	if hit.GetChunkId() != "12#0" || hit.GetSourceId() != "12" || hit.GetSourceName() != "员工手册" ||
 		hit.GetAnchor() != "runes 0-6" || hit.GetScore() != wantScore || hit.GetContent() != "年假 5 天" {
 		t.Fatalf("hit = %+v, want mapped fields with rrf score %f", hit, wantScore)
 	}
@@ -164,9 +164,9 @@ func TestSearchDocuments_pack_units_flatten_to_hit_chunks_only(t *testing.T) {
 	if reply.GetTotal() != 2 || len(reply.GetItems()) != 2 {
 		t.Fatalf("reply total/items = %d/%d, want 2/2 (siblings excluded)", reply.GetTotal(), len(reply.GetItems()))
 	}
-	if reply.GetItems()[0].GetDocumentId() != "12#1" || reply.GetItems()[1].GetDocumentId() != "12#2" {
+	if reply.GetItems()[0].GetChunkId() != "12#1" || reply.GetItems()[1].GetChunkId() != "12#2" {
 		t.Fatalf("items = (%s, %s), want hit chunks in score order (12#1, 12#2)",
-			reply.GetItems()[0].GetDocumentId(), reply.GetItems()[1].GetDocumentId())
+			reply.GetItems()[0].GetChunkId(), reply.GetItems()[1].GetChunkId())
 	}
 	if reply.GetItems()[0].GetContent() != "第二段" || reply.GetItems()[1].GetContent() != "第三段" {
 		t.Fatalf("contents = (%q, %q), want hit chunk contents", reply.GetItems()[0].GetContent(), reply.GetItems()[1].GetContent())
@@ -192,7 +192,7 @@ func TestSearchDocuments_invisible_library_returns_404(t *testing.T) {
 	svc := newSearchTestService(t, &searchFakeStore{}, searchFakeEmbedder{})
 
 	_, err := svc.SearchDocuments(searchIdentityCtx(), &knowledgev1.SearchDocumentsRequest{Query: "q", LibraryId: 99})
-	assertKratosError(t, err, http.StatusNotFound, knowledgev1.ErrorReason_LIBRARY_NOT_FOUND.String())
+	assertKratosError(t, err, http.StatusNotFound, knowledgev1.ErrorReason_ERROR_REASON_LIBRARY_NOT_FOUND.String())
 }
 
 func TestSearchDocuments_no_hits_returns_empty_items(t *testing.T) {
@@ -211,7 +211,7 @@ func TestSearchDocuments_without_identity_returns_401(t *testing.T) {
 	svc := newSearchTestService(t, &searchFakeStore{}, searchFakeEmbedder{})
 
 	_, err := svc.SearchDocuments(context.Background(), &knowledgev1.SearchDocumentsRequest{Query: "q"})
-	assertKratosError(t, err, http.StatusUnauthorized, "SESSION_INVALID")
+	assertKratosError(t, err, http.StatusUnauthorized, "ERROR_REASON_SESSION_INVALID")
 }
 
 func TestSearchDocuments_invalid_argument_returns_400(t *testing.T) {
@@ -225,7 +225,7 @@ func TestSearchDocuments_invalid_argument_returns_400(t *testing.T) {
 			svc := newSearchTestService(t, &searchFakeStore{}, searchFakeEmbedder{})
 
 			_, err := svc.SearchDocuments(searchIdentityCtx(), req)
-			assertKratosError(t, err, http.StatusBadRequest, knowledgev1.ErrorReason_SEARCH_INVALID_ARGUMENT.String())
+			assertKratosError(t, err, http.StatusBadRequest, knowledgev1.ErrorReason_ERROR_REASON_SEARCH_INVALID_ARGUMENT.String())
 		})
 	}
 }
@@ -234,21 +234,21 @@ func TestSearchDocuments_embedder_disabled_returns_503(t *testing.T) {
 	svc := newSearchTestService(t, &searchFakeStore{}, searchFakeEmbedder{embedErr: biz.ErrEmbedderDisabled})
 
 	_, err := svc.SearchDocuments(searchIdentityCtx(), &knowledgev1.SearchDocumentsRequest{Query: "q"})
-	assertKratosError(t, err, http.StatusServiceUnavailable, knowledgev1.ErrorReason_SEARCH_UNAVAILABLE.String())
+	assertKratosError(t, err, http.StatusServiceUnavailable, knowledgev1.ErrorReason_ERROR_REASON_SEARCH_UNAVAILABLE.String())
 }
 
 func TestSearchDocuments_vector_store_disabled_returns_503(t *testing.T) {
 	svc := newSearchTestService(t, &searchFakeStore{err: biz.ErrVectorStoreDisabled}, searchFakeEmbedder{})
 
 	_, err := svc.SearchDocuments(searchIdentityCtx(), &knowledgev1.SearchDocumentsRequest{Query: "q"})
-	assertKratosError(t, err, http.StatusServiceUnavailable, knowledgev1.ErrorReason_SEARCH_UNAVAILABLE.String())
+	assertKratosError(t, err, http.StatusServiceUnavailable, knowledgev1.ErrorReason_ERROR_REASON_SEARCH_UNAVAILABLE.String())
 }
 
 func TestSearchDocuments_store_failure_returns_500_without_detail(t *testing.T) {
 	svc := newSearchTestService(t, &searchFakeStore{err: errors.New("pq: connection refused at 10.0.0.5")}, searchFakeEmbedder{})
 
 	_, err := svc.SearchDocuments(searchIdentityCtx(), &knowledgev1.SearchDocumentsRequest{Query: "q"})
-	assertKratosError(t, err, http.StatusInternalServerError, knowledgev1.ErrorReason_SEARCH_FAILED.String())
+	assertKratosError(t, err, http.StatusInternalServerError, knowledgev1.ErrorReason_ERROR_REASON_SEARCH_FAILED.String())
 	if e := kratoserrors.FromError(err); e.Message != "knowledge search failed" {
 		t.Fatalf("message = %q, want fixed text without storage detail", e.Message)
 	}
@@ -305,8 +305,8 @@ func TestCreateLibrary_without_chunk_delimiter_returns_default(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CreateLibrary: %v", err)
 	}
-	if out.ChunkDelimiter == nil || out.GetChunkDelimiter() != "\n\n" {
-		t.Fatalf("chunk delimiter = %v, want default blank-line delimiter", out.ChunkDelimiter)
+	if out.GetLibrary().ChunkDelimiter == nil || out.GetLibrary().GetChunkDelimiter() != "\n\n" {
+		t.Fatalf("chunk delimiter = %v, want default blank-line delimiter", out.GetLibrary().ChunkDelimiter)
 	}
 }
 
@@ -319,8 +319,8 @@ func TestCreateLibrary_with_empty_chunk_delimiter_returns_explicit_empty(t *test
 	if err != nil {
 		t.Fatalf("CreateLibrary: %v", err)
 	}
-	if out.ChunkDelimiter == nil || out.GetChunkDelimiter() != "" {
-		t.Fatalf("chunk delimiter = %v, want explicit empty", out.ChunkDelimiter)
+	if out.GetLibrary().ChunkDelimiter == nil || out.GetLibrary().GetChunkDelimiter() != "" {
+		t.Fatalf("chunk delimiter = %v, want explicit empty", out.GetLibrary().ChunkDelimiter)
 	}
 }
 
@@ -330,7 +330,7 @@ func TestCreateLibrary_with_oversize_chunk_delimiter_returns_400(t *testing.T) {
 	_, err := svc.CreateLibrary(searchIdentityCtx(), &knowledgev1.CreateLibraryRequest{Library: &knowledgev1.Library{
 		Name: "hr", ChunkDelimiter: libraryDelimiter(strings.Repeat("-", 33)),
 	}})
-	assertKratosError(t, err, http.StatusBadRequest, knowledgev1.ErrorReason_LIBRARY_INVALID_ARGUMENT.String())
+	assertKratosError(t, err, http.StatusBadRequest, knowledgev1.ErrorReason_ERROR_REASON_LIBRARY_INVALID_ARGUMENT.String())
 }
 
 func TestUpdateLibrary_without_chunk_delimiter_keeps_existing(t *testing.T) {
@@ -342,8 +342,8 @@ func TestUpdateLibrary_without_chunk_delimiter_keeps_existing(t *testing.T) {
 	if err != nil {
 		t.Fatalf("UpdateLibrary: %v", err)
 	}
-	if out.GetChunkDelimiter() != "---" {
-		t.Fatalf("chunk delimiter = %q, want existing ---", out.GetChunkDelimiter())
+	if out.GetLibrary().GetChunkDelimiter() != "---" {
+		t.Fatalf("chunk delimiter = %q, want existing ---", out.GetLibrary().GetChunkDelimiter())
 	}
 }
 
@@ -398,28 +398,28 @@ func TestListDocumentChunks_without_identity_returns_401(t *testing.T) {
 	svc := newChunksTestService(&chunkListStore{})
 
 	_, err := svc.ListDocumentChunks(context.Background(), &knowledgev1.ListDocumentChunksRequest{Id: 2})
-	assertKratosError(t, err, http.StatusUnauthorized, "SESSION_INVALID")
+	assertKratosError(t, err, http.StatusUnauthorized, "ERROR_REASON_SESSION_INVALID")
 }
 
 func TestListDocumentChunks_invalid_id_returns_400(t *testing.T) {
 	svc := newChunksTestService(&chunkListStore{})
 
 	_, err := svc.ListDocumentChunks(searchIdentityCtx(), &knowledgev1.ListDocumentChunksRequest{Id: 0})
-	assertKratosError(t, err, http.StatusBadRequest, knowledgev1.ErrorReason_DOCUMENT_INVALID_ARGUMENT.String())
+	assertKratosError(t, err, http.StatusBadRequest, knowledgev1.ErrorReason_ERROR_REASON_DOCUMENT_INVALID_ARGUMENT.String())
 }
 
 func TestListDocumentChunks_vector_store_disabled_returns_503(t *testing.T) {
 	svc := newChunksTestService(&chunkListStore{err: biz.ErrVectorStoreDisabled})
 
 	_, err := svc.ListDocumentChunks(searchIdentityCtx(), &knowledgev1.ListDocumentChunksRequest{Id: 2})
-	assertKratosError(t, err, http.StatusServiceUnavailable, knowledgev1.ErrorReason_DOCUMENT_CHUNKS_UNAVAILABLE.String())
+	assertKratosError(t, err, http.StatusServiceUnavailable, knowledgev1.ErrorReason_ERROR_REASON_DOCUMENT_CHUNKS_UNAVAILABLE.String())
 }
 
 func TestListDocumentChunks_store_failure_returns_500_without_detail(t *testing.T) {
 	svc := newChunksTestService(&chunkListStore{err: errors.New("pq: password authentication failed for user grape_u")})
 
 	_, err := svc.ListDocumentChunks(searchIdentityCtx(), &knowledgev1.ListDocumentChunksRequest{Id: 2})
-	assertKratosError(t, err, http.StatusInternalServerError, knowledgev1.ErrorReason_DOCUMENT_CHUNKS_FAILED.String())
+	assertKratosError(t, err, http.StatusInternalServerError, knowledgev1.ErrorReason_ERROR_REASON_DOCUMENT_CHUNKS_FAILED.String())
 	if e := kratoserrors.FromError(err); e.Message != "knowledge document chunks failed" {
 		t.Fatalf("message = %q, want fixed text without storage detail", e.Message)
 	}
@@ -483,28 +483,28 @@ func TestGetDocumentChunk_without_identity_returns_401(t *testing.T) {
 	svc := newChunksTestService(&chunkDetailStore{})
 
 	_, err := svc.GetDocumentChunk(context.Background(), &knowledgev1.GetDocumentChunkRequest{ChunkId: "2#0#a1b2c3d4"})
-	assertKratosError(t, err, http.StatusUnauthorized, "SESSION_INVALID")
+	assertKratosError(t, err, http.StatusUnauthorized, "ERROR_REASON_SESSION_INVALID")
 }
 
 func TestGetDocumentChunk_invalid_chunk_id_returns_400(t *testing.T) {
 	svc := newChunksTestService(&chunkDetailStore{})
 
 	_, err := svc.GetDocumentChunk(searchIdentityCtx(), &knowledgev1.GetDocumentChunkRequest{ChunkId: "bad"})
-	assertKratosError(t, err, http.StatusBadRequest, knowledgev1.ErrorReason_DOCUMENT_INVALID_ARGUMENT.String())
+	assertKratosError(t, err, http.StatusBadRequest, knowledgev1.ErrorReason_ERROR_REASON_DOCUMENT_INVALID_ARGUMENT.String())
 }
 
 func TestGetDocumentChunk_missing_chunk_returns_404(t *testing.T) {
 	svc := newChunksTestService(&chunkDetailStore{err: biz.ErrVectorDocNotFound})
 
 	_, err := svc.GetDocumentChunk(searchIdentityCtx(), &knowledgev1.GetDocumentChunkRequest{ChunkId: "2#0#a1b2c3d4"})
-	assertKratosError(t, err, http.StatusNotFound, knowledgev1.ErrorReason_DOCUMENT_NOT_FOUND.String())
+	assertKratosError(t, err, http.StatusNotFound, knowledgev1.ErrorReason_ERROR_REASON_DOCUMENT_NOT_FOUND.String())
 }
 
 func TestGetDocumentChunk_vector_store_disabled_returns_503(t *testing.T) {
 	svc := newChunksTestService(&chunkDetailStore{err: biz.ErrVectorStoreDisabled})
 
 	_, err := svc.GetDocumentChunk(searchIdentityCtx(), &knowledgev1.GetDocumentChunkRequest{ChunkId: "2#0#a1b2c3d4"})
-	assertKratosError(t, err, http.StatusServiceUnavailable, knowledgev1.ErrorReason_DOCUMENT_CHUNKS_UNAVAILABLE.String())
+	assertKratosError(t, err, http.StatusServiceUnavailable, knowledgev1.ErrorReason_ERROR_REASON_DOCUMENT_CHUNKS_UNAVAILABLE.String())
 }
 
 func TestCreateLibrary_with_contextual_flag_round_trips(t *testing.T) {
@@ -515,7 +515,7 @@ func TestCreateLibrary_with_contextual_flag_round_trips(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CreateLibrary: %v", err)
 	}
-	if !out.GetContextualChunking() {
+	if !out.GetLibrary().GetContextualChunking() {
 		t.Fatal("created library contextual chunking = false, want true round trip")
 	}
 }
@@ -528,7 +528,7 @@ func TestCreateLibrary_without_contextual_flag_defaults_off(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CreateLibrary: %v", err)
 	}
-	if out.GetContextualChunking() {
+	if out.GetLibrary().GetContextualChunking() {
 		t.Fatal("created library contextual chunking = true, want default off")
 	}
 }

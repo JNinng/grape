@@ -14,13 +14,13 @@ import (
 
 var (
 	// ErrDeptNotFound 表示目标部门不存在（含跨租户不可见：RLS 之外等同不存在）。
-	ErrDeptNotFound = kratoserrors.NotFound(v1.ErrorReason_DEPT_NOT_FOUND.String(), "dept not found")
+	ErrDeptNotFound = kratoserrors.NotFound(v1.ErrorReason_ERROR_REASON_DEPT_NOT_FOUND.String(), "dept not found")
 	// ErrDeptInvalidArgument 表示部门请求参数非法（父子引用无效、移入自身子树等）。
-	ErrDeptInvalidArgument = kratoserrors.BadRequest(v1.ErrorReason_DEPT_INVALID_ARGUMENT.String(), "invalid dept argument")
+	ErrDeptInvalidArgument = kratoserrors.BadRequest(v1.ErrorReason_ERROR_REASON_DEPT_INVALID_ARGUMENT.String(), "invalid dept argument")
 	// ErrDeptAlreadyExists 表示租户内部门名唯一约束冲突（未删除部门间）。
-	ErrDeptAlreadyExists = kratoserrors.Conflict(v1.ErrorReason_DEPT_ALREADY_EXISTS.String(), "dept already exists")
+	ErrDeptAlreadyExists = kratoserrors.Conflict(v1.ErrorReason_ERROR_REASON_DEPT_ALREADY_EXISTS.String(), "dept already exists")
 	// ErrDeptHasChildren 表示部门存在未删除的直接子部门，禁止删除（需自叶向根逐层删）。
-	ErrDeptHasChildren = kratoserrors.Conflict(v1.ErrorReason_DEPT_HAS_CHILDREN.String(), "dept has active children")
+	ErrDeptHasChildren = kratoserrors.Conflict(v1.ErrorReason_ERROR_REASON_DEPT_HAS_CHILDREN.String(), "dept has active children")
 )
 
 // Dept 是部门领域模型。组织树是租户内资源：租户边界由存储层 RLS 承担，

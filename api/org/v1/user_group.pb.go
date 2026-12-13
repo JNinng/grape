@@ -10,7 +10,6 @@ import (
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
-	emptypb "google.golang.org/protobuf/types/known/emptypb"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	v1 "grape/api/query/v1"
 	reflect "reflect"
@@ -161,8 +160,8 @@ func (x *UserGroup) GetDeletedAt() *timestamppb.Timestamp {
 	return nil
 }
 
-// UserGroupSet 是 ListUserGroups 返回的分页集合。
-type UserGroupSet struct {
+// ListUserGroupsResponse 是 ListUserGroups 返回的分页集合。
+type ListUserGroupsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// 本页用户组，顺序遵循查询中的 sort；零命中时键省略（空集合不输出），客户端按空数组处理。
 	Items []*UserGroup `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
@@ -178,20 +177,20 @@ type UserGroupSet struct {
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *UserGroupSet) Reset() {
-	*x = UserGroupSet{}
+func (x *ListUserGroupsResponse) Reset() {
+	*x = ListUserGroupsResponse{}
 	mi := &file_org_v1_user_group_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *UserGroupSet) String() string {
+func (x *ListUserGroupsResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*UserGroupSet) ProtoMessage() {}
+func (*ListUserGroupsResponse) ProtoMessage() {}
 
-func (x *UserGroupSet) ProtoReflect() protoreflect.Message {
+func (x *ListUserGroupsResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_org_v1_user_group_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -203,40 +202,40 @@ func (x *UserGroupSet) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use UserGroupSet.ProtoReflect.Descriptor instead.
-func (*UserGroupSet) Descriptor() ([]byte, []int) {
+// Deprecated: Use ListUserGroupsResponse.ProtoReflect.Descriptor instead.
+func (*ListUserGroupsResponse) Descriptor() ([]byte, []int) {
 	return file_org_v1_user_group_proto_rawDescGZIP(), []int{1}
 }
 
-func (x *UserGroupSet) GetItems() []*UserGroup {
+func (x *ListUserGroupsResponse) GetItems() []*UserGroup {
 	if x != nil {
 		return x.Items
 	}
 	return nil
 }
 
-func (x *UserGroupSet) GetTotal() int64 {
+func (x *ListUserGroupsResponse) GetTotal() int64 {
 	if x != nil && x.Total != nil {
 		return *x.Total
 	}
 	return 0
 }
 
-func (x *UserGroupSet) GetHasMore() bool {
+func (x *ListUserGroupsResponse) GetHasMore() bool {
 	if x != nil {
 		return x.HasMore
 	}
 	return false
 }
 
-func (x *UserGroupSet) GetNextCursor() string {
+func (x *ListUserGroupsResponse) GetNextCursor() string {
 	if x != nil {
 		return x.NextCursor
 	}
 	return ""
 }
 
-func (x *UserGroupSet) GetPage() int32 {
+func (x *ListUserGroupsResponse) GetPage() int32 {
 	if x != nil {
 		return x.Page
 	}
@@ -335,8 +334,8 @@ func (x *UserGroupMember) GetAddedAt() *timestamppb.Timestamp {
 	return nil
 }
 
-// UserGroupMemberSet 是 ListUserGroupMembers 返回的分页集合。
-type UserGroupMemberSet struct {
+// ListUserGroupMembersResponse 是 ListUserGroupMembers 返回的分页集合。
+type ListUserGroupMembersResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// 本页成员，按添加时间升序（同刻按 user_id 升序）；零命中时键省略（空
 	// 集合不输出），客户端按空数组处理。
@@ -349,20 +348,20 @@ type UserGroupMemberSet struct {
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *UserGroupMemberSet) Reset() {
-	*x = UserGroupMemberSet{}
+func (x *ListUserGroupMembersResponse) Reset() {
+	*x = ListUserGroupMembersResponse{}
 	mi := &file_org_v1_user_group_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *UserGroupMemberSet) String() string {
+func (x *ListUserGroupMembersResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*UserGroupMemberSet) ProtoMessage() {}
+func (*ListUserGroupMembersResponse) ProtoMessage() {}
 
-func (x *UserGroupMemberSet) ProtoReflect() protoreflect.Message {
+func (x *ListUserGroupMembersResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_org_v1_user_group_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -374,26 +373,26 @@ func (x *UserGroupMemberSet) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use UserGroupMemberSet.ProtoReflect.Descriptor instead.
-func (*UserGroupMemberSet) Descriptor() ([]byte, []int) {
+// Deprecated: Use ListUserGroupMembersResponse.ProtoReflect.Descriptor instead.
+func (*ListUserGroupMembersResponse) Descriptor() ([]byte, []int) {
 	return file_org_v1_user_group_proto_rawDescGZIP(), []int{3}
 }
 
-func (x *UserGroupMemberSet) GetItems() []*UserGroupMember {
+func (x *ListUserGroupMembersResponse) GetItems() []*UserGroupMember {
 	if x != nil {
 		return x.Items
 	}
 	return nil
 }
 
-func (x *UserGroupMemberSet) GetTotal() int64 {
+func (x *ListUserGroupMembersResponse) GetTotal() int64 {
 	if x != nil {
 		return x.Total
 	}
 	return 0
 }
 
-func (x *UserGroupMemberSet) GetHasMore() bool {
+func (x *ListUserGroupMembersResponse) GetHasMore() bool {
 	if x != nil {
 		return x.HasMore
 	}
@@ -751,29 +750,29 @@ func (x *AddUserGroupMembersRequest) GetUserIds() []int64 {
 	return nil
 }
 
-// AddUserGroupMembersReply 是 UserGroupService.AddUserGroupMembers 的输出。
-type AddUserGroupMembersReply struct {
+// CreateUserGroupResponse 是 UserGroupService.CreateUserGroup 的输出。
+type CreateUserGroupResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// 实际新增的映射条数（已是成员的用户跳过）。
-	Added         int64 `protobuf:"varint,1,opt,name=added,proto3" json:"added,omitempty"`
+	// 创建后的用户组。
+	Group         *UserGroup `protobuf:"bytes,1,opt,name=group,proto3" json:"group,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *AddUserGroupMembersReply) Reset() {
-	*x = AddUserGroupMembersReply{}
+func (x *CreateUserGroupResponse) Reset() {
+	*x = CreateUserGroupResponse{}
 	mi := &file_org_v1_user_group_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *AddUserGroupMembersReply) String() string {
+func (x *CreateUserGroupResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*AddUserGroupMembersReply) ProtoMessage() {}
+func (*CreateUserGroupResponse) ProtoMessage() {}
 
-func (x *AddUserGroupMembersReply) ProtoReflect() protoreflect.Message {
+func (x *CreateUserGroupResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_org_v1_user_group_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -785,12 +784,188 @@ func (x *AddUserGroupMembersReply) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use AddUserGroupMembersReply.ProtoReflect.Descriptor instead.
-func (*AddUserGroupMembersReply) Descriptor() ([]byte, []int) {
+// Deprecated: Use CreateUserGroupResponse.ProtoReflect.Descriptor instead.
+func (*CreateUserGroupResponse) Descriptor() ([]byte, []int) {
 	return file_org_v1_user_group_proto_rawDescGZIP(), []int{11}
 }
 
-func (x *AddUserGroupMembersReply) GetAdded() int64 {
+func (x *CreateUserGroupResponse) GetGroup() *UserGroup {
+	if x != nil {
+		return x.Group
+	}
+	return nil
+}
+
+// GetUserGroupResponse 是 UserGroupService.GetUserGroup 的输出。
+type GetUserGroupResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 目标用户组。
+	Group         *UserGroup `protobuf:"bytes,1,opt,name=group,proto3" json:"group,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetUserGroupResponse) Reset() {
+	*x = GetUserGroupResponse{}
+	mi := &file_org_v1_user_group_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetUserGroupResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetUserGroupResponse) ProtoMessage() {}
+
+func (x *GetUserGroupResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_org_v1_user_group_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetUserGroupResponse.ProtoReflect.Descriptor instead.
+func (*GetUserGroupResponse) Descriptor() ([]byte, []int) {
+	return file_org_v1_user_group_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *GetUserGroupResponse) GetGroup() *UserGroup {
+	if x != nil {
+		return x.Group
+	}
+	return nil
+}
+
+// UpdateUserGroupResponse 是 UserGroupService.UpdateUserGroup 的输出。
+type UpdateUserGroupResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 更新后的用户组。
+	Group         *UserGroup `protobuf:"bytes,1,opt,name=group,proto3" json:"group,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateUserGroupResponse) Reset() {
+	*x = UpdateUserGroupResponse{}
+	mi := &file_org_v1_user_group_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateUserGroupResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateUserGroupResponse) ProtoMessage() {}
+
+func (x *UpdateUserGroupResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_org_v1_user_group_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateUserGroupResponse.ProtoReflect.Descriptor instead.
+func (*UpdateUserGroupResponse) Descriptor() ([]byte, []int) {
+	return file_org_v1_user_group_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *UpdateUserGroupResponse) GetGroup() *UserGroup {
+	if x != nil {
+		return x.Group
+	}
+	return nil
+}
+
+// DeleteUserGroupResponse 是 UserGroupService.DeleteUserGroup 的输出：
+// 无字段。
+type DeleteUserGroupResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteUserGroupResponse) Reset() {
+	*x = DeleteUserGroupResponse{}
+	mi := &file_org_v1_user_group_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteUserGroupResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteUserGroupResponse) ProtoMessage() {}
+
+func (x *DeleteUserGroupResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_org_v1_user_group_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteUserGroupResponse.ProtoReflect.Descriptor instead.
+func (*DeleteUserGroupResponse) Descriptor() ([]byte, []int) {
+	return file_org_v1_user_group_proto_rawDescGZIP(), []int{14}
+}
+
+// AddUserGroupMembersResponse 是 UserGroupService.AddUserGroupMembers 的输出。
+type AddUserGroupMembersResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 实际新增的映射条数（已是成员的用户跳过）。
+	Added         int64 `protobuf:"varint,1,opt,name=added,proto3" json:"added,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AddUserGroupMembersResponse) Reset() {
+	*x = AddUserGroupMembersResponse{}
+	mi := &file_org_v1_user_group_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AddUserGroupMembersResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AddUserGroupMembersResponse) ProtoMessage() {}
+
+func (x *AddUserGroupMembersResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_org_v1_user_group_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AddUserGroupMembersResponse.ProtoReflect.Descriptor instead.
+func (*AddUserGroupMembersResponse) Descriptor() ([]byte, []int) {
+	return file_org_v1_user_group_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *AddUserGroupMembersResponse) GetAdded() int64 {
 	if x != nil {
 		return x.Added
 	}
@@ -811,7 +986,7 @@ type RemoveUserGroupMembersRequest struct {
 
 func (x *RemoveUserGroupMembersRequest) Reset() {
 	*x = RemoveUserGroupMembersRequest{}
-	mi := &file_org_v1_user_group_proto_msgTypes[12]
+	mi := &file_org_v1_user_group_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -823,7 +998,7 @@ func (x *RemoveUserGroupMembersRequest) String() string {
 func (*RemoveUserGroupMembersRequest) ProtoMessage() {}
 
 func (x *RemoveUserGroupMembersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_org_v1_user_group_proto_msgTypes[12]
+	mi := &file_org_v1_user_group_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -836,7 +1011,7 @@ func (x *RemoveUserGroupMembersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveUserGroupMembersRequest.ProtoReflect.Descriptor instead.
 func (*RemoveUserGroupMembersRequest) Descriptor() ([]byte, []int) {
-	return file_org_v1_user_group_proto_rawDescGZIP(), []int{12}
+	return file_org_v1_user_group_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *RemoveUserGroupMembersRequest) GetId() int64 {
@@ -853,9 +1028,9 @@ func (x *RemoveUserGroupMembersRequest) GetUserIds() []int64 {
 	return nil
 }
 
-// RemoveUserGroupMembersReply 是 UserGroupService.RemoveUserGroupMembers
+// RemoveUserGroupMembersResponse 是 UserGroupService.RemoveUserGroupMembers
 // 的输出。
-type RemoveUserGroupMembersReply struct {
+type RemoveUserGroupMembersResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// 实际移除的映射条数（非成员返回 0，不报错）。
 	Removed       int64 `protobuf:"varint,1,opt,name=removed,proto3" json:"removed,omitempty"`
@@ -863,21 +1038,21 @@ type RemoveUserGroupMembersReply struct {
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *RemoveUserGroupMembersReply) Reset() {
-	*x = RemoveUserGroupMembersReply{}
-	mi := &file_org_v1_user_group_proto_msgTypes[13]
+func (x *RemoveUserGroupMembersResponse) Reset() {
+	*x = RemoveUserGroupMembersResponse{}
+	mi := &file_org_v1_user_group_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *RemoveUserGroupMembersReply) String() string {
+func (x *RemoveUserGroupMembersResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*RemoveUserGroupMembersReply) ProtoMessage() {}
+func (*RemoveUserGroupMembersResponse) ProtoMessage() {}
 
-func (x *RemoveUserGroupMembersReply) ProtoReflect() protoreflect.Message {
-	mi := &file_org_v1_user_group_proto_msgTypes[13]
+func (x *RemoveUserGroupMembersResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_org_v1_user_group_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -888,12 +1063,12 @@ func (x *RemoveUserGroupMembersReply) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use RemoveUserGroupMembersReply.ProtoReflect.Descriptor instead.
-func (*RemoveUserGroupMembersReply) Descriptor() ([]byte, []int) {
-	return file_org_v1_user_group_proto_rawDescGZIP(), []int{13}
+// Deprecated: Use RemoveUserGroupMembersResponse.ProtoReflect.Descriptor instead.
+func (*RemoveUserGroupMembersResponse) Descriptor() ([]byte, []int) {
+	return file_org_v1_user_group_proto_rawDescGZIP(), []int{17}
 }
 
-func (x *RemoveUserGroupMembersReply) GetRemoved() int64 {
+func (x *RemoveUserGroupMembersResponse) GetRemoved() int64 {
 	if x != nil {
 		return x.Removed
 	}
@@ -904,7 +1079,7 @@ var File_org_v1_user_group_proto protoreflect.FileDescriptor
 
 const file_org_v1_user_group_proto_rawDesc = "" +
 	"\n" +
-	"\x17org/v1/user_group.proto\x12\x06org.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x14query/v1/query.proto\"\xbd\x03\n" +
+	"\x17org/v1/user_group.proto\x12\x06org.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x14query/v1/query.proto\"\xbd\x03\n" +
 	"\tUserGroup\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x1b\n" +
 	"\x06status\x18\x02 \x01(\x05H\x00R\x06status\x88\x01\x01\x12\x12\n" +
@@ -925,8 +1100,8 @@ const file_org_v1_user_group_proto_rawDesc = "" +
 	"deleted_at\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\tdeletedAtB\t\n" +
 	"\a_statusB\t\n" +
 	"\a_remarkB\x10\n" +
-	"\x0e_owner_user_id\"\xac\x01\n" +
-	"\fUserGroupSet\x12'\n" +
+	"\x0e_owner_user_id\"\xb6\x01\n" +
+	"\x16ListUserGroupsResponse\x12'\n" +
 	"\x05items\x18\x01 \x03(\v2\x11.org.v1.UserGroupR\x05items\x12\x19\n" +
 	"\x05total\x18\x02 \x01(\x03H\x00R\x05total\x88\x01\x01\x12\x19\n" +
 	"\bhas_more\x18\x03 \x01(\bR\ahasMore\x12\x1f\n" +
@@ -940,8 +1115,8 @@ const file_org_v1_user_group_proto_rawDesc = "" +
 	"\bnickname\x18\x03 \x01(\tR\bnickname\x12\x16\n" +
 	"\x06status\x18\x04 \x01(\x05R\x06status\x12\x19\n" +
 	"\badded_by\x18\x05 \x01(\x03R\aaddedBy\x125\n" +
-	"\badded_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\aaddedAt\"t\n" +
-	"\x12UserGroupMemberSet\x12-\n" +
+	"\badded_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\aaddedAt\"~\n" +
+	"\x1cListUserGroupMembersResponse\x12-\n" +
 	"\x05items\x18\x01 \x03(\v2\x17.org.v1.UserGroupMemberR\x05items\x12\x14\n" +
 	"\x05total\x18\x02 \x01(\x03R\x05total\x12\x19\n" +
 	"\bhas_more\x18\x03 \x01(\bR\ahasMore\"F\n" +
@@ -961,23 +1136,30 @@ const file_org_v1_user_group_proto_rawDesc = "" +
 	"\tpage_size\x18\x03 \x01(\x05R\bpageSize\"Q\n" +
 	"\x1aAddUserGroupMembersRequest\x12\x13\n" +
 	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\x12\x1e\n" +
-	"\buser_ids\x18\x02 \x03(\x03B\x03\xe0A\x02R\auserIds\"0\n" +
-	"\x18AddUserGroupMembersReply\x12\x14\n" +
+	"\buser_ids\x18\x02 \x03(\x03B\x03\xe0A\x02R\auserIds\"B\n" +
+	"\x17CreateUserGroupResponse\x12'\n" +
+	"\x05group\x18\x01 \x01(\v2\x11.org.v1.UserGroupR\x05group\"?\n" +
+	"\x14GetUserGroupResponse\x12'\n" +
+	"\x05group\x18\x01 \x01(\v2\x11.org.v1.UserGroupR\x05group\"B\n" +
+	"\x17UpdateUserGroupResponse\x12'\n" +
+	"\x05group\x18\x01 \x01(\v2\x11.org.v1.UserGroupR\x05group\"\x19\n" +
+	"\x17DeleteUserGroupResponse\"3\n" +
+	"\x1bAddUserGroupMembersResponse\x12\x14\n" +
 	"\x05added\x18\x01 \x01(\x03R\x05added\"T\n" +
 	"\x1dRemoveUserGroupMembersRequest\x12\x13\n" +
 	"\x02id\x18\x01 \x01(\x03B\x03\xe0A\x02R\x02id\x12\x1e\n" +
-	"\buser_ids\x18\x02 \x03(\x03B\x03\xe0A\x02R\auserIds\"7\n" +
-	"\x1bRemoveUserGroupMembersReply\x12\x18\n" +
-	"\aremoved\x18\x01 \x01(\x03R\aremoved2\xb2\a\n" +
-	"\x10UserGroupService\x12g\n" +
-	"\x0fCreateUserGroup\x12\x1e.org.v1.CreateUserGroupRequest\x1a\x11.org.v1.UserGroup\"!\x82\xd3\xe4\x93\x02\x1b:\x01*\"\x16/v1/user-groups/create\x12\\\n" +
-	"\fGetUserGroup\x12\x1b.org.v1.GetUserGroupRequest\x1a\x11.org.v1.UserGroup\"\x1c\x82\xd3\xe4\x93\x02\x16\x12\x14/v1/user-groups/{id}\x12j\n" +
-	"\x0eListUserGroups\x12\x1d.org.v1.ListUserGroupsRequest\x1a\x14.org.v1.UserGroupSet\"#\x82\xd3\xe4\x93\x02\x1d:\x05query\"\x14/v1/user-groups/list\x12k\n" +
-	"\x0fUpdateUserGroup\x12\x1e.org.v1.UpdateUserGroupRequest\x1a\x11.org.v1.UserGroup\"%\x82\xd3\xe4\x93\x02\x1f:\x05group\x1a\x16/v1/user-groups/update\x12g\n" +
-	"\x0fDeleteUserGroup\x12\x1e.org.v1.DeleteUserGroupRequest\x1a\x16.google.protobuf.Empty\"\x1c\x82\xd3\xe4\x93\x02\x16*\x14/v1/user-groups/{id}\x12}\n" +
-	"\x14ListUserGroupMembers\x12#.org.v1.ListUserGroupMembersRequest\x1a\x1a.org.v1.UserGroupMemberSet\"$\x82\xd3\xe4\x93\x02\x1e\x12\x1c/v1/user-groups/{id}/members\x12\x83\x01\n" +
-	"\x13AddUserGroupMembers\x12\".org.v1.AddUserGroupMembersRequest\x1a .org.v1.AddUserGroupMembersReply\"&\x82\xd3\xe4\x93\x02 :\x01*\"\x1b/v1/user-groups/add-members\x12\x8f\x01\n" +
-	"\x16RemoveUserGroupMembers\x12%.org.v1.RemoveUserGroupMembersRequest\x1a#.org.v1.RemoveUserGroupMembersReply\")\x82\xd3\xe4\x93\x02#:\x01*\"\x1e/v1/user-groups/remove-membersB@\n" +
+	"\buser_ids\x18\x02 \x03(\x03B\x03\xe0A\x02R\auserIds\":\n" +
+	"\x1eRemoveUserGroupMembersResponse\x12\x18\n" +
+	"\aremoved\x18\x01 \x01(\x03R\aremoved2\xfd\a\n" +
+	"\x10UserGroupService\x12u\n" +
+	"\x0fCreateUserGroup\x12\x1e.org.v1.CreateUserGroupRequest\x1a\x1f.org.v1.CreateUserGroupResponse\"!\x82\xd3\xe4\x93\x02\x1b:\x01*\"\x16/v1/user-groups/create\x12g\n" +
+	"\fGetUserGroup\x12\x1b.org.v1.GetUserGroupRequest\x1a\x1c.org.v1.GetUserGroupResponse\"\x1c\x82\xd3\xe4\x93\x02\x16\x12\x14/v1/user-groups/{id}\x12t\n" +
+	"\x0eListUserGroups\x12\x1d.org.v1.ListUserGroupsRequest\x1a\x1e.org.v1.ListUserGroupsResponse\"#\x82\xd3\xe4\x93\x02\x1d:\x05query\"\x14/v1/user-groups/list\x12y\n" +
+	"\x0fUpdateUserGroup\x12\x1e.org.v1.UpdateUserGroupRequest\x1a\x1f.org.v1.UpdateUserGroupResponse\"%\x82\xd3\xe4\x93\x02\x1f:\x05group\x1a\x16/v1/user-groups/update\x12p\n" +
+	"\x0fDeleteUserGroup\x12\x1e.org.v1.DeleteUserGroupRequest\x1a\x1f.org.v1.DeleteUserGroupResponse\"\x1c\x82\xd3\xe4\x93\x02\x16*\x14/v1/user-groups/{id}\x12\x87\x01\n" +
+	"\x14ListUserGroupMembers\x12#.org.v1.ListUserGroupMembersRequest\x1a$.org.v1.ListUserGroupMembersResponse\"$\x82\xd3\xe4\x93\x02\x1e\x12\x1c/v1/user-groups/{id}/members\x12\x86\x01\n" +
+	"\x13AddUserGroupMembers\x12\".org.v1.AddUserGroupMembersRequest\x1a#.org.v1.AddUserGroupMembersResponse\"&\x82\xd3\xe4\x93\x02 :\x01*\"\x1b/v1/user-groups/add-members\x12\x92\x01\n" +
+	"\x16RemoveUserGroupMembers\x12%.org.v1.RemoveUserGroupMembersRequest\x1a&.org.v1.RemoveUserGroupMembersResponse\")\x82\xd3\xe4\x93\x02#:\x01*\"\x1e/v1/user-groups/remove-membersB@\n" +
 	"\x17io.grpc.examples.org.v1B\x0eUserGroupProtoP\x01Z\x13grape/api/org/v1;v1b\x06proto3"
 
 var (
@@ -992,57 +1174,63 @@ func file_org_v1_user_group_proto_rawDescGZIP() []byte {
 	return file_org_v1_user_group_proto_rawDescData
 }
 
-var file_org_v1_user_group_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
+var file_org_v1_user_group_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
 var file_org_v1_user_group_proto_goTypes = []any{
-	(*UserGroup)(nil),                     // 0: org.v1.UserGroup
-	(*UserGroupSet)(nil),                  // 1: org.v1.UserGroupSet
-	(*UserGroupMember)(nil),               // 2: org.v1.UserGroupMember
-	(*UserGroupMemberSet)(nil),            // 3: org.v1.UserGroupMemberSet
-	(*CreateUserGroupRequest)(nil),        // 4: org.v1.CreateUserGroupRequest
-	(*GetUserGroupRequest)(nil),           // 5: org.v1.GetUserGroupRequest
-	(*ListUserGroupsRequest)(nil),         // 6: org.v1.ListUserGroupsRequest
-	(*UpdateUserGroupRequest)(nil),        // 7: org.v1.UpdateUserGroupRequest
-	(*DeleteUserGroupRequest)(nil),        // 8: org.v1.DeleteUserGroupRequest
-	(*ListUserGroupMembersRequest)(nil),   // 9: org.v1.ListUserGroupMembersRequest
-	(*AddUserGroupMembersRequest)(nil),    // 10: org.v1.AddUserGroupMembersRequest
-	(*AddUserGroupMembersReply)(nil),      // 11: org.v1.AddUserGroupMembersReply
-	(*RemoveUserGroupMembersRequest)(nil), // 12: org.v1.RemoveUserGroupMembersRequest
-	(*RemoveUserGroupMembersReply)(nil),   // 13: org.v1.RemoveUserGroupMembersReply
-	(*timestamppb.Timestamp)(nil),         // 14: google.protobuf.Timestamp
-	(*v1.Query)(nil),                      // 15: query.v1.Query
-	(*emptypb.Empty)(nil),                 // 16: google.protobuf.Empty
+	(*UserGroup)(nil),                      // 0: org.v1.UserGroup
+	(*ListUserGroupsResponse)(nil),         // 1: org.v1.ListUserGroupsResponse
+	(*UserGroupMember)(nil),                // 2: org.v1.UserGroupMember
+	(*ListUserGroupMembersResponse)(nil),   // 3: org.v1.ListUserGroupMembersResponse
+	(*CreateUserGroupRequest)(nil),         // 4: org.v1.CreateUserGroupRequest
+	(*GetUserGroupRequest)(nil),            // 5: org.v1.GetUserGroupRequest
+	(*ListUserGroupsRequest)(nil),          // 6: org.v1.ListUserGroupsRequest
+	(*UpdateUserGroupRequest)(nil),         // 7: org.v1.UpdateUserGroupRequest
+	(*DeleteUserGroupRequest)(nil),         // 8: org.v1.DeleteUserGroupRequest
+	(*ListUserGroupMembersRequest)(nil),    // 9: org.v1.ListUserGroupMembersRequest
+	(*AddUserGroupMembersRequest)(nil),     // 10: org.v1.AddUserGroupMembersRequest
+	(*CreateUserGroupResponse)(nil),        // 11: org.v1.CreateUserGroupResponse
+	(*GetUserGroupResponse)(nil),           // 12: org.v1.GetUserGroupResponse
+	(*UpdateUserGroupResponse)(nil),        // 13: org.v1.UpdateUserGroupResponse
+	(*DeleteUserGroupResponse)(nil),        // 14: org.v1.DeleteUserGroupResponse
+	(*AddUserGroupMembersResponse)(nil),    // 15: org.v1.AddUserGroupMembersResponse
+	(*RemoveUserGroupMembersRequest)(nil),  // 16: org.v1.RemoveUserGroupMembersRequest
+	(*RemoveUserGroupMembersResponse)(nil), // 17: org.v1.RemoveUserGroupMembersResponse
+	(*timestamppb.Timestamp)(nil),          // 18: google.protobuf.Timestamp
+	(*v1.Query)(nil),                       // 19: query.v1.Query
 }
 var file_org_v1_user_group_proto_depIdxs = []int32{
-	14, // 0: org.v1.UserGroup.created_at:type_name -> google.protobuf.Timestamp
-	14, // 1: org.v1.UserGroup.updated_at:type_name -> google.protobuf.Timestamp
-	14, // 2: org.v1.UserGroup.deleted_at:type_name -> google.protobuf.Timestamp
-	0,  // 3: org.v1.UserGroupSet.items:type_name -> org.v1.UserGroup
-	14, // 4: org.v1.UserGroupMember.added_at:type_name -> google.protobuf.Timestamp
-	2,  // 5: org.v1.UserGroupMemberSet.items:type_name -> org.v1.UserGroupMember
+	18, // 0: org.v1.UserGroup.created_at:type_name -> google.protobuf.Timestamp
+	18, // 1: org.v1.UserGroup.updated_at:type_name -> google.protobuf.Timestamp
+	18, // 2: org.v1.UserGroup.deleted_at:type_name -> google.protobuf.Timestamp
+	0,  // 3: org.v1.ListUserGroupsResponse.items:type_name -> org.v1.UserGroup
+	18, // 4: org.v1.UserGroupMember.added_at:type_name -> google.protobuf.Timestamp
+	2,  // 5: org.v1.ListUserGroupMembersResponse.items:type_name -> org.v1.UserGroupMember
 	0,  // 6: org.v1.CreateUserGroupRequest.group:type_name -> org.v1.UserGroup
-	15, // 7: org.v1.ListUserGroupsRequest.query:type_name -> query.v1.Query
+	19, // 7: org.v1.ListUserGroupsRequest.query:type_name -> query.v1.Query
 	0,  // 8: org.v1.UpdateUserGroupRequest.group:type_name -> org.v1.UserGroup
-	4,  // 9: org.v1.UserGroupService.CreateUserGroup:input_type -> org.v1.CreateUserGroupRequest
-	5,  // 10: org.v1.UserGroupService.GetUserGroup:input_type -> org.v1.GetUserGroupRequest
-	6,  // 11: org.v1.UserGroupService.ListUserGroups:input_type -> org.v1.ListUserGroupsRequest
-	7,  // 12: org.v1.UserGroupService.UpdateUserGroup:input_type -> org.v1.UpdateUserGroupRequest
-	8,  // 13: org.v1.UserGroupService.DeleteUserGroup:input_type -> org.v1.DeleteUserGroupRequest
-	9,  // 14: org.v1.UserGroupService.ListUserGroupMembers:input_type -> org.v1.ListUserGroupMembersRequest
-	10, // 15: org.v1.UserGroupService.AddUserGroupMembers:input_type -> org.v1.AddUserGroupMembersRequest
-	12, // 16: org.v1.UserGroupService.RemoveUserGroupMembers:input_type -> org.v1.RemoveUserGroupMembersRequest
-	0,  // 17: org.v1.UserGroupService.CreateUserGroup:output_type -> org.v1.UserGroup
-	0,  // 18: org.v1.UserGroupService.GetUserGroup:output_type -> org.v1.UserGroup
-	1,  // 19: org.v1.UserGroupService.ListUserGroups:output_type -> org.v1.UserGroupSet
-	0,  // 20: org.v1.UserGroupService.UpdateUserGroup:output_type -> org.v1.UserGroup
-	16, // 21: org.v1.UserGroupService.DeleteUserGroup:output_type -> google.protobuf.Empty
-	3,  // 22: org.v1.UserGroupService.ListUserGroupMembers:output_type -> org.v1.UserGroupMemberSet
-	11, // 23: org.v1.UserGroupService.AddUserGroupMembers:output_type -> org.v1.AddUserGroupMembersReply
-	13, // 24: org.v1.UserGroupService.RemoveUserGroupMembers:output_type -> org.v1.RemoveUserGroupMembersReply
-	17, // [17:25] is the sub-list for method output_type
-	9,  // [9:17] is the sub-list for method input_type
-	9,  // [9:9] is the sub-list for extension type_name
-	9,  // [9:9] is the sub-list for extension extendee
-	0,  // [0:9] is the sub-list for field type_name
+	0,  // 9: org.v1.CreateUserGroupResponse.group:type_name -> org.v1.UserGroup
+	0,  // 10: org.v1.GetUserGroupResponse.group:type_name -> org.v1.UserGroup
+	0,  // 11: org.v1.UpdateUserGroupResponse.group:type_name -> org.v1.UserGroup
+	4,  // 12: org.v1.UserGroupService.CreateUserGroup:input_type -> org.v1.CreateUserGroupRequest
+	5,  // 13: org.v1.UserGroupService.GetUserGroup:input_type -> org.v1.GetUserGroupRequest
+	6,  // 14: org.v1.UserGroupService.ListUserGroups:input_type -> org.v1.ListUserGroupsRequest
+	7,  // 15: org.v1.UserGroupService.UpdateUserGroup:input_type -> org.v1.UpdateUserGroupRequest
+	8,  // 16: org.v1.UserGroupService.DeleteUserGroup:input_type -> org.v1.DeleteUserGroupRequest
+	9,  // 17: org.v1.UserGroupService.ListUserGroupMembers:input_type -> org.v1.ListUserGroupMembersRequest
+	10, // 18: org.v1.UserGroupService.AddUserGroupMembers:input_type -> org.v1.AddUserGroupMembersRequest
+	16, // 19: org.v1.UserGroupService.RemoveUserGroupMembers:input_type -> org.v1.RemoveUserGroupMembersRequest
+	11, // 20: org.v1.UserGroupService.CreateUserGroup:output_type -> org.v1.CreateUserGroupResponse
+	12, // 21: org.v1.UserGroupService.GetUserGroup:output_type -> org.v1.GetUserGroupResponse
+	1,  // 22: org.v1.UserGroupService.ListUserGroups:output_type -> org.v1.ListUserGroupsResponse
+	13, // 23: org.v1.UserGroupService.UpdateUserGroup:output_type -> org.v1.UpdateUserGroupResponse
+	14, // 24: org.v1.UserGroupService.DeleteUserGroup:output_type -> org.v1.DeleteUserGroupResponse
+	3,  // 25: org.v1.UserGroupService.ListUserGroupMembers:output_type -> org.v1.ListUserGroupMembersResponse
+	15, // 26: org.v1.UserGroupService.AddUserGroupMembers:output_type -> org.v1.AddUserGroupMembersResponse
+	17, // 27: org.v1.UserGroupService.RemoveUserGroupMembers:output_type -> org.v1.RemoveUserGroupMembersResponse
+	20, // [20:28] is the sub-list for method output_type
+	12, // [12:20] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_org_v1_user_group_proto_init() }
@@ -1058,7 +1246,7 @@ func file_org_v1_user_group_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_org_v1_user_group_proto_rawDesc), len(file_org_v1_user_group_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   14,
+			NumMessages:   18,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

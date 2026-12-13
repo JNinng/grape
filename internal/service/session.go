@@ -37,7 +37,7 @@ func NewSessionService(auth *biz.AuthUsecase, sessions *biz.SessionUsecase) *Ses
 // Login 校验用户名与口令并签发会话。device_info/ip_address 优先取客户端
 // 声明值；未声明时回落服务端观测到的 User-Agent 与对端地址（登录日志与
 // 会话元数据用）。
-func (s *SessionService) Login(ctx context.Context, req *sessionv1.LoginRequest) (*sessionv1.LoginReply, error) {
+func (s *SessionService) Login(ctx context.Context, req *sessionv1.LoginRequest) (*sessionv1.LoginResponse, error) {
 	ipAddress, deviceInfo := loginRequestFacts(ctx, req.IpAddress, req.DeviceInfo)
 	out, err := s.auth.Login(ctx, &biz.LoginInput{
 		TenantID:   strings.TrimSpace(req.GetTenantId()),
@@ -100,12 +100,19 @@ func requestHost(addr string) string {
 
 // Refresh 以刷新令牌轮换一对新令牌。会话行不携带账号名，用户摘要仅
 // 填 id 与租户。
-func (s *SessionService) Refresh(ctx context.Context, req *sessionv1.RefreshRequest) (*sessionv1.LoginReply, error) {
+func (s *SessionService) Refresh(ctx context.Context, req *sessionv1.RefreshRequest) (*sessionv1.RefreshResponse, error) {
 	out, err := s.sessions.Refresh(ctx, req.GetRefreshToken(), biz.SessionOptions{})
 	if err != nil {
 		return nil, err
 	}
-	return toLoginReply(out, nil), nil
+	login := toLoginReply(out, nil)
+	return &sessionv1.RefreshResponse{
+		TokenType:    login.TokenType,
+		AccessToken:  login.AccessToken,
+		RefreshToken: login.RefreshToken,
+		ExpiresAt:    login.ExpiresAt,
+		User:         login.User,
+	}, nil
 }
 
 // Logout 撤销当前请求所持访问令牌所属的登录会话。端点免认证（见认证
@@ -113,7 +120,7 @@ func (s *SessionService) Refresh(ctx context.Context, req *sessionv1.RefreshRequ
 // 在 401，破坏幂等语义，故本方法自行提取 Bearer 令牌交用例按哈希撤销。
 // 缺传输上下文、缺头或格式非法按未认证拒绝，与令牌校验失败同因同码；
 // 令牌无对应会话或会话已撤销时幂等成功。
-func (s *SessionService) Logout(ctx context.Context, _ *sessionv1.LogoutRequest) (*sessionv1.LogoutReply, error) {
+func (s *SessionService) Logout(ctx context.Context, _ *sessionv1.LogoutRequest) (*sessionv1.LogoutResponse, error) {
 	tr, ok := transport.FromServerContext(ctx)
 	if !ok {
 		return nil, biz.ErrSessionInvalid
@@ -125,15 +132,15 @@ func (s *SessionService) Logout(ctx context.Context, _ *sessionv1.LogoutRequest)
 	if err := s.sessions.Logout(ctx, token); err != nil {
 		return nil, err
 	}
-	return &sessionv1.LogoutReply{}, nil
+	return &sessionv1.LogoutResponse{}, nil
 }
 
 // toLoginReply 渲染登录/刷新响应：令牌类型固定 Bearer，经
 // Authorization: Bearer 头携带；过期时间以存储返回值为准。summary 为
 // nil（刷新路径）时用户摘要只填会话行内事实。
-func toLoginReply(out *biz.IssuedSession, summary *biz.UserSummary) *sessionv1.LoginReply {
+func toLoginReply(out *biz.IssuedSession, summary *biz.UserSummary) *sessionv1.LoginResponse {
 	user := out.Session
-	reply := &sessionv1.LoginReply{
+	reply := &sessionv1.LoginResponse{
 		TokenType:    "Bearer",
 		AccessToken:  out.AccessToken,
 		RefreshToken: out.RefreshToken,
