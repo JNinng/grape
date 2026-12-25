@@ -3,7 +3,7 @@
 // 会话改名（rename）与主线切换（switch）。全部经
 // Kratos 中间件链入站，身份一律从认证 ctx 取（biz.IdentityFromContext），
 // 归属参数不来自请求侧输入；错误语义对齐既有手写端点——入参非法 400、
-// 不可见/不存在 404、重复回答 409、其余内部故障 500 固定文案。装配随
+// 不可见/不存在 404、其余内部故障 500 固定文案。装配随
 // Stack 构造，路由以方法+路径模式在骨架 mux 内先于 AG-UI 前缀挂载。
 
 package httpapi
@@ -33,9 +33,10 @@ type MessagesSnapshotter interface {
 }
 
 // Dialogue 是对话树端点的装配物：消费对话树用例、骨架既有的框架会话
-// 存储（track 事件读取，见 dialogue_history.go）与 AG-UI 快照器。作为
-// 单一 http.Handler 挂载（ServeHTTP 内部分发六个端点）。followTTL 是
-// 主线过滤快照跟流阶段的最长持续时长（与运行超时对齐，≤0 取缺省）。
+// 存储（track 事件读取，见 dialogue_history.go）与 AG-UI 快照器（内置
+// 跟流关闭的专用实例，见 stack.go）。作为单一 http.Handler 挂载
+// （ServeHTTP 内部分发六个端点）。followTTL 是主线过滤快照跟流阶段的
+// 最长持续时长，也是在途检测的陈旧界限（与运行超时对齐，≤0 取缺省）。
 type Dialogue struct {
 	dialogue    *biz.DialogueUsecase
 	sessions    session.Service

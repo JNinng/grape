@@ -40,13 +40,13 @@ agent 树以外的包消费。
 | [llm.go](llm.go) | 模型链构造：OpenAI 兼容候选，failover / hedge / logging 包装与日志脱敏。 |
 | [textmodel.go](textmodel.go) | 按运行解析文本模型：catalog 非 nil 时经租户目录取 spec、按可变字段缓存整条链，否则用静态模型；非空时以 `agent.WithModel` 覆盖本次运行，并按 spec 的生成预算包装输出上限（`GenerationConfig.MaxTokens`）与追加 `agent.WithModelContextWindow`。 |
 | [thinking.go](thinking.go) | 按运行覆盖思考强度：从 `forwardedProps.thinking` 解析档位（off / low / medium / high），包装本次运行的模型并在每次请求副本上写 `GenerationConfig.ThinkingEnabled` 与 `ReasoningEffort`（保留 IterModel 能力）。 |
-| [dialogue.go](dialogue.go) | 对话树（可重编辑提问）的分支 filter key 注入与回答行锚定：resolver 每次运行必被调用——`forwardedProps.dialogue.nodeId` 存在时按该节点推导，ack 恢复续跑按主线叶提问推导，thread 不在树表（存量会话）不注入保持框架默认；树化会话上推导失败一律拒绝运行（fail-closed，空/默认 key 会泄漏事件进全部分支）。锚定 RunHook 在运行启动后把 runId 幂等锚定到提问的 A 行（失败只记日志不反噬运行），主线快照据此收拢本轮消息——客户端中途离开（刷新/断连）不影响该轮进主线。 |
+| [dialogue.go](dialogue.go) | 对话树（可重编辑提问）的分支 filter key 注入与回答行锚定：resolver 每次运行必被调用——live 运行按 `forwardedProps.dialogue.nodeId` 推导（节点必须在当前主线上，不在即拒绝）；ack 恢复续跑（无 forwardedProps、user/tool 结尾）按工具调用归属推导：续跑输入末尾 tool 消息的 ToolCallID 发生于被中断的运行（track 里 TOOL_CALL_START 所在运行段），在树里找该 run_id 锚定的 A 行、其父提问即被承接的轮次，按该提问的父链构造 key（= 该轮原始运行的 key，`biz.ParentChainFilterKey`，不要求在主线上——被中断轮可能已切出主线或不再是主线叶）；推导不出回落主线叶推导并记 Warn。thread 不在树表（存量会话）不注入保持框架默认；树化会话上推导失败一律拒绝运行（fail-closed，空/默认 key 会泄漏事件进全部分支）。锚定 RunHook 在运行启动后把 runId 幂等锚定到提问的 A 行（目标与 key 推导同规则；失败只记日志不反噬运行），主线快照据此收拢本轮消息——客户端中途离开（刷新/断连）不影响该轮进主线。 |
 | [concurrency.go](concurrency.go) | 按 userKey 的 chat 在途运行门控（超限 429），并向观测推送起止与拒绝。 |
 | [provider.go](provider.go) | Wire `ProviderSet`：骨架、框架会话存储（预建表、TTL 翻译）、向量适配器。 |
 | [identity/](identity/) | userKey 编解码、`UserKeyFromContext`、`ErrMissingIdentity`；身份的单一代码点。 |
 | [tools/](tools/README.md) | 业务工具（echo / 用户 / 检索 / 列库）、检索 ctx 事实接线（会话 + 查询 + 来源）、biz 向量契约的框架适配器（top_k 20 硬上限，当前仅框架侧面保留）。 |
 | [audit/](audit/) | 审计挂点 `Hook`、工具终态 wrapper、恢复路径代执行归集器、自动授权终态转写器、共用写入纪律 `WriteAudit`。 |
-| [httpapi/](httpapi/) | 会话列表（框架元数据 + 对话树侧会话名投影）、事件窗口、会话模型用量（模型型号与 token 用量；首字/思考为本轮口径）、授权管理、工具箱用户级启停端点（`{base}/toolboxes`）、对话树端点（`{base}/dialogue*`：threads/tree/question/rename/switch 与主线过滤快照 history，后者按主线各提问的 run_id 运行边界过滤 track 事件后复用框架快照折叠，会话存在在途运行时快照后跟流转发其持久化增量直到终态——刷新/断连后的输出恢复）、许可源适配器，以及 ack 归属守卫与决定审计拦截器。 |
+| [httpapi/](httpapi/) | 会话列表（框架元数据 + 对话树侧会话名投影）、事件窗口、会话模型用量（模型型号与 token 用量；首字/思考为本轮口径）、授权管理、工具箱用户级启停端点（`{base}/toolboxes`）、对话树端点（`{base}/dialogue*`：threads/tree/question/rename/switch 与主线过滤快照 history，后者按主线各提问的 run_id 运行边界过滤 track 事件后复用框架快照折叠，`follow=true` 且有在途运行时快照后整轮重放并跟流转发其持久化增量直到终态——刷新/断连后的输出恢复；快照器为内置跟流关闭的专用实例，见 stack.go）、许可源适配器，以及 ack 归属守卫与决定审计拦截器。 |
 | [internal/testsupport/](internal/testsupport/) | 各包共享的替身与夹具；只允许 `_test.go` 导入，且不 import agent 根包与其余子包的生产包（否则与使用方内部测试成环）——identity 是无回边叶子包，是唯一被引入的 agent 生产包。 |
 
 ## 关键约束
@@ -89,11 +89,27 @@ agent 树以外的包消费。
   before/after（各上限 50）回查原文。
 - 回答行锚定与输出恢复：树化会话的每次运行在启动后把 runId 幂等锚定到
   提问的 A 行（biz `AnchorAnswer`，失败只记日志不反噬运行），主线过滤
-  快照据此按运行边界收拢消息；在途运行（track 末段无终态的
-  RUN_STARTED）并入主线集合，`/dialogue/history` 在快照后按固定间隔转
-  发其 track 事件直到终态（跟流上限对齐运行超时）——刷新/断连后的输
-  出经重连该端点渐进恢复。框架运行上下文与客户端断连解耦
-  （`CancelOnContextDoneEnabled` 默认关闭），运行会继续跑完并持久化。
+  快照据此按运行边界收拢消息。锚定目标与分支 key 推导同规则：live 运行
+  锚 forwardedProps 指向的提问；恢复续跑（孤儿确认经网关拉起，换 runId
+  重入）按工具调用归属锚到被承接轮次的提问——该轮已有 A 行（常态）则
+  撞部分唯一索引按幂等吞掉，A 行保留原始 runId，续跑段的消息由历史收集
+  侧按工具调用关联归属到该轮；归属推导不出回落主线叶推导，此时主线叶
+  是从未运行的提问（无 A 行）则不锚定（续跑承接的是别的轮次，写上会造
+  成错误的 A 行；原始启动锚定失败的被中断轮因此不进快照，属防护的有意
+  代价）。续跑的归属推导要求会话存储具备 GetTrackEvents 能力（框架
+  session/postgres 已实现），缺失时同样回落主线叶推导并记 Warn。
+  续跑关系在历史侧的归属判据（含原始运行锚定失败、A 行记的是续跑的反
+  向归属）见 httpapi/dialogue_history.go 的 resumeRunIDsOf。
+  `/dialogue/history`
+  （请求体 `{threadId, follow?}`）按 follow 分两种形态：缺省为一次性快
+  照——在途运行（track 末段无终态的 RUN_STARTED）并入主线集合，快照含
+  其已落库的部分内容，随即关流、不透传任何跟流事件；`follow=true` 且有
+  在途运行（RUN_STARTED 未过陈旧界限，界限取跟流上限，崩溃遗留的不算）
+  时，快照只含已收口轮次的消息与这一轮的用户消息，随后自其 RUN_STARTED
+  起整轮重放、按固定间隔转发增量直到终态（跟流上限对齐运行超时，重放
+  与轮询按条数衔接，不重叠不遗漏）——刷新/断连后的输出经重连该端点渐
+  进恢复。框架运行上下文与客户端断连解耦（`CancelOnContextDoneEnabled`
+  默认关闭），运行会继续跑完并持久化。
 - 会话用量端点（`GET {base_path}/session-usage`）读同一 session.Service
   的事件流，按响应 ID 投影每次模型调用的模型型号与 token 用量，以及每次
   运行首条调用的思考与首字时长（框架只在首条调用测量并复制到后续调用，
@@ -109,9 +125,10 @@ agent 树以外的包消费。
   参数决定；思考文本属会话事件原文，脱敏与保留期口径同事件流。
 - track follow 的同毫秒丢事件缺陷以快照回放兜底，修复判断见
   [operations.md](../../operations.md#框架升级检查单)，本层不重复治理；
-  `/dialogue/history` 的输出恢复跟流按条数 diff 轮询实现（不依赖时间戳
-  游标，不受该缺陷影响），上游修复后可评估替换为框架原生 follow 推模式
-  （同见检查单第 3 条）。
+  `/dialogue/history` 用内置跟流关闭的专用快照器（防止框架跟流与端点跟
+  流把同段增量各转发一遍），其输出恢复跟流按条数 diff 轮询实现（不依赖
+  时间戳游标，不受该缺陷影响），上游修复后可评估替换为框架原生 follow
+  推模式（同见检查单第 3 条）。
 - 运行门控按 userKey 限制在途 chat 运行数，超限 429、身份缺失 401，只
   作用于前缀根的 POST；`/history`、`/cancel`、`/sessions`、事件窗口、
   会话用量与 ack 路由不受限。计数是进程内内存态，多实例下为每实例上限，

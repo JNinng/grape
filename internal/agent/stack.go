@@ -238,19 +238,32 @@ func NewStackWithOptions(c *conf.Agent, logger *slog.Logger, sessions session.Se
 	)
 
 	runTimeout := runTimeoutOf(c)
+	// 恢复路径的 track 读取能力：会话存储实现 GetTrackEvents（框架
+	// session/postgres 已实现）时接线，供恢复续跑按工具调用归属推导被承
+	// 接轮次；缺失按推导不出处理（回落主线叶推导），不报错。
+	var dialogueTracks trackEventReader
+	if reader, ok := sessions.(trackEventReader); ok {
+		dialogueTracks = reader
+	}
 	// 每次运行（含恢复路径续跑）都经网关许可策略评估；缺它则分级表
 	// 形同虚设、恢复路径降级为拒绝。同一 resolver 上追加本次运行的文本
 	// 模型（catalog 按租户解析、否则静态模型）、思考强度与工具箱启停的
 	// 运行覆盖（均来自 forwardedProps）、对话树的分支 filter key（树化
-	// 会话每次运行必注入，恢复路径按主线叶推导），许可策略保持原样。
-	runOptionResolver := dialogueRunOptionResolver(o.dialogue, c.GetAppName(),
+	// 会话每次运行必注入：live 按 forwardedProps 节点，恢复续跑按工具调
+	// 用归属推导、推导不出回落主线叶），许可策略保持原样。
+	runOptionResolver := dialogueRunOptionResolver(o.dialogue, dialogueTracks, c.GetAppName(), logger,
 		toolboxRunOptionResolver(runModelOptionResolver(
 			o.catalog,
 			newTextModelCache(c.GetLlm()),
 			llm,
 			gateway.RunOptionResolver(),
 		)))
-	aguiRunner := aguirunner.New(coreRunner,
+	// AG-UI runner 公共选项基座：主 runner 与对话树端点的专用快照器共享
+	// （同会话存储、同身份解析、同快照折叠口径）。框架 New 是纯构造——
+	// 只建私有 tracker、拷贝选项，不在内核 runner 上注册任何东西，也无
+	// 后台 goroutine；第二个实例只是多一份只读 tracker（仅 MessagesSnapshot
+	// 的读取路径触达），无共享状态。
+	aguiRunnerOptions := []aguirunner.Option{
 		aguirunner.WithAppName(c.GetAppName()),
 		aguirunner.WithSessionService(sessions),
 		aguirunner.WithUserIDResolver(resolveUserID),
@@ -259,10 +272,7 @@ func NewStackWithOptions(c *conf.Agent, logger *slog.Logger, sessions session.Se
 		// 回答行锚定：运行启动后把 runId 异步锚定到提问的 A 行（幂等），
 		// 主线快照据此收拢本轮消息——客户端中途离开不影响该轮进主线，
 		// 见 dialogue.go。dialogue 为 nil（未启用对话树）时 hook 原样空转。
-		aguirunner.WithRunHook(dialogueRunAnchorHook(o.dialogue, logger)),
-		// /history tail follow：快照响应尾部持续输出新持久化的 track
-		// 事件；agui.New 的同名选项会被下方 runner 工厂丢弃，必须在此同步。
-		aguirunner.WithMessagesSnapshotFollowEnabled(true),
+		aguirunner.WithRunHook(dialogueRunAnchorHook(o.dialogue, dialogueTracks, c.GetAppName(), logger)),
 		// 源元数据：快照按 messageId/toolCallId 索引事件事实（含起始
 		// 时间），复现视图据此呈现每条消息与每次工具调用的起点；同在
 		// 实时流事件上附带 rawEvent（前端不消费，口径见 agent README）。
@@ -271,7 +281,30 @@ func NewStackWithOptions(c *conf.Agent, logger *slog.Logger, sessions session.Se
 		// 持久化，对话页据此即时展示、复现页经快照回放；是否产出思考
 		// 仍由模型能力与请求参数决定，本开关只控制协议出口。
 		aguirunner.WithReasoningContentEnabled(true),
-	)
+	}
+	// withRunnerOptions 在公共基座的副本上追加各自专属的选项：两处若直接
+	// append 同一基座切片，一旦基座带有剩余容量，后一次追加会覆盖前一个
+	// runner 已持有的选项（内置跟流开关被静默改写）。
+	withRunnerOptions := func(extra ...aguirunner.Option) []aguirunner.Option {
+		opts := make([]aguirunner.Option, 0, len(aguiRunnerOptions)+len(extra))
+		return append(append(opts, aguiRunnerOptions...), extra...)
+	}
+	// 主 runner：内置快照跟流开启——/history 快照响应尾部持续输出新持久
+	// 化的 track 事件；agui.New 的同名选项会被下方 runner 工厂丢弃，必须
+	// 在此同步。
+	aguiRunner := aguirunner.New(coreRunner, withRunnerOptions(
+		aguirunner.WithMessagesSnapshotFollowEnabled(true),
+	)...)
+	// 对话树端点的专用快照器：与主 runner 共享基座，但内置跟流强制关闭
+	// （选项追加在公共基座之后，基座日后改动也不会重新打开）。内置跟流
+	// 按时间游标工作（有同毫秒事件丢失的上游缺陷，见 operations.md），且
+	// /dialogue/history 的 writeSnapshot 消费到流关闭才返回——若开着，基
+	// 线后的增量会被它先转发一遍、followRun 再按条数基线原样重放，同段
+	// 事件出现两次；关闭后快照流止于合成终态，在途输出的恢复全部交给端
+	// 点自己的 followRun（条数基线轮询，不受该缺陷影响）。
+	dialogueSnapshotter := aguirunner.New(coreRunner, withRunnerOptions(
+		aguirunner.WithMessagesSnapshotFollowEnabled(false),
+	)...)
 	// Bind 把同一 AG-UI runner 注入恢复路径：重启后的孤儿确认经网关
 	// Decide 由它拉起续跑运行。未 Bind 则孤儿决定返回 ErrNotBound（500），
 	// 恢复路径退化为拒绝。
@@ -311,10 +344,11 @@ func NewStackWithOptions(c *conf.Agent, logger *slog.Logger, sessions session.Se
 		{Name: knowledgeToolboxName, Description: knowledgeToolboxDescription},
 	})
 	// 对话树端点面：未注入用例即不装配（nil 挂载跳过）；快照能力在
-	// 构造期断言（框架 runner 的可选能力接口）。
+	// 构造期断言（框架 runner 的可选能力接口）。快照器是内置跟流关闭的
+	// 专用实例（见上方 dialogueSnapshotter），与主 runner 不共用。
 	var dialogue *httpapi.Dialogue
 	if o.dialogue != nil {
-		dialogue, err = httpapi.NewDialogue(o.dialogue, sessions, aguiRunner, c.GetAppName(), runTimeout)
+		dialogue, err = httpapi.NewDialogue(o.dialogue, sessions, dialogueSnapshotter, c.GetAppName(), runTimeout)
 		if err != nil {
 			return nil, fmt.Errorf("agent: create dialogue endpoints: %w", err)
 		}

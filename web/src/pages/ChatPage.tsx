@@ -339,11 +339,11 @@ export function ChatPage() {
   }
 
   // 切换会话（含新建）：终止进行中的运行、跟流与决定后收敛轮询，重置
-  // 对话态并拉一次历史与待确认列表。树化会话走主线过滤快照 + 跟流：首
-  // 个 MESSAGES_SNAPSHOT 即渲染历史，其后服务端转发在途运行（刷新/断连
-  // 前已发起、仍在服务端继续的运行）的持久化增量，直到其终态——刷新后
-  // 的输出据此恢复，不依赖原连接。树为空即存量会话走既有快照端点；取
-  // 树失败按存量降级。
+  // 对话态并拉一次历史与待确认列表。树化会话走主线过滤快照 + 跟流恢复：
+  // 首个 MESSAGES_SNAPSHOT 即渲染历史；有在途运行（刷新/断连前已发起、
+  // 仍在服务端继续的运行）时服务端紧随下发真实 RUN_STARTED，并自运行起
+  // 点整轮重放事件直到真实终态——刷新后的输出据此恢复，不依赖原连接。
+  // 树为空即存量会话走既有快照端点；取树失败按存量降级。
   useEffect(() => {
     agentRef.current?.abortRun()
     agentRef.current = null
@@ -413,6 +413,10 @@ export function ChatPage() {
       .catch((err: unknown) => {
         if (!cancelled && !historyAbort.signal.aborted) {
           setHistoryError(err instanceof Error ? err.message : '历史加载失败')
+          // 跟流读取 reject（断网等）前 onEvent 可能已把 running 置 true：
+          // 只报错不收口会让发送被永久锁死、取消按钮空转。树加载或一次
+          // 性快照失败时 running 本就为 false，收口是幂等操作。
+          setChat(settleChatState)
         }
       })
     void refreshPending(threadId)

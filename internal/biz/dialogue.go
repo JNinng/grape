@@ -192,10 +192,12 @@ func defaultDialogueThreadName(content string) string {
 }
 
 // AnchorAnswer 服务端锚定回答行：运行启动时由适配层把 runId 写在 A 行
-//（父为提问），主线快照据此把本轮消息划进主线视图——锚定先于输出，
+// （父为提问），主线快照据此把本轮消息划进主线视图——锚定先于输出，
 // 客户端中途离开（刷新/断连）不影响该轮进入主线。幂等：A 行部分唯一
-// 索引命中（该提问已有回答行）即成功返回；thread 与提问归属不一致以
-// NotFound 拒绝（不泄露存在性）。
+// 索引命中（该提问已有回答行）即成功返回——恢复续跑（换了 runId 的
+// 重入运行）有意借此不复锚，A 行保留原始 runId，续跑段的消息由历史收
+// 集侧按工具调用关联归属到该轮（见 internal/agent 的锚定说明）；
+// thread 与提问归属不一致以 NotFound 拒绝（不泄露存在性）。
 func (uc *DialogueUsecase) AnchorAnswer(ctx context.Context, auth Identity, threadID, qNodeID, runID string) error {
 	if threadID == "" || qNodeID == "" || runID == "" {
 		return ErrDialogueInvalidArgument
@@ -312,22 +314,37 @@ func (uc *DialogueUsecase) ResolveFilterKey(ctx context.Context, auth Identity, 
 	return key, nil
 }
 
-// MainlineLeafQuestion 返回主线叶提问的 nodeID（服务端运行锚定用，恢复
-// 输入无 forwardedProps）：树不存在即 ErrDialogueNodeNotFound，叶为 A 时
-// 回落其所属 Q（该轮运行的事件归属以 Q 为末段）。
-func (uc *DialogueUsecase) MainlineLeafQuestion(ctx context.Context, auth Identity, threadID string) (string, error) {
+// MainlineLeaf 返回主线叶节点（Q 或 A，服务端恢复路径用）：树不存在即
+// ErrDialogueNodeNotFound。调用方可用叶节点种类区分「已收口的轮次（A，
+// 其提问经 ParentID 回落）」与「从未运行的提问（Q）」。
+func (uc *DialogueUsecase) MainlineLeaf(ctx context.Context, auth Identity, threadID string) (*DialogueNode, error) {
 	if threadID == "" {
-		return "", ErrDialogueInvalidArgument
+		return nil, ErrDialogueInvalidArgument
 	}
 	nodes, err := uc.repo.ListThread(ctx, auth, threadID)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	if len(nodes) == 0 {
-		return "", ErrDialogueNodeNotFound
+		return nil, ErrDialogueNodeNotFound
 	}
 	mainline := DialogueMainline(nodes)
-	leaf := mainline[len(mainline)-1]
+	// 全孤儿树（无任何根节点，存储异常）主线为空：fail-closed 拒绝而非
+	// 越界。
+	if len(mainline) == 0 {
+		return nil, ErrDialogueNodeNotFound
+	}
+	return mainline[len(mainline)-1], nil
+}
+
+// MainlineLeafQuestion 返回主线叶提问的 nodeID（服务端运行锚定用，恢复
+// 输入无 forwardedProps 的回落推导）：树不存在即 ErrDialogueNodeNotFound，
+// 叶为 A 时回落其所属 Q（该轮运行的事件归属以 Q 为末段）。
+func (uc *DialogueUsecase) MainlineLeafQuestion(ctx context.Context, auth Identity, threadID string) (string, error) {
+	leaf, err := uc.MainlineLeaf(ctx, auth, threadID)
+	if err != nil {
+		return "", err
+	}
 	if leaf.Kind == DialogueNodeKindAnswer {
 		if leaf.ParentID == "" {
 			return "", ErrDialogueInvalidArgument
@@ -337,9 +354,10 @@ func (uc *DialogueUsecase) MainlineLeafQuestion(ctx context.Context, auth Identi
 	return leaf.NodeID, nil
 }
 
-// MainlineFilterKey 推导主线叶提问的分支 filter key（ack 恢复续跑注入
-// 用，恢复输入无 forwardedProps）：树不存在即 ErrDialogueNodeNotFound，
-// 叶为 A 时回落其所属 Q（该轮运行的 key 以 Q 为末段）。
+// MainlineFilterKey 推导主线叶提问的分支 filter key（ack 恢复续跑归属
+// 推导不出时的回落，恢复输入无 forwardedProps）：树不存在即
+// ErrDialogueNodeNotFound，叶为 A 时回落其所属 Q（该轮运行的 key 以 Q
+// 为末段）。
 func (uc *DialogueUsecase) MainlineFilterKey(ctx context.Context, auth Identity, appName, threadID string) (string, error) {
 	if appName == "" || threadID == "" {
 		return "", ErrDialogueInvalidArgument
@@ -357,6 +375,72 @@ func (uc *DialogueUsecase) MainlineFilterKey(ctx context.Context, auth Identity,
 		return "", errors.Join(ErrDialogueInvalidArgument, err)
 	}
 	return key, nil
+}
+
+// QuestionByRunID 按运行 ID 找其回答行所属的提问（ack 恢复续跑的归属推
+// 导用）：ListThread 全量扫描，命中 run_id 的 A 行即返回其父提问。运行
+// 未锚定（A 行缺失）、A 行父节点异常或 run_id 不属于该会话统一
+// ErrDialogueNodeNotFound（调用方回落主线叶推导）；同 run_id 多行时取
+// created_at 序最先者。
+func (uc *DialogueUsecase) QuestionByRunID(ctx context.Context, auth Identity, threadID, runID string) (*DialogueNode, error) {
+	if threadID == "" || runID == "" {
+		return nil, ErrDialogueInvalidArgument
+	}
+	nodes, err := uc.repo.ListThread(ctx, auth, threadID)
+	if err != nil {
+		return nil, err
+	}
+	byID := make(map[string]*DialogueNode, len(nodes))
+	for _, node := range nodes {
+		byID[node.NodeID] = node
+	}
+	for _, node := range nodes {
+		if node.Kind != DialogueNodeKindAnswer || node.RunID != runID {
+			continue
+		}
+		if q := byID[node.ParentID]; q != nil && q.Kind == DialogueNodeKindQuestion {
+			return q, nil
+		}
+		return nil, ErrDialogueNodeNotFound
+	}
+	return nil, ErrDialogueNodeNotFound
+}
+
+// ParentChainFilterKey 推导某轮提问按父链的分支 filter key（ack 恢复续跑
+// 注入用，只被恢复路径调用）：与 ResolveFilterKey 的差异是不要求节点在
+// 当前主线上——续跑承接的轮次可能已被切出主线，key 必须按节点自身的父
+// 链（即其原始运行的 key）构造，否则续跑与被承接轮次的事件在框架的双向
+// 前缀匹配下互不可见、工具结果回填不上。归属校验与 ResolveFilterKey 同
+// 口径：节点缺失/跨租户/跨用户、thread 与节点归属不一致即
+// ErrDialogueNodeNotFound；nodeID 允许指向 A（回落其所属 Q）。父链断裂
+// 或成环一律错误（fail-closed）。
+func (uc *DialogueUsecase) ParentChainFilterKey(ctx context.Context, auth Identity, appName, threadID, nodeID string) (string, error) {
+	if appName == "" || threadID == "" || nodeID == "" {
+		return "", ErrDialogueInvalidArgument
+	}
+	node, err := uc.repo.FindNode(ctx, auth, nodeID)
+	if err != nil {
+		return "", err
+	}
+	if node.ThreadID != threadID {
+		return "", ErrDialogueNodeNotFound
+	}
+	qNodeID := node.NodeID
+	if node.Kind == DialogueNodeKindAnswer {
+		if node.ParentID == "" {
+			return "", ErrDialogueInvalidArgument
+		}
+		qNodeID = node.ParentID
+	}
+	nodes, err := uc.repo.ListThread(ctx, auth, threadID)
+	if err != nil {
+		return "", err
+	}
+	chain, err := dialogueParentChainPath(nodes, qNodeID)
+	if err != nil {
+		return "", errors.Join(ErrDialogueInvalidArgument, err)
+	}
+	return dialogueFilterKeyOf(appName, chain), nil
 }
 
 // ThreadHasTree 报告会话是否已建树（存量无树会话判据）：无任何节点即
@@ -452,26 +536,69 @@ func DialogueForkGroup(nodes []*DialogueNode, parentID string) []*DialogueNode {
 }
 
 // DialogueFilterKey 推导某轮提问的分支过滤 key（biz 层纯函数）：运行
-// agent 名基段 + 根到该 Q 的主线节点 id 链（含自身，途经 A），段间以
-// 框架 EventFilterKeyDelimiter（"/"）分隔。主线切换不改写任何已落库
-// 事件的 key——切换改变的是后续提问的推导链；qNodeID 不在主线上（含
-// 树为空）即错误。
+// agent 名基段 + 根到该 Q 的节点 id 链（含自身，途经 A），段间以
+// 框架 EventFilterKeyDelimiter（"/"）分隔。前置条件不变：qNodeID 必须
+// 在当前主线上（live 运行只能从主线发起，客户端经 forwardedProps 指到
+// 不在主线上的提问仍然拒绝）；路径构造与恢复路径的 ParentChainFilterKey
+// 共用父链函数——主线上节点的两条构造逐字节一致（见
+// dialogueParentChainPath）。主线切换不改写任何已落库事件的 key——切换
+// 改变的是后续提问的推导链；qNodeID 不在主线上（含树为空）即错误。
 func DialogueFilterKey(appName string, nodes []*DialogueNode, qNodeID string) (string, error) {
 	if appName == "" || qNodeID == "" {
 		return "", errors.New("dialogue: empty app name or node id")
 	}
-	mainline := DialogueMainline(nodes)
-	ids := make([]string, 0, len(mainline))
-	found := false
-	for _, node := range mainline {
-		ids = append(ids, node.NodeID)
+	onMainline := false
+	for _, node := range DialogueMainline(nodes) {
 		if node.NodeID == qNodeID {
-			found = true
+			onMainline = true
 			break
 		}
 	}
-	if !found {
+	if !onMainline {
 		return "", errors.New("dialogue: node not on mainline")
 	}
-	return appName + "/" + strings.Join(ids, "/"), nil
+	chain, err := dialogueParentChainPath(nodes, qNodeID)
+	if err != nil {
+		return "", err
+	}
+	return dialogueFilterKeyOf(appName, chain), nil
+}
+
+// dialogueParentChainPath 返回根到目标节点的父链 id 序列（含自身，途经
+// A 行）：自 nodeID 沿 ParentID 上行至根再倒序。与主线前缀同形——主线
+// 本就沿父指针下行，主线上节点的两条构造逐字节一致；不在主线上的节点
+// （如已被切出主线的轮次）得到其自身历史链，即该轮原始运行持有的 key。
+// 父链断裂（父节点缺失）或成环一律错误（fail-closed）。
+func dialogueParentChainPath(nodes []*DialogueNode, nodeID string) ([]string, error) {
+	byID := make(map[string]*DialogueNode, len(nodes))
+	for _, node := range nodes {
+		if node.Kind != DialogueNodeKindQuestion && node.Kind != DialogueNodeKindAnswer {
+			continue
+		}
+		byID[node.NodeID] = node
+	}
+	chain := make([]string, 0, 8)
+	seen := make(map[string]bool, len(chain))
+	for cur := nodeID; cur != ""; {
+		if seen[cur] {
+			return nil, errors.New("dialogue: parent chain cycle")
+		}
+		seen[cur] = true
+		node, ok := byID[cur]
+		if !ok {
+			return nil, errors.New("dialogue: broken parent chain")
+		}
+		chain = append(chain, cur)
+		cur = node.ParentID
+	}
+	for i, j := 0, len(chain)-1; i < j; i, j = i+1, j-1 {
+		chain[i], chain[j] = chain[j], chain[i]
+	}
+	return chain, nil
+}
+
+// dialogueFilterKeyOf 拼接运行 agent 名基段与节点 id 链（两条 key 推导
+// 的共用出口，保证形状一致）。
+func dialogueFilterKeyOf(appName string, chain []string) string {
+	return appName + "/" + strings.Join(chain, "/")
 }

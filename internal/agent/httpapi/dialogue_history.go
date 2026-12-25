@@ -2,17 +2,32 @@
 // 的 /agui/history 快照无分支概念——MESSAGES_SNAPSHOT 读会话全量 track
 // 事件后折叠，会把所有分支混排。本端点经公开接口（会话存储的
 // GetTrackEvents）取全量 track 事件，以主线各轮次的 run_id（运行启动时
-// 由适配层锚定落库在 A 行）为运行边界收集主线消息 ID，并并入在途运行
-// （track 末段无终态的 RUN_STARTED）后取框架快照按该 ID 集过滤组装——
-// SSE 事件形状与 /agui/history 对齐（RUN_STARTED → MESSAGES_SNAPSHOT →
-// RUN_FINISHED），前端解析复用既有快照管线。
+// 由适配层锚定落库在 A 行）为运行边界收集主线消息 ID，并按该 ID 集过滤
+// 组装框架快照——SSE 事件形状与 /agui/history 对齐，前端解析复用既有快
+// 照管线。
 //
-// 会话存在在途运行时（刷新/断连后重进本页的恢复场景），快照写出后进入
-// 跟流阶段：按固定间隔增量拉取 track 事件，转发在途运行的后续事件直到
-// 其终态（RUN_FINISHED/RUN_ERROR）即关流——在途输出据此渐进续播，不依
-// 赖原 SSE 连接存活（框架运行上下文与客户端断连解耦，运行会继续跑完）。
-// 跟流最长持续 followTTL（与运行超时对齐）；无在途运行时快照后立即关
-// 流，与一次性快照形态兼容。
+// 主线运行集合除树内锚定的 run_id 外，还并入承接主线轮次的续跑运行
+// （resumeRunIDsOf）：孤儿确认经网关拉起的续跑换了 runId、锚不进 A 行
+// （锚定撞部分唯一索引按幂等吞掉，A 行保留原始 run_id），历史侧按工具
+// 调用关联把其消息归属到被承接的那一轮，两段在快照中都可见。
+//
+// 请求体 {threadId, follow?} 分两种形态：
+//
+//   - follow 缺省或 false（一次性快照）：在途运行（track 末段无终态且未
+//     过陈旧界限的 RUN_STARTED）并入主线集合，快照含其已落库的部分内容
+//     （RUN_STARTED(dialogue-history) → MESSAGES_SNAPSHOT →
+//     RUN_FINISHED(dialogue-history)），随即关流；即使运行在途，也不向
+//     外透传任何跟流事件。
+//   - follow=true 且有在途运行（刷新/断连后重进本页的恢复场景）：快照
+//     只含已收口轮次的消息、外加在途这一轮的用户消息（排除在途运行自
+//     身的消息），随后自其 RUN_STARTED 起整轮重放已落库事件，再按固定
+//     间隔轮询增量，直到其终态（RUN_FINISHED/RUN_ERROR）即关流；合成
+//     RUN_FINISHED 在此形态下抑制，终态由真实运行提供。重放与后续轮询
+//     出自同一次读取、按条数衔接，既不重叠也不遗漏，框架快照何时读取
+//     不再影响在途运行。在途输出据此渐进续播，不依赖原 SSE 连接存活
+//     （框架运行上下文与客户端断连解耦，运行会继续跑完）。跟流最长持
+//     续 followTTL（与运行超时对齐）。
+//   - follow=true 且无在途运行：与一次性快照相同。
 package httpapi
 
 import (
@@ -53,12 +68,13 @@ type trackEventReader interface {
 	GetTrackEvents(ctx context.Context, key session.Key, track session.Track, opts ...session.Option) (*session.TrackEvents, error)
 }
 
-// handleHistory 处理 POST /dialogue/history：请求体 {threadId}，响应为
-// SSE 主线过滤快照流（有在途运行时快照后跟流至其终态）。非树会话走既
-// 有 /agui/history，不在本端点语义内。
+// handleHistory 处理 POST /dialogue/history：请求体 {threadId, follow?}，
+// 响应为 SSE 主线过滤快照流（follow=true 且有在途运行时快照后跟流至其
+// 终态）。非树会话走既有 /agui/history，不在本端点语义内。
 func (s *Dialogue) handleHistory(w nethttp.ResponseWriter, r *nethttp.Request) {
 	req, ok := decodeDialogueRequest[struct {
 		ThreadID string `json:"threadId"`
+		Follow   bool   `json:"follow"`
 	}](w, r)
 	if !ok {
 		return
@@ -89,16 +105,35 @@ func (s *Dialogue) handleHistory(w nethttp.ResponseWriter, r *nethttp.Request) {
 		return
 	}
 	runIDs := mainlineRunIDsOf(tree)
-	// 在途运行并入主线集合：树化会话上的在途运行必为主线构造（resolver
-	// 对树化会话 fail-closed 注入主线分支 key），其 runId 尚未落 A 行或
-	// 恢复续跑换了 runId 时，快照与跟流仍把本轮消息收进主线视图。
-	if active := activeRunIDOf(trackEvents); active != "" {
-		runIDs[active] = true
-		s.writeSnapshot(w, r, req.ThreadID, collectMainlineMessageIDs(trackEvents, runIDs))
-		s.followRun(w, r, req.ThreadID, userKey, active, len(trackEvents))
+	// 与主线轮次同属一轮的续跑关系按工具调用关联并入主线集合（判据见
+	// resumeRunIDsOf）：续跑的 runId 锚不进 A 行，或原始运行锚定失败、
+	// A 行记的是续跑——不并入则另一段的消息会被快照永久过滤。
+	for runID := range resumeRunIDsOf(trackEvents, runIDs) {
+		runIDs[runID] = true
+	}
+	active, inflight := activeRunOf(trackEvents, time.Now(), s.followLimit())
+	if !req.Follow || !inflight {
+		// 一次性形态：在途运行并入主线集合——树化会话上的在途运行必为
+		// 主线构造（resolver 对树化会话 fail-closed 注入主线分支 key），
+		// 其 runId 尚未落 A 行或恢复续跑换了 runId 时，快照仍把本轮消息
+		// 收进主线视图；快照含其已落库的部分内容，随后立即关流。
+		if inflight {
+			runIDs[active.runID] = true
+		}
+		s.writeSnapshot(w, r, req.ThreadID, collectMainlineMessageIDs(trackEvents, runIDs, nil), true)
 		return
 	}
-	s.writeSnapshot(w, r, req.ThreadID, collectMainlineMessageIDs(trackEvents, runIDs))
+	// 跟流形态：快照排除在途运行自身的消息（只保留这一轮的用户消息，
+	// 经 flushOnlyRuns 在其 RUN_STARTED 处收敛）。其 runId 可能已被锚进
+	// A 行（anchor hook 在 RUN_STARTED 落 track 后即触发，主线集合含
+	// 它），也可能刚被续跑归属并入主线集合（恢复场景的在途运行即续跑）
+	// ——收集主线消息 ID 时必须剔除，自身消息只由重放段提供，否则快照
+	// 与重放重叠；重放段自 RUN_STARTED 起与快照严丝合缝，合成终态抑制，
+	// 由真实运行提供终态。
+	delete(runIDs, active.runID)
+	s.writeSnapshot(w, r, req.ThreadID,
+		collectMainlineMessageIDs(trackEvents, runIDs, map[string]bool{active.runID: true}), false)
+	s.followRun(w, r, req.ThreadID, userKey, active)
 }
 
 // mainlineRunIDsOf 提取主线各轮次的运行 ID 集合（快照过滤边界）：run_id
@@ -118,11 +153,33 @@ func mainlineRunIDsOf(tree *biz.DialogueTree) map[string]bool {
 	return runIDs
 }
 
-// activeRunIDOf 从 track 事件流推导在途运行：最后一个 RUN_STARTED 之后
-// 尚无终态事件（RUN_FINISHED/RUN_ERROR）即该 runId 在途。同一会话的并
-// 发运行被框架禁止、事件按单写者有序，运行边界以最近一条 RUN_STARTED
-// 划定即可；无在途返回空串。
-func activeRunIDOf(events []session.TrackEvent) string {
+// resumeRunIDsOf 判定与主线轮次同属一轮、runId 却不在主线 A 行上的运行，
+// 返回其 ID 集（不含 mainlineRuns 已有成员）。典型是孤儿确认经网关拉起
+// 的续跑（RunID 为新值）锚不进 A 行：历史收集侧按工具调用关联归属——
+// 一个运行在其 RUN_STARTED 之后的工具结果事件（TOOL_CALL_RESULT）若引
+// 用了另一个运行发出的工具调用（该运行段内 TOOL_CALL_START 的
+// toolCallId），即认定前者承接后者、同属一轮，消息按主线收集。判据成立
+// 的事实：ack 恢复续跑以 tool 角色消息为
+// 输入，其 ToolCallID 就是被中断运行里待确认的工具调用 ID（确认 ID 即
+// 工具调用 ID，网关不改写），框架对该输入先发 RUN_STARTED、随即原样
+// emit TOOL_CALL_RESULT。
+//
+// 归属沿承接关系闭包到不动点，两个方向都成立。正向：承接了已归属运行
+// 的续跑归属该轮，且可传递（R1→R2→R3 链）。反向：续跑已归属而被承接
+// 的运行未归属时（原始运行启动时锚定失败，A 行记成了续跑的 runId），
+// 被承接的运行同样归属，中断前那段不至于从视图消失。引用自身工具调用
+// 的普通新一轮不产生承接关系；兄弟分支上承接未归属运行的续跑、
+// assistant 注入运行（无工具结果关联）两个方向都不归属。末段无终态
+// （在途运行）同样参与判定。
+func resumeRunIDsOf(events []session.TrackEvent, mainlineRuns map[string]bool) map[string]bool {
+	if len(events) == 0 || len(mainlineRuns) == 0 {
+		return nil
+	}
+	// toolOwner 记录工具调用 ID 的发出运行（TOOL_CALL_START 所在运行段）；
+	// resumedBy 记录承接关系（被承接运行 → 承接它的运行集）。工具结果只
+	// 回指更早运行发出的调用，单次顺序扫描即可收齐全部关系。
+	toolOwner := make(map[string]string)
+	resumedBy := make(map[string]map[string]bool)
 	current := ""
 	for _, trackEvent := range events {
 		if len(trackEvent.Payload) == 0 {
@@ -137,35 +194,126 @@ func activeRunIDOf(events []session.TrackEvent) string {
 			current = e.RunID()
 		case *aguievents.RunFinishedEvent, *aguievents.RunErrorEvent:
 			current = ""
+		case *aguievents.ToolCallStartEvent:
+			if current != "" && e.ToolCallID != "" {
+				toolOwner[e.ToolCallID] = current
+			}
+		case *aguievents.ToolCallResultEvent:
+			owner := toolOwner[e.ToolCallID]
+			// 引用自身段内调用的普通运行不产生承接关系。
+			if current == "" || e.ToolCallID == "" || owner == "" || owner == current {
+				continue
+			}
+			if resumedBy[owner] == nil {
+				resumedBy[owner] = make(map[string]bool)
+			}
+			resumedBy[owner][current] = true
 		}
 	}
-	return current
+	attributed := make(map[string]bool, len(mainlineRuns))
+	for runID := range mainlineRuns {
+		attributed[runID] = true
+	}
+	// 每轮至少新归属一个运行才会继续；运行数有限，必然收敛。
+	for changed := true; changed; {
+		changed = false
+		for owner, resumes := range resumedBy {
+			// 正向：被承接的运行已归属，承接它的续跑随之归属。
+			if attributed[owner] {
+				for resume := range resumes {
+					if !attributed[resume] {
+						attributed[resume] = true
+						changed = true
+					}
+				}
+			}
+			// 反向：续跑已归属而被承接的运行未归属。
+			for resume := range resumes {
+				if attributed[resume] && !attributed[owner] {
+					attributed[owner] = true
+					changed = true
+				}
+			}
+		}
+	}
+	resumes := make(map[string]bool)
+	for runID := range attributed {
+		if !mainlineRuns[runID] {
+			resumes[runID] = true
+		}
+	}
+	return resumes
 }
 
-// followRun 是快照后的跟流阶段：按固定间隔增量拉取 track 事件，转发
-// runID 运行边界内的后续事件，转发到其终态（RUN_FINISHED/RUN_ERROR）
-// 即关流。baseline 是快照时的 track 事件条数（快照已覆盖此前事件，只
-// 转发其后增量）；followTTL 与运行超时对齐（≤0 取缺省）。
-func (s *Dialogue) followRun(w nethttp.ResponseWriter, r *nethttp.Request, threadID, userKey, runID string, baseline int) {
+// activeRun 是在途运行的检测结果：runID 为运行标识；index 是其
+// RUN_STARTED 在本次读取事件序列中的下标（跟流重放段的条数基线）；
+// startedAt 是该 RUN_STARTED 落 track 的时间戳（陈旧判定依据）。
+type activeRun struct {
+	runID     string
+	index     int
+	startedAt time.Time
+}
+
+// activeRunOf 从 track 事件流推导在途运行：最后一个 RUN_STARTED 之后尚
+// 无终态事件（RUN_FINISHED/RUN_ERROR）即该 runId 在途。同一会话的并发
+// 运行被框架禁止、事件按单写者有序，运行边界以最近一条 RUN_STARTED 划
+// 定。陈旧界限：RUN_STARTED 早于 now-ttl 仍无终态的视为崩溃遗留（进程
+// 重启后不会有任何后续事件），不算在途——否则每次打开会话都空转跟流
+// 到超时。now 由参数传入以便测试；无在途返回零值与 false。
+func activeRunOf(events []session.TrackEvent, now time.Time, ttl time.Duration) (activeRun, bool) {
+	var found activeRun
+	for i, trackEvent := range events {
+		if len(trackEvent.Payload) == 0 {
+			continue
+		}
+		evt, err := aguievents.EventFromJSON(trackEvent.Payload)
+		if err != nil {
+			continue
+		}
+		switch e := evt.(type) {
+		case *aguievents.RunStartedEvent:
+			found = activeRun{runID: e.RunID(), index: i, startedAt: trackEvent.Timestamp}
+		case *aguievents.RunFinishedEvent, *aguievents.RunErrorEvent:
+			found = activeRun{}
+		}
+	}
+	if found.runID == "" || found.startedAt.Before(now.Add(-ttl)) {
+		return activeRun{}, false
+	}
+	return found, true
+}
+
+// followLimit 是跟流上限的归一化取值（装配层传运行超时，≤0 取缺省）：
+// 跟流时长与在途陈旧界限共用同一界限——超过它仍无终态的运行不可能再
+// 产生后续事件。
+func (s *Dialogue) followLimit() time.Duration {
+	if s.followTTL > 0 {
+		return s.followTTL
+	}
+	return defaultFollowTTL
+}
+
+// followRun 是快照后的跟流阶段：自 active.runID 的 RUN_STARTED（本次快
+// 照读取中的下标 active.index）起整轮重放已落库事件，再按固定间隔轮询
+// 增量，转发到其终态（RUN_FINISHED/RUN_ERROR）即关流。
+func (s *Dialogue) followRun(w nethttp.ResponseWriter, r *nethttp.Request, threadID, userKey string, active activeRun) {
 	flusher, ok := w.(nethttp.Flusher)
 	if !ok {
 		return
 	}
-	ttl := s.followTTL
-	if ttl <= 0 {
-		ttl = defaultFollowTTL
-	}
 	followLoop(r.Context(), w, flusher, func() ([]session.TrackEvent, error) {
 		return s.trackEvents(r, threadID, userKey)
-	}, runID, baseline, ttl)
+	}, active.runID, active.index, s.followLimit())
 }
 
 // followLoop 是跟流的纯驱动（独立成函数以便直测）：fetch 每次返回全量
-// track 事件，转发 baseline 之后 runID 边界内的新事件直到其终态。退出
-// 条件：终态转发完成、ttl 到期、客户端断开（ctx 取消）或写失败。每个
-// 拉取间隔写一条 SSE 心跳注释保活；单次拉取失败不终结跟流（瞬时存储
+// track 事件，首次拉取立即执行（重放段不等轮询间隔），其后转发 baseline
+// （在途运行 RUN_STARTED 下标）之后 runID 边界内的事件直到其终态。退出
+// 条件：终态转发完成、ttl 到期、客户端断开（ctx 取消）或写失败。无新增
+// 事件的轮次写一条 SSE 心跳注释保活；单次拉取失败不终结跟流（瞬时存储
 // 抖动只影响该轮增量）。同一会话并发运行被框架禁止，边界内事件必属该
-// 运行；出现其他运行的 RUN_STARTED 视为状态异常，立即关流（不误转发
+// 运行：同 runId 的 RUN_STARTED 属重放段（快照已排除在途运行自身事件），
+// 照常转发；其他运行的 RUN_STARTED 视为状态异常，立即关流（不误转发
 // 他人的事件）。
 func followLoop(ctx context.Context, w nethttp.ResponseWriter, flusher nethttp.Flusher, fetch func() ([]session.TrackEvent, error), runID string, baseline int, ttl time.Duration) {
 	deadline := time.Now().Add(ttl)
@@ -177,6 +325,42 @@ func followLoop(ctx context.Context, w nethttp.ResponseWriter, flusher nethttp.F
 		if time.Now().After(deadline) {
 			return
 		}
+		events, err := fetch()
+		if err != nil {
+			slog.WarnContext(ctx, "dialogue history follow: load track events failed", "error", err)
+			writeFollowComment(w, flusher)
+		} else if len(events) > lastCount {
+			for _, trackEvent := range events[lastCount:] {
+				if len(trackEvent.Payload) == 0 {
+					continue
+				}
+				evt, err := aguievents.EventFromJSON(trackEvent.Payload)
+				if err != nil {
+					continue
+				}
+				switch e := evt.(type) {
+				case *aguievents.RunStartedEvent:
+					if e.RunID() != runID {
+						return
+					}
+					if !writeFollowEvent(w, flusher, evt) {
+						return
+					}
+				case *aguievents.RunFinishedEvent, *aguievents.RunErrorEvent:
+					if !writeFollowEvent(w, flusher, evt) {
+						return
+					}
+					return
+				default:
+					if !writeFollowEvent(w, flusher, evt) {
+						return
+					}
+				}
+			}
+			lastCount = len(events)
+		} else {
+			writeFollowComment(w, flusher)
+		}
 		timer := time.NewTimer(followPollInterval)
 		select {
 		case <-ctx.Done():
@@ -184,43 +368,6 @@ func followLoop(ctx context.Context, w nethttp.ResponseWriter, flusher nethttp.F
 			return
 		case <-timer.C:
 		}
-		events, err := fetch()
-		if err != nil {
-			slog.WarnContext(ctx, "dialogue history follow: load track events failed", "error", err)
-			writeFollowComment(w, flusher)
-			continue
-		}
-		if len(events) <= lastCount {
-			writeFollowComment(w, flusher)
-			continue
-		}
-		for _, trackEvent := range events[lastCount:] {
-			if len(trackEvent.Payload) == 0 {
-				continue
-			}
-			evt, err := aguievents.EventFromJSON(trackEvent.Payload)
-			if err != nil {
-				continue
-			}
-			switch e := evt.(type) {
-			case *aguievents.RunStartedEvent:
-				// 快照基线内该运行已开启：边界内不应再出现新的
-				// RUN_STARTED（出现即状态异常）。
-				if e.RunID() != runID {
-					return
-				}
-			case *aguievents.RunFinishedEvent, *aguievents.RunErrorEvent:
-				if !writeFollowEvent(w, flusher, evt) {
-					return
-				}
-				return
-			default:
-				if !writeFollowEvent(w, flusher, evt) {
-					return
-				}
-			}
-		}
-		lastCount = len(events)
 	}
 }
 
@@ -290,18 +437,22 @@ func isEmptyTrackEvents(err error) bool {
 
 // collectMainlineMessageIDs 收集主线各运行的全部消息 ID：逐条解码 track
 // 载荷，以 RUN_STARTED(runId) → RUN_FINISHED/RUN_ERROR 划运行边界，边界
-// 内的文本消息、思考段落、工具结果消息与用户消息都计入。主线运行之外
-// （兄弟分支）的事件被排除。
-func collectMainlineMessageIDs(events []session.TrackEvent, mainlineRuns map[string]bool) map[string]bool {
+// 内的文本消息、思考段落、工具结果消息与用户消息都计入。mainlineRuns
+// 为运行归属边界（树内锚定的主线 run_id 与经 resumeRunIDsOf 归属进来的
+// 续跑运行），边界之外（兄弟分支）的事件被排除。flushOnlyRuns 中的运行
+// 只收敛其 RUN_STARTED 处暂存的用户消息（在途这一轮的用户消息要进快
+// 照），自身消息不计入——跟流形态下在途运行的全部消息由重放段提供，
+// 计入快照会重叠。
+func collectMainlineMessageIDs(events []session.TrackEvent, mainlineRuns, flushOnlyRuns map[string]bool) map[string]bool {
 	ids := make(map[string]bool)
-	if len(mainlineRuns) == 0 || len(events) == 0 {
+	if len(events) == 0 || (len(mainlineRuns) == 0 && len(flushOnlyRuns) == 0) {
 		return ids
 	}
 	current := ""
 	// pendingUserIDs 暂存「等运行开始」的用户消息 ID：用户消息 CustomEvent
 	// 在其所属运行的 RUN_STARTED 之前写入 track（框架 run 启动先记录入站
 	// 消息再发 RUN_STARTED），归属要看到下一个 RUN_STARTED 的 runId 才
-	// 能判定；非主线运行的 RUN_STARTED 即丢弃暂存。
+	// 能判定；非主线/在途运行的 RUN_STARTED 即丢弃暂存。
 	var pendingUserIDs []string
 	inMainline := func() bool { return current != "" && mainlineRuns[current] }
 	flushPending := func() {
@@ -321,9 +472,10 @@ func collectMainlineMessageIDs(events []session.TrackEvent, mainlineRuns map[str
 		switch e := evt.(type) {
 		case *aguievents.RunStartedEvent:
 			current = e.RunID()
-			if mainlineRuns[current] {
+			switch {
+			case mainlineRuns[current] || flushOnlyRuns[current]:
 				flushPending()
-			} else {
+			default:
 				pendingUserIDs = pendingUserIDs[:0]
 			}
 		case *aguievents.RunFinishedEvent, *aguievents.RunErrorEvent:
@@ -381,8 +533,11 @@ func collectMainlineMessageIDs(events []session.TrackEvent, mainlineRuns map[str
 
 // writeSnapshot 取框架快照流并按主线消息 ID 过滤后写出：逐事件透传
 // （RUN_STARTED / RUN_FINISHED 原样），MESSAGES_SNAPSHOT 改写为其主线
-// 子集。快照顺序保持框架折叠结果（时序），前端解析复用既有管线。
-func (s *Dialogue) writeSnapshot(w nethttp.ResponseWriter, r *nethttp.Request, threadID string, messageIDs map[string]bool) {
+// 子集。keepSyntheticTerminal 为 false（跟流形态）时抑制合成终态
+// RUN_FINISHED/RUN_ERROR(dialogue-history)——该形态的终态由真实运行提
+// 供，合成终态会让前端把跟流段误判为已收口。快照顺序保持框架折叠结果
+// （时序），前端解析复用既有管线。
+func (s *Dialogue) writeSnapshot(w nethttp.ResponseWriter, r *nethttp.Request, threadID string, messageIDs map[string]bool, keepSyntheticTerminal bool) {
 	flusher, ok := w.(nethttp.Flusher)
 	if !ok {
 		writeDialogueJSON(w, nethttp.StatusInternalServerError, map[string]string{"message": "streaming unsupported"})
@@ -404,6 +559,8 @@ func (s *Dialogue) writeSnapshot(w nethttp.ResponseWriter, r *nethttp.Request, t
 		payload := evt
 		if snapshot, isSnapshot := evt.(*aguievents.MessagesSnapshotEvent); isSnapshot {
 			payload = filterSnapshotMessages(snapshot, messageIDs)
+		} else if !keepSyntheticTerminal && isSyntheticTerminal(evt) {
+			continue
 		}
 		data, err := json.Marshal(payload)
 		if err != nil {
@@ -413,6 +570,19 @@ func (s *Dialogue) writeSnapshot(w nethttp.ResponseWriter, r *nethttp.Request, t
 		_, _ = w.Write(data)
 		_, _ = w.Write([]byte("\n\n"))
 		flusher.Flush()
+	}
+}
+
+// isSyntheticTerminal 判定事件是否为快照合成运行（dialogue-history）的
+// 终态事件：跟流形态下予以抑制。
+func isSyntheticTerminal(evt aguievents.Event) bool {
+	switch e := evt.(type) {
+	case *aguievents.RunFinishedEvent:
+		return e.RunID() == dialogueSnapshotRunID
+	case *aguievents.RunErrorEvent:
+		return e.RunID() == dialogueSnapshotRunID
+	default:
+		return false
 	}
 }
 

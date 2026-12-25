@@ -1,21 +1,23 @@
 package httpapi
 
 // 在途运行恢复路径的 handler 级端到端测试：以真实框架 runner（内置快照
-// 跟流开启，与 stack.go 装配同口径）+ 真实内存会话存储驱动
-// /dialogue/history，把快照与跟流组装的当前线上形状固化为断言——
+// 跟流关闭，与 stack.go 装配的专用快照器同口径）+ 真实内存会话存储驱动
+// /dialogue/history，固化三种请求形态的输出形状——
 //
-//  1. 快照面：在途消息随 MESSAGES_SNAPSHOT 物化部分内容（reduce
-//     finalizePartial 在折叠收尾写入累积增量），基线前增量恰好出现
-//     一次、只经快照，输出不丢失。
-//  2. 重复面：基线之后的增量被两条跟流各转发一次——框架内置跟流
-//     （writeSnapshot 消费至终态才返回）与 followRun（按请求时的条数
-//     基线裸转发）。这是当前装配的实际缺陷：writeSnapshot 返回即运行
-//     已终态，followRun 整段是重放。
-//  3. 终态面：真实运行终态与合成快照终态各一条（前端据此区分收敛）。
+//  1. follow 缺省且运行在途：一次性快照恰好三帧（合成 RUN_STARTED →
+//     MESSAGES_SNAPSHOT → 合成 RUN_FINISHED），快照收编在途消息并物化部
+//     分内容（reduce finalizePartial 在折叠收尾写入累积增量），不透传任
+//     何跟流事件，随即关流。
+//  2. follow=true 且运行已收口：与一次性快照同形，快照后立即关流。
+//  3. follow=true 且运行在途：快照排除在途运行自身消息、保留这一轮的
+//     用户消息；合成终态抑制；跟流自真实 RUN_STARTED 起整轮重放（运行
+//     开始后到基线读取前已落库的增量与基线后增量各恰好一次），以真实
+//     终态收尾。
+//  4. 一次性快照且承接轮的续跑已收口：续跑段（换 runId、锚不进 A 行）
+//     的消息按工具调用关联归属进主线快照，与承接轮一并可见。
 //
-// 修复方向（消解 2）：内置跟流开启时快照流已消费至终态，followRun 应
-// 去除或改为「快照读取水位之后的增量」语义；修复落地后断言 2 的期望
-// 随实现改写为恰好一次。
+// 重放与后续轮询全部出自 followRun 的条数基线轮询（专用快照器不产生任
+// 何跟流段），输出不重叠不遗漏。
 
 import (
 	"context"
@@ -86,7 +88,7 @@ func (r *activeRunRepo) SwitchMainline(context.Context, biz.Identity, string, st
 }
 
 // appendTrack 把事件按显式时间戳追加进会话 track（生产写入时间戳单调，
-// 测试以显式值保证基线前/后事件对两条跟流的过滤语义都成立）。
+// 测试以显式值保证在途检测的陈旧界限与跟流基线语义成立）。
 func appendTrack(t *testing.T, ctx context.Context, sessSvc *inmemory.SessionService, sess *session.Session, base time.Time, evs ...aguievents.Event) {
 	t.Helper()
 	for i, evt := range evs {
@@ -105,6 +107,27 @@ func appendTrack(t *testing.T, ctx context.Context, sessSvc *inmemory.SessionSer
 	}
 }
 
+// historySnapshotter 构造与 stack.go 装配同口径的专用快照器：真实框架
+// runner、内置跟流强制关闭（快照流止于合成终态），轮询间隔缩短到测试
+// 尺度（关闭跟流后仅影响通道写出节奏，不影响形状）。
+func historySnapshotter(t *testing.T, sessSvc *inmemory.SessionService) MessagesSnapshotter {
+	t.Helper()
+	snapshotter := aguirunner.New(snapshotOnlyRunner{},
+		aguirunner.WithAppName("grape-agent"),
+		aguirunner.WithSessionService(sessSvc),
+		aguirunner.WithUserIDResolver(func(ctx context.Context, _ *adapter.RunAgentInput) (string, error) {
+			return identity.UserKeyFromContext(ctx)
+		}),
+		aguirunner.WithFlushInterval(20*time.Millisecond),
+		aguirunner.WithMessagesSnapshotFollowEnabled(false),
+	)
+	snap, ok := snapshotter.(MessagesSnapshotter)
+	if !ok {
+		t.Fatal("framework runner does not implement MessagesSnapshot")
+	}
+	return snap
+}
+
 // sseDataFrames 抽出响应体全部 SSE data 帧。
 func sseDataFrames(body string) []string {
 	var frames []string
@@ -117,8 +140,20 @@ func sseDataFrames(body string) []string {
 	return frames
 }
 
-// waitBodyContains 轮询等待响应体出现目标片段（快照帧写出即折叠读取
-// 完成、内置跟流时间游标已定）。
+// snapshotFrameOf 返回响应体中第一条 MESSAGES_SNAPSHOT 帧。
+func snapshotFrameOf(t *testing.T, body string) string {
+	t.Helper()
+	for _, frame := range sseDataFrames(body) {
+		if strings.Contains(frame, "MESSAGES_SNAPSHOT") {
+			return frame
+		}
+	}
+	t.Fatalf("no MESSAGES_SNAPSHOT frame in body: %s", body)
+	return ""
+}
+
+// waitBodyContains 轮询等待响应体出现目标片段（快照帧写出即本次读取完
+// 成、跟流条数基线已落定）。
 func waitBodyContains(t *testing.T, rec *httptest.ResponseRecorder, substr string, timeout time.Duration) {
 	t.Helper()
 	deadline := time.Now().Add(timeout)
@@ -131,7 +166,42 @@ func waitBodyContains(t *testing.T, rec *httptest.ResponseRecorder, substr strin
 	t.Fatalf("response body missing %q within %s: %s", substr, timeout, rec.Body.String())
 }
 
-func TestDialogueHistoryActiveRunSnapshotFollowEndToEnd(t *testing.T) {
+// awaitHandler 等待 handler 结束（一次性形态必须自行关流，不挂到跟流
+// 超时）。
+func awaitHandler(t *testing.T, done <-chan struct{}, rec *httptest.ResponseRecorder, timeout time.Duration) {
+	t.Helper()
+	select {
+	case <-done:
+	case <-time.After(timeout):
+		t.Fatalf("handler did not finish within timeout, body so far: %s", rec.Body.String())
+	}
+}
+
+// seedActiveRun 追加在途运行的 track 种子：这一轮的用户消息、RUN_STARTED
+// 与其开始后已落库的部分输出。用户消息 CustomEvent 按 reduce 校验形态构
+// 造（role 必须为 user）。
+func seedActiveRun(t *testing.T, ctx context.Context, sessSvc *inmemory.SessionService, sess *session.Session, base time.Time) {
+	t.Helper()
+	appendTrack(t, ctx, sessSvc, sess, base,
+		aguievents.NewCustomEvent("trpc-agent-go.user_message", aguievents.WithValue(struct {
+			ID      string `json:"id"`
+			Role    string `json:"role"`
+			Content string `json:"content"`
+		}{ID: "u-live", Role: "user", Content: "续写这轮回答"})),
+		aguievents.NewRunStartedEvent("th", "run-live"),
+		aguievents.NewTextMessageStartEvent("m-live", aguievents.WithRole("assistant")),
+		aguievents.NewTextMessageContentEvent("m-live", "刷新前输出段"),
+	)
+}
+
+// dialogueHistoryRequest 构造带身份的 POST /dialogue/history 请求。
+func dialogueHistoryRequest(t *testing.T, auth biz.Identity, body string) *nethttp.Request {
+	t.Helper()
+	req := httptest.NewRequest(nethttp.MethodPost, "/v1/agent/dialogue/history", strings.NewReader(body))
+	return req.WithContext(biz.WithIdentity(req.Context(), auth))
+}
+
+func TestDialogueHistoryInflightRunWithoutFollowStopsAtSyntheticTerminal(t *testing.T) {
 	ctx := context.Background()
 	auth := biz.Identity{TenantID: "tenant-a", UserID: 7}
 	userKey, err := identity.EncodeUserKey(auth.TenantID, auth.UserID)
@@ -145,44 +215,154 @@ func TestDialogueHistoryActiveRunSnapshotFollowEndToEnd(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create session: %v", err)
 	}
+	seedActiveRun(t, ctx, sessSvc, sess, time.Now().UTC().Add(-time.Minute))
 
-	// 在途运行种子：基线前已落 track 的增量（随后断言其全程零转发）。
-	// 用户消息 CustomEvent 按 reduce 校验形态构造（role 必须为 user）。
-	seedBase := time.Now().UTC().Add(-time.Minute)
-	appendTrack(t, ctx, sessSvc, sess, seedBase,
+	// followTTL 取 5 分钟：陈旧界限以它为窗，一分钟前的种子必须仍在窗内
+	// （在途检测成立）。
+	h, err := NewDialogue(biz.NewDialogueUsecase(&activeRunRepo{nodes: []*biz.DialogueNode{
+		{NodeID: "q1", Kind: biz.DialogueNodeKindQuestion},
+		{NodeID: "a1", ParentID: "q1", Kind: biz.DialogueNodeKindAnswer, RunID: "run-1"},
+	}}), sessSvc, historySnapshotter(t, sessSvc), "grape-agent", 5*time.Minute)
+	if err != nil {
+		t.Fatalf("build dialogue handler: %v", err)
+	}
+
+	req := dialogueHistoryRequest(t, auth, `{"threadId":"th"}`)
+	rec := httptest.NewRecorder()
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		h.ServeHTTP(rec, req)
+	}()
+	awaitHandler(t, done, rec, 5*time.Second)
+
+	body := rec.Body.String()
+	// 一次性形态恰好三帧：合成 RUN_STARTED、MESSAGES_SNAPSHOT、合成终态。
+	frames := sseDataFrames(body)
+	if len(frames) != 3 {
+		t.Fatalf("data frames = %d, want 3 (snapshot only, no follow): %s", len(frames), body)
+	}
+	if !strings.Contains(frames[0], `"type":"RUN_STARTED"`) || !strings.Contains(frames[0], `"runId":"dialogue-history"`) {
+		t.Fatalf("first frame is not the synthetic RUN_STARTED: %s", frames[0])
+	}
+	if !strings.Contains(frames[2], `"type":"RUN_FINISHED"`) || !strings.Contains(frames[2], `"runId":"dialogue-history"`) {
+		t.Fatalf("last frame is not the synthetic RUN_FINISHED: %s", frames[2])
+	}
+
+	// 快照收编在途消息并物化部分内容（reduce finalizePartial）。
+	snapshotFrame := snapshotFrameOf(t, body)
+	if !strings.Contains(snapshotFrame, "m-live") {
+		t.Fatalf("snapshot frame missing inflight message id: %s", snapshotFrame)
+	}
+	if !strings.Contains(snapshotFrame, "刷新前输出段") {
+		t.Fatalf("snapshot frame missing partial content (finalizePartial): %s", snapshotFrame)
+	}
+	// 已落库增量只经快照出现一次，不透传任何跟流事件；真实终态不出现。
+	if got := strings.Count(body, "刷新前输出段"); got != 1 {
+		t.Fatalf("inflight content occurrences = %d, want 1 (snapshot only)", got)
+	}
+	if got := strings.Count(body, `"type":"RUN_FINISHED"`); got != 1 {
+		t.Fatalf("RUN_FINISHED frames = %d, want 1 (synthetic only)", got)
+	}
+}
+
+func TestDialogueHistoryFollowWithoutActiveRunStopsAtSyntheticTerminal(t *testing.T) {
+	ctx := context.Background()
+	auth := biz.Identity{TenantID: "tenant-a", UserID: 7}
+	userKey, err := identity.EncodeUserKey(auth.TenantID, auth.UserID)
+	if err != nil {
+		t.Fatalf("encode user key: %v", err)
+	}
+
+	sessSvc := inmemory.NewSessionService()
+	key := session.Key{AppName: "grape-agent", UserID: userKey, SessionID: "th"}
+	sess, err := sessSvc.CreateSession(ctx, key, nil)
+	if err != nil {
+		t.Fatalf("create session: %v", err)
+	}
+	// 已收口的一轮主线运行：终态已落，follow=true 不得进入跟流。用户消
+	// 息按 reduce 校验形态构造（role 必须为 user、content 必须可解析）。
+	appendTrack(t, ctx, sessSvc, sess, time.Now().UTC().Add(-time.Minute),
 		aguievents.NewCustomEvent("trpc-agent-go.user_message", aguievents.WithValue(struct {
 			ID      string `json:"id"`
 			Role    string `json:"role"`
 			Content string `json:"content"`
-		}{ID: "u-live", Role: "user", Content: "续写这轮回答"})),
-		aguievents.NewRunStartedEvent("th", "run-live"),
-		aguievents.NewTextMessageStartEvent("m-live", aguievents.WithRole("assistant")),
-		aguievents.NewTextMessageContentEvent("m-live", "刷新前输出段"),
-	)
-
-	// 快照器用真实框架 runner，跟流口径与 stack.go 装配一致（follow 开
-	// 启、正 flush 间隔），只把轮询与上限缩短到测试尺度。
-	snapshotter := aguirunner.New(snapshotOnlyRunner{},
-		aguirunner.WithAppName("grape-agent"),
-		aguirunner.WithSessionService(sessSvc),
-		aguirunner.WithUserIDResolver(func(ctx context.Context, _ *adapter.RunAgentInput) (string, error) {
-			return identity.UserKeyFromContext(ctx)
-		}),
-		aguirunner.WithFlushInterval(20*time.Millisecond),
-		aguirunner.WithMessagesSnapshotFollowEnabled(true),
-		aguirunner.WithMessagesSnapshotFollowMaxDuration(3*time.Second),
+		}{ID: "u-old", Role: "user", Content: "上一轮提问"})),
+		aguievents.NewRunStartedEvent("th", "run-1"),
+		aguievents.NewTextMessageStartEvent("m-old", aguievents.WithRole("assistant")),
+		aguievents.NewTextMessageContentEvent("m-old", "已收口回答"),
+		aguievents.NewRunFinishedEvent("th", "run-1"),
 	)
 
 	h, err := NewDialogue(biz.NewDialogueUsecase(&activeRunRepo{nodes: []*biz.DialogueNode{
 		{NodeID: "q1", Kind: biz.DialogueNodeKindQuestion},
 		{NodeID: "a1", ParentID: "q1", Kind: biz.DialogueNodeKindAnswer, RunID: "run-1"},
-	}}), sessSvc, snapshotter, "grape-agent", 2*time.Second)
+	}}), sessSvc, historySnapshotter(t, sessSvc), "grape-agent", 2*time.Second)
 	if err != nil {
 		t.Fatalf("build dialogue handler: %v", err)
 	}
 
-	req := httptest.NewRequest(nethttp.MethodPost, "/v1/agent/dialogue/history", strings.NewReader(`{"threadId":"th"}`))
-	req = req.WithContext(biz.WithIdentity(req.Context(), auth))
+	req := dialogueHistoryRequest(t, auth, `{"threadId":"th","follow":true}`)
+	rec := httptest.NewRecorder()
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		h.ServeHTTP(rec, req)
+	}()
+	awaitHandler(t, done, rec, 5*time.Second)
+
+	body := rec.Body.String()
+	// 无在途运行：与一次性快照同形，恰好三帧后关流。
+	frames := sseDataFrames(body)
+	if len(frames) != 3 {
+		t.Fatalf("data frames = %d, want 3 (one-shot shape): %s", len(frames), body)
+	}
+	snapshotFrame := snapshotFrameOf(t, body)
+	if !strings.Contains(snapshotFrame, "u-old") || !strings.Contains(snapshotFrame, "m-old") {
+		t.Fatalf("snapshot frame missing settled round messages: %s", snapshotFrame)
+	}
+	if got := strings.Count(body, "已收口回答"); got != 1 {
+		t.Fatalf("settled content occurrences = %d, want 1 (snapshot only)", got)
+	}
+	// 终态只有合成一条，真实运行的起止事件不外发。
+	if got := strings.Count(body, `"type":"RUN_FINISHED"`); got != 1 {
+		t.Fatalf("RUN_FINISHED frames = %d, want 1 (synthetic only)", got)
+	}
+	if strings.Contains(body, `"runId":"run-1"`) {
+		t.Fatalf("real run events leaked into body:\n%s", body)
+	}
+}
+
+func TestDialogueHistoryFollowWithActiveRunReplaysWholeRunOnce(t *testing.T) {
+	ctx := context.Background()
+	auth := biz.Identity{TenantID: "tenant-a", UserID: 7}
+	userKey, err := identity.EncodeUserKey(auth.TenantID, auth.UserID)
+	if err != nil {
+		t.Fatalf("encode user key: %v", err)
+	}
+
+	sessSvc := inmemory.NewSessionService()
+	key := session.Key{AppName: "grape-agent", UserID: userKey, SessionID: "th"}
+	sess, err := sessSvc.CreateSession(ctx, key, nil)
+	if err != nil {
+		t.Fatalf("create session: %v", err)
+	}
+	seedActiveRun(t, ctx, sessSvc, sess, time.Now().UTC().Add(-time.Minute))
+
+	// followTTL 取 5 分钟：陈旧界限以它为窗（一分钟前的种子须在窗内），
+	// 跟流也在其内收束（终态由追加的 RUN_FINISHED 提供）。树把在途这一轮
+	// 的 A 行也列进主线（anchor hook 在 RUN_STARTED 落 track 后即锚定，
+	// 生产中途重连时常态如此），验证快照仍排除在途运行自身的消息。
+	h, err := NewDialogue(biz.NewDialogueUsecase(&activeRunRepo{nodes: []*biz.DialogueNode{
+		{NodeID: "q1", Kind: biz.DialogueNodeKindQuestion},
+		{NodeID: "a1", ParentID: "q1", Kind: biz.DialogueNodeKindAnswer, RunID: "run-1"},
+		{NodeID: "a2", ParentID: "a1", Kind: biz.DialogueNodeKindAnswer, RunID: "run-live"},
+	}}), sessSvc, historySnapshotter(t, sessSvc), "grape-agent", 5*time.Minute)
+	if err != nil {
+		t.Fatalf("build dialogue handler: %v", err)
+	}
+
+	req := dialogueHistoryRequest(t, auth, `{"threadId":"th","follow":true}`)
 	rec := httptest.NewRecorder()
 	done := make(chan struct{})
 	go func() {
@@ -190,60 +370,147 @@ func TestDialogueHistoryActiveRunSnapshotFollowEndToEnd(t *testing.T) {
 		h.ServeHTTP(rec, req)
 	}()
 
-	// 快照帧出现后再追加基线后增量与终态：保证两条跟流的时间游标/条数
-	// 基线都已落定，追加事件必然只经「基线后」路径转发。
+	// 快照帧出现后再追加基线后增量与终态：保证追加事件必然只经「基线
+	// 后」路径转发。
 	waitBodyContains(t, rec, "MESSAGES_SNAPSHOT", 5*time.Second)
-	appendTrack(t, ctx, sessSvc, sess, seedBase.Add(time.Minute),
+	appendTrack(t, ctx, sessSvc, sess, time.Now().UTC(),
 		aguievents.NewTextMessageContentEvent("m-live", "恢复后增量甲"),
 		aguievents.NewTextMessageContentEvent("m-live", "恢复后增量乙"),
 		aguievents.NewRunFinishedEvent("th", "run-live"),
 	)
-
-	select {
-	case <-done:
-	case <-time.After(15 * time.Second):
-		t.Fatalf("handler did not finish within timeout, body so far: %s", rec.Body.String())
-	}
+	awaitHandler(t, done, rec, 15*time.Second)
 
 	body := rec.Body.String()
-	snapshotFrame := ""
+
+	// 快照面：在途运行自身的消息不入快照，这一轮的用户消息保留。
+	snapshotFrame := snapshotFrameOf(t, body)
+	if strings.Contains(snapshotFrame, "m-live") {
+		t.Fatalf("snapshot frame must not contain inflight run messages: %s", snapshotFrame)
+	}
+	if !strings.Contains(snapshotFrame, "u-live") {
+		t.Fatalf("snapshot frame missing inflight round user message: %s", snapshotFrame)
+	}
+
+	// 起止面：合成 RUN_STARTED 一条、真实 RUN_STARTED 恰好一条；合成终
+	// 态抑制，真实 RUN_FINISHED 恰好一条。
+	if got := strings.Count(body, `"type":"RUN_STARTED"`); got != 2 {
+		t.Fatalf("RUN_STARTED frames = %d, want 2 (synthetic + real)\n%s", got, body)
+	}
+	if got := strings.Count(body, `"type":"RUN_FINISHED"`); got != 1 {
+		t.Fatalf("RUN_FINISHED frames = %d, want 1 (real run only)\n%s", got, body)
+	}
+	terminalFrame := ""
 	for _, frame := range sseDataFrames(body) {
-		if strings.Contains(frame, "MESSAGES_SNAPSHOT") {
-			snapshotFrame = frame
+		if strings.Contains(frame, `"type":"RUN_FINISHED"`) {
+			terminalFrame = frame
 			break
 		}
 	}
+	if !strings.Contains(terminalFrame, `"runId":"run-live"`) {
+		t.Fatalf("terminal frame is not the real run's RUN_FINISHED:\n%s", body)
+	}
+	if got := strings.Count(body, `"runId":"dialogue-history"`); got != 1 {
+		t.Fatalf("synthetic runId occurrences = %d, want 1 (RUN_STARTED only, terminal suppressed)\n%s", got, body)
+	}
 
-	// 快照收编在途消息并物化部分内容（reduce finalizePartial）：基线前
-	// 增量恰好一次（只在快照里），输出不丢失。
-	if snapshotFrame == "" {
-		t.Fatalf("no MESSAGES_SNAPSHOT frame in body: %s", body)
-	}
-	if !strings.Contains(snapshotFrame, "m-live") {
-		t.Fatalf("snapshot frame missing inflight message id: %s", snapshotFrame)
-	}
-	if !strings.Contains(snapshotFrame, "刷新前输出段") {
-		t.Fatalf("snapshot frame missing partial content (finalizePartial): %s", snapshotFrame)
-	}
+	// 重放面：运行开始后到基线读取前已落库的增量恰好一次（跟流整轮重
+	// 放，快照已排除）；基线之后追加的增量恰好一次（同读衔接，不重叠
+	// 不遗漏）。
 	if got := strings.Count(body, "刷新前输出段"); got != 1 {
-		t.Fatalf("pre-baseline delta occurrences = %d, want 1 (snapshot only, never forwarded)", got)
+		t.Fatalf("pre-baseline delta occurrences = %d, want 1 (follow replay)\n%s", got, body)
 	}
-
-	// 重复面：基线后增量被内置跟流与 followRun 各转发一次。
 	for _, delta := range []string{"恢复后增量甲", "恢复后增量乙"} {
-		if got := strings.Count(body, delta); got != 2 {
-			t.Fatalf("post-baseline delta %q forwarded %d times, want 2 (builtin follow + followRun replay)", delta, got)
+		if got := strings.Count(body, delta); got != 1 {
+			t.Fatalf("post-baseline delta %q forwarded %d times, want 1\n%s", delta, got, body)
 		}
 	}
+}
 
-	// 终态面：真实运行终态与合成快照终态各一条。
-	if got := strings.Count(body, `"type":"RUN_FINISHED"`); got != 2 {
-		t.Fatalf("RUN_FINISHED frames = %d, want 2 (real run + synthesized snapshot)", got)
+// TestDialogueHistorySnapshotIncludesResumedRoundAfterOrphanConfirmation 验
+// 证续跑归属的端到端形态：孤儿确认的续跑运行（换 runId、锚不进 A 行）
+// 收口后，一次性快照把续跑段的消息（工具结果与文本）与承接轮一并收进
+// 主线视图——续跑产出不再从主线消失。track 按真实形态构造：R1 段工具
+// 调用无结果、无终态（待确认期间进程重启）；R2 段 RUN_STARTED 后紧跟
+// 工具结果（toolCallId 即 R1 段的调用 ID），由框架 reduce 折叠出完整
+// 快照（跨段配对经真实 runner 验证）。
+func TestDialogueHistorySnapshotIncludesResumedRoundAfterOrphanConfirmation(t *testing.T) {
+	ctx := context.Background()
+	auth := biz.Identity{TenantID: "tenant-a", UserID: 7}
+	userKey, err := identity.EncodeUserKey(auth.TenantID, auth.UserID)
+	if err != nil {
+		t.Fatalf("encode user key: %v", err)
 	}
-	if got := strings.Count(body, `"runId":"run-live"`); got < 1 {
-		t.Fatalf("real run terminal missing, body: %s", body)
+
+	sessSvc := inmemory.NewSessionService()
+	key := session.Key{AppName: "grape-agent", UserID: userKey, SessionID: "th"}
+	sess, err := sessSvc.CreateSession(ctx, key, nil)
+	if err != nil {
+		t.Fatalf("create session: %v", err)
 	}
-	if got := strings.Count(body, `"runId":"dialogue-history"`); got < 1 {
-		t.Fatalf("synthesized snapshot terminal missing, body: %s", body)
+	appendTrack(t, ctx, sessSvc, sess, time.Now().UTC().Add(-time.Minute),
+		// R1 段：提问、锚定的主线运行与待确认工具调用，无终态。
+		aguievents.NewCustomEvent("trpc-agent-go.user_message", aguievents.WithValue(struct {
+			ID      string `json:"id"`
+			Role    string `json:"role"`
+			Content string `json:"content"`
+		}{ID: "u-1", Role: "user", Content: "触发需要确认的工具调用"})),
+		aguievents.NewRunStartedEvent("th", "run-1"),
+		aguievents.NewTextMessageStartEvent("m-1", aguievents.WithRole("assistant")),
+		aguievents.NewTextMessageContentEvent("m-1", "中断前输出"),
+		aguievents.NewTextMessageEndEvent("m-1"),
+		aguievents.NewToolCallStartEvent("call-1", "request_approval", aguievents.WithParentMessageID("m-1")),
+		aguievents.NewToolCallArgsEvent("call-1", `{}`),
+		aguievents.NewToolCallEndEvent("call-1"),
+		// R2 段：续跑真实形态——tool 角色输入先发 RUN_STARTED，紧接着原
+		// 样 emit 工具结果，随后模型输出与终态。
+		aguievents.NewRunStartedEvent("th", "run-resume"),
+		aguievents.NewToolCallResultEvent("confirm-call-1", "call-1", `{"status":"approved"}`),
+		aguievents.NewTextMessageStartEvent("m-resume", aguievents.WithRole("assistant")),
+		aguievents.NewTextMessageContentEvent("m-resume", "续跑后的回答"),
+		aguievents.NewTextMessageEndEvent("m-resume"),
+		aguievents.NewRunFinishedEvent("th", "run-resume"),
+	)
+
+	// 树里 A 行锚定的是原始 runId：续跑的锚定撞部分唯一索引按幂等吞掉
+	// （生产常态），run-resume 不出现在树内。
+	h, err := NewDialogue(biz.NewDialogueUsecase(&activeRunRepo{nodes: []*biz.DialogueNode{
+		{NodeID: "q1", Kind: biz.DialogueNodeKindQuestion},
+		{NodeID: "a1", ParentID: "q1", Kind: biz.DialogueNodeKindAnswer, RunID: "run-1"},
+	}}), sessSvc, historySnapshotter(t, sessSvc), "grape-agent", 5*time.Minute)
+	if err != nil {
+		t.Fatalf("build dialogue handler: %v", err)
+	}
+
+	req := dialogueHistoryRequest(t, auth, `{"threadId":"th"}`)
+	rec := httptest.NewRecorder()
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		h.ServeHTTP(rec, req)
+	}()
+	awaitHandler(t, done, rec, 5*time.Second)
+
+	body := rec.Body.String()
+	// 续跑已收口，无在途：一次性形态恰好三帧。
+	frames := sseDataFrames(body)
+	if len(frames) != 3 {
+		t.Fatalf("data frames = %d, want 3 (snapshot only): %s", len(frames), body)
+	}
+	// 快照同时含承接轮与续跑段的消息：续跑的文本消息 id 在集合内即缺陷
+	// 修复的落点（此前该段被快照过滤、输出从主线视图永久消失）。
+	snapshotFrame := snapshotFrameOf(t, body)
+	for _, want := range []string{"u-1", "m-1", "confirm-call-1", "m-resume"} {
+		if !strings.Contains(snapshotFrame, want) {
+			t.Fatalf("snapshot frame missing %s: %s", want, snapshotFrame)
+		}
+	}
+	// 两段内容各恰好一次，不透传任何跟流事件；终态只有合成一条。
+	for _, content := range []string{"中断前输出", "续跑后的回答"} {
+		if got := strings.Count(body, content); got != 1 {
+			t.Fatalf("content %q occurrences = %d, want 1 (snapshot only)", content, got)
+		}
+	}
+	if got := strings.Count(body, `"type":"RUN_FINISHED"`); got != 1 {
+		t.Fatalf("RUN_FINISHED frames = %d, want 1 (synthetic only)", got)
 	}
 }

@@ -117,10 +117,11 @@ export async function renameDialogueThread(threadId: string, name: string): Prom
   }
 }
 
-// fetchDialogueHistory 拉取主线过滤快照并折叠为渲染项：POST SSE，解析
-// 复用 /agui/history 的快照管线（首个 MESSAGES_SNAPSHOT 即回放并取消读
-// 取）。仅做一次性快照投影（分叉切换、收敛轮询用）；带跟流的恢复消费
-// 见 consumeDialogueHistory。
+// fetchDialogueHistory 拉取主线过滤快照并折叠为渲染项：POST SSE（请求体
+// 不带 follow，服务端按一次性快照处理，快照后随即关流），解析复用
+// /agui/history 的快照管线（首个 MESSAGES_SNAPSHOT 即回放并取消读取）。
+// 仅做一次性快照投影（分叉切换、收敛轮询用）；带跟流的恢复消费见
+// consumeDialogueHistory。
 export async function fetchDialogueHistory(threadId: string): Promise<ChatItem[]> {
   const res = await authFetch(`${dialogueBase}/history`, {
     method: 'POST',
@@ -138,23 +139,25 @@ export async function fetchDialogueHistory(threadId: string): Promise<ChatItem[]
 }
 
 // DialogueHistoryStreamHandlers 是跟流消费的回调组：onSnapshot 收到首个
-// MESSAGES_SNAPSHOT（折叠为渲染项，历史立即呈现）；onEvent 收到其后的
-// 转发事件（在途运行已持久化的增量，含终态）。
+// MESSAGES_SNAPSHOT（折叠为渲染项，历史立即呈现）；onEvent 收到其后服务
+// 端下发的事件（有在途运行时为该运行自起点起的整轮重放，含终态）。
 export interface DialogueHistoryStreamHandlers {
   onSnapshot: (items: ChatItem[]) => void
   onEvent: (event: Event) => void
 }
 
 // snapshotRunID 是服务端主线过滤快照的合成运行 ID：其锚点事件
-// （RUN_STARTED/RUN_FINISHED）不是在途运行的真实事件，消费端跳过。
+// （RUN_STARTED/RUN_FINISHED）不是在途运行的真实事件，消费端跳过；真实
+// runId 的同类事件（跟流恢复时在途运行的整轮重放）原样放行。
 const snapshotRunID = 'dialogue-history'
 
-// consumeDialogueHistory 拉取主线过滤快照并跟流：首个 MESSAGES_SNAPSHOT
-// 即回调 onSnapshot（不等流关闭），其后服务端转发的属于在途运行的事件
-// 逐条回调 onEvent，直到流关闭（无在途运行、在途运行终态或服务端跟流
-// 超时）后 resolve。signal 取消即中止读取（切会话时由调用方触发）。
-// 合成运行的锚点事件不回调；在途运行的 RUN_STARTED 已在快照基线内，
-// 正常不会出现。
+// consumeDialogueHistory 以 follow=true 拉取主线过滤快照并跟流恢复：首个
+// MESSAGES_SNAPSHOT 即回调 onSnapshot（不等流关闭）。有在途运行时服务端
+// 在快照后下发真实 RUN_STARTED，并自该运行起点整轮重放事件直到真实终态，
+// 逐条回调 onEvent（快照只含已收口轮次与在途轮的提问，重放与基线不重
+// 复）；无在途运行则快照后随即关流 resolve。服务端轮询间隙的 `: ping`
+// 注释行不带 data 载荷，解析时自然忽略。signal 取消即中止读取（切会话
+// 时由调用方触发）。合成运行的锚点事件不回调。
 export async function consumeDialogueHistory(
   threadId: string,
   handlers: DialogueHistoryStreamHandlers,
@@ -163,7 +166,7 @@ export async function consumeDialogueHistory(
   const res = await authFetch(`${dialogueBase}/history`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ threadId }),
+    body: JSON.stringify({ threadId, follow: true }),
     signal,
   })
   if (!res.ok) {
@@ -218,12 +221,13 @@ export async function consumeDialogueHistory(
   }
 }
 
-// skipSyntheticEvent 判定是否跳过快照合成运行的锚点事件：RUN_STARTED
-// 一律跳过（合成锚点在快照前，真实运行不会在本流内重新开始）；终态仅
-// 跳过合成 runId（在途运行的真实终态要交给调用方收敛 running 态）。
+// skipSyntheticEvent 判定是否跳过快照合成运行的锚点事件：RUN_STARTED 仅
+// 跳过合成 runId（其锚点在快照前；真实 runId 的 START 是在途运行的整轮
+// 重放开端，放行交给 reducer 置 running）；终态仅跳过合成 runId（在途
+// 运行的真实终态要交给调用方收敛 running 态）。
 function skipSyntheticEvent(event: Event, snapshotSeen: boolean): boolean {
   if (event.type === 'RUN_STARTED') {
-    return true
+    return event.runId === snapshotRunID
   }
   if (event.type === 'RUN_FINISHED' || event.type === 'RUN_ERROR') {
     // RunErrorEvent 的协议形状不携带 runId（RUN_FINISHED 独有），错误终

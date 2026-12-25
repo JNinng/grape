@@ -163,6 +163,79 @@ func TestDialogueFilterKey_rejects_off_mainline_node(t *testing.T) {
 	}
 }
 
+// legacyDialogueFilterKey 是共享父链构造引入前的参照实现（主线前缀逐段
+// 拼接），用于锁定 DialogueFilterKey 对主线上节点的逐字节等价——路径改
+// 按父链构造后，既有合法输入的 key 不得有任何变化。
+func legacyDialogueFilterKey(appName string, nodes []*DialogueNode, qNodeID string) (string, error) {
+	if appName == "" || qNodeID == "" {
+		return "", errors.New("dialogue: empty app name or node id")
+	}
+	mainline := DialogueMainline(nodes)
+	ids := make([]string, 0, len(mainline))
+	found := false
+	for _, node := range mainline {
+		ids = append(ids, node.NodeID)
+		if node.NodeID == qNodeID {
+			found = true
+			break
+		}
+	}
+	if !found {
+		return "", errors.New("dialogue: node not on mainline")
+	}
+	return appName + "/" + strings.Join(ids, "/"), nil
+}
+
+func TestDialogueFilterKey_matches_legacy_mainline_prefix(t *testing.T) {
+	// 主线上的各深度节点（含以 A 行 id 直查的入参）与旧构造逐字节一致。
+	trees := []struct {
+		name  string
+		nodes []*DialogueNode
+	}{
+		{"root question", []*DialogueNode{q("t", "n1", "", 1, true)}},
+		{"chain via answers", []*DialogueNode{
+			q("t", "n1", "", 1, true),
+			a("t", "a1", "n1", "r1"),
+			q("t", "n2", "a1", 1, true),
+			a("t", "a2", "n2", "r2"),
+			q("t", "n3", "a2", 1, true),
+		}},
+		{"selected sibling fork", []*DialogueNode{
+			q("t", "n1", "", 1, true),
+			q("t", "n2", "", 2, true),
+			a("t", "a1", "n2", "r2"),
+		}},
+		{"unanswered leaf question", []*DialogueNode{
+			q("t", "n1", "", 1, true),
+			a("t", "a1", "n1", "r1"),
+			q("t", "n2", "a1", 1, true),
+		}},
+	}
+	for _, tree := range trees {
+		mainline := DialogueMainline(tree.nodes)
+		for _, node := range mainline {
+			want, wantErr := legacyDialogueFilterKey("grape-agent", tree.nodes, node.NodeID)
+			got, err := DialogueFilterKey("grape-agent", tree.nodes, node.NodeID)
+			if (err != nil) != (wantErr != nil) || got != want {
+				t.Fatalf("%s node %s: key = (%q, %v), want (%q, %v)", tree.name, node.NodeID, got, err, want, wantErr)
+			}
+		}
+	}
+}
+
+func TestDialogueFilterKey_rejects_off_mainline_with_valid_parent_chain(t *testing.T) {
+	// 节点存在、父链完整但已被切出主线：前置条件仍拒绝（live 防线不变）。
+	nodes := []*DialogueNode{
+		q("t", "n1", "", 1, true),
+		a("t", "a1", "n1", "r1"),
+		q("t", "n2", "a1", 1, false),
+		q("t", "n2x", "a1", 2, true),
+	}
+	if _, err := DialogueFilterKey("grape-agent", nodes, "n2"); err == nil {
+		t.Fatal("off-mainline node with valid parent chain: want error, got none")
+	}
+}
+
 func TestDialogueUsecase_continue_chains_on_mainline_leaf(t *testing.T) {
 	repo := &fakeDialogueRepo{nodes: []*DialogueNode{
 		q("t", "n1", "", 1, true),
@@ -394,5 +467,171 @@ func TestDialogueUsecase_list_thread_names_projects_known_threads(t *testing.T) 
 	}
 	if len(names) != 1 || names["t1"] != "甲" {
 		t.Fatalf("names = %v, want only known thread t1", names)
+	}
+}
+
+func TestDialogueUsecase_parent_chain_filter_key_off_mainline_question(t *testing.T) {
+	// 被承接轮次已被切出主线（n2 的分叉组改选 n2x）：按父链返回其原始
+	// 运行的 key，与主线无关。
+	repo := &fakeDialogueRepo{nodes: []*DialogueNode{
+		q("t", "n1", "", 1, true),
+		a("t", "a1", "n1", "r0"),
+		q("t", "n2", "a1", 1, false),
+		a("t", "a2", "n2", "r1"),
+		q("t", "n2x", "a1", 2, true),
+	}}
+	uc := NewDialogueUsecase(repo)
+	auth := Identity{TenantID: "t-1", UserID: 7}
+	key, err := uc.ParentChainFilterKey(context.Background(), auth, "grape-agent", "t", "n2")
+	if err != nil {
+		t.Fatalf("parent chain filter key: %v", err)
+	}
+	if key != "grape-agent/n1/a1/n2" {
+		t.Fatalf("key = %s, want grape-agent/n1/a1/n2 (source round's original key)", key)
+	}
+	// 同一节点在 ResolveFilterKey 下因不在主线被拒绝：两方法的分界。
+	if _, err := uc.ResolveFilterKey(context.Background(), auth, "grape-agent", "t", "n2"); err == nil {
+		t.Fatal("off-mainline question via ResolveFilterKey: want error, got none")
+	}
+}
+
+func TestDialogueUsecase_parent_chain_filter_key_on_mainline_matches_resolve(t *testing.T) {
+	repo := &fakeDialogueRepo{nodes: []*DialogueNode{
+		q("t", "n1", "", 1, true),
+		a("t", "a1", "n1", "r0"),
+		q("t", "n2", "a1", 1, true),
+	}}
+	uc := NewDialogueUsecase(repo)
+	auth := Identity{TenantID: "t-1", UserID: 7}
+	ctx := context.Background()
+	parent, err := uc.ParentChainFilterKey(ctx, auth, "grape-agent", "t", "n2")
+	if err != nil {
+		t.Fatalf("parent chain filter key: %v", err)
+	}
+	resolved, err := uc.ResolveFilterKey(ctx, auth, "grape-agent", "t", "n2")
+	if err != nil {
+		t.Fatalf("resolve filter key: %v", err)
+	}
+	if parent != resolved {
+		t.Fatalf("parent chain key = %s, resolve key = %s, want identical on mainline", parent, resolved)
+	}
+}
+
+func TestDialogueUsecase_parent_chain_filter_key_accepts_answer_node(t *testing.T) {
+	// nodeID 指向 A 行：回落其所属提问再按父链构造（与 ResolveFilterKey
+	// 同一约定）。
+	repo := &fakeDialogueRepo{nodes: []*DialogueNode{
+		q("t", "n1", "", 1, true),
+		a("t", "a1", "n1", "r0"),
+		q("t", "n2", "a1", 1, false),
+		a("t", "a2", "n2", "r1"),
+		q("t", "n2x", "a1", 2, true),
+	}}
+	uc := NewDialogueUsecase(repo)
+	key, err := uc.ParentChainFilterKey(context.Background(), Identity{TenantID: "t-1", UserID: 7}, "grape-agent", "t", "a2")
+	if err != nil {
+		t.Fatalf("parent chain filter key on answer: %v", err)
+	}
+	if key != "grape-agent/n1/a1/n2" {
+		t.Fatalf("key = %s, want grape-agent/n1/a1/n2", key)
+	}
+}
+
+func TestDialogueUsecase_parent_chain_filter_key_rejects_invisible_or_invalid(t *testing.T) {
+	repo := &fakeDialogueRepo{nodes: []*DialogueNode{
+		q("t", "n1", "", 1, true),
+		a("t", "a1", "n1", "r0"),
+	}}
+	uc := NewDialogueUsecase(repo)
+	auth := Identity{TenantID: "t-1", UserID: 7}
+	ctx := context.Background()
+	// 入参缺失。
+	if _, err := uc.ParentChainFilterKey(ctx, auth, "", "t", "n1"); err != ErrDialogueInvalidArgument {
+		t.Fatalf("empty app err = %v, want ErrDialogueInvalidArgument", err)
+	}
+	// 节点不存在（真实仓储按属主过滤，跨租户/跨用户同形 NotFound）。
+	if _, err := uc.ParentChainFilterKey(ctx, auth, "grape-agent", "t", "missing"); !errors.Is(err, ErrDialogueNodeNotFound) {
+		t.Fatalf("missing node err = %v, want ErrDialogueNodeNotFound", err)
+	}
+	// thread 与节点归属不一致。
+	if _, err := uc.ParentChainFilterKey(ctx, auth, "grape-agent", "other", "n1"); !errors.Is(err, ErrDialogueNodeNotFound) {
+		t.Fatalf("thread mismatch err = %v, want ErrDialogueNodeNotFound", err)
+	}
+}
+
+func TestDialogueUsecase_parent_chain_filter_key_fails_closed_on_broken_chain(t *testing.T) {
+	// 父链断裂（父节点缺失）与成环：一律错误，绝不回落。
+	broken := &fakeDialogueRepo{nodes: []*DialogueNode{
+		q("t", "n2", "ghost", 1, true),
+	}}
+	uc := NewDialogueUsecase(broken)
+	if _, err := uc.ParentChainFilterKey(context.Background(), Identity{TenantID: "t-1", UserID: 7}, "grape-agent", "t", "n2"); err == nil {
+		t.Fatal("broken parent chain: want error, got none")
+	}
+	cyclic := &fakeDialogueRepo{nodes: []*DialogueNode{
+		q("t", "n1", "n2", 1, true),
+		q("t", "n2", "n1", 2, false),
+	}}
+	if _, err := NewDialogueUsecase(cyclic).ParentChainFilterKey(context.Background(), Identity{TenantID: "t-1", UserID: 7}, "grape-agent", "t", "n2"); err == nil {
+		t.Fatal("cyclic parent chain: want error, got none")
+	}
+}
+
+func TestDialogueUsecase_question_by_run_id(t *testing.T) {
+	repo := &fakeDialogueRepo{nodes: []*DialogueNode{
+		q("t", "n1", "", 1, true),
+		a("t", "a1", "n1", "r0"),
+		q("t", "n2", "a1", 1, true),
+		a("t", "a2", "n2", "r1"),
+	}}
+	uc := NewDialogueUsecase(repo)
+	auth := Identity{TenantID: "t-1", UserID: 7}
+	ctx := context.Background()
+	node, err := uc.QuestionByRunID(ctx, auth, "t", "r1")
+	if err != nil {
+		t.Fatalf("question by run id: %v", err)
+	}
+	if node.NodeID != "n2" {
+		t.Fatalf("question = %s, want n2 (parent of the answer row carrying r1)", node.NodeID)
+	}
+	// 未锚定的运行与未知 run_id 同为 NotFound。
+	if _, err = uc.QuestionByRunID(ctx, auth, "t", "unanchored"); !errors.Is(err, ErrDialogueNodeNotFound) {
+		t.Fatalf("unknown run err = %v, want ErrDialogueNodeNotFound", err)
+	}
+	// run_id 属于其他会话不可见。
+	if _, err = uc.QuestionByRunID(ctx, auth, "other", "r1"); !errors.Is(err, ErrDialogueNodeNotFound) {
+		t.Fatalf("foreign thread err = %v, want ErrDialogueNodeNotFound", err)
+	}
+	// 入参缺失。
+	if _, err = uc.QuestionByRunID(ctx, auth, "t", ""); err != ErrDialogueInvalidArgument {
+		t.Fatalf("empty run id err = %v, want ErrDialogueInvalidArgument", err)
+	}
+}
+
+func TestDialogueUsecase_mainline_leaf_exposes_kind(t *testing.T) {
+	auth := Identity{TenantID: "t-1", UserID: 7}
+	ctx := context.Background()
+	// 叶为 A：返回 A 节点本体（调用方可读 RunID）。
+	uc := NewDialogueUsecase(&fakeDialogueRepo{nodes: []*DialogueNode{
+		q("t", "n1", "", 1, true),
+		a("t", "a1", "n1", "r1"),
+	}})
+	leaf, err := uc.MainlineLeaf(ctx, auth, "t")
+	if err != nil || leaf.Kind != DialogueNodeKindAnswer || leaf.RunID != "r1" {
+		t.Fatalf("leaf = %+v err = %v, want answer node with r1", leaf, err)
+	}
+	// 叶为 Q：返回提问节点本体。
+	uc2 := NewDialogueUsecase(&fakeDialogueRepo{nodes: []*DialogueNode{q("t", "n1", "", 1, true)}})
+	if leaf, err = uc2.MainlineLeaf(ctx, auth, "t"); err != nil || leaf.Kind != DialogueNodeKindQuestion {
+		t.Fatalf("leaf = %+v err = %v, want question node", leaf, err)
+	}
+	// 存量无树会话 NotFound。
+	if _, err = NewDialogueUsecase(&fakeDialogueRepo{}).MainlineLeaf(ctx, auth, "t"); !errors.Is(err, ErrDialogueNodeNotFound) {
+		t.Fatalf("empty tree err = %v, want ErrDialogueNodeNotFound", err)
+	}
+	// 全孤儿树（无根节点，存储异常）fail-closed 拒绝。
+	orphan := NewDialogueUsecase(&fakeDialogueRepo{nodes: []*DialogueNode{q("t", "n1", "ghost", 1, true)}})
+	if _, err = orphan.MainlineLeaf(ctx, auth, "t"); !errors.Is(err, ErrDialogueNodeNotFound) {
+		t.Fatalf("orphan tree err = %v, want ErrDialogueNodeNotFound", err)
 	}
 }

@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { EventType } from '@ag-ui/client'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LoginReply } from '../api/types'
@@ -242,6 +243,53 @@ describe('ChatPage thread switching', () => {
     const latestThreadId = mockFetchHistory.mock.calls.at(-1)?.[0]
     expect(latestThreadId).not.toBe('thread-aaaa-1')
     expect(latestThreadId).not.toBe('thread-bbbb-2')
+  })
+})
+
+describe('ChatPage history follow recovery', () => {
+  it('settles_running_and_allows_resending_when_the_follow_stream_rejects', async () => {
+    const user = userEvent.setup()
+    // 树化会话：历史走 consumeDialogueHistory 跟流。
+    vi.mocked(fetchDialogueTree).mockResolvedValue({
+      threadId: 'thread-tree',
+      nodes: [
+        {
+          nodeId: 'n1',
+          parentId: '',
+          kind: 'q',
+          content: '第一个问题',
+          runId: 'run-1',
+          siblingOrder: 1,
+          selected: true,
+          createdAt: '2026-01-01T00:00:00Z',
+        },
+      ],
+      mainline: ['n1'],
+    })
+    vi.mocked(consumeDialogueHistory).mockImplementation(async (_threadId, handlers) => {
+      handlers.onSnapshot([
+        { kind: 'message', id: 'u-1', role: 'user', content: '第一个问题' },
+      ] as never)
+      // 在途运行的真实 RUN_STARTED 把 running 置 true，随后读取因断网
+      // reject：running 只能由 catch 收口。
+      handlers.onEvent({ type: EventType.RUN_STARTED, threadId: 'thread-tree', runId: 'run-live' })
+      throw new Error('network gone')
+    })
+    const stub = agentStub()
+    mockCreateAgent.mockReturnValue(stub as never)
+    renderChat()
+
+    // reject 后上报历史错误，且 running 被收口：取消按钮被发送按钮替换，
+    // 发送不再被锁。
+    expect(await screen.findByRole('alert')).toHaveTextContent('历史加载失败：network gone')
+    expect(screen.getByRole('button', { name: '发送' })).toBeInTheDocument()
+
+    // 收口后可再次发送。
+    await user.type(screen.getByLabelText('输入消息'), 'again')
+    const send = screen.getByRole('button', { name: '发送' })
+    await waitFor(() => expect(send).toBeEnabled())
+    await user.click(send)
+    await waitFor(() => expect(stub.runAgent).toHaveBeenCalledTimes(1))
   })
 })
 

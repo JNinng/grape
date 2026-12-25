@@ -7,7 +7,10 @@ import {
   initialChatState,
   isToolConfirmationPayload,
   messagesToItems,
+  settleChatState,
   type ChatItem,
+  type ChatState,
+  type ToolConfirmationPayload,
 } from './events'
 
 function textEvent(partial: {
@@ -223,6 +226,70 @@ describe('applyChatEvent reasoning content', () => {
       { kind: 'reasoning', id: 'reasoning-1', streaming: false },
       { kind: 'message', id: 'm-1', streaming: false },
     ])
+  })
+})
+
+describe('settleChatState', () => {
+  it('clears_running_and_finalizes_streaming_text_and_reasoning_items', () => {
+    let state = initialChatState()
+    state = applyChatEvent(state, { type: 'RUN_STARTED', threadId: 't', runId: 'r' } as unknown as Event)
+    state = applyChatEvent(state, { type: 'TOOL_CALL_START', toolCallId: 'call-1', toolCallName: 'echo' } as unknown as Event)
+    state = applyChatEvent(state, { type: 'TOOL_CALL_END', toolCallId: 'call-1' } as unknown as Event)
+    state = applyChatEvent(state, {
+      type: 'REASONING_MESSAGE_START',
+      messageId: 'reasoning-1',
+      role: 'reasoning',
+    } as unknown as Event)
+    state = applyChatEvent(state, { type: 'REASONING_MESSAGE_CONTENT', messageId: 'reasoning-1', delta: '推敲中' } as unknown as Event)
+    state = applyChatEvent(state, textEvent({ type: 'TEXT_MESSAGE_START', messageId: 'm-1' }))
+    state = applyChatEvent(state, textEvent({ type: 'TEXT_MESSAGE_CONTENT', messageId: 'm-1', delta: '写到一半' }))
+    expect(state.running).toBe(true)
+
+    const settled = settleChatState(state)
+
+    // running 停止；仍在增量中的文本与思考收口且内容保留；已收口的工具
+    // 项原样保留。
+    expect(settled.running).toBe(false)
+    expect(settled.items).toMatchObject([
+      { kind: 'tool', toolCallId: 'call-1', done: true },
+      { kind: 'reasoning', id: 'reasoning-1', content: '推敲中', streaming: false },
+      { kind: 'message', id: 'm-1', role: 'assistant', content: '写到一半', streaming: false },
+    ])
+    expect(settled.error).toBeNull()
+    expect(settled.confirmations).toEqual([])
+  })
+
+  it('keeps_finalized_items_and_other_fields_untouched_when_nothing_streams', () => {
+    const items: ChatItem[] = [
+      { kind: 'message', id: 'u-1', role: 'user', content: '问' },
+      { kind: 'reasoning', id: 'r-1', content: '想完了', streaming: false },
+      { kind: 'message', id: 'a-1', role: 'assistant', content: '答完了', streaming: false },
+      { kind: 'tool', toolCallId: 'call-1', name: 'echo', argsText: '{}', result: 'ok', done: true },
+    ]
+    const confirmations: ToolConfirmationPayload[] = [{
+      confirmationId: 'c-1',
+      toolCallId: 'call-1',
+      toolName: 'echo',
+      sessionId: 'thread-1',
+      status: 'pending',
+      createdAt: 1_700_000_000_000,
+    }]
+    const state: ChatState = {
+      items,
+      steps: [{ name: 'plan', finished: false }],
+      running: true,
+      error: 'earlier failure',
+      confirmations,
+    }
+
+    const settled = settleChatState(state)
+
+    expect(settled.running).toBe(false)
+    // 无流式项：items 原引用返回；steps / error / confirmations 原样保留。
+    expect(settled.items).toBe(items)
+    expect(settled.steps).toEqual([{ name: 'plan', finished: false }])
+    expect(settled.error).toBe('earlier failure')
+    expect(settled.confirmations).toBe(confirmations)
   })
 })
 
