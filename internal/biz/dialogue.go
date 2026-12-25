@@ -41,8 +41,8 @@ const (
 
 // DialogueNode 是对话树节点的领域模型：Q 存提问原文、A 存运行关联
 // （run_id），分叉与主线选择随节点落库。ParentID 空串即根（表内为
-// NULL，仓储层换形）。RunID 是该轮运行的 AG-UI runId：随回答提交落库
-// 在 A 行（Q 创建先于运行启动，创建时运行 ID 尚不存在）。
+// NULL，仓储层换形）。RunID 是该轮运行的 AG-UI runId：运行启动时由
+// 适配层锚定落库在 A 行（Q 创建先于运行启动，创建时运行 ID 尚不存在）。
 type DialogueNode struct {
 	ThreadID string
 	NodeID   string
@@ -84,7 +84,8 @@ type DialogueRepo interface {
 	// defaultName 非空时同事务补写会话默认名（已有名称行则跳过）。
 	CreateQuestion(ctx context.Context, auth Identity, node *DialogueNode, defaultName string) error
 	// SubmitAnswer 写入一个回答节点（父为提问、run_id 落库）：A 行部分
-	// 唯一索引防重复，重复提交返回 ErrDialogueAnswerExists。
+	// 唯一索引防重复，命中冲突返回 ErrDialogueAnswerExists（用例层的
+	// AnchorAnswer 以幂等语义消费它）。
 	SubmitAnswer(ctx context.Context, auth Identity, node *DialogueNode) error
 	// FindNode 按属主取节点；不存在/跨租户/跨用户返回
 	// ErrDialogueNodeNotFound。
@@ -190,10 +191,12 @@ func defaultDialogueThreadName(content string) string {
 	return string(runes[:dialogueThreadNameLimit]) + "…"
 }
 
-// SubmitAnswer 提交回答节点：父为该提问并记录 runId。A 行部分唯一索引
-// 防重复，重复提交返回 ErrDialogueAnswerExists；thread 与提问归属不一致
-// 以 NotFound 拒绝（不泄露存在性）。
-func (uc *DialogueUsecase) SubmitAnswer(ctx context.Context, auth Identity, threadID, qNodeID, runID string) error {
+// AnchorAnswer 服务端锚定回答行：运行启动时由适配层把 runId 写在 A 行
+//（父为提问），主线快照据此把本轮消息划进主线视图——锚定先于输出，
+// 客户端中途离开（刷新/断连）不影响该轮进入主线。幂等：A 行部分唯一
+// 索引命中（该提问已有回答行）即成功返回；thread 与提问归属不一致以
+// NotFound 拒绝（不泄露存在性）。
+func (uc *DialogueUsecase) AnchorAnswer(ctx context.Context, auth Identity, threadID, qNodeID, runID string) error {
 	if threadID == "" || qNodeID == "" || runID == "" {
 		return ErrDialogueInvalidArgument
 	}
@@ -207,13 +210,17 @@ func (uc *DialogueUsecase) SubmitAnswer(ctx context.Context, auth Identity, thre
 	if q.Kind != DialogueNodeKindQuestion {
 		return ErrDialogueInvalidArgument
 	}
-	return uc.repo.SubmitAnswer(ctx, auth, &DialogueNode{
+	err = uc.repo.SubmitAnswer(ctx, auth, &DialogueNode{
 		ThreadID: threadID,
 		NodeID:   newDialogueNodeID(),
 		ParentID: qNodeID,
 		Kind:     DialogueNodeKindAnswer,
 		RunID:    runID,
 	})
+	if errors.Is(err, ErrDialogueAnswerExists) {
+		return nil
+	}
+	return err
 }
 
 // Tree 返回整树投影（全量节点 + 主线 nodeId 序列）。
@@ -305,11 +312,11 @@ func (uc *DialogueUsecase) ResolveFilterKey(ctx context.Context, auth Identity, 
 	return key, nil
 }
 
-// MainlineFilterKey 推导主线叶提问的分支 filter key（ack 恢复续跑注入
-// 用，恢复输入无 forwardedProps）：树不存在即 ErrDialogueNodeNotFound，
-// 叶为 A 时回落其所属 Q（该轮运行的 key 以 Q 为末段）。
-func (uc *DialogueUsecase) MainlineFilterKey(ctx context.Context, auth Identity, appName, threadID string) (string, error) {
-	if appName == "" || threadID == "" {
+// MainlineLeafQuestion 返回主线叶提问的 nodeID（服务端运行锚定用，恢复
+// 输入无 forwardedProps）：树不存在即 ErrDialogueNodeNotFound，叶为 A 时
+// 回落其所属 Q（该轮运行的事件归属以 Q 为末段）。
+func (uc *DialogueUsecase) MainlineLeafQuestion(ctx context.Context, auth Identity, threadID string) (string, error) {
+	if threadID == "" {
 		return "", ErrDialogueInvalidArgument
 	}
 	nodes, err := uc.repo.ListThread(ctx, auth, threadID)
@@ -321,12 +328,29 @@ func (uc *DialogueUsecase) MainlineFilterKey(ctx context.Context, auth Identity,
 	}
 	mainline := DialogueMainline(nodes)
 	leaf := mainline[len(mainline)-1]
-	qNodeID := leaf.NodeID
 	if leaf.Kind == DialogueNodeKindAnswer {
 		if leaf.ParentID == "" {
 			return "", ErrDialogueInvalidArgument
 		}
-		qNodeID = leaf.ParentID
+		return leaf.ParentID, nil
+	}
+	return leaf.NodeID, nil
+}
+
+// MainlineFilterKey 推导主线叶提问的分支 filter key（ack 恢复续跑注入
+// 用，恢复输入无 forwardedProps）：树不存在即 ErrDialogueNodeNotFound，
+// 叶为 A 时回落其所属 Q（该轮运行的 key 以 Q 为末段）。
+func (uc *DialogueUsecase) MainlineFilterKey(ctx context.Context, auth Identity, appName, threadID string) (string, error) {
+	if appName == "" || threadID == "" {
+		return "", ErrDialogueInvalidArgument
+	}
+	qNodeID, err := uc.MainlineLeafQuestion(ctx, auth, threadID)
+	if err != nil {
+		return "", err
+	}
+	nodes, err := uc.repo.ListThread(ctx, auth, threadID)
+	if err != nil {
+		return "", err
 	}
 	key, err := DialogueFilterKey(appName, nodes, qNodeID)
 	if err != nil {

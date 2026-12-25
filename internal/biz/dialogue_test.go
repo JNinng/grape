@@ -2,6 +2,7 @@ package biz
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 )
@@ -41,6 +42,13 @@ func (f *fakeDialogueRepo) CreateQuestion(_ context.Context, _ Identity, node *D
 }
 
 func (f *fakeDialogueRepo) SubmitAnswer(_ context.Context, _ Identity, node *DialogueNode) error {
+	// A 行部分唯一索引契约：同提问已有回答行即冲突（替身按仓储契约执行）。
+	for _, existing := range f.nodes {
+		if existing.ThreadID == node.ThreadID && existing.Kind == DialogueNodeKindAnswer &&
+			existing.ParentID == node.ParentID {
+			return ErrDialogueAnswerExists
+		}
+	}
 	f.nodes = append(f.nodes, node)
 	return nil
 }
@@ -245,6 +253,72 @@ func TestDialogueUsecase_thread_has_tree(t *testing.T) {
 	}
 	if has, _ = uc.ThreadHasTree(context.Background(), auth, "t"); !has {
 		t.Fatal("tree after first question: want true")
+	}
+}
+
+func TestDialogueUsecase_mainline_leaf_question(t *testing.T) {
+	auth := Identity{TenantID: "t-1", UserID: 7}
+	uc := NewDialogueUsecase(&fakeDialogueRepo{nodes: []*DialogueNode{
+		q("t", "n1", "", 1, true),
+		a("t", "a1", "n1", "r1"),
+		q("t", "n2", "a1", 1, true),
+		a("t", "a2", "n2", "r2"),
+	}})
+	leaf, err := uc.MainlineLeafQuestion(context.Background(), auth, "t")
+	if err != nil || leaf != "n2" {
+		t.Fatalf("leaf = %s err = %v, want n2 (answer leaf falls back to its question)", leaf, err)
+	}
+	// 叶为 Q 时原样返回。
+	uc2 := NewDialogueUsecase(&fakeDialogueRepo{nodes: []*DialogueNode{q("t", "n1", "", 1, true)}})
+	if leaf, err = uc2.MainlineLeafQuestion(context.Background(), auth, "t"); err != nil || leaf != "n1" {
+		t.Fatalf("leaf = %s err = %v, want n1", leaf, err)
+	}
+	// 存量无树会话 NotFound。
+	uc3 := NewDialogueUsecase(&fakeDialogueRepo{})
+	if _, err = uc3.MainlineLeafQuestion(context.Background(), auth, "t"); !errors.Is(err, ErrDialogueNodeNotFound) {
+		t.Fatalf("empty tree err = %v, want ErrDialogueNodeNotFound", err)
+	}
+}
+
+func TestDialogueUsecase_anchor_answer_is_idempotent(t *testing.T) {
+	repo := &fakeDialogueRepo{nodes: []*DialogueNode{q("t", "n1", "", 1, true)}}
+	uc := NewDialogueUsecase(repo)
+	auth := Identity{TenantID: "t-1", UserID: 7}
+	ctx := context.Background()
+	if err := uc.AnchorAnswer(ctx, auth, "t", "n1", "run-1"); err != nil {
+		t.Fatalf("first anchor: %v", err)
+	}
+	// 重复锚定（同一提问已有 A 行）幂等成功，不产生第二行。
+	if err := uc.AnchorAnswer(ctx, auth, "t", "n1", "run-2"); err != nil {
+		t.Fatalf("duplicate anchor: %v", err)
+	}
+	answers := 0
+	for _, node := range repo.nodes {
+		if node.Kind == DialogueNodeKindAnswer {
+			answers++
+			if node.ParentID != "n1" || node.RunID != "run-1" {
+				t.Fatalf("answer = %+v, want parent n1 run-1", node)
+			}
+		}
+	}
+	if answers != 1 {
+		t.Fatalf("answer rows = %d, want 1", answers)
+	}
+}
+
+func TestDialogueUsecase_anchor_answer_rejects_non_question_or_missing(t *testing.T) {
+	uc := NewDialogueUsecase(&fakeDialogueRepo{nodes: []*DialogueNode{
+		q("t", "n1", "", 1, true),
+		a("t", "ax", "n1", "run-1"),
+	}})
+	auth := Identity{TenantID: "t-1", UserID: 7}
+	ctx := context.Background()
+	// 非提问节点（回答行）与未知节点的拒绝语义。
+	if err := uc.AnchorAnswer(ctx, auth, "t", "ax", "run-2"); !errors.Is(err, ErrDialogueInvalidArgument) {
+		t.Fatalf("anchor on answer err = %v, want ErrDialogueInvalidArgument", err)
+	}
+	if err := uc.AnchorAnswer(ctx, auth, "t", "missing", "run-2"); !errors.Is(err, ErrDialogueNodeNotFound) {
+		t.Fatalf("anchor on missing node err = %v, want ErrDialogueNodeNotFound", err)
 	}
 }
 

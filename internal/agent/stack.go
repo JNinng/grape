@@ -256,6 +256,10 @@ func NewStackWithOptions(c *conf.Agent, logger *slog.Logger, sessions session.Se
 		aguirunner.WithUserIDResolver(resolveUserID),
 		aguirunner.WithTimeout(runTimeout),
 		aguirunner.WithRunOptionResolver(runOptionResolver),
+		// 回答行锚定：运行启动后把 runId 异步锚定到提问的 A 行（幂等），
+		// 主线快照据此收拢本轮消息——客户端中途离开不影响该轮进主线，
+		// 见 dialogue.go。dialogue 为 nil（未启用对话树）时 hook 原样空转。
+		aguirunner.WithRunHook(dialogueRunAnchorHook(o.dialogue, logger)),
 		// /history tail follow：快照响应尾部持续输出新持久化的 track
 		// 事件；agui.New 的同名选项会被下方 runner 工厂丢弃，必须在此同步。
 		aguirunner.WithMessagesSnapshotFollowEnabled(true),
@@ -310,7 +314,7 @@ func NewStackWithOptions(c *conf.Agent, logger *slog.Logger, sessions session.Se
 	// 构造期断言（框架 runner 的可选能力接口）。
 	var dialogue *httpapi.Dialogue
 	if o.dialogue != nil {
-		dialogue, err = httpapi.NewDialogue(o.dialogue, sessions, aguiRunner, c.GetAppName())
+		dialogue, err = httpapi.NewDialogue(o.dialogue, sessions, aguiRunner, c.GetAppName(), runTimeout)
 		if err != nil {
 			return nil, fmt.Errorf("agent: create dialogue endpoints: %w", err)
 		}
@@ -394,7 +398,6 @@ func newMux(aguiHandler nethttp.Handler, gateway *ack.Gateway, sessions session.
 		mux.Handle(nethttp.MethodGet+" "+basePath+"/dialogue", dialogue)
 		mux.Handle(nethttp.MethodPost+" "+basePath+"/dialogue/history", dialogue)
 		mux.Handle(nethttp.MethodPost+" "+basePath+"/dialogue/question", dialogue)
-		mux.Handle(nethttp.MethodPost+" "+basePath+"/dialogue/answer", dialogue)
 		mux.Handle(nethttp.MethodPost+" "+basePath+"/dialogue/rename", dialogue)
 		mux.Handle(nethttp.MethodPost+" "+basePath+"/dialogue/switch", dialogue)
 	}

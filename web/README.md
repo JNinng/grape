@@ -114,14 +114,16 @@ npm 构建会覆盖占位页，提交前用
   折叠卡的「参数」「结果」标题右侧各有复制图标，复制对应原文。
 - 对话树（可重编辑提问）：树化会话每次发送先 `POST /agui/dialogue/question`
   建提问节点（重编辑经 `editOf` 在同分叉组建兄弟并接管主线选择），再以
-  `forwardedProps.dialogue.nodeId` 发起运行；流结束后 `POST
-  /agui/dialogue/answer` 提交回答并记录 runId。历史快照改走
-  `POST /agui/dialogue/history`（主线过滤，形状与 `/agui/history` 一致，
-  解析复用）；分叉点以 `‹ i/n ›` 控件切换主线（`agui/dialogue.ts` 的
-  `switchDialogueMainline` + 重拉快照重投影），存量无树会话保持既有
-  `/agui/history` 行为。会话名随首个根提问由服务端截断生成，侧栏条目的
-  编辑入口经 `POST /agui/dialogue/rename` 显式改名（仅已命名会话提供，
-  改名结果立即同步两条列表来源）。
+  `forwardedProps.dialogue.nodeId` 发起运行；runId 由服务端在运行启动时
+  锚定到回答行（前端不提交）。历史走 `POST /agui/dialogue/history`
+  （主线过滤，形状与 `/agui/history` 一致）：首份 `MESSAGES_SNAPSHOT` 即
+  回放，其后服务端转发在途运行（刷新/断连前已发起、仍在服务端继续的
+  运行）的持久化增量直到其终态——刷新后的输出据此渐进恢复
+  （`consumeDialogueHistory`）；分叉点以 `‹ i/n ›` 控件切换主线
+  （`agui/dialogue.ts` 的 `switchDialogueMainline` + 重拉快照重投影），
+  存量无树会话保持既有 `/agui/history` 行为。会话名随首个根提问由服务
+  端截断生成，侧栏条目的编辑入口经 `POST /agui/dialogue/rename` 显式改
+  名（仅已命名会话提供，改名结果立即同步两条列表来源）。
 - 历史回放：切换会话时 `POST /agui/history` 拉一次 messages snapshot
   （`agui/history.ts` 手解 SSE data 行）。拿到首份 `MESSAGES_SNAPSHOT` 即
   `reader.cancel()` 返回，不等快照运行走完；不跟 follow 流——上游 track

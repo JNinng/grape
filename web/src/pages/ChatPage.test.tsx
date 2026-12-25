@@ -15,10 +15,13 @@ vi.mock('../agui/dialogue', async (importOriginal) => ({
   fetchDialogueThreads: vi.fn(async () => []),
   fetchDialogueTree: vi.fn(async () => ({ threadId: '', nodes: [], mainline: [] })),
   fetchDialogueHistory: vi.fn(async () => []),
+  consumeDialogueHistory: vi.fn(async (_threadId: string, handlers: { onSnapshot: (items: never[]) => void; onEvent: (event: never) => void }) => {
+    // 默认无在途运行：仅快照回调后立即结束（跟流关闭）。
+    handlers.onSnapshot([])
+  }),
   createDialogueQuestion: vi.fn(async () => ({
     nodeId: 'node-test-1',
   })),
-  submitDialogueAnswer: vi.fn(async () => undefined),
   renameDialogueThread: vi.fn(async () => undefined),
   switchDialogueMainline: vi.fn(),
 }))
@@ -43,8 +46,8 @@ vi.mock('../api/session', () => ({
 import { fetchAgentSessions } from '../api/agentSessions'
 import { logout } from '../api/session'
 import {
+  consumeDialogueHistory,
   createDialogueQuestion,
-  fetchDialogueHistory,
   fetchDialogueThreads,
   fetchDialogueTree,
   renameDialogueThread,
@@ -627,10 +630,12 @@ describe('ChatPage inline question edit', () => {
       mainline: ['n1', 'a1'],
     }
     vi.mocked(fetchDialogueTree).mockResolvedValue(dialogueTree)
-    vi.mocked(fetchDialogueHistory).mockResolvedValue([
-      { kind: 'message', id: 'u-1', role: 'user', content: '第一个问题' },
-      { kind: 'message', id: 'a-1', role: 'assistant', content: '第一答' },
-    ] as ChatItem[])
+    vi.mocked(consumeDialogueHistory).mockImplementation(async (_threadId, handlers) => {
+      handlers.onSnapshot([
+        { kind: 'message', id: 'u-1', role: 'user', content: '第一个问题' },
+        { kind: 'message', id: 'a-1', role: 'assistant', content: '第一答' },
+      ] as never)
+    })
     const stub = agentStub()
     mockCreateAgent.mockReturnValue(stub as never)
     const user = userEvent.setup()

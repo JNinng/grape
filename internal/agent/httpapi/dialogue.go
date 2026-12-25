@@ -1,6 +1,6 @@
 // dialogue.go 是对话树的手写 HTTP 面（端点清单见 agent README 的 httpapi
 // 行）：会话侧栏（threads）、整树投影（tree）、提问创建（question）、
-// 回答提交（answer）、会话改名（rename）与主线切换（switch）。全部经
+// 会话改名（rename）与主线切换（switch）。全部经
 // Kratos 中间件链入站，身份一律从认证 ctx 取（biz.IdentityFromContext），
 // 归属参数不来自请求侧输入；错误语义对齐既有手写端点——入参非法 400、
 // 不可见/不存在 404、重复回答 409、其余内部故障 500 固定文案。装配随
@@ -34,23 +34,26 @@ type MessagesSnapshotter interface {
 
 // Dialogue 是对话树端点的装配物：消费对话树用例、骨架既有的框架会话
 // 存储（track 事件读取，见 dialogue_history.go）与 AG-UI 快照器。作为
-// 单一 http.Handler 挂载（ServeHTTP 内部分发七个端点）。
+// 单一 http.Handler 挂载（ServeHTTP 内部分发六个端点）。followTTL 是
+// 主线过滤快照跟流阶段的最长持续时长（与运行超时对齐，≤0 取缺省）。
 type Dialogue struct {
 	dialogue    *biz.DialogueUsecase
 	sessions    session.Service
 	snapshotter MessagesSnapshotter
 	appName     string
+	followTTL   time.Duration
 }
 
 // NewDialogue 构造对话树端点装配物：会话存储与快照器取自骨架（与
 // AG-UI 同实例、同命名空间与 userKey 编码）；snapshotter 为框架 runner
-// 时经运行时断言取其 MessagesSnapshot 能力，缺失即装配错误。
-func NewDialogue(dialogue *biz.DialogueUsecase, sessions session.Service, snapshotter any, appName string) (*Dialogue, error) {
+// 时经运行时断言取其 MessagesSnapshot 能力，缺失即装配错误；followTTL
+// 传运行超时（跟流不比运行先死）。
+func NewDialogue(dialogue *biz.DialogueUsecase, sessions session.Service, snapshotter any, appName string, followTTL time.Duration) (*Dialogue, error) {
 	snap, ok := snapshotter.(MessagesSnapshotter)
 	if !ok {
 		return nil, errors.New("httpapi: runner does not implement MessagesSnapshot")
 	}
-	return &Dialogue{dialogue: dialogue, sessions: sessions, snapshotter: snap, appName: appName}, nil
+	return &Dialogue{dialogue: dialogue, sessions: sessions, snapshotter: snap, appName: appName, followTTL: followTTL}, nil
 }
 
 // dialogueNodeDTO 是树节点的响应投影：parentId 为空串即根节点；runId
@@ -83,18 +86,15 @@ type dialogueThreadDTO struct {
 	UpdatedAt string `json:"updatedAt"`
 }
 
-// 各端点的请求体（POST，JSON）。
+// dialogueQuestionRequest 是提问创建的请求体（POST，JSON）。
+type dialogueQuestionRequest struct {
+	ThreadID string `json:"threadId"`
+	Content  string `json:"content"`
+	EditOf   string `json:"editOf,omitempty"`
+}
+
+// 其余端点的请求体（POST，JSON）。
 type (
-	dialogueQuestionRequest struct {
-		ThreadID string `json:"threadId"`
-		Content  string `json:"content"`
-		EditOf   string `json:"editOf,omitempty"`
-	}
-	dialogueAnswerRequest struct {
-		ThreadID string `json:"threadId"`
-		NodeID   string `json:"nodeId"`
-		RunID    string `json:"runId"`
-	}
 	dialogueSwitchRequest struct {
 		ThreadID  string `json:"threadId"`
 		NodeID    string `json:"nodeId"`
@@ -106,8 +106,8 @@ type (
 	}
 )
 
-// ServeHTTP 按 method+path 分发七个端点：路由注册在骨架 mux 内以精确
-// 模式命中（GET threads/tree、POST history/question/answer/rename/switch），
+// ServeHTTP 按 method+path 分发六个端点：路由注册在骨架 mux 内以精确
+// 模式命中（GET threads/tree、POST history/question/rename/switch），
 // 本方法只做内部分发。
 func (s *Dialogue) ServeHTTP(w nethttp.ResponseWriter, r *nethttp.Request) {
 	switch {
@@ -119,8 +119,6 @@ func (s *Dialogue) ServeHTTP(w nethttp.ResponseWriter, r *nethttp.Request) {
 		s.handleHistory(w, r)
 	case r.Method == nethttp.MethodPost && strings.HasSuffix(r.URL.Path, "/dialogue/question"):
 		s.handleQuestion(w, r)
-	case r.Method == nethttp.MethodPost && strings.HasSuffix(r.URL.Path, "/dialogue/answer"):
-		s.handleAnswer(w, r)
 	case r.Method == nethttp.MethodPost && strings.HasSuffix(r.URL.Path, "/dialogue/rename"):
 		s.handleRename(w, r)
 	case r.Method == nethttp.MethodPost && strings.HasSuffix(r.URL.Path, "/dialogue/switch"):
@@ -192,25 +190,6 @@ func (s *Dialogue) handleQuestion(w nethttp.ResponseWriter, r *nethttp.Request) 
 		return
 	}
 	writeDialogueJSON(w, nethttp.StatusOK, map[string]string{"nodeId": node.NodeID})
-}
-
-// handleAnswer 处理 POST /dialogue/answer：流结束后提交回答节点并记录
-// runId（A 行部分唯一索引防重复）。
-func (s *Dialogue) handleAnswer(w nethttp.ResponseWriter, r *nethttp.Request) {
-	req, ok := decodeDialogueRequest[dialogueAnswerRequest](w, r)
-	if !ok {
-		return
-	}
-	auth, ok := biz.IdentityFromContext(r.Context())
-	if !ok {
-		writeDialogueJSON(w, nethttp.StatusUnauthorized, map[string]string{"message": "unauthenticated"})
-		return
-	}
-	if err := s.dialogue.SubmitAnswer(r.Context(), auth, req.ThreadID, req.NodeID, req.RunID); err != nil {
-		writeDialogueError(r.Context(), w, err)
-		return
-	}
-	writeDialogueJSON(w, nethttp.StatusOK, map[string]any{})
 }
 
 // handleRename 处理 POST /dialogue/rename：显式改会话名（trim 空白、

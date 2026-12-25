@@ -19,6 +19,7 @@ import { createChatAgent } from '../agui/agent'
 import { cancelRun } from '../agui/cancel'
 import { fetchPendingConfirmations } from '../agui/confirmation'
 import {
+  consumeDialogueHistory,
   createDialogueQuestion,
   fetchDialogueHistory,
   fetchDialogueThreads,
@@ -26,7 +27,6 @@ import {
   forkGroupOf,
   mainlineQuestions,
   renameDialogueThread,
-  submitDialogueAnswer,
   switchDialogueMainline,
   type DialogueNodeDTO,
   type DialogueThreadMeta,
@@ -35,6 +35,7 @@ import {
 import {
   applyChatEvent,
   initialChatState,
+  settleChatState,
   type ChatState,
   type MessageItem,
 } from '../agui/events'
@@ -180,6 +181,9 @@ export function ChatPage() {
   // pollTimerRef 持有决定后历史收敛轮询的当前定时器：重复决定重置节奏，
   // 会话切换或卸载即时作废。
   const pollTimerRef = useRef<number | null>(null)
+  // historyAbortRef 持有主线过滤快照跟流的中止器：会话切换或卸载时中止
+  // 跟流读取，避免跨会话写入。
+  const historyAbortRef = useRef<AbortController | null>(null)
   // scrollRef 承载消息滚动区；inputRef 承载输入框（自适应增高）。
   const scrollRef = useRef<HTMLDivElement | null>(null)
   const inputRef = useRef<HTMLTextAreaElement | null>(null)
@@ -334,10 +338,12 @@ export function ChatPage() {
     }
   }
 
-  // 切换会话（含新建）：终止进行中的运行与决定后收敛轮询，重置对话态
-  // 并拉一次历史快照与待确认列表。历史不跟流（上游 follow 同毫秒缺陷，
-  // 快照即回放）。树化会话先取树（决定历史来源与工具位形态），树为空
-  // 即存量会话走既有快照端点；取树失败按存量降级。
+  // 切换会话（含新建）：终止进行中的运行、跟流与决定后收敛轮询，重置
+  // 对话态并拉一次历史与待确认列表。树化会话走主线过滤快照 + 跟流：首
+  // 个 MESSAGES_SNAPSHOT 即渲染历史，其后服务端转发在途运行（刷新/断连
+  // 前已发起、仍在服务端继续的运行）的持久化增量，直到其终态——刷新后
+  // 的输出据此恢复，不依赖原连接。树为空即存量会话走既有快照端点；取
+  // 树失败按存量降级。
   useEffect(() => {
     agentRef.current?.abortRun()
     agentRef.current = null
@@ -345,6 +351,9 @@ export function ChatPage() {
     editOfRef.current = null
     setInlineEdit(null)
     clearHistoryPoll()
+    historyAbortRef.current?.abort()
+    const historyAbort = new AbortController()
+    historyAbortRef.current = historyAbort
     // 换会话回到「跟随底部」：新会话的历史与后续输出都应贴底呈现。
     stickToBottomRef.current = true
     setChat(initialChatState())
@@ -358,24 +367,51 @@ export function ChatPage() {
         }
         const loaded = tree.nodes.length > 0 ? tree : null
         setDialogue(loaded)
-        return loaded !== null ? fetchDialogueHistory(threadId) : fetchHistorySnapshot(threadId)
-      })
-      .catch(() => {
-        if (cancelled) {
-          return undefined
+        if (loaded === null) {
+          return fetchHistorySnapshot(threadId).then((items) => {
+            // 快照仅在对话仍为空时整体应用：用户在快照回传前已发言（本
+            // 地已有消息）则以本地为准，避免回包覆盖正在进行的输入。
+            if (!cancelled) {
+              setChat((s) => (s.items.length === 0 ? { ...s, items } : s))
+            }
+            return undefined
+          })
         }
-        setDialogue(null)
-        return fetchHistorySnapshot(threadId)
-      })
-      .then((items) => {
-        // 快照仅在对话仍为空时整体应用：用户在快照回传前已发言（本地
-        // 已有消息）则以本地为准，避免回包覆盖正在进行的输入。
-        if (items !== undefined && !cancelled) {
-          setChat((s) => (s.items.length === 0 ? { ...s, items } : s))
-        }
+        return consumeDialogueHistory(
+          threadId,
+          {
+            onSnapshot: (items) => {
+              if (!cancelled) {
+                setChat((s) => (s.items.length === 0 ? { ...s, items } : s))
+              }
+            },
+            onEvent: (event) => {
+              if (cancelled) {
+                return
+              }
+              setChat((s) => {
+                const next = applyChatEvent(s, event)
+                // 跟流增量说明在途输出仍在进行：终态事件（含 running 收
+                // 口）按 reducer 语义生效，其余事件保持 running 以阻止
+                // 运行中发送（服务端会以并发冲突拒绝）。
+                if (event.type === 'RUN_FINISHED' || event.type === 'RUN_ERROR') {
+                  return next
+                }
+                return next.running ? next : { ...next, running: true }
+              })
+            },
+          },
+          historyAbort.signal,
+        ).then(() => {
+          // 流关闭（在途运行终态、服务端跟流超时或无在途运行）：恢复可
+          // 发送，并兜底收口仍在增量中的项。
+          if (!cancelled) {
+            setChat(settleChatState)
+          }
+        })
       })
       .catch((err: unknown) => {
-        if (!cancelled) {
+        if (!cancelled && !historyAbort.signal.aborted) {
           setHistoryError(err instanceof Error ? err.message : '历史加载失败')
         }
       })
@@ -501,13 +537,8 @@ export function ChatPage() {
         agentRef.current = null
       }
       if (nodeId !== null) {
-        // 回答提交：重复提交（409）幂等忽略；其余失败不阻断对话，
-        // 仅影响该轮回答在树内的落库（快照仍可按运行边界回放）。
-        try {
-          await submitDialogueAnswer(tid, nodeId, runId)
-        } catch {
-          // 静默：回答节点落库失败不进错误横幅。
-        }
+        // runId 的 A 行锚定由服务端在运行启动时完成；此处仅刷新树投影，
+        // 回答行与主线视图随之就位。
         void refreshDialogueTree(tid)
       }
       void refreshPending(tid)

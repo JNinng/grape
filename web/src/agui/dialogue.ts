@@ -3,13 +3,15 @@ import { messagesToItems } from './events'
 import { collectSnapshotMessages } from './history'
 import { authFetch } from '../api/http'
 import { toApiError } from '../api/toApiError'
+import type { Event } from '@ag-ui/client'
 
 // 对话树（可重编辑提问）端点封装：树数据、提问创建、回答提交、主线
 // 切换与主线过滤快照（SSE，形状对齐 /agui/history，解析复用既有快照
 // 管线）。所有请求只携带业务参数，归属由服务端认证身份决定。
 
 // DialogueNodeDTO 是树节点投影：parentId 为空串即根节点；runId 仅回答
-// 节点有值（随回答提交落库，主线快照按运行边界过滤的关联键）。
+// 节点有值（运行启动时由服务端锚定落库，主线快照按运行边界过滤的关联
+// 键）。
 export interface DialogueNodeDTO {
   nodeId: string
   parentId: string
@@ -83,19 +85,6 @@ export async function createDialogueQuestion(
   return { nodeId: body.nodeId }
 }
 
-// submitDialogueAnswer 流结束后提交回答节点并记录 runId（重复提交被
-// 服务端 409 拒绝，幂等忽略）。
-export async function submitDialogueAnswer(threadId: string, nodeId: string, runId: string): Promise<void> {
-  const res = await authFetch(`${dialogueBase}/answer`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ threadId, nodeId, runId }),
-  })
-  if (!res.ok) {
-    throw await toApiError(res)
-  }
-}
-
 // switchDialogueMainline 在同分叉组内移动主线选择（左右各一格），返回
 // 切换后的整树投影。不重跑模型，视图重投影由调用方完成。
 export async function switchDialogueMainline(
@@ -129,7 +118,9 @@ export async function renameDialogueThread(threadId: string, name: string): Prom
 }
 
 // fetchDialogueHistory 拉取主线过滤快照并折叠为渲染项：POST SSE，解析
-// 复用 /agui/history 的快照管线（首个 MESSAGES_SNAPSHOT 即回放）。
+// 复用 /agui/history 的快照管线（首个 MESSAGES_SNAPSHOT 即回放并取消读
+// 取）。仅做一次性快照投影（分叉切换、收敛轮询用）；带跟流的恢复消费
+// 见 consumeDialogueHistory。
 export async function fetchDialogueHistory(threadId: string): Promise<ChatItem[]> {
   const res = await authFetch(`${dialogueBase}/history`, {
     method: 'POST',
@@ -144,6 +135,102 @@ export async function fetchDialogueHistory(threadId: string): Promise<ChatItem[]
   }
   const snapshot = await collectSnapshotMessages(res.body)
   return messagesToItems(snapshot.messages, snapshot.source)
+}
+
+// DialogueHistoryStreamHandlers 是跟流消费的回调组：onSnapshot 收到首个
+// MESSAGES_SNAPSHOT（折叠为渲染项，历史立即呈现）；onEvent 收到其后的
+// 转发事件（在途运行已持久化的增量，含终态）。
+export interface DialogueHistoryStreamHandlers {
+  onSnapshot: (items: ChatItem[]) => void
+  onEvent: (event: Event) => void
+}
+
+// snapshotRunID 是服务端主线过滤快照的合成运行 ID：其锚点事件
+// （RUN_STARTED/RUN_FINISHED）不是在途运行的真实事件，消费端跳过。
+const snapshotRunID = 'dialogue-history'
+
+// consumeDialogueHistory 拉取主线过滤快照并跟流：首个 MESSAGES_SNAPSHOT
+// 即回调 onSnapshot（不等流关闭），其后服务端转发的属于在途运行的事件
+// 逐条回调 onEvent，直到流关闭（无在途运行、在途运行终态或服务端跟流
+// 超时）后 resolve。signal 取消即中止读取（切会话时由调用方触发）。
+// 合成运行的锚点事件不回调；在途运行的 RUN_STARTED 已在快照基线内，
+// 正常不会出现。
+export async function consumeDialogueHistory(
+  threadId: string,
+  handlers: DialogueHistoryStreamHandlers,
+  signal?: AbortSignal,
+): Promise<void> {
+  const res = await authFetch(`${dialogueBase}/history`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ threadId }),
+    signal,
+  })
+  if (!res.ok) {
+    throw await toApiError(res)
+  }
+  if (res.body === null) {
+    return
+  }
+  const reader = res.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+  let snapshotSeen = false
+  try {
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) {
+        return
+      }
+      buffer += decoder.decode(value, { stream: true })
+      let newline = buffer.indexOf('\n')
+      while (newline !== -1) {
+        const line = buffer.slice(0, newline).replace(/\r$/, '')
+        buffer = buffer.slice(newline + 1)
+        if (line.startsWith('data:')) {
+          const raw = line.slice(5).trim()
+          if (raw !== '') {
+            let event: Event | null = null
+            try {
+              event = JSON.parse(raw) as Event
+            } catch {
+              // 非 JSON 行（心跳注释等）忽略。
+            }
+            if (event !== null && !skipSyntheticEvent(event, snapshotSeen)) {
+              if (event.type === 'MESSAGES_SNAPSHOT') {
+                snapshotSeen = true
+                handlers.onSnapshot(messagesToItems(event.messages ?? [], event.rawEvent))
+              } else {
+                handlers.onEvent(event)
+              }
+            }
+          }
+        }
+        newline = buffer.indexOf('\n')
+      }
+    }
+  } finally {
+    try {
+      await reader.cancel()
+    } catch {
+      // 流已关闭时取消失败无需处理。
+    }
+  }
+}
+
+// skipSyntheticEvent 判定是否跳过快照合成运行的锚点事件：RUN_STARTED
+// 一律跳过（合成锚点在快照前，真实运行不会在本流内重新开始）；终态仅
+// 跳过合成 runId（在途运行的真实终态要交给调用方收敛 running 态）。
+function skipSyntheticEvent(event: Event, snapshotSeen: boolean): boolean {
+  if (event.type === 'RUN_STARTED') {
+    return true
+  }
+  if (event.type === 'RUN_FINISHED' || event.type === 'RUN_ERROR') {
+    // RunErrorEvent 的协议形状不携带 runId（RUN_FINISHED 独有），错误终
+    // 态必属在途运行、不可能是合成锚点，原样放行。
+    return event.type === 'RUN_FINISHED' && event.runId === snapshotRunID
+  }
+  return snapshotSeen && event.type === 'MESSAGES_SNAPSHOT'
 }
 
 // mainlineQuestions 按主线序取提问节点（树投影与消息映射的基准序）。

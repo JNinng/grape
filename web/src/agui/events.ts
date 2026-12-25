@@ -121,6 +121,13 @@ export function initialChatState(): ChatState {
   return { items: [], steps: [], running: false, error: null, confirmations: [] }
 }
 
+// settleChatState 收口流结束（终态事件之外的服务端跟流超时、连接异常关
+// 闭）：停止 running 并兜底收口仍在增量中的项，载入提示不因 END 缺失
+// 残留。
+export function settleChatState(state: ChatState): ChatState {
+  return { ...state, running: false, items: settleStreamingItems(state.items) }
+}
+
 // contentToText 把协议内容（纯文本或分部件数组）归一为可渲染文本：
 // 文本部件取 text，其余部件（媒体等）以占位说明呈现。产物只作为
 // React 文本节点渲染，绝不进 HTML 注入路径。
