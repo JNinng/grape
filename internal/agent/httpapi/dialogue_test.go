@@ -83,7 +83,7 @@ func newDialogueTestHandler(t *testing.T) (nethttp.Handler, *dialogueTestRepo) {
 	t.Helper()
 	repo := &dialogueTestRepo{names: map[string]string{"thread-1": "季度复盘"}}
 	uc := biz.NewDialogueUsecase(repo)
-	h, err := NewDialogue(uc, nil, dialogueTestSnapshotter{}, "grape-agent", 0)
+	h, err := NewDialogue(uc, nil, dialogueTestSnapshotter{}, "grape-agent", 0, nil)
 	if err != nil {
 		t.Fatalf("build dialogue handler: %v", err)
 	}

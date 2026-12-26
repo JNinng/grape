@@ -95,8 +95,8 @@ task 入口与之同构，只是没有 DTO 与查询协议转换：task 只调 b
   wire 装配中二义），不触达其实现。
 - `agent`：根包是唯一装配点，只导入 `conf`、`biz`（含随仓储接口跨界的
   `dynq`）、自身子包与框架包；子包依赖单向无环（`httpapi → audit →
-  identity`，`httpapi → toolstate`，`tools → identity`），不反向 import
-  根包，也不被 agent 树以外的包消费。
+  identity`，`httpapi → toolstate`，`httpapi → relay`，`tools →
+  identity`），不反向 import 根包，也不被 agent 树以外的包消费。
 - `biz`：仅允许为错误 reason 枚举导入 `api/...`；第三方依赖限装配与基础库
   （wire、`dynq`、kratos errors、`golang.org/x/crypto`、otel trace）与知识
   文件内容解析（`mimetype`、`goldmark`、`x/net/html/charset` 探测、

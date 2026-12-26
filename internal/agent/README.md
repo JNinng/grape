@@ -26,13 +26,13 @@ runner、AG-UI handler 与 ack 许可网关只在本层构造，server 经 servi
 ## 包结构导览
 
 依赖单向无环：根包 → 全部子包；`httpapi → audit → identity`、
-`httpapi → toolstate`、`tools → identity`；子包只依赖 `biz` / `conf` /
-框架（查询协议 `dynq` 随 biz 仓储接口跨界），不反向 import 根包，也不被
-agent 树以外的包消费。
+`httpapi → toolstate`、`httpapi → relay`（中继的帧与订阅类型）、
+`tools → identity`；子包只依赖 `biz` / `conf` / 框架（查询协议 `dynq`
+随 biz 仓储接口跨界），不反向 import 根包，也不被 agent 树以外的包消费。
 
 | 包 / 文件 | 职责 |
 | ---- | ---- |
-| [stack.go](stack.go) | 骨架装配链（模型 → 工具与发现入口 → ack 网关 → LLMAgent → runner → AG-UI → ServeMux）与 `Stack` 访问器；`Close` 只释放 runner。 |
+| [stack.go](stack.go) | 骨架装配链（模型 → 工具与发现入口 → ack 网关 → LLMAgent → runner → AG-UI runner（外包中继装饰器）→ AG-UI → ServeMux）与 `Stack` 访问器；`Close` 释放中继与 runner。 |
 | [toolbox.go](toolbox.go) | 工具箱（deferred 工具组）运行时启停：三级解析（运行覆盖 forwardedProps > 用户级 > 缺省启用）、用户级写/清与发现面权限过滤器适配；会话级覆盖与思考强度同构（浏览器本地 + forwardedProps，不落库）。HTTP 启停端点见 httpapi 的 sessiontools.go。 |
 | [discovery/](discovery/discovery.go) | 业务侧自建的 deferred 发现面：`tool_search`（中英双语关键词与 namespace 限定发现并加载，结果带 input_schema）与 `call_tool`（按名调用已加载工具）两个固定入口；索引由真实工具 `Declaration()` 生成，加载集合经会话状态键 `tool_search:discovered_tools` 双写持久化。 |
 | [toolstate/](toolstate/toolstate.go) | 工具箱用户级启停状态键（`tool:<name>:enabled`）与取值编码的单一契约点：根包（权限过滤器）与 httpapi（启停端点）共用，避免两端各自拼键漂移。 |
@@ -42,11 +42,13 @@ agent 树以外的包消费。
 | [thinking.go](thinking.go) | 按运行覆盖思考强度：从 `forwardedProps.thinking` 解析档位（off / low / medium / high），包装本次运行的模型并在每次请求副本上写 `GenerationConfig.ThinkingEnabled` 与 `ReasoningEffort`（保留 IterModel 能力）。 |
 | [dialogue.go](dialogue.go) | 对话树（可重编辑提问）的分支 filter key 注入与回答行锚定：resolver 每次运行必被调用——live 运行按 `forwardedProps.dialogue.nodeId` 推导（节点必须在当前主线上，不在即拒绝）；ack 恢复续跑（无 forwardedProps、user/tool 结尾）按工具调用归属推导：续跑输入末尾 tool 消息的 ToolCallID 发生于被中断的运行（track 里 TOOL_CALL_START 所在运行段），在树里找该 run_id 锚定的 A 行、其父提问即被承接的轮次，按该提问的父链构造 key（= 该轮原始运行的 key，`biz.ParentChainFilterKey`，不要求在主线上——被中断轮可能已切出主线或不再是主线叶）；推导不出回落主线叶推导并记 Warn。thread 不在树表（存量会话）不注入保持框架默认；树化会话上推导失败一律拒绝运行（fail-closed，空/默认 key 会泄漏事件进全部分支）。锚定 RunHook 在运行启动后把 runId 幂等锚定到提问的 A 行（目标与 key 推导同规则；失败只记日志不反噬运行），主线快照据此收拢本轮消息——客户端中途离开（刷新/断连）不影响该轮进主线。 |
 | [concurrency.go](concurrency.go) | 按 userKey 的 chat 在途运行门控（超限 429），并向观测推送起止与拒绝。 |
+| [relay_runner.go](relay_runner.go) | 主 AG-UI runner 的事件流中继装饰器（tee）：每次运行的事件先进程内中继再原样转发（背压不变，内侧通道必排空到关闭），`Cancel` / `MessagesSnapshot` 原样委托（装配期校验内层具备，缺失即启动失败而非请求期 501）。ack 网关 Bind 与 runner 工厂持同一装饰器实例，运行（含恢复续跑）都经它入中继。 |
+| [relay/](relay/relay.go) | 在途运行事件的进程内中继：以 userKey + threadID 为键、携带 runId 的只增帧缓冲（存序列化 JSON），订阅者共享缓冲各持游标（自 RUN_STARTED 整轮重放、按序号无缝续接），发布只追加与非阻塞唤醒；终态后保留 5s（到期不再接受新订阅、在挂订阅读完即释放），单运行 32 MiB / 全局 256 MiB 上限（触顶先弃保留窗条目），超限或序列化失败即该运行不可重放（跟流回落查库），运行本身不受影响。每实例内存态，`Stack.Close` 清空。 |
 | [provider.go](provider.go) | Wire `ProviderSet`：骨架、框架会话存储（预建表、TTL 翻译）、向量适配器。 |
 | [identity/](identity/) | userKey 编解码、`UserKeyFromContext`、`ErrMissingIdentity`；身份的单一代码点。 |
 | [tools/](tools/README.md) | 业务工具（echo / 用户 / 检索 / 列库）、检索 ctx 事实接线（会话 + 查询 + 来源）、biz 向量契约的框架适配器（top_k 20 硬上限，当前仅框架侧面保留）。 |
 | [audit/](audit/) | 审计挂点 `Hook`、工具终态 wrapper、恢复路径代执行归集器、自动授权终态转写器、共用写入纪律 `WriteAudit`。 |
-| [httpapi/](httpapi/) | 会话列表（框架元数据 + 对话树侧会话名投影）、事件窗口、会话模型用量（模型型号与 token 用量；首字/思考为本轮口径）、授权管理、工具箱用户级启停端点（`{base}/toolboxes`）、对话树端点（`{base}/dialogue*`：threads/tree/question/rename/switch 与主线过滤快照 history，后者按主线各提问的 run_id 运行边界过滤 track 事件后复用框架快照折叠，`follow=true` 且有在途运行时快照后整轮重放并跟流转发其持久化增量直到终态——刷新/断连后的输出恢复；快照器为内置跟流关闭的专用实例，见 stack.go）、许可源适配器，以及 ack 归属守卫与决定审计拦截器。 |
+| [httpapi/](httpapi/) | 会话列表（框架元数据 + 对话树侧会话名投影）、事件窗口、会话模型用量（模型型号与 token 用量；首字/思考为本轮口径）、授权管理、工具箱用户级启停端点（`{base}/toolboxes`）、对话树端点（`{base}/dialogue*`：threads/tree/question/rename/switch 与主线过滤快照 history，后者按主线各提问的 run_id 运行边界过滤 track 事件后复用框架快照折叠，`follow=true` 且有在途运行时快照后整轮重放并跟流到终态——刷新/断连后的输出恢复，事件源优先取进程内中继实时推送、未命中回落查库轮询（见 relay/）；快照器为内置跟流关闭的专用实例，见 stack.go）、许可源适配器，以及 ack 归属守卫与决定审计拦截器。 |
 | [internal/testsupport/](internal/testsupport/) | 各包共享的替身与夹具；只允许 `_test.go` 导入，且不 import agent 根包与其余子包的生产包（否则与使用方内部测试成环）——identity 是无回边叶子包，是唯一被引入的 agent 生产包。 |
 
 ## 关键约束
@@ -106,10 +108,28 @@ agent 树以外的包消费。
   其已落库的部分内容，随即关流、不透传任何跟流事件；`follow=true` 且有
   在途运行（RUN_STARTED 未过陈旧界限，界限取跟流上限，崩溃遗留的不算）
   时，快照只含已收口轮次的消息与这一轮的用户消息，随后自其 RUN_STARTED
-  起整轮重放、按固定间隔转发增量直到终态（跟流上限对齐运行超时，重放
-  与轮询按条数衔接，不重叠不遗漏）——刷新/断连后的输出经重连该端点渐
-  进恢复。框架运行上下文与客户端断连解耦（`CancelOnContextDoneEnabled`
-  默认关闭），运行会继续跑完并持久化。
+  起整轮重放并续接到终态（跟流上限对齐运行超时）——刷新/断连后的输出经
+  重连该端点渐进恢复。跟流段的事件源按序择一：运行在本实例内存里即由
+  在途中继实时推送（整轮重放 + 逐条续接，不等落库、不轮询）；未命中回
+  落查库轮询（自 RUN_STARTED 重放已落库事件，按固定间隔转发增量，重放
+  与轮询按条数衔接，不重叠不遗漏）。去重全在服务端——快照排除了在途运
+  行自身的消息，跟流段是其事件的唯一来源，两路互斥不去重（前端对增量
+  直接追加，重复推送会把文本拼成双份）。框架运行上下文与客户端断连解
+  耦（`CancelOnContextDoneEnabled` 默认关闭），运行会继续跑完并持久化。
+- 在途中继（[relay/](relay/)）是每实例的内存态，与运行门控同口径：主
+  runner 的每次运行（含 ack 恢复续跑）经 [relay_runner.go](relay_runner.go)
+  的 tee 装饰器把事件流自 RUN_STARTED 起缓冲在内存，键为 userKey +
+  threadID、条目携带 runId，订阅三者全等才命中（不跨租户、不跨会话串
+  流）。订阅者共享只增缓冲各持游标，发布只追加与非阻塞唤醒——慢订阅者
+  落后读取，不丢帧也不拖慢运行。终态后缓冲保留 5s（覆盖 track 收尾落库
+  的间隙，窗内重连整轮重放并立即收口），到期不再接受新订阅、在挂订阅读
+  完即释放；单运行 32 MiB / 全局 256 MiB 上限，超限或序列化失败即该运行
+  不可重放（运行本身不受影响，记 Warn）：全局上限触顶先弃已结束运行的
+  保留窗条目，仍放不下才降级当前运行。条目被收走时跟流按已写帧数收口
+  ——一帧未写切回查库路（不重复），已写出部分帧则发合成 RUN_ERROR（切
+  回会把已转发的帧再重放一遍；页面据此知道输出不完整）。跨实例的 follow
+  请求与重启后的恢复订阅不到，回落查库，部署口径见
+  [operations.md](../../operations.md#多实例与会话粘性)。
 - 会话用量端点（`GET {base_path}/session-usage`）读同一 session.Service
   的事件流，按响应 ID 投影每次模型调用的模型型号与 token 用量，以及每次
   运行首条调用的思考与首字时长（框架只在首条调用测量并复制到后续调用，
@@ -126,9 +146,11 @@ agent 树以外的包消费。
 - track follow 的同毫秒丢事件缺陷以快照回放兜底，修复判断见
   [operations.md](../../operations.md#框架升级检查单)，本层不重复治理；
   `/dialogue/history` 用内置跟流关闭的专用快照器（防止框架跟流与端点跟
-  流把同段增量各转发一遍），其输出恢复跟流按条数 diff 轮询实现（不依赖
-  时间戳游标，不受该缺陷影响），上游修复后可评估替换为框架原生 follow
-  推模式（同见检查单第 3 条）。
+  流把同段增量各转发一遍），其输出恢复跟流的事件源按序为：进程内中继
+  （主 runner 的事件流经 tee 装饰器缓冲在内存，命中即整轮重放并实时续
+  接，不经落库、不看时间戳）→ 未命中回落条数 diff 查库轮询（不依赖
+  时间戳游标；两路都不受该缺陷影响）。上游修复后可评估把回落路径替换
+  为框架原生 follow 推模式（同见检查单第 3 条）。
 - 运行门控按 userKey 限制在途 chat 运行数，超限 429、身份缺失 401，只
   作用于前缀根的 POST；`/history`、`/cancel`、`/sessions`、事件窗口、
   会话用量与 ack 路由不受限。计数是进程内内存态，多实例下为每实例上限，
@@ -283,6 +305,17 @@ ack 分级按 `call_tool` 名评估（未列入分级表 → allow）；当前 d
   可恢复、只写内存态的对照判未加载。
 - 模型链与日志：failover / hedge 组合与全候选失败聚合；logging 开关、
   截断、api_key 永不落日志、trace_id 展开。
+- 输出恢复中继：缓冲自首帧起有序只增、订阅按各自游标重放并与实时帧无缝
+  衔接（不重叠不遗漏）、键与 runId 的隔离、保留窗（虚拟时钟驱动）与内存
+  上限 / 序列化失败的降级、发布不阻塞也不丢帧；tee 装饰器逐帧原对象原序
+  转发、内层错误与身份缺失的原样直通、可选能力的暴露与委托、背压保持
+  （发布先于转发、不抢读消费方）；`followRun` 的中继命中 / 回落两路、中
+  继条目被收走时的收口（一帧未写切回查库、已写帧则合成 RUN_ERROR）与中
+  继驱动的关流、心跳、退订、写失败、截止。端到端（真实框架 runner + 装
+  饰器 + 端点 handler，内存会话存储）以拉长的落库间隔证明在途增量来自
+  内存缓冲、与原始 SSE 流逐条一致且恰好一次，并覆盖 ack 续跑形态
+  （RUN_STARTED 后紧跟 TOOL_CALL_RESULT）；完整 Stack 上 `/agui/cancel`
+  与 `/agui/history` 经装饰器仍可用（可选能力断言未丢）。
 
 PG 集成测试按环境变量门控（`GRAPE_SESSION_TEST_ADMIN_DSN`、
 `GRAPE_CONFIRM_TEST_ADMIN_DSN`、`GRAPE_SEARCH_TEST_ADMIN_DSN`、

@@ -17,7 +17,8 @@ package httpapi
 //     的消息按工具调用关联归属进主线快照，与承接轮一并可见。
 //
 // 重放与后续轮询全部出自 followRun 的条数基线轮询（专用快照器不产生任
-// 何跟流段），输出不重叠不遗漏。
+// 何跟流段），输出不重叠不遗漏。本文件不装配中继（relay 传 nil）：跟流
+// 走的是未命中时的查库回落路径；中继命中路径见 dialogue_history_relay_test.go。
 
 import (
 	"context"
@@ -25,6 +26,7 @@ import (
 	nethttp "net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -152,28 +154,95 @@ func snapshotFrameOf(t *testing.T, body string) string {
 	return ""
 }
 
+// errClientGone 是写失败注入的错误（模拟客户端断开）。
+var errClientGone = errors.New("dialogue history test: client disconnected")
+
+// syncSSERecorder 是带互斥的 SSE 响应记录器：handler 在后台 goroutine 持
+// 续写出时，测试侧读取已写出的部分响应体必须经同一把锁——
+// httptest.ResponseRecorder 自身无同步，并发读写即数据竞争。failAt 非 0
+// 时自第 failAt 次 Write 起返回错误（模拟客户端断开）。
+type syncSSERecorder struct {
+	mu     sync.Mutex
+	rec    *httptest.ResponseRecorder
+	writes int
+	failAt int
+}
+
+func newSyncSSERecorder() *syncSSERecorder {
+	return &syncSSERecorder{rec: httptest.NewRecorder()}
+}
+
+func (r *syncSSERecorder) Header() nethttp.Header {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.rec.Header()
+}
+
+func (r *syncSSERecorder) Write(p []byte) (int, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.writes++
+	if r.failAt > 0 && r.writes >= r.failAt {
+		return 0, errClientGone
+	}
+	return r.rec.Write(p)
+}
+
+func (r *syncSSERecorder) WriteHeader(code int) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.rec.WriteHeader(code)
+}
+
+func (r *syncSSERecorder) Flush() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.rec.Flush()
+}
+
+// body 返回已写出的响应体快照（同一临界区内读取）。
+func (r *syncSSERecorder) body() string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.rec.Body.String()
+}
+
+// awaitBodyContains 轮询等待响应体出现目标片段（后台驱动写出即返回，
+// 守门 5 秒）。
+func (r *syncSSERecorder) awaitBodyContains(t *testing.T, substr string) {
+	t.Helper()
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		if strings.Contains(r.body(), substr) {
+			return
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	t.Fatalf("response body missing %q within 5s: %s", substr, r.body())
+}
+
 // waitBodyContains 轮询等待响应体出现目标片段（快照帧写出即本次读取完
 // 成、跟流条数基线已落定）。
-func waitBodyContains(t *testing.T, rec *httptest.ResponseRecorder, substr string, timeout time.Duration) {
+func waitBodyContains(t *testing.T, rec *syncSSERecorder, substr string, timeout time.Duration) {
 	t.Helper()
 	deadline := time.Now().Add(timeout)
 	for time.Now().Before(deadline) {
-		if strings.Contains(rec.Body.String(), substr) {
+		if strings.Contains(rec.body(), substr) {
 			return
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
-	t.Fatalf("response body missing %q within %s: %s", substr, timeout, rec.Body.String())
+	t.Fatalf("response body missing %q within %s: %s", substr, timeout, rec.body())
 }
 
 // awaitHandler 等待 handler 结束（一次性形态必须自行关流，不挂到跟流
 // 超时）。
-func awaitHandler(t *testing.T, done <-chan struct{}, rec *httptest.ResponseRecorder, timeout time.Duration) {
+func awaitHandler(t *testing.T, done <-chan struct{}, rec *syncSSERecorder, timeout time.Duration) {
 	t.Helper()
 	select {
 	case <-done:
 	case <-time.After(timeout):
-		t.Fatalf("handler did not finish within timeout, body so far: %s", rec.Body.String())
+		t.Fatalf("handler did not finish within timeout, body so far: %s", rec.body())
 	}
 }
 
@@ -222,13 +291,13 @@ func TestDialogueHistoryInflightRunWithoutFollowStopsAtSyntheticTerminal(t *test
 	h, err := NewDialogue(biz.NewDialogueUsecase(&activeRunRepo{nodes: []*biz.DialogueNode{
 		{NodeID: "q1", Kind: biz.DialogueNodeKindQuestion},
 		{NodeID: "a1", ParentID: "q1", Kind: biz.DialogueNodeKindAnswer, RunID: "run-1"},
-	}}), sessSvc, historySnapshotter(t, sessSvc), "grape-agent", 5*time.Minute)
+	}}), sessSvc, historySnapshotter(t, sessSvc), "grape-agent", 5*time.Minute, nil)
 	if err != nil {
 		t.Fatalf("build dialogue handler: %v", err)
 	}
 
 	req := dialogueHistoryRequest(t, auth, `{"threadId":"th"}`)
-	rec := httptest.NewRecorder()
+	rec := newSyncSSERecorder()
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
@@ -236,7 +305,7 @@ func TestDialogueHistoryInflightRunWithoutFollowStopsAtSyntheticTerminal(t *test
 	}()
 	awaitHandler(t, done, rec, 5*time.Second)
 
-	body := rec.Body.String()
+	body := rec.body()
 	// 一次性形态恰好三帧：合成 RUN_STARTED、MESSAGES_SNAPSHOT、合成终态。
 	frames := sseDataFrames(body)
 	if len(frames) != 3 {
@@ -297,13 +366,13 @@ func TestDialogueHistoryFollowWithoutActiveRunStopsAtSyntheticTerminal(t *testin
 	h, err := NewDialogue(biz.NewDialogueUsecase(&activeRunRepo{nodes: []*biz.DialogueNode{
 		{NodeID: "q1", Kind: biz.DialogueNodeKindQuestion},
 		{NodeID: "a1", ParentID: "q1", Kind: biz.DialogueNodeKindAnswer, RunID: "run-1"},
-	}}), sessSvc, historySnapshotter(t, sessSvc), "grape-agent", 2*time.Second)
+	}}), sessSvc, historySnapshotter(t, sessSvc), "grape-agent", 2*time.Second, nil)
 	if err != nil {
 		t.Fatalf("build dialogue handler: %v", err)
 	}
 
 	req := dialogueHistoryRequest(t, auth, `{"threadId":"th","follow":true}`)
-	rec := httptest.NewRecorder()
+	rec := newSyncSSERecorder()
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
@@ -311,7 +380,7 @@ func TestDialogueHistoryFollowWithoutActiveRunStopsAtSyntheticTerminal(t *testin
 	}()
 	awaitHandler(t, done, rec, 5*time.Second)
 
-	body := rec.Body.String()
+	body := rec.body()
 	// 无在途运行：与一次性快照同形，恰好三帧后关流。
 	frames := sseDataFrames(body)
 	if len(frames) != 3 {
@@ -357,13 +426,13 @@ func TestDialogueHistoryFollowWithActiveRunReplaysWholeRunOnce(t *testing.T) {
 		{NodeID: "q1", Kind: biz.DialogueNodeKindQuestion},
 		{NodeID: "a1", ParentID: "q1", Kind: biz.DialogueNodeKindAnswer, RunID: "run-1"},
 		{NodeID: "a2", ParentID: "a1", Kind: biz.DialogueNodeKindAnswer, RunID: "run-live"},
-	}}), sessSvc, historySnapshotter(t, sessSvc), "grape-agent", 5*time.Minute)
+	}}), sessSvc, historySnapshotter(t, sessSvc), "grape-agent", 5*time.Minute, nil)
 	if err != nil {
 		t.Fatalf("build dialogue handler: %v", err)
 	}
 
 	req := dialogueHistoryRequest(t, auth, `{"threadId":"th","follow":true}`)
-	rec := httptest.NewRecorder()
+	rec := newSyncSSERecorder()
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
@@ -380,7 +449,7 @@ func TestDialogueHistoryFollowWithActiveRunReplaysWholeRunOnce(t *testing.T) {
 	)
 	awaitHandler(t, done, rec, 15*time.Second)
 
-	body := rec.Body.String()
+	body := rec.body()
 
 	// 快照面：在途运行自身的消息不入快照，这一轮的用户消息保留。
 	snapshotFrame := snapshotFrameOf(t, body)
@@ -476,13 +545,13 @@ func TestDialogueHistorySnapshotIncludesResumedRoundAfterOrphanConfirmation(t *t
 	h, err := NewDialogue(biz.NewDialogueUsecase(&activeRunRepo{nodes: []*biz.DialogueNode{
 		{NodeID: "q1", Kind: biz.DialogueNodeKindQuestion},
 		{NodeID: "a1", ParentID: "q1", Kind: biz.DialogueNodeKindAnswer, RunID: "run-1"},
-	}}), sessSvc, historySnapshotter(t, sessSvc), "grape-agent", 5*time.Minute)
+	}}), sessSvc, historySnapshotter(t, sessSvc), "grape-agent", 5*time.Minute, nil)
 	if err != nil {
 		t.Fatalf("build dialogue handler: %v", err)
 	}
 
 	req := dialogueHistoryRequest(t, auth, `{"threadId":"th"}`)
-	rec := httptest.NewRecorder()
+	rec := newSyncSSERecorder()
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
@@ -490,7 +559,7 @@ func TestDialogueHistorySnapshotIncludesResumedRoundAfterOrphanConfirmation(t *t
 	}()
 	awaitHandler(t, done, rec, 5*time.Second)
 
-	body := rec.Body.String()
+	body := rec.body()
 	// 续跑已收口，无在途：一次性形态恰好三帧。
 	frames := sseDataFrames(body)
 	if len(frames) != 3 {

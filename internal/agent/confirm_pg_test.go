@@ -96,6 +96,13 @@ func (l *lockedRecorder) WriteHeader(code int) {
 	l.rec.WriteHeader(code)
 }
 
+// Flush 实现 http.Flusher：SSE 跟流端点要求响应写出面支持即时刷出。
+func (l *lockedRecorder) Flush() {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.rec.Flush()
+}
+
 // snapshot 返回状态码与已写入响应体的快照（同一临界区内读取）。
 func (l *lockedRecorder) snapshot() (int, string) {
 	l.mu.Lock()

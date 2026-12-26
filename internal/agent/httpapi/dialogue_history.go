@@ -20,14 +20,30 @@
 //     外透传任何跟流事件。
 //   - follow=true 且有在途运行（刷新/断连后重进本页的恢复场景）：快照
 //     只含已收口轮次的消息、外加在途这一轮的用户消息（排除在途运行自
-//     身的消息），随后自其 RUN_STARTED 起整轮重放已落库事件，再按固定
-//     间隔轮询增量，直到其终态（RUN_FINISHED/RUN_ERROR）即关流；合成
-//     RUN_FINISHED 在此形态下抑制，终态由真实运行提供。重放与后续轮询
-//     出自同一次读取、按条数衔接，既不重叠也不遗漏，框架快照何时读取
-//     不再影响在途运行。在途输出据此渐进续播，不依赖原 SSE 连接存活
-//     （框架运行上下文与客户端断连解耦，运行会继续跑完）。跟流最长持
-//     续 followTTL（与运行超时对齐）。
+//     身的消息），随后自其 RUN_STARTED 起整轮重放该运行的事件并续接其后
+//     的实时输出，直到其终态（RUN_FINISHED/RUN_ERROR）即关流；合成
+//     RUN_FINISHED 在此形态下抑制，终态由真实运行提供。重放与后续帧出
+//     自同一事件源、按序衔接，既不重叠也不遗漏，框架快照何时读取不再影
+//     响在途运行。在途输出据此渐进续播，不依赖原 SSE 连接存活（框架运
+//     行上下文与客户端断连解耦，运行会继续跑完）。跟流最长持续
+//     followTTL（与运行超时对齐）。
 //   - follow=true 且无在途运行：与一次性快照相同。
+//
+// 跟流段的事件源有两路，按序择一（见 followRun）：
+//
+//   - 进程内中继（relay 包）优先：运行在本实例内存里时，其事件流自
+//     RUN_STARTED 起整轮缓冲在内存，跟流直接重放并实时续接，逐条推送，
+//     不等落库、不轮询。中继是每实例的内存态，跨实例的 follow 请求、重
+//     启后的恢复、缓冲已降级（超出内存上限 / 序列化失败）或保留窗已过
+//     的运行都订阅不到。
+//   - 回落查库轮询（followLoop）：未命中，或中继在一帧写出前就收走了条
+//     目（此时什么都没发出去）；自 track 的 RUN_STARTED 起整轮重放已落
+//     库事件，按固定间隔轮询增量直到终态落库，语义与没有中继时完全一致。
+//
+// 两路互斥、不去重：快照排除了在途运行自身的消息，跟流段是该运行事件
+// 的唯一来源——前端对增量是直接追加，同一段转发两次会把文本拼成双份，
+// 去重责任全在服务端。已写出部分帧后中继条目才被收走时切不回查库路
+// （会重复），以合成的 RUN_ERROR 收口，页面据此知道输出不完整。
 package httpapi
 
 import (
@@ -39,6 +55,7 @@ import (
 	"time"
 
 	"grape/internal/agent/identity"
+	"grape/internal/agent/relay"
 	"grape/internal/biz"
 
 	aguievents "github.com/ag-ui-protocol/ag-ui/sdks/community/go/pkg/core/events"
@@ -61,6 +78,11 @@ const followPollInterval = time.Second
 // defaultFollowTTL 是 followTTL 未接线时的兜底（与骨架运行超时缺省对
 // 齐）；装配层总是传运行超时，此值仅为装配缺陷兜底。
 const defaultFollowTTL = 30 * time.Minute
+
+// relayInterruptedMessage 是中继截断的合成终态文案：恢复流在运行结束前
+// 被中继收走（缓冲超出内存上限 / 序列化失败 / 条目被替换），已转发的帧
+// 不能重发，后续事件须经刷新后由查库路补齐。
+const relayInterruptedMessage = "output recovery interrupted before the run finished; reload to refresh"
 
 // trackEventReader 是会话存储的轨道读取能力（框架 session/postgres 已
 // 实现；以本地接口断言，不引入框架 internal 依赖）。
@@ -293,17 +315,118 @@ func (s *Dialogue) followLimit() time.Duration {
 	return defaultFollowTTL
 }
 
-// followRun 是快照后的跟流阶段：自 active.runID 的 RUN_STARTED（本次快
-// 照读取中的下标 active.index）起整轮重放已落库事件，再按固定间隔轮询
-// 增量，转发到其终态（RUN_FINISHED/RUN_ERROR）即关流。
+// followRun 是快照后的跟流阶段，事件源两路择一。中继优先：本实例内存
+// 里有该在途运行（userKey + threadID + runID 全等）即由 relayFollowLoop
+// 整轮重放并实时续接；中继在一帧写出前就收走了条目（relayOutcomeEmpty）
+// 则切回查库路——此时什么都没发出去，不会重复。未命中（未装配中继、跨
+// 实例 / 重启、缓冲已降级或清理、runId 不符）同样回落查库路：自
+// active.runID 的 RUN_STARTED（本次快照读取中的下标 active.index）起整轮
+// 重放已落库事件，再按固定间隔轮询增量——行为与没有中继时一致。已写出
+// 部分帧才被中继收走（relayOutcomeCut）不能切回（已转发的帧会再重放一
+// 遍），以合成的 RUN_ERROR 显式收口：页面据此知道输出不完整，而不是把
+// 截断的回答当成完整。
 func (s *Dialogue) followRun(w nethttp.ResponseWriter, r *nethttp.Request, threadID, userKey string, active activeRun) {
 	flusher, ok := w.(nethttp.Flusher)
 	if !ok {
 		return
 	}
+	if s.relay != nil {
+		if sub, hit := s.relay.Subscribe(userKey, threadID, active.runID); hit {
+			switch relayFollowLoop(r.Context(), w, flusher, sub, followPollInterval, s.followLimit()) {
+			case relayOutcomeEmpty:
+				s.followTrack(r, w, flusher, threadID, userKey, active)
+			case relayOutcomeCut:
+				writeFollowEvent(w, flusher, aguievents.NewRunErrorEvent(relayInterruptedMessage, aguievents.WithRunID(active.runID)))
+			}
+			return
+		}
+	}
+	s.followTrack(r, w, flusher, threadID, userKey, active)
+}
+
+// followTrack 是查库路的跟流（未命中中继、或中继在一帧写出前收走条目
+// 时走）：自 active.runID 的 RUN_STARTED 起整轮重放已落库事件，按固定间
+// 隔轮询增量到其终态。
+func (s *Dialogue) followTrack(r *nethttp.Request, w nethttp.ResponseWriter, flusher nethttp.Flusher, threadID, userKey string, active activeRun) {
 	followLoop(r.Context(), w, flusher, func() ([]session.TrackEvent, error) {
 		return s.trackEvents(r, threadID, userKey)
 	}, active.runID, active.index, s.followLimit())
+}
+
+// relayOutcome 是中继跟流的收尾形态，决定调用方能否切回查库路。
+type relayOutcome int
+
+const (
+	// relayOutcomeTerminal：真实终态帧已写出，整轮完整交付。
+	relayOutcomeTerminal relayOutcome = iota
+	// relayOutcomeEmpty：一帧未写就跟流结束（订阅被中继收走或截止到
+	// 期），切回查库路不会重复。
+	relayOutcomeEmpty
+	// relayOutcomeCut：已写出部分帧但没有终态——切回查库会把已转发的
+	// 帧再重放一遍。
+	relayOutcomeCut
+	// relayOutcomeGone：客户端断开或写失败，无从续写。
+	relayOutcomeGone
+)
+
+// relayFollowLoop 是中继命中的跟流驱动（独立成函数以便直测）：自序号 0
+// 起重放订阅的全部已缓冲帧，再按序号续接实时帧——帧载荷已是事件 JSON，
+// 原样写成 SSE data 帧，不再重新序列化。退出条件：终态帧（RUN_FINISHED /
+// RUN_ERROR）写出即返回（其后的缓冲帧不再续写）、运行结束且缓冲读尽、
+// 订阅被中继关闭（条目脱离：超限降级 / 被替换 / 中继关闭）、ttl 到期、
+// 客户端断开（ctx 取消）或写失败；任何出口都退订。无新帧的空闲等待每满
+// idle 写一条 SSE 心跳注释保活（与 followLoop 同节奏）。
+func relayFollowLoop(ctx context.Context, w nethttp.ResponseWriter, flusher nethttp.Flusher, sub *relay.Subscription, idle time.Duration, ttl time.Duration) relayOutcome {
+	defer sub.Close()
+	deadline := time.NewTimer(ttl)
+	defer deadline.Stop()
+	written := 0
+	// ended 是中继侧先行收尾（订阅终结、截止到期）时的收口形态：客户端
+	// 还在才谈得上切回或补写终态。
+	ended := func() relayOutcome {
+		switch {
+		case ctx.Err() != nil:
+			return relayOutcomeGone
+		case written == 0:
+			return relayOutcomeEmpty
+		default:
+			return relayOutcomeCut
+		}
+	}
+	for {
+		frames, ok := sub.Pending()
+		if !ok {
+			return ended()
+		}
+		if len(frames) > 0 {
+			for _, frame := range frames {
+				if ctx.Err() != nil {
+					return relayOutcomeGone
+				}
+				if !writeFollowPayload(w, flusher, frame.Payload) {
+					return relayOutcomeGone
+				}
+				written++
+				if frame.Terminal {
+					return relayOutcomeTerminal
+				}
+			}
+			continue
+		}
+		idleTimer := time.NewTimer(idle)
+		select {
+		case <-ctx.Done():
+			idleTimer.Stop()
+			return relayOutcomeGone
+		case <-sub.Notify():
+			idleTimer.Stop()
+		case <-idleTimer.C:
+			writeFollowComment(w, flusher)
+		case <-deadline.C:
+			idleTimer.Stop()
+			return ended()
+		}
+	}
 }
 
 // followLoop 是跟流的纯驱动（独立成函数以便直测）：fetch 每次返回全量
@@ -378,10 +501,17 @@ func writeFollowEvent(w nethttp.ResponseWriter, flusher nethttp.Flusher, evt agu
 	if err != nil {
 		return true
 	}
+	return writeFollowPayload(w, flusher, data)
+}
+
+// writeFollowPayload 把已是事件 JSON 的载荷原样写成 SSE data 帧（跟流两
+// 路共用的帧写出面：查库路经 json.Marshal，中继路的载荷在缓冲时已序列
+// 化）；写失败（客户端断开）返回 false 结束跟流。
+func writeFollowPayload(w nethttp.ResponseWriter, flusher nethttp.Flusher, payload []byte) bool {
 	if _, err := w.Write([]byte("data: ")); err != nil {
 		return false
 	}
-	if _, err := w.Write(data); err != nil {
+	if _, err := w.Write(payload); err != nil {
 		return false
 	}
 	if _, err := w.Write([]byte("\n\n")); err != nil {

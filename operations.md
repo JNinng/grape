@@ -182,6 +182,13 @@ ack 的已知限制：**确认决定与运行必须同进程**。live 路径的�
    404；上游缺陷备案（等待者消失后属主会话状态里的待确认指针无人清理）见
    [internal/agent/README.md](internal/agent/README.md#ack-归属守卫)，排查
    「合法决定被误路由到恢复路径」时引用。
+4. 在途输出中继（[internal/agent/relay](internal/agent/relay/relay.go)）
+   同为**每实例的内存态**（与 ack 等待者表、运行门控同口径）：刷新/断连后
+   的恢复跟流（`POST /dialogue/history?follow=true`）被分到另一实例时，
+   那里没有在途运行的内存缓冲，请求回落查库轮询——即中继上线前的既有语
+   义（落库间隔 + 轮询间隔的攒批续播），功能不丢、实时性降级。跟流进行
+   中承载实例缩容，流随连接断开，前端重连后按同一规则重新择源。进程重启
+   同理：缓冲不落库，重启后的恢复一律查库。
 
 ## 优雅停机
 
@@ -329,6 +336,16 @@ ack v0.2.1 + pgx v5.11.0；对照各上游 tag 仓库）：
    `go test` + `GRAPE_TEST_ADMIN_DSN` 门控的存储集成测试）。
 6. **框架观测面**：trpc-agent-go 日志门面与 Tracer 桥接在
    internal/telemetry（进程级全局桥接），上游观测 API 变更时只动该层。
+7. **AG-UI runner 的事件通道契约**：在途输出中继的 tee 装饰器
+   （[relay_runner.go](internal/agent/relay_runner.go)）把主 runner `Run`
+   返回的事件通道当作运行事件流的全集，依赖两点——(a) 通道承载下游可见
+   的每一条事件（含真实运行的 `RUN_STARTED`、ack 续跑输入的
+   `TOOL_CALL_RESULT`、RunHook `Emit` 的确认事件），且恰在运行结束时关
+   闭；(b) 装饰器转发的可选能力 `aguirunner.Canceler` /
+   `aguirunner.MessagesSnapshotter` 仍是 `server/agui/service` 对 runner 做
+   类型断言的全部。升级 trpc-agent-go 后重跑 relay 与 relay_runner 测试，
+   并检查 `server/agui/service` 是否对 runner 新增了可选接口断言——有则
+   须同步转发，否则对应路由返回 501。
 
 ## 工具重试次数口径
 

@@ -17,6 +17,7 @@ import (
 	"grape/internal/agent/discovery"
 	"grape/internal/agent/httpapi"
 	"grape/internal/agent/identity"
+	"grape/internal/agent/relay"
 	agenttools "grape/internal/agent/tools"
 	"grape/internal/biz"
 	"grape/internal/conf"
@@ -72,7 +73,8 @@ const defaultInstruction = `You are the grape assistant. ` +
 // ackhttp），server 层经 service 挂进 Kratos 中间件链；runner 持引用只为
 // Close 释放框架资源；vectors 是框架向量存储适配器（维度探针已在 data 层
 // 装配期生效）；sessions / eventWindow 是手写端点的装配物；audit nil 即
-// 不审计，gate nil 即关闭运行并发门控。
+// 不审计，gate nil 即关闭运行并发门控；relay 是在途运行的事件中继（进
+// 程内内存态），持引用只为 Close 清空。
 type Stack struct {
 	handler     nethttp.Handler
 	runner      runner.Runner
@@ -88,6 +90,7 @@ type Stack struct {
 	dialogue *httpapi.Dialogue
 	audit    audit.Hook
 	gate     *runGate
+	relay    *relay.Relay
 }
 
 // StackOption 定制骨架装配，供测试注入替身（如 stub 模型）。
@@ -136,10 +139,10 @@ func WithRunObserver(observer biz.AgentRunObserver) StackOption {
 }
 
 // NewStackWithOptions 按 conf 与注入依赖装配 Agent 骨架：模型 → 工具 →
-// ack 网关 → LLMAgent → core runner → AG-UI runner → AG-UI server →
-// 外层 ServeMux，任一环失败即拒绝启动。grants 非 nil 时接入许可存储；
-// 知识检索经检索用例（可见库集合与检索条件在 biz 收口），依赖 nil 均属
-// 装配错误。
+// ack 网关 → LLMAgent → core runner → AG-UI runner（外包中继装饰器）→
+// AG-UI server → 外层 ServeMux，任一环失败即拒绝启动。grants 非 nil 时接入
+// 许可存储；知识检索经检索用例（可见库集合与检索条件在 biz 收口），
+// 依赖 nil 均属装配错误。
 func NewStackWithOptions(c *conf.Agent, logger *slog.Logger, sessions session.Service, vectors vectorstore.VectorStore, users *biz.UserUsecase, search *biz.KnowledgeSearchUsecase, grants *biz.GrantUsecase, opts ...StackOption) (*Stack, error) {
 	o := &stackOptions{}
 	for _, opt := range opts {
@@ -163,6 +166,9 @@ func NewStackWithOptions(c *conf.Agent, logger *slog.Logger, sessions session.Se
 	if logger == nil {
 		logger = slog.Default()
 	}
+	// 在途运行的事件中继：每实例的内存态（与运行门控同口径），随 Stack
+	// 关闭清空。
+	runRelay := relay.New(logger)
 
 	llm, err := buildModel(c, o)
 	if err != nil {
@@ -291,17 +297,26 @@ func NewStackWithOptions(c *conf.Agent, logger *slog.Logger, sessions session.Se
 	}
 	// 主 runner：内置快照跟流开启——/history 快照响应尾部持续输出新持久
 	// 化的 track 事件；agui.New 的同名选项会被下方 runner 工厂丢弃，必须
-	// 在此同步。
-	aguiRunner := aguirunner.New(coreRunner, withRunnerOptions(
+	// 在此同步。外层的中继装饰器把每次运行的事件流复制进进程内中继，供
+	// /dialogue/history follow=true 的恢复跟流整轮重放并实时续接（挂点选
+	// 择与转发语义见 relay_runner.go）。ack 网关 Bind 与下方 runner 工厂
+	// 必须拿到同一个装饰器实例：运行（含恢复续跑）都经它入中继，跟流才
+	// 订阅得到。
+	aguiRunner, err := newRelayRunner(aguirunner.New(coreRunner, withRunnerOptions(
 		aguirunner.WithMessagesSnapshotFollowEnabled(true),
-	)...)
+	)...), runRelay)
+	if err != nil {
+		return nil, fmt.Errorf("agent: create relay runner: %w", err)
+	}
 	// 对话树端点的专用快照器：与主 runner 共享基座，但内置跟流强制关闭
-	// （选项追加在公共基座之后，基座日后改动也不会重新打开）。内置跟流
-	// 按时间游标工作（有同毫秒事件丢失的上游缺陷，见 operations.md），且
+	// （选项追加在公共基座之后，基座日后改动也不会重新打开），也不经中
+	// 继装饰（只有 MessagesSnapshot、没有运行）。内置跟流按时间游标工作
+	// （有同毫秒事件丢失的上游缺陷，见 operations.md），且
 	// /dialogue/history 的 writeSnapshot 消费到流关闭才返回——若开着，基
-	// 线后的增量会被它先转发一遍、followRun 再按条数基线原样重放，同段
-	// 事件出现两次；关闭后快照流止于合成终态，在途输出的恢复全部交给端
-	// 点自己的 followRun（条数基线轮询，不受该缺陷影响）。
+	// 线后的增量会被它先转发一遍、followRun 再原样重放一遍，同段事件出
+	// 现两次；关闭后快照流止于合成终态，在途输出的恢复全部交给端点自己
+	// 的 followRun（中继实时推送优先，未命中回落条数基线轮询，均不受该
+	// 缺陷影响）。
 	dialogueSnapshotter := aguirunner.New(coreRunner, withRunnerOptions(
 		aguirunner.WithMessagesSnapshotFollowEnabled(false),
 	)...)
@@ -345,10 +360,11 @@ func NewStackWithOptions(c *conf.Agent, logger *slog.Logger, sessions session.Se
 	})
 	// 对话树端点面：未注入用例即不装配（nil 挂载跳过）；快照能力在
 	// 构造期断言（框架 runner 的可选能力接口）。快照器是内置跟流关闭的
-	// 专用实例（见上方 dialogueSnapshotter），与主 runner 不共用。
+	// 专用实例（见上方 dialogueSnapshotter），与主 runner 不共用；中继
+	// 即上方主 runner 的事件流缓冲，跟流据此实时推送。
 	var dialogue *httpapi.Dialogue
 	if o.dialogue != nil {
-		dialogue, err = httpapi.NewDialogue(o.dialogue, sessions, dialogueSnapshotter, c.GetAppName(), runTimeout)
+		dialogue, err = httpapi.NewDialogue(o.dialogue, sessions, dialogueSnapshotter, c.GetAppName(), runTimeout, runRelay)
 		if err != nil {
 			return nil, fmt.Errorf("agent: create dialogue endpoints: %w", err)
 		}
@@ -370,13 +386,17 @@ func NewStackWithOptions(c *conf.Agent, logger *slog.Logger, sessions session.Se
 		dialogue:    dialogue,
 		audit:       o.audit,
 		gate:        gate,
+		relay:       runRelay,
 	}, nil
 }
 
-// Close 释放骨架持有的框架资源（core runner；runner 只关自建的
-// ownedSessionService，注入的会话存储不在此释放，由 wire 装配层为其
-// 生成的独立 cleanup 释放）。
+// Close 释放骨架持有的框架资源：先关中继（在挂的恢复跟流订阅立即收
+// 流），再关 core runner（runner 只关自建的 ownedSessionService，注入的
+// 会话存储不在此释放，由 wire 装配层为其生成的独立 cleanup 释放）。
 func (s *Stack) Close() {
+	if s.relay != nil {
+		s.relay.Close()
+	}
 	if s.runner != nil {
 		_ = s.runner.Close()
 	}

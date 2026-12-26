@@ -18,6 +18,7 @@ import (
 	"strings"
 	"time"
 
+	"grape/internal/agent/relay"
 	"grape/internal/biz"
 
 	aguievents "github.com/ag-ui-protocol/ag-ui/sdks/community/go/pkg/core/events"
@@ -32,29 +33,39 @@ type MessagesSnapshotter interface {
 	MessagesSnapshot(ctx context.Context, input *adapter.RunAgentInput) (<-chan aguievents.Event, error)
 }
 
+// RunRelay 是在途运行事件中继的订阅能力（relay 包实现；以消费侧的本地
+// 接口表述，本包不依赖装配侧）：按 userKey、threadID、runID 三元组订阅
+// 本实例内存里的在途运行，未命中返回 false。
+type RunRelay interface {
+	Subscribe(userKey, threadID, runID string) (*relay.Subscription, bool)
+}
+
 // Dialogue 是对话树端点的装配物：消费对话树用例、骨架既有的框架会话
 // 存储（track 事件读取，见 dialogue_history.go）与 AG-UI 快照器（内置
 // 跟流关闭的专用实例，见 stack.go）。作为单一 http.Handler 挂载
 // （ServeHTTP 内部分发六个端点）。followTTL 是主线过滤快照跟流阶段的
-// 最长持续时长，也是在途检测的陈旧界限（与运行超时对齐，≤0 取缺省）。
+// 最长持续时长，也是在途检测的陈旧界限（与运行超时对齐，≤0 取缺省）；
+// relay 是在途运行的事件中继（跟流的首选事件源），nil 即纯查库轮询。
 type Dialogue struct {
 	dialogue    *biz.DialogueUsecase
 	sessions    session.Service
 	snapshotter MessagesSnapshotter
 	appName     string
 	followTTL   time.Duration
+	relay       RunRelay
 }
 
 // NewDialogue 构造对话树端点装配物：会话存储与快照器取自骨架（与
 // AG-UI 同实例、同命名空间与 userKey 编码）；snapshotter 为框架 runner
 // 时经运行时断言取其 MessagesSnapshot 能力，缺失即装配错误；followTTL
-// 传运行超时（跟流不比运行先死）。
-func NewDialogue(dialogue *biz.DialogueUsecase, sessions session.Service, snapshotter any, appName string, followTTL time.Duration) (*Dialogue, error) {
+// 传运行超时（跟流不比运行先死）；relay 传骨架的进程内中继，nil 即关闭
+// 实时推送、跟流只走查库轮询。
+func NewDialogue(dialogue *biz.DialogueUsecase, sessions session.Service, snapshotter any, appName string, followTTL time.Duration, relay RunRelay) (*Dialogue, error) {
 	snap, ok := snapshotter.(MessagesSnapshotter)
 	if !ok {
 		return nil, errors.New("httpapi: runner does not implement MessagesSnapshot")
 	}
-	return &Dialogue{dialogue: dialogue, sessions: sessions, snapshotter: snap, appName: appName, followTTL: followTTL}, nil
+	return &Dialogue{dialogue: dialogue, sessions: sessions, snapshotter: snap, appName: appName, followTTL: followTTL, relay: relay}, nil
 }
 
 // dialogueNodeDTO 是树节点的响应投影：parentId 为空串即根节点；runId
