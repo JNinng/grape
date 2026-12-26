@@ -315,7 +315,7 @@ WHERE (tenant_id, id) IN (
 ## 框架升级检查单
 
 trpc-agent-go / trpc_agent_go_ack / pgx 升级时逐项核对（当前基线：
-trpc-agent-go v1.11.2 + server/agui v1.11.0 + session/postgres v1.11.0 +
+trpc-agent-go v1.12.0 + server/agui v1.12.0 + session/postgres v1.12.0 +
 ack v0.2.1 + pgx v5.11.0；对照各上游 tag 仓库）：
 
 1. **session schema diff 义务**：以新版本 session/postgres 建表模板 diff
