@@ -565,8 +565,8 @@ func TestDialogueHistorySnapshotIncludesResumedRoundAfterOrphanConfirmation(t *t
 	if len(frames) != 3 {
 		t.Fatalf("data frames = %d, want 3 (snapshot only): %s", len(frames), body)
 	}
-	// 快照同时含承接轮与续跑段的消息：续跑的文本消息 id 在集合内即缺陷
-	// 修复的落点（此前该段被快照过滤、输出从主线视图永久消失）。
+	// 快照同时含承接轮与续跑段的消息：续跑段按工具调用归属进入主线视图，
+	// 其文本消息 id 须在集合内。
 	snapshotFrame := snapshotFrameOf(t, body)
 	for _, want := range []string{"u-1", "m-1", "confirm-call-1", "m-resume"} {
 		if !strings.Contains(snapshotFrame, want) {

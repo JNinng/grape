@@ -1,9 +1,8 @@
 package agent
 
-// /agui/history 跟流守卫：track 事件同时间戳时不丢不重。上游以「时间戳
-// 严格大于」过滤游标时，同微秒落库的事件整批被跳过；现行框架版本以存储
-// 位置续读（接入方式见 operations.md 框架升级检查单第 3 条）。内存后端
-// 用例无门控，PG 后端用例的套件与环境变量见 session_pg_test.go。
+// /agui/history 跟流守卫：track 事件同时间戳时不丢不重——跟流以存储位置
+// (created_at, id) 续读。内存后端用例无门控，PG 后端用例的套件与环境
+// 变量见 session_pg_test.go。
 
 import (
 	"context"

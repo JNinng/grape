@@ -339,26 +339,11 @@ pgx v5.11.0；对照各上游 tag 仓库）：
    生效路径（`{"path": ...}`）；响应结构变更会让审计面静默放弃确认行
    （记日志）。升级 ack 后必跑
    [audit_wire_test.go](internal/agent/audit_wire_test.go) 全套。
-3. **track follow 同时间戳事件丢失**：上游 v1.12.0 仍有此缺陷——跟流游标按
-   「时间戳严格大于」过滤，同微秒落库的事件（如 TEXT_MESSAGE_END 与
-   RUN_FINISHED）整批被跳过；现由 fork 修复（提交 `2f5601172`）：track 事件
-   携带存储位置，跟流按 `(created_at, id)` 续读。修复横跨根模块
-   （`session.TrackEventCursor` / `WithTrackEventCursor`）、`server/agui`
-   （跟流游标）与 `session/postgres`（带位置读取的 SQL），**三处 replace
-   必须同进同退**，只换其中一两处缺口照旧；ack 无需随之重发——replace 由
-   主模块声明，作用于整个构建图。升上游版本时先确认上游已含等价修复
-   （postgres 过滤出现 `created_at = $x AND id > $y` 复合谓词、agui 不再以
-   `Timestamp.After` 作最终闸门），确认后三处一起撤；撤前撤后都以
-   GRAPE_SESSION_TEST_ADMIN_DSN 门控的
-   [session_follow_test.go](internal/agent/session_follow_test.go) 回归
-   （内存与 PG 两后端各一条，修复前的基线上判负）。
-4. **快照运行对无事件会话的行为**：无 track 事件会话的 `/history` 500 目前
-   由前端空态降级兜底；上游修复（空会话返回空快照）后降级分支可保留作防御。
-5. **pgx 升级**：回归 RLS 三层判定与 IdentityTx 的 `set_config` 行为（全套
+3. **pgx 升级**：回归 RLS 三层判定与 IdentityTx 的 `set_config` 行为（全套
    `go test` + `GRAPE_TEST_ADMIN_DSN` 门控的存储集成测试）。
-6. **框架观测面**：trpc-agent-go 日志门面与 Tracer 桥接在
+4. **框架观测面**：trpc-agent-go 日志门面与 Tracer 桥接在
    internal/telemetry（进程级全局桥接），上游观测 API 变更时只动该层。
-7. **AG-UI runner 的事件通道契约**：在途输出中继的 tee 装饰器
+5. **AG-UI runner 的事件通道契约**：在途输出中继的 tee 装饰器
    （[relay_runner.go](internal/agent/relay_runner.go)）把主 runner `Run`
    返回的事件通道当作运行事件流的全集，依赖两点——(a) 通道承载下游可见
    的每一条事件（含真实运行的 `RUN_STARTED`、ack 续跑输入的
