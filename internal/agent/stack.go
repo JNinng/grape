@@ -310,13 +310,11 @@ func NewStackWithOptions(c *conf.Agent, logger *slog.Logger, sessions session.Se
 	}
 	// 对话树端点的专用快照器：与主 runner 共享基座，但内置跟流强制关闭
 	// （选项追加在公共基座之后，基座日后改动也不会重新打开），也不经中
-	// 继装饰（只有 MessagesSnapshot、没有运行）。内置跟流按时间游标工作
-	// （有同毫秒事件丢失的上游缺陷，见 operations.md），且
-	// /dialogue/history 的 writeSnapshot 消费到流关闭才返回——若开着，基
-	// 线后的增量会被它先转发一遍、followRun 再原样重放一遍，同段事件出
-	// 现两次；关闭后快照流止于合成终态，在途输出的恢复全部交给端点自己
-	// 的 followRun（中继实时推送优先，未命中回落条数基线轮询，均不受该
-	// 缺陷影响）。
+	// 继装饰（只有 MessagesSnapshot、没有运行）。/dialogue/history 的
+	// writeSnapshot 消费到流关闭才返回——内置跟流若开着，基线后的增量会
+	// 被它先转发一遍、followRun 再原样重放一遍，同段事件出现两次；关闭
+	// 后快照流止于合成终态，在途输出的恢复全部交给端点自己的 followRun
+	// （中继实时推送优先，未命中回落条数基线轮询）。
 	dialogueSnapshotter := aguirunner.New(coreRunner, withRunnerOptions(
 		aguirunner.WithMessagesSnapshotFollowEnabled(false),
 	)...)

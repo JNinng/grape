@@ -944,9 +944,9 @@ function ReplayAssistantTurn({
 
 // ReplayPage 运维复现视图：会话选择 → 四联证据视图（对话流回放 /
 // 工具调用审计 / 授权确认记录 / 检索留痕），以 trace_id 关联同
-// 一次交互的全链路证据。回放走 /history 快照（上游 follow 存在同毫秒事
-// 件缺陷——快照即回放，刷新按钮手动兜底）；审计与留痕为落库
-// 已脱敏形态，直接渲染；压缩占位符经事件窗口端点取原文对照。
+// 一次交互的全链路证据。回放走 /history 快照（快照即回放，刷新按钮
+// 手动重取）；审计与留痕为落库已脱敏形态，直接渲染；压缩占位符经
+// 事件窗口端点取原文对照。
 export function ReplayPage() {
   const navigate = useNavigate()
   const [sessions, setSessions] = useState<AgentSessionMeta[]>([])
@@ -1202,7 +1202,7 @@ export function ReplayPage() {
                     <CardHeader>
                       <CardTitle className="text-sm font-semibold">对话流回放</CardTitle>
                       <p className="text-right text-xs text-muted-foreground">
-                        快照即回放：上游 follow 存在同毫秒事件可能被跳过的缺陷（上游已知缺陷），以快照刷新兜底。
+                        快照即回放：不跟随 follow 流，以快照刷新取最新事件。
                       </p>
                     </CardHeader>
                     <CardContent className="space-y-3">

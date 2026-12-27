@@ -490,23 +490,54 @@ func sessionPost(t *testing.T, h http.Handler, target, body string) *httptest.Re
 	return rec
 }
 
+// sessionDataFrames 抽出 SSE 响应体的全部 data 帧。
+func sessionDataFrames(body string) []string {
+	var frames []string
+	for _, line := range strings.Split(body, "\n") {
+		if frame, ok := strings.CutPrefix(line, "data: "); ok {
+			frames = append(frames, frame)
+		}
+	}
+	return frames
+}
+
 // sessionEventTypes 解析 SSE 响应体中的事件类型序列。
 func sessionEventTypes(t *testing.T, body string) []string {
 	t.Helper()
 	var types []string
-	for _, line := range strings.Split(body, "\n") {
-		if !strings.HasPrefix(line, "data: ") {
-			continue
-		}
+	for _, frame := range sessionDataFrames(body) {
 		var evt struct {
 			Type string `json:"type"`
 		}
-		if err := json.Unmarshal([]byte(strings.TrimPrefix(line, "data: ")), &evt); err != nil {
-			t.Fatalf("parse sse event %q: %v", line, err)
+		if err := json.Unmarshal([]byte(frame), &evt); err != nil {
+			t.Fatalf("parse sse event %q: %v", frame, err)
 		}
 		types = append(types, evt.Type)
 	}
 	return types
+}
+
+// sessionEventKeys 把 SSE 响应体的 data 帧折叠为「事件类型」序列，文本
+// 增量事件带上增量（TEXT_MESSAGE_CONTENT:<delta>）：跟流断言据此逐帧比对
+// 顺序、内容与重复。
+func sessionEventKeys(t *testing.T, body string) []string {
+	t.Helper()
+	var keys []string
+	for _, frame := range sessionDataFrames(body) {
+		var evt struct {
+			Type  string `json:"type"`
+			Delta string `json:"delta"`
+		}
+		if err := json.Unmarshal([]byte(frame), &evt); err != nil {
+			t.Fatalf("parse sse event %q: %v", frame, err)
+		}
+		if evt.Type == "TEXT_MESSAGE_CONTENT" {
+			keys = append(keys, evt.Type+":"+evt.Delta)
+			continue
+		}
+		keys = append(keys, evt.Type)
+	}
+	return keys
 }
 
 // sessionHasEvent 断言事件序列包含指定类型。
@@ -556,7 +587,7 @@ func sessionRunHistory(t *testing.T, h http.Handler, threadID string) string {
 
 // sessionWaitHistoryPoll 轮询 /history 直到快照包含期望文本：track 事件在
 // 运行收尾期持久化，chat 流关闭与其落库之间存在窄窗口，轮询消除竞态
-// （上游 track follow 的同毫秒事件缺口，此处只做快照形态验证）。
+// （此处只做快照形态验证，跟流增量完整性由 session_follow_test.go 守卫）。
 func sessionWaitHistoryPoll(t *testing.T, h http.Handler, threadID, wantContains string) string {
 	t.Helper()
 	deadline := time.Now().Add(3 * time.Second)

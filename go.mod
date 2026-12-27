@@ -111,4 +111,8 @@ require (
 
 replace trpc.group/trpc-go/trpc-mcp-go => github.com/JNinng/trpc-mcp-go v0.0.20-1
 
-replace trpc.group/trpc-go/trpc-agent-go/session/postgres => github.com/JNinng/trpc-agent-go/session/postgres v1.12.0-1
+replace trpc.group/trpc-go/trpc-agent-go/session/postgres => github.com/JNinng/trpc-agent-go/session/postgres v1.12.0-2
+
+replace trpc.group/trpc-go/trpc-agent-go => github.com/JNinng/trpc-agent-go v1.12.0-1
+
+replace trpc.group/trpc-go/trpc-agent-go/server/agui => github.com/JNinng/trpc-agent-go/server/agui v1.12.0-1

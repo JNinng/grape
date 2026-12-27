@@ -113,9 +113,9 @@ func (l *lockedRecorder) snapshot() (int, string) {
 }
 
 // confirmWaitHistoryPoll 轮询 /history 直到快照包含期望文本：请求在后台
-// 发起，宽限期内检查已写入的部分响应体（follow 未闭合时上游同毫秒事件
-// 过滤缺陷会让尾随久等），未闭合请求读完即取消——尾随循环随请求上下文
-// 结束，轮询期间不堆积后台跟流。
+// 发起，宽限期内检查已写入的部分响应体（快照尾部的 follow 流要到跟流
+// 终止或超时才关流，不能等请求返回），未闭合请求读完即取消——尾随循环
+// 随请求上下文结束，轮询期间不堆积后台跟流。
 func confirmWaitHistoryPoll(t *testing.T, h http.Handler, threadID, wantContains string) string {
 	t.Helper()
 	deadline := time.Now().Add(testsupport.WaitLimit)

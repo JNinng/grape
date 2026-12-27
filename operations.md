@@ -324,8 +324,10 @@ WHERE (tenant_id, id) IN (
 ## 框架升级检查单
 
 trpc-agent-go / trpc_agent_go_ack / pgx 升级时逐项核对（当前基线：
-trpc-agent-go v1.12.0 + server/agui v1.12.0 + session/postgres v1.12.0 +
-ack v0.3.1 + pgx v5.11.0；对照各上游 tag 仓库）：
+trpc-agent-go v1.12.0 + server/agui v1.12.0 + session/postgres v1.12.0（三者
+经 `replace` 指向 fork `github.com/JNinng/trpc-agent-go` 的 `v1.12.0-1` /
+`server/agui/v1.12.0-1` / `session/postgres/v1.12.0-2`）+ ack v0.3.1 +
+pgx v5.11.0；对照各上游 tag 仓库）：
 
 1. **session schema diff 义务**：以新版本 session/postgres 建表模板 diff
    [agent_session.sql](internal/data/pg_sqlc/sqlc/agent_session.sql)（表结构
@@ -337,8 +339,19 @@ ack v0.3.1 + pgx v5.11.0；对照各上游 tag 仓库）：
    生效路径（`{"path": ...}`）；响应结构变更会让审计面静默放弃确认行
    （记日志）。升级 ack 后必跑
    [audit_wire_test.go](internal/agent/audit_wire_test.go) 全套。
-3. **上游缺陷（track follow 同毫秒事件丢失）是否已修**：核对方式：上游游标过滤从
-   「时间戳严格大于」改为「大于等于」或引入单调序号。
+3. **track follow 同时间戳事件丢失**：上游 v1.12.0 仍有此缺陷——跟流游标按
+   「时间戳严格大于」过滤，同微秒落库的事件（如 TEXT_MESSAGE_END 与
+   RUN_FINISHED）整批被跳过；现由 fork 修复（提交 `2f5601172`）：track 事件
+   携带存储位置，跟流按 `(created_at, id)` 续读。修复横跨根模块
+   （`session.TrackEventCursor` / `WithTrackEventCursor`）、`server/agui`
+   （跟流游标）与 `session/postgres`（带位置读取的 SQL），**三处 replace
+   必须同进同退**，只换其中一两处缺口照旧；ack 无需随之重发——replace 由
+   主模块声明，作用于整个构建图。升上游版本时先确认上游已含等价修复
+   （postgres 过滤出现 `created_at = $x AND id > $y` 复合谓词、agui 不再以
+   `Timestamp.After` 作最终闸门），确认后三处一起撤；撤前撤后都以
+   GRAPE_SESSION_TEST_ADMIN_DSN 门控的
+   [session_follow_test.go](internal/agent/session_follow_test.go) 回归
+   （内存与 PG 两后端各一条，修复前的基线上判负）。
 4. **快照运行对无事件会话的行为**：无 track 事件会话的 `/history` 500 目前
    由前端空态降级兜底；上游修复（空会话返回空快照）后降级分支可保留作防御。
 5. **pgx 升级**：回归 RLS 三层判定与 IdentityTx 的 `set_config` 行为（全套
