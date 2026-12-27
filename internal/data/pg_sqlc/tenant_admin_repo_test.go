@@ -87,6 +87,8 @@ func backdateTenantUpdatedAt(t *testing.T, id string) time.Time {
 	if err != nil {
 		t.Fatalf("parse admin dsn: %v", err)
 	}
+	// 回拨值须与运行池同口径（UTC 墙钟），否则相对列内既有值落在未来。
+	deploy.ForceSessionUTC(cfg)
 	cfg.Database = deploy.DatabaseNameFor(t.Name())
 	conn, err := pgx.ConnectConfig(context.Background(), cfg)
 	if err != nil {

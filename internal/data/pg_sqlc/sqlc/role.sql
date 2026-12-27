@@ -10,6 +10,7 @@
 --   1. grape_u 运行角色与 test_u 演示用户（DO 块判存，重复执行安全）
 --   2. schema 使用权、全表/全序列 DML 授权、默认权限、RLS 会话变量
 --      写入权（GRANT SET ON PARAMETER）
+--   3. 运行角色会话时区固定 UTC（ALTER ROLE ... SET，重复执行安全）
 --
 -- 口令以 {{GRAPE_U_PASSWORD}} / {{TEST_U_PASSWORD}} 占位，由 dbdeploy
 -- 在执行前一次性替换，仓库内不落明文；角色已存在时不改写口令。
@@ -53,3 +54,10 @@ GRANT SET ON PARAMETER app.tenant_id TO grape_u, test_u;
 GRANT SET ON PARAMETER app.session_token_hash TO grape_u, test_u;
 GRANT SET ON PARAMETER app.session_refresh_token_hash TO grape_u, test_u;
 GRANT SET ON PARAMETER app.session_new_refresh_token_hash TO grape_u, test_u;
+
+-- 运行角色会话时区固定 UTC：无时区 timestamp 列承载 UTC 墙钟，SQL 侧
+-- CURRENT_TIMESTAMP 须与列内墙钟同口径（见 internal/data/README.md
+-- 「时间口径」）。应用连接池另有 deploy.ForceSessionUTC 逐连接强制，本处
+-- 是角色级兜底——不接受外部连接池、按 DSN 自建池的框架（trpc-agent-go
+-- session/postgres）写 agent schema 时同样落 UTC。
+ALTER ROLE grape_u SET timezone TO 'UTC';

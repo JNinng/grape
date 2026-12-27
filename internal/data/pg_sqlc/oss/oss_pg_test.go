@@ -107,6 +107,8 @@ func setOSSConfigs(t *testing.T, adminDSN string, values map[string]string) {
 	if err != nil {
 		t.Fatalf("parse admin dsn: %v", err)
 	}
+	// 直写行的 CURRENT_TIMESTAMP 须与运行池同口径（UTC 墙钟）。
+	deploy.ForceSessionUTC(cfg)
 	conn, err := pgx.ConnectConfig(ctx, cfg)
 	if err != nil {
 		t.Fatalf("connect admin: %v", err)
@@ -146,6 +148,7 @@ func deleteOSSConfigs(t *testing.T, adminDSN string, keys ...string) {
 	if err != nil {
 		t.Fatalf("parse admin dsn: %v", err)
 	}
+	deploy.ForceSessionUTC(cfg)
 	conn, err := pgx.ConnectConfig(ctx, cfg)
 	if err != nil {
 		t.Fatalf("connect admin: %v", err)

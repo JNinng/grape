@@ -25,6 +25,9 @@
   新版本号并切换 `write` 指针，复用版本号换材料会使旧密文不可解。
 - 算法标识是完整算法名（当前仅 `AES-256-GCM`），`SupportedKinds` 与登记表
   校验、密钥生成共用同一支持集合；不接受 `AES` 这类家族名。
+- utc 只有空导入一个用法：由 `cmd/server` 与 agent 层驱动框架 PG 池的
+  测试套件导入，init 把 `time.Local` 改写为 UTC，先于导入方的包级变量
+  初始化执行；不得在 goroutine 启动后改写。
 
 ## 关键文件导览
 
@@ -37,6 +40,7 @@
 | [redact/redact.go](redact/redact.go) | 确定性脱敏器与按类别注册的注册表：固定掩码、keyed 哈希、rune 截断、JSON 键过滤四种形态。 |
 | [secret/secret.go](secret/secret.go) | 算法标识与密钥材料的单一事实源：支持集合、材料结构、装配期字段/长度校验口径、`Generate` 随机密钥。 |
 | [secret/codec.go](secret/codec.go) | 只读 `Registry`（装配期固化材料与 `write` 指针）与自描述密文 Codec：`Sealer` 写入、单参数 `Open` 读取、统一 `ErrUnavailable`。 |
+| [utc/utc.go](utc/utc.go) | 空导入即把进程本地时区固定为 UTC：框架自建池在 Go 侧直接写 `time.Now()`，与全库 UTC 墙钟列同口径的前提（口径见 [internal/data/README.md](../internal/data/README.md#时间口径)）。 |
 
 ## 测试
 
@@ -51,3 +55,6 @@
 - 密文 Codec：三段自描述格式与随机 nonce、按首段业务键/版本选材料、
   AAD 业务键绑定、篡改与非法格式统一哨兵、拒绝式实例、材料校验矩阵、
   生成产物可装配、并发 Seal/Open（`-race`）。
+- utc 无独立测试：进程时区生效与否由 agent PG 套件的
+  `TestPGSession_when_persisted_track_rows_carry_utc_wall_clock` 守卫
+  （框架行墙钟与事件 payload 时刻一致）。

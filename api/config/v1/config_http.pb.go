@@ -524,7 +524,7 @@ func (c *TenantConfigServiceHTTPClientImpl) DeleteTenantConfig(ctx context.Conte
 }
 
 // GetTenantConfig GetTenantConfig 按 id 查询单个租户配置。跨租户不可见等同不存在
-//（NOT_FOUND）；已软删同样返回 NOT_FOUND。
+// （NOT_FOUND）；已软删同样返回 NOT_FOUND。
 func (c *TenantConfigServiceHTTPClientImpl) GetTenantConfig(ctx context.Context, in *GetTenantConfigRequest, opts ...http.CallOption) (*GetTenantConfigResponse, error) {
 	var out GetTenantConfigResponse
 	pattern := "/v1/tenant-configs/{id}"
@@ -792,7 +792,7 @@ func (c *FeatureFlagServiceHTTPClientImpl) DeleteFeatureFlag(ctx context.Context
 }
 
 // GetFeatureFlag GetFeatureFlag 按 id 查询单个功能开关。跨租户不可见等同不存在
-//（NOT_FOUND）；已软删同样返回 NOT_FOUND。
+// （NOT_FOUND）；已软删同样返回 NOT_FOUND。
 func (c *FeatureFlagServiceHTTPClientImpl) GetFeatureFlag(ctx context.Context, in *GetFeatureFlagRequest, opts ...http.CallOption) (*GetFeatureFlagResponse, error) {
 	var out GetFeatureFlagResponse
 	pattern := "/v1/feature-flags/{id}"
@@ -1066,7 +1066,7 @@ func (c *TranslationServiceHTTPClientImpl) DeleteTranslation(ctx context.Context
 }
 
 // GetTranslation GetTranslation 按 id 查询单个翻译。跨租户不可见等同不存在
-//（NOT_FOUND）；已软删同样返回 NOT_FOUND。
+// （NOT_FOUND）；已软删同样返回 NOT_FOUND。
 func (c *TranslationServiceHTTPClientImpl) GetTranslation(ctx context.Context, in *GetTranslationRequest, opts ...http.CallOption) (*GetTranslationResponse, error) {
 	var out GetTranslationResponse
 	pattern := "/v1/translations/{id}"

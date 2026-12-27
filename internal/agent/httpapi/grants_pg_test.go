@@ -22,6 +22,10 @@ import (
 	"grape/internal/conf"
 	"grape/internal/data/pg_sqlc"
 
+	// 进程时区与生产一致（cmd/server 同样空导入）：框架自建池在 Go 侧直接
+	// 写 time.Now()，只有进程时区也是 UTC，落库墙钟才与角色级会话时区同口径。
+	_ "grape/pkg/utc"
+
 	"github.com/jackc/pgx/v5"
 	"github.com/jninng/trpc_agent_go_ack/acktest"
 	"trpc.group/trpc-go/trpc-agent-go/session"

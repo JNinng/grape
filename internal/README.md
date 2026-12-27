@@ -112,7 +112,8 @@ task 入口与之同构，只是没有 DTO 与查询协议转换：task 只调 b
   `pkg/secret` 被 `conf`（登记表装配适配）、`data`（模型密钥 Codec，
   密钥材料由装配层注册表注入）与 `internal/cmd/secretctl`（材料生成）
   消费；`pkg/utils` 被 `middleware` 与 `cmd/server`（实例 ID 取值，经
-  装配参数进事件载荷）消费。
+  装配参数进事件载荷）消费；`pkg/utc` 被 `cmd/server` 与 agent 层驱动
+  框架 PG 池的测试套件空导入（进程时区固定 UTC）。
 
 ## 手写端点归属
 

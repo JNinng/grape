@@ -159,7 +159,7 @@ func NewAuditServiceHTTPClient(client *http.Client) AuditServiceHTTPClient {
 }
 
 // GetLoginLog GetLoginLog 按 id 查询单条登录日志。跨租户不可见等同不存在
-//（NOT_FOUND）。
+// （NOT_FOUND）。
 func (c *AuditServiceHTTPClientImpl) GetLoginLog(ctx context.Context, in *GetLoginLogRequest, opts ...http.CallOption) (*GetLoginLogResponse, error) {
 	var out GetLoginLogResponse
 	pattern := "/v1/audit/login-logs/{id}"

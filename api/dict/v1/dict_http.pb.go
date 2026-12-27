@@ -458,7 +458,7 @@ func (c *DictServiceHTTPClientImpl) DeleteDictType(ctx context.Context, in *Dele
 }
 
 // GetDictData GetDictData 按 id 查询单个字典数据。跨租户不可见等同不存在
-//（NOT_FOUND）。
+// （NOT_FOUND）。
 func (c *DictServiceHTTPClientImpl) GetDictData(ctx context.Context, in *GetDictDataRequest, opts ...http.CallOption) (*GetDictDataResponse, error) {
 	var out GetDictDataResponse
 	pattern := "/v1/dict-data/{id}"
@@ -476,7 +476,7 @@ func (c *DictServiceHTTPClientImpl) GetDictData(ctx context.Context, in *GetDict
 }
 
 // GetDictType GetDictType 按 id 查询单个字典类型。跨租户不可见等同不存在
-//（NOT_FOUND）。
+// （NOT_FOUND）。
 func (c *DictServiceHTTPClientImpl) GetDictType(ctx context.Context, in *GetDictTypeRequest, opts ...http.CallOption) (*GetDictTypeResponse, error) {
 	var out GetDictTypeResponse
 	pattern := "/v1/dict-types/{id}"
@@ -517,7 +517,7 @@ func (c *DictServiceHTTPClientImpl) ListDictDatas(ctx context.Context, in *ListD
 // ListDictTypeDatas ListDictTypeDatas 分页返回指定字典类型下的全部数据项（管理面子列表
 // 专用端点，同用户组成员列表先例）：宿主类型 id 在路径参数、固定 offset
 // 分页，按 sort_order 升序（同序按 id 升序）稳定排序，不接动态查询协议
-//——动态协议的整型过滤值是 JSON number，对 newID() 发号的大 id 宿主有
+// ——动态协议的整型过滤值是 JSON number，对 newID() 发号的大 id 宿主有
 // 精度限制。宿主不存在或跨租户返回 NOT_FOUND。
 func (c *DictServiceHTTPClientImpl) ListDictTypeDatas(ctx context.Context, in *ListDictTypeDatasRequest, opts ...http.CallOption) (*ListDictTypeDatasResponse, error) {
 	var out ListDictTypeDatasResponse

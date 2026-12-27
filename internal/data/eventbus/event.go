@@ -54,6 +54,7 @@ func encodePayload(p documentIndexPayload) ([]byte, error) {
 
 // instanceStartedEventName 是进程启动事件名。
 const instanceStartedEventName = "runtime.instance_started"
+
 // instanceStartedConsumer 是启动事件认领订阅的消费者身份。认领订阅必须
 // 显式自带身份：Runner 缺省身份是索引消费者的，混用会共享认领状态与重试
 // 水位。

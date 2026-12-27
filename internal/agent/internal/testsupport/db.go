@@ -50,6 +50,9 @@ func SetupSuiteDatabase(t *testing.T, s SuiteDatabase) (grapeUDSN string) {
 	if err != nil {
 		t.Fatalf("parse admin dsn: %v", err)
 	}
+	// 管理面连接同样固定 UTC 会话：清单装载里的 CURRENT_TIMESTAMP 与模板
+	// 克隆路径（deploy.connectAdmin）、生产 dbdeploy 同口径。
+	deploy.ForceSessionUTC(cfg)
 	cfg.Database = "postgres"
 	admin, err := pgx.ConnectConfig(ctx, cfg)
 	if err != nil {

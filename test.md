@@ -138,5 +138,11 @@ go test -count=1 -parallel 8 ./internal/data/...
   Agent 侧专属库保留到下一轮重装，无须手工清理。
 - 测试中断（进程被杀）可能遗留 `grape_t_*` 库：下次模板失效重建时按
   前缀自动清理，或手动 `DROP DATABASE grape_t_xxx WITH (FORCE)`。
+- 时间口径与生产一致（见
+  [internal/data/README.md](internal/data/README.md#时间口径)）：`grape_u`
+  连接由 role.sql 的角色级默认落 UTC 会话；测试自建的管理员连接经
+  `deploy.ForceSessionUTC` 强制，直写时间值按 `.UTC()` 定位——否则与运行
+  池相差一个时区偏移。驱动框架 PG 池的套件空导入 `pkg/utc`，进程时区与
+  服务进程相同。
 - CI 无本地集群时，可在 job 内用 service 容器起 PostgreSQL 并注入上述
   变量；未注入则集成测试全部跳过，须注意这不等价于完整验证。

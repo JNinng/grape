@@ -315,10 +315,19 @@ describe('QueryFilter progressive flow', () => {
     const condition = onConditions.mock.calls[0][0][0] as QueryCondition
     expect(condition.field).toBe('createdAt')
     expect(condition.op).toBe('between')
-    // datetime 列服务端只收 RFC3339：下界取起点 00:00:00、上界取终点
-    // 23:59:59，均带本地时区偏移。
-    expect(String(condition.value)).toMatch(/^\d{4}-\d{2}-\d{2}T00:00:00[+-]\d{2}:\d{2}$/)
-    expect(String(condition.rightValue)).toMatch(/^\d{4}-\d{2}-\d{2}T23:59:59[+-]\d{2}:\d{2}$/)
+    // 边界以 UTC（Z 形态）下发，且恰为用户本地当日 00:00:00 / 23:59:59 的
+    // 时刻：服务端按字面墙钟与 UTC 墙钟列比较，本地偏移会被平移。
+    const from = new Date(String(condition.value))
+    const to = new Date(String(condition.rightValue))
+    expect(String(condition.value)).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/)
+    expect(from.toISOString()).toBe(String(condition.value))
+    expect(to.toISOString()).toBe(String(condition.rightValue))
+    expect([from.getHours(), from.getMinutes(), from.getSeconds()]).toEqual([0, 0, 0])
+    expect([to.getHours(), to.getMinutes(), to.getSeconds()]).toEqual([23, 59, 59])
+    expect(to.getTime()).toBeGreaterThan(from.getTime())
+    // chip 文案把边界还原为本地日期，而不是截取 UTC 字符串的日期段。
+    const localDate = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+    expect(screen.getByText(`创建时间 介于 ${localDate(from)} ~ ${localDate(to)}`)).toBeInTheDocument()
   })
 
   it('removes_a_chip_and_emits_the_remaining_conditions', async () => {

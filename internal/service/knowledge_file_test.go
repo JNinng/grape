@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	sessionv1 "grape/api/session/v1"
 	"grape/internal/biz"
@@ -73,6 +74,25 @@ func TestKnowledgeUploadInputOf_parses_fields_and_defaults_title(t *testing.T) {
 	}
 	if !strings.HasPrefix(string(in.Body), "file payload") {
 		t.Fatalf("body = %q, want file part bytes", in.Body)
+	}
+}
+
+// TestKnowledgeUploadInputOf_when_validity_carries_offset_normalizes_to_utc_instant
+// 验证带偏移的有效期表单值归一为 UTC 定位的时刻（timestamp 列承载 UTC
+// 墙钟、pgx 绑定时丢弃时区，保留客户端偏移会把有效期平移一个时区）。
+func TestKnowledgeUploadInputOf_when_validity_carries_offset_normalizes_to_utc_instant(t *testing.T) {
+	req := multipartUploadRequest(t, true, "a.txt", map[string]string{
+		"libraryId": "1",
+		"validFrom": "2026-01-01T08:00:00+08:00",
+	})
+
+	in, err := knowledgeUploadInputOf(req)
+	if err != nil {
+		t.Fatalf("err = %v", err)
+	}
+	want := time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC)
+	if in.ValidFrom == nil || !in.ValidFrom.Equal(want) || in.ValidFrom.Location() != time.UTC {
+		t.Fatalf("validFrom = %v, want UTC-located %s", in.ValidFrom, want)
 	}
 }
 

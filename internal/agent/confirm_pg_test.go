@@ -6,6 +6,7 @@ package agent
 // 「测试」末段。
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -14,6 +15,7 @@ import (
 	"time"
 
 	"grape/internal/agent/internal/testsupport"
+	"grape/internal/agent/tools"
 	"grape/internal/biz"
 	"grape/internal/conf"
 
@@ -112,17 +114,19 @@ func (l *lockedRecorder) snapshot() (int, string) {
 
 // confirmWaitHistoryPoll 轮询 /history 直到快照包含期望文本：请求在后台
 // 发起，宽限期内检查已写入的部分响应体（follow 未闭合时上游同毫秒事件
-// 过滤缺陷会让尾随久等），未闭合请求随之搁置。
+// 过滤缺陷会让尾随久等），未闭合请求读完即取消——尾随循环随请求上下文
+// 结束，轮询期间不堆积后台跟流。
 func confirmWaitHistoryPoll(t *testing.T, h http.Handler, threadID, wantContains string) string {
 	t.Helper()
 	deadline := time.Now().Add(testsupport.WaitLimit)
 	for {
 		rec := &lockedRecorder{rec: httptest.NewRecorder()}
 		served := make(chan struct{})
+		ctx, cancel := context.WithCancel(context.Background())
 		go func() {
 			defer close(served)
 			body := `{"threadId":"` + threadID + `","runId":"snap-recovery","messages":[]}`
-			req := httptest.NewRequest(http.MethodPost, "/agui/history", strings.NewReader(body))
+			req := httptest.NewRequest(http.MethodPost, "/agui/history", strings.NewReader(body)).WithContext(ctx)
 			req.Header.Set("Content-Type", "application/json")
 			h.ServeHTTP(rec, req)
 		}()
@@ -131,6 +135,7 @@ func confirmWaitHistoryPoll(t *testing.T, h http.Handler, threadID, wantContains
 		case <-time.After(historyPollGrace):
 		}
 		code, body := rec.snapshot()
+		cancel()
 		if strings.Contains(body, wantContains) {
 			// 命中即要求快照请求本身成功：非 200 的响应体不该被当作
 			// 有效回放证据。
@@ -144,6 +149,18 @@ func confirmWaitHistoryPoll(t *testing.T, h http.Handler, threadID, wantContains
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
+}
+
+// confirmWaitOriginalRunPersisted 等待原运行的尾部事件（工具调用与确认
+// 事件）落到 track：待确认指针即时持久化，track 事件却按框架 flush 间隔
+// （默认 1s）批量落库，指针可见不代表尾部已落库。搁置的旧进程仍在按自己
+// 的节奏落库，新进程在其尾部落库前续跑，续跑的 TOOL_CALL_RESULT 会先于
+// 原运行的 TOOL_CALL_START 入库，track 按 id 归约即失败。真实重启时原
+// 进程已死、事件早已落库，无此交错——以旧进程快照出现工具调用名为准，
+// 让模拟与真实重启同序。
+func confirmWaitOriginalRunPersisted(t *testing.T, h http.Handler, threadID, toolName string) {
+	t.Helper()
+	confirmWaitHistoryPoll(t, h, threadID, toolName)
 }
 
 // TestPGConfirm_when_restarted_orphan_approved_executes_and_resumes 验证
@@ -168,6 +185,7 @@ func TestPGConfirm_when_restarted_orphan_approved_executes_and_resumes(t *testin
 	h1 := testsupport.IdentityHandler(old.Handler(), testsupport.Tenant, testsupport.OwnerID)
 	_ = testsupport.StartChat(h1, threadID, runID, "rename me")
 	items := testsupport.WaitForPending(t, h1, threadID, 1)
+	confirmWaitOriginalRunPersisted(t, h1, threadID, tools.UpdateMyNicknameToolName)
 
 	// 新进程：全新连接池 + 全新栈（同库）。待确认指针持久化在会话状态，
 	// 旧网关的等待者不可达——Pending 应报孤儿（live=false）。
@@ -219,6 +237,7 @@ func TestPGConfirm_when_restarted_orphan_denied_synthesizes_denial(t *testing.T)
 	h1 := testsupport.IdentityHandler(old.Handler(), testsupport.Tenant, testsupport.OwnerID)
 	_ = testsupport.StartChat(h1, threadID, runID, "rename me")
 	testsupport.WaitForPending(t, h1, threadID, 1)
+	confirmWaitOriginalRunPersisted(t, h1, threadID, tools.UpdateMyNicknameToolName)
 
 	svc2, cleanupSvc2 := confirmSessionService(t, dsn)
 	defer cleanupSvc2()

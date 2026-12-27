@@ -24,9 +24,9 @@ make dbdeploy ARGS="--database <库名>"
 `role.sql` 的角色口令以 `{{GRAPE_U_PASSWORD}}` / `{{TEST_U_PASSWORD}}` 占位，
 dbdeploy 执行前在内存中一次性替换，仓库与日志不落明文。
 
-幂等边界：角色（判存）与种子（`ON CONFLICT DO NOTHING`）可重复；结构 DDL 为
-裸创建，对已部署库重复执行会报错退出——全量重建先 `DROP DATABASE` 再执行，
-本命令不宣称全量幂等。
+幂等边界：角色（判存）、角色级会话时区设置与种子（`ON CONFLICT DO
+NOTHING`）可重复；结构 DDL 为裸创建，对已部署库重复执行会报错退出——全量
+重建先 `DROP DATABASE` 再执行，本命令不宣称全量幂等。
 
 ## 执行顺序
 
@@ -46,7 +46,7 @@ dbdeploy 执行前在内存中一次性替换，仓库与日志不落明文。
 | 9 | schema/90_config.sql | 全局/租户配置、功能开关、翻译 | 同上 |
 | 10 | schema/91_knowledge.sql | kb_library 知识库与 kb_document 条目 | 同上；租户 RLS 在 rls.sql 建策略 |
 | 11 | schema/92_model.sql | sys_model 模型目录（平台/租户双态） | 同上；平台行只能经受控函数写 |
-| 12 | role.sql | grape_u / test_u、schema 使用权、DML 授权、GRANT SET | 必须先于 13–15（函数授权依赖角色） |
+| 12 | role.sql | grape_u / test_u、schema 使用权、DML 授权、GRANT SET、grape_u 会话时区 UTC（集群级） | 必须先于 13–15（函数授权依赖角色） |
 | 13 | rls.sql | RLS 策略（含 kb_* 与 sys_model 双策略）、`fn_accessible_*` 三件套、updated_at 触发器 | 依赖 1–11 的表 |
 | 14 | expose.sql | 只读判定、范围版本表与 bump 触发器 | 依赖 13；先于 15（函数体引用）与 16（种子 bump） |
 | 15 | operate.sql | `fn_can_*` 与角色判定族 | 依赖 13/14 的函数；`fn_visible_role_ids` 依赖同文件 `fn_can_see_role` |

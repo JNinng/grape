@@ -345,7 +345,7 @@ func (c *DeptServiceHTTPClientImpl) ListDepts(ctx context.Context, in *ListDepts
 }
 
 // MoveDept MoveDept 移动部门到新父级：校验父级有效且不在被移动部门的子树内
-//（防环），违反返回 INVALID_ARGUMENT；闭包路径由触发器在同一事务内
+// （防环），违反返回 INVALID_ARGUMENT；闭包路径由触发器在同一事务内
 // 重写。parent_id 传 null（缺省）表示移为根部门。
 func (c *DeptServiceHTTPClientImpl) MoveDept(ctx context.Context, in *MoveDeptRequest, opts ...http.CallOption) (*MoveDeptResponse, error) {
 	var out MoveDeptResponse

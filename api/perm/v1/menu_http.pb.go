@@ -297,7 +297,7 @@ func (c *MenuServiceHTTPClientImpl) GetMenuTree(ctx context.Context, in *GetMenu
 
 // MoveMenuSuper MoveMenuSuper 移动菜单到新父级（parent_id 未设置表示移为根）。
 // 新父级不存在/已删除/跨租户返回 INVALID_ARGUMENT；移入自身子树
-//（成环）返回 INVALID_ARGUMENT 且不写入。目标不存在返回 NOT_FOUND。
+// （成环）返回 INVALID_ARGUMENT 且不写入。目标不存在返回 NOT_FOUND。
 func (c *MenuServiceHTTPClientImpl) MoveMenuSuper(ctx context.Context, in *MoveMenuSuperRequest, opts ...http.CallOption) (*MoveMenuSuperResponse, error) {
 	var out MoveMenuSuperResponse
 	pattern := "/v1/menus/move"

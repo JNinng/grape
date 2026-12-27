@@ -162,6 +162,9 @@ func knowledgeUploadTitleOf(name string) string {
 }
 
 // knowledgeUploadTimeOf 解析可选的 RFC3339 时间表单值；缺失返回 nil。
+// 返回值归一为 UTC 定位：timestamp 列承载 UTC 墙钟而 pgx 绑定时丢弃时区，
+// 原样保留客户端偏移会让有效期平移一个时区——与 JSON 入口
+// （timestamppb.AsTime 返回 UTC）同口径。
 func knowledgeUploadTimeOf(r *nethttp.Request, key string) (*time.Time, error) {
 	v := strings.TrimSpace(r.FormValue(key))
 	if v == "" {
@@ -171,5 +174,6 @@ func knowledgeUploadTimeOf(r *nethttp.Request, key string) (*time.Time, error) {
 	if err != nil {
 		return nil, err
 	}
+	t = t.UTC()
 	return &t, nil
 }

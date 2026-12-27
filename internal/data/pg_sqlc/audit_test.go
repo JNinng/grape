@@ -228,6 +228,7 @@ func TestAuditRepo_cross_tenant_invisible_while_rls_disabled(t *testing.T) {
 	if err != nil {
 		t.Fatalf("parse admin dsn: %v", err)
 	}
+	deploy.ForceSessionUTC(adminCfg)
 	adminCfg.Database = deploy.DatabaseNameFor(t.Name())
 	admin, err := pgx.ConnectConfig(context.Background(), adminCfg)
 	if err != nil {

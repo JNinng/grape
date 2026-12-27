@@ -21,6 +21,10 @@ import (
 	"grape/internal/conf"
 	"grape/internal/data/pg_sqlc/deploy"
 
+	// 进程时区与生产一致（cmd/server 同样空导入）：框架自建池在 Go 侧直接
+	// 写 time.Now()，只有进程时区也是 UTC，落库墙钟才与角色级会话时区同口径。
+	_ "grape/pkg/utc"
+
 	"github.com/jackc/pgx/v5"
 	"github.com/jninng/trpc_agent_go_ack/acktest"
 	"google.golang.org/protobuf/types/known/durationpb"
@@ -56,6 +60,9 @@ func sessionSetupDatabase(t *testing.T) string {
 	if err != nil {
 		t.Fatalf("parse admin dsn: %v", err)
 	}
+	// 管理面连接同样固定 UTC 会话：清单装载里的 CURRENT_TIMESTAMP 与模板
+	// 克隆路径（deploy.connectAdmin）同口径。
+	deploy.ForceSessionUTC(cfg)
 	cfg.Database = "postgres"
 	admin, err := pgx.ConnectConfig(ctx, cfg)
 	if err != nil {
@@ -77,6 +84,7 @@ func sessionSetupDatabase(t *testing.T) string {
 	if err := deploy.ValidateDeployFiles(deployDir); err != nil {
 		t.Fatalf("validate deploy files: %v", err)
 	}
+	// deployCfg 浅拷贝共享 RuntimeParams，上一句的 UTC 约定一并继承。
 	deployCfg := *cfg
 	deployCfg.Database = sessionTestDatabase
 	deployCfg.DefaultQueryExecMode = pgx.QueryExecModeSimpleProtocol
@@ -269,8 +277,8 @@ func TestPGSession_when_ttl_configured_sets_expires_at(t *testing.T) {
 	if zeroExpires != nil {
 		t.Fatalf("zero-ttl expires_at = %v, want NULL", zeroExpires)
 	}
-	// 用 expires_at - created_at 的库内差值断言，规避 timestamp 无时区
-	// 列在写入/读取两侧的时区解释差（框架写本地墙钟，pgx 按 UTC 读回）。
+	// 以 expires_at - created_at 的库内差值断言：两列同由框架写入，差值
+	// 不受任何一侧时区解释的影响。
 	var seconds float64
 	if err := pool.QueryRow(ctx,
 		"SELECT EXTRACT(EPOCH FROM (expires_at - created_at)) FROM agent.agent_session_states WHERE session_id = $1",
@@ -283,6 +291,66 @@ func TestPGSession_when_ttl_configured_sets_expires_at(t *testing.T) {
 	}
 	if seconds != 3600 {
 		t.Fatalf("expires_at - created_at = %vs, want 3600s (session_ttl=1h)", seconds)
+	}
+}
+
+// TestPGSession_when_persisted_track_rows_carry_utc_wall_clock 验证框架
+// 自建池写入的时间列与业务池同口径（UTC 墙钟）：grape_u 会话时区为 UTC
+// （role.sql 角色级默认，兜住 SQL 侧 CURRENT_TIMESTAMP），track 事件行的
+// created_at 与事件 payload 时刻（带偏移的真实时刻）换算到 UTC 后一致
+// （兜住 Go 侧 time.Now()，依赖进程时区 UTC）。任一侧缺失都相差一个时区
+// 偏移——pgx 按 UTC 读回，API 下发的会话与事件时间随之整体偏移。
+func TestPGSession_when_persisted_track_rows_carry_utc_wall_clock(t *testing.T) {
+	dsn := sessionSetupDatabase(t)
+	ctx := context.Background()
+
+	pool, err := pgx.Connect(ctx, dsn)
+	if err != nil {
+		t.Fatalf("connect grape_u: %v", err)
+	}
+	defer pool.Close(ctx)
+	var tz string
+	if err := pool.QueryRow(ctx, "SHOW timezone").Scan(&tz); err != nil {
+		t.Fatalf("show timezone: %v", err)
+	}
+	if tz != "UTC" {
+		t.Fatalf("grape_u session timezone = %q, want UTC (role-level default)", tz)
+	}
+
+	svc, cleanupSvc := sessionSvcUnderTest(t, dsn, 0)
+	defer cleanupSvc()
+	stack, err := NewStackWithOptions(sessionStackConf(nil), nil, svc, NewVectorStore(nil),
+		biz.NewUserUsecase(testsupport.NewFakeUserRepo()), testsupport.NewStackKnowledgeSearch(), nil,
+		WithModelOverride(acktest.NewScriptedModel("utc-script", acktest.Step{Text: "wall clock noted"})))
+	if err != nil {
+		t.Fatalf("build stack: %v", err)
+	}
+	defer stack.Close()
+	const sessID = "sess-utc-wall-clock"
+	sessionHasEvent(t, sessionEventTypes(t, sessionRunChat(t, sessionIdentityHandler(stack.Handler()), sessID, "run-utc", "hi")), "RUN_FINISHED")
+
+	// track 事件在运行收尾期落库：轮询到行出现为止，逐行比对墙钟。
+	deadline := time.Now().Add(3 * time.Second)
+	for {
+		var total, skewed int
+		err := pool.QueryRow(ctx, `
+			SELECT count(*),
+			       count(*) FILTER (WHERE abs(EXTRACT(EPOCH FROM (
+			           created_at - ((event->>'timestamp')::timestamptz AT TIME ZONE 'UTC')))) > 1)
+			FROM agent.agent_session_track_events WHERE session_id = $1`, sessID).Scan(&total, &skewed)
+		if err != nil {
+			t.Fatalf("query track rows: %v", err)
+		}
+		if total > 0 {
+			if skewed != 0 {
+				t.Fatalf("%d of %d track rows carry a wall clock off from the payload instant", skewed, total)
+			}
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("track events not persisted within polling window")
+		}
+		time.Sleep(50 * time.Millisecond)
 	}
 }
 

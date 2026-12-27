@@ -10,11 +10,16 @@ import (
 )
 
 // 模板库指纹与克隆等效性测试（真实 PostgreSQL，未设 GRAPE_TEST_ADMIN_DSN
-// 时跳过）：指纹改写后 EnsureTestTemplate 自动重建、未改写时幂等跳过，
-// 克隆库携带与全量装载一致的对象事实（表、RLS、扩展与种子行）。
+// 时跳过）：指纹改写后自动重建、未改写时幂等跳过，克隆库携带与全量装载
+// 一致的对象事实（表、RLS、扩展与种子行）。
 
 const templateTestGrapeUPassword = "grape_u_pwd"
 const templateTestTestUPassword = "test_u_pwd"
+
+// probeTemplate 是重建路径专用的模板库：指纹改写驱动的重建会 DROP 并重装
+// 模板，落在各包共用的 grape_test_tpl 上会殃及并行套件（正在克隆的撞上
+// 模板不存在，在途克隆库被连带回收）。专属模板没有克隆方，不回收遗留库。
+var probeTemplate = testTemplate{name: "grape_test_tpl_probe"}
 
 // probeTable 是模板库内的重建探针：重建（DROP+CREATE）后必然消失，
 // 幂等跳过时保留——以此区分两条路径。
@@ -61,7 +66,10 @@ func TestEnsureTestTemplate_fingerprint_drives_rebuild_and_clone_matches_full_de
 	}
 	ctx := context.Background()
 
-	if err := EnsureTestTemplate(ctx, adminDSN, templateTestGrapeUPassword, templateTestTestUPassword); err != nil {
+	// 探针模板随用例收尾删除；崩溃遗留的同名库由下轮 ensure 按指纹处置。
+	t.Cleanup(func() { dropProbeTemplate(ctx, t, adminDSN) })
+
+	if err := ensureTestTemplate(ctx, adminDSN, templateTestGrapeUPassword, templateTestTestUPassword, probeTemplate); err != nil {
 		t.Fatalf("ensure template: %v", err)
 	}
 
@@ -69,7 +77,7 @@ func TestEnsureTestTemplate_fingerprint_drives_rebuild_and_clone_matches_full_de
 	defer func() { _ = admin.Close(ctx) }()
 
 	// 指纹已落库且形态正确（前缀 + 64 位十六进制）。
-	hash := templateFingerprintComment(t, ctx, admin)
+	hash := templateFingerprintComment(t, ctx, admin, probeTemplate.name)
 	if !strings.HasPrefix(hash, manifestHashCommentPrefix) {
 		t.Fatalf("template comment = %q, want %q prefix", hash, manifestHashCommentPrefix)
 	}
@@ -78,34 +86,38 @@ func TestEnsureTestTemplate_fingerprint_drives_rebuild_and_clone_matches_full_de
 		t.Fatalf("fingerprint length = %d, want 64 hex chars", len(fingerprint))
 	}
 
-	// 幂等路径：探针表在第二次 Ensure 后必须保留（未重建）。
-	_, err := admin.Exec(ctx, "CREATE TABLE IF NOT EXISTS "+probeTable+" (id int)")
-	if err != nil {
+	// 幂等路径：探针表在第二次 ensure 后必须保留（未重建）。
+	probe := connectTemplateTestAdmin(t, ctx, adminDSN, probeTemplate.name)
+	if _, err := probe.Exec(ctx, "CREATE TABLE "+probeTable+" (id int)"); err != nil {
 		t.Fatalf("create probe table: %v", err)
 	}
-	if err := EnsureTestTemplate(ctx, adminDSN, templateTestGrapeUPassword, templateTestTestUPassword); err != nil {
+	if err := probe.Close(ctx); err != nil {
+		t.Fatalf("close probe connection: %v", err)
+	}
+	if err := ensureTestTemplate(ctx, adminDSN, templateTestGrapeUPassword, templateTestTestUPassword, probeTemplate); err != nil {
 		t.Fatalf("ensure template (idempotent): %v", err)
 	}
-	assertProbeTable(t, ctx, admin, true)
-
-	// 重建路径：指纹改写为陈旧值后 Ensure 必须重建——探针表消失、
-	// 指纹恢复为当前清单值。
-	_, err = admin.Exec(ctx, "DROP TABLE "+probeTable)
-	if err != nil {
-		t.Fatalf("drop probe table: %v", err)
+	if !probeTablePresent(t, ctx, adminDSN, probeTemplate.name) {
+		t.Fatal("probe table dropped on idempotent ensure: template must not be rebuilt")
 	}
-	_, err = admin.Exec(ctx, "COMMENT ON DATABASE "+TestTemplateDatabase+" IS '"+manifestHashCommentPrefix+"stale'")
-	if err != nil {
+
+	// 重建路径：指纹改写为陈旧值后 ensure 必须重建——探针表消失、
+	// 指纹恢复为当前清单值。
+	if _, err := admin.Exec(ctx, "COMMENT ON DATABASE "+probeTemplate.name+" IS '"+manifestHashCommentPrefix+"stale'"); err != nil {
 		t.Fatalf("corrupt template comment: %v", err)
 	}
-	if err := EnsureTestTemplate(ctx, adminDSN, templateTestGrapeUPassword, templateTestTestUPassword); err != nil {
+	if err := ensureTestTemplate(ctx, adminDSN, templateTestGrapeUPassword, templateTestTestUPassword, probeTemplate); err != nil {
 		t.Fatalf("ensure template (rebuild): %v", err)
 	}
-	if got := templateFingerprintComment(t, ctx, admin); got != hash {
+	if probeTablePresent(t, ctx, adminDSN, probeTemplate.name) {
+		t.Fatal("probe table survived stale fingerprint: template must be rebuilt")
+	}
+	if got := templateFingerprintComment(t, ctx, admin, probeTemplate.name); got != hash {
 		t.Fatalf("template comment after rebuild = %q, want restored %q", got, hash)
 	}
 
-	// 克隆等效性：克隆库携带与全量装载一致的对象事实，且可独立删除。
+	// 克隆等效性：共用模板的克隆库携带与全量装载一致的对象事实，且可
+	// 独立删除。
 	dbName, err := CloneTestDatabase(ctx, adminDSN, templateTestGrapeUPassword, templateTestTestUPassword, t.Name())
 	if err != nil {
 		t.Fatalf("clone test database: %v", err)
@@ -165,13 +177,13 @@ func TestEnsureTestTemplate_fingerprint_drives_rebuild_and_clone_matches_full_de
 	}
 }
 
-// templateFingerprintComment 读取模板库注释（失效指纹）。
-func templateFingerprintComment(t *testing.T, ctx context.Context, admin *pgx.Conn) string {
+// templateFingerprintComment 读取指定模板库的注释（失效指纹）。
+func templateFingerprintComment(t *testing.T, ctx context.Context, admin *pgx.Conn, database string) string {
 	t.Helper()
 	var comment *string
 	if err := admin.QueryRow(ctx,
 		`SELECT shobj_description(oid, 'pg_database') FROM pg_database WHERE datname = $1`,
-		TestTemplateDatabase).Scan(&comment); err != nil {
+		database).Scan(&comment); err != nil {
 		t.Fatalf("read template comment: %v", err)
 	}
 	if comment == nil {
@@ -180,16 +192,27 @@ func templateFingerprintComment(t *testing.T, ctx context.Context, admin *pgx.Co
 	return *comment
 }
 
-// assertProbeTable 断言探针表的存在性与预期一致。
-func assertProbeTable(t *testing.T, ctx context.Context, admin *pgx.Conn, want bool) {
+// probeTablePresent 以短连接查询 database 内的探针表是否存在。
+func probeTablePresent(t *testing.T, ctx context.Context, adminDSN, database string) bool {
 	t.Helper()
+	conn := connectTemplateTestAdmin(t, ctx, adminDSN, database)
+	defer func() { _ = conn.Close(ctx) }()
 	var present bool
-	if err := admin.QueryRow(ctx,
-		`SELECT to_regclass($1) IS NOT NULL`, probeTable).Scan(&present); err != nil {
+	if err := conn.QueryRow(ctx, `SELECT to_regclass($1) IS NOT NULL`, probeTable).Scan(&present); err != nil {
 		t.Fatalf("check probe table: %v", err)
 	}
-	if present != want {
-		t.Fatalf("probe table present = %v, want %v (rebuild/idempotent path mismatch)", present, want)
+	return present
+}
+
+// dropProbeTemplate 删除探针模板：先摘模板标记（datistemplate=true 的库
+// 拒绝 DROP）， FORCE 兜住用例中途失败时的残留连接。
+func dropProbeTemplate(ctx context.Context, t *testing.T, adminDSN string) {
+	t.Helper()
+	admin := connectTemplateTestAdmin(t, ctx, adminDSN, "postgres")
+	defer func() { _ = admin.Close(ctx) }()
+	_, _ = admin.Exec(ctx, "ALTER DATABASE "+probeTemplate.name+" WITH is_template FALSE")
+	if _, err := admin.Exec(ctx, "DROP DATABASE IF EXISTS "+probeTemplate.name+" WITH (FORCE)"); err != nil {
+		t.Fatalf("drop probe template: %v", err)
 	}
 }
 

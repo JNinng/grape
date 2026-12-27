@@ -402,7 +402,7 @@ func (s *KnowledgeService) SearchDocuments(ctx context.Context, req *knowledgev1
 	items := make([]*knowledgev1.SearchHit, 0, len(hits))
 	for _, h := range hits {
 		items = append(items, &knowledgev1.SearchHit{
-			ChunkId: h.DocumentID,
+			ChunkId:    h.DocumentID,
 			SourceId:   h.SourceID,
 			SourceName: h.SourceName,
 			Anchor:     h.Anchor,

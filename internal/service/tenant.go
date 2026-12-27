@@ -7,7 +7,7 @@ import (
 	tenantv1 "grape/api/tenant/v1"
 	"grape/internal/biz"
 
-		"google.golang.org/protobuf/types/known/timestamppb"
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 // TenantService 是平台级租户实体（sys_tenant）的传输层适配器：DTO ↔ DO 与

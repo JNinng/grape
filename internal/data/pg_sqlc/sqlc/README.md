@@ -45,7 +45,7 @@ doc）与本索引。再生成：本目录 `sqlc generate -f sqlc.yaml` 或项�
 | 24 | 98_model_write.sql | sys_model 平台行建/改/软删三个 SECURITY DEFINER 受控写函数 |
 | 25 | 98_tenant_guard.sql | 租户删除前置受控计数函数 |
 | 26 | 98_kb_index_sweep.sql | 知识条目索引状态扫尾函数（事件终态对账 + 超时兜底，SECURITY DEFINER） |
-| — | role.sql | grape_u / test_u 角色、schema 使用权、DML 授权与 RLS 会话变量写入权 |
+| — | role.sql | grape_u / test_u 角色、schema 使用权、DML 授权、RLS 会话变量写入权与 grape_u 会话时区 UTC（角色级） |
 | — | [seed/](seed/) | 生产默认种子：根租户自举数据，12 个 SQL 文件，顺序由 [seed.go](seed/seed.go) 声明 |
 | — | test_seed.sql | 集成测试种子（`t-test-*` 租户），仅由 `TestDeployFiles` 在生产清单后追加 |
 | — | agent_session.sql | 框架 session/postgres 的六张 `agent_*` 表（不入 catalog） |

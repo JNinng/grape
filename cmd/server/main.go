@@ -18,6 +18,10 @@ import (
 	"grape/pkg/utils"
 	"grape/pkg/version"
 
+	// 进程时区固定 UTC：须经 init 先于本包变量初始化（startedAt 等）
+	// 生效，故空导入；口径见 internal/data/README.md「时间口径」。
+	_ "grape/pkg/utc"
+
 	"github.com/go-kratos/kratos/contrib/otel/v3/tracing"
 	"github.com/go-kratos/kratos/v3"
 	"github.com/go-kratos/kratos/v3/config"

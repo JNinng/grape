@@ -80,6 +80,12 @@ go build -o grape ./cmd/server
   在内存中一次性替换，仓库与日志不落明文。CONNECT 授权依赖库名，由
   dbdeploy 在事务内以 `current_database()` 动态补齐。
 - 应用 DSN 必须以 `grape_u` 连接；超级用户绕过 RLS，禁止作为运行角色。
+- 时间口径：全库无时区 `timestamp` 列承载 UTC 墙钟
+  （[internal/data/README.md](internal/data/README.md#时间口径)）。会话时区
+  由 role.sql 的 `ALTER ROLE grape_u SET timezone TO 'UTC'` 兜底，进程时区
+  由 [pkg/utc](pkg/utc/utc.go) 在入口固定——服务日志与事件 payload 的
+  时间戳因此都是 UTC，按本地时间读日志须自行换算；部署无须设置 `TZ`
+  环境变量。
 
 ## Agent 设施面例外（agent schema 无 RLS）
 
@@ -176,7 +182,11 @@ ack 的已知限制：**确认决定与运行必须同进程**。live 路径的�
 2. 实例缩容/崩溃时，其会话的在途确认由接管实例的 recovery 路径恢复（重启
    后孤儿确认：网关代执行工具并续跑，或合成拒绝续跑）——功能上不丢决定，
    但 live 等待被拆成「拒绝 + 恢复续跑」两段，前端表现为一次额外工具执行
-   或拒绝结算；这是粘性失效时的既定降级语义，不是缺陷。
+   或拒绝结算；这是粘性失效时的既定降级语义，不是缺陷。原实例仍存活时
+   track 事件按 flush 间隔（默认 1s）批量落库：决定若在这一窗口内到达另
+   一实例，续跑的工具结果会先于原运行的工具调用事件入库，该会话此后无法
+   按序归约（`/history` 报 tool call result without completed call）——
+   人工确认通常不会落入该窗口，自动化即时决定的客户端依赖粘性路由规避。
 3. ackhttp 不鉴权，grape 在挂载点以归属守卫
    （[ack_guard.go](internal/agent/httpapi/ack_guard.go)）强制 404；live 决定
    的结算归属（按会话属主而非决定者清指针、落许可）由 ack 保证，口径见

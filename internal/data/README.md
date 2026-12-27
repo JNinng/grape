@@ -87,12 +87,29 @@ SQL 对象的签名、属性与三态返回值见
 
 ## 时间口径
 
-全库无时区 `timestamp` 列承载 **UTC 墙钟**：Go 侧经 pgx 按时刻编码写入，
-读回按 UTC 解释，protojson 以 `Z` 形态下发、前端转本地展示。所有连接入口
-（应用连接池、dbdeploy、模板维护管理面）在装配期强制会话时区 UTC
-（[deploy.ForceSessionUTC](pg_sqlc/deploy/template.go)，覆盖 DSN 自带的
-时区参数），SQL 侧 `CURRENT_TIMESTAMP` 与列内墙钟同口径——索引扫尾超时
-判定、动态查询时间范围过滤均依赖此约定。
+全库无时区 `timestamp` 列承载 **UTC 墙钟**（含框架自管的 agent schema 六
+表）：pgx 把 `time.Time` / `pgtype.Timestamp` 绑定到该类列时丢弃时区、按
+值自身墙钟编码，读回按 UTC 解释，protojson 以 `Z` 形态下发、前端转本地
+展示。SQL 侧 `CURRENT_TIMESTAMP` 与列内墙钟同口径——索引扫尾超时判定、
+动态查询时间范围过滤均依赖此约定。
+
+UTC 由三个单点共同保证，缺一则同一张表内两种墙钟并存：
+
+- **会话时区**：[role.sql](pg_sqlc/sqlc/role.sql) 的
+  `ALTER ROLE grape_u SET timezone TO 'UTC'` 是角色级兜底，按 DSN 自建池、
+  不经应用装配的框架（trpc-agent-go `session/postgres`）同样生效；
+  [deploy.ForceSessionUTC](pg_sqlc/deploy/template.go) 在应用连接池、
+  dbdeploy 与模板维护管理面的连接配置层逐连接强制（覆盖 DSN 自带参数）。
+- **进程时区**：框架在 Go 侧直接写 `time.Now()`，
+  [pkg/utc](../../pkg/utc/utc.go) 经空导入把 `time.Local` 固定为 UTC
+  （`cmd/server` 与驱动框架 PG 池的测试套件同样导入）。
+- **调用方**：写入值与时间过滤值一律传 UTC 定位的时刻（`.UTC()`；过滤值
+  为 RFC3339 `Z` 形态），带本地偏移的值会整体平移一个时区偏移——JSON
+  入口经 `timestamppb.AsTime()` 天然是 UTC，`time.Parse` 解析的客户端输入
+  须显式归一。
+
+用户时区只在出口处理：展示由浏览器按本地时区渲染，日期筛选的本地日界
+换算成时刻后以 `Z` 下发。
 
 ## 审计与留痕
 

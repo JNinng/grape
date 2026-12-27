@@ -35,14 +35,31 @@ const manifestHashCommentPrefix = "manifest-sha256: "
 // testRunRoles 是需要 CONNECT 授权的运行角色（与 role.sql 一致）。
 const testRunRoles = "grape_u, test_u"
 
-// EnsureTestTemplate 保证模板库存在且与当前清单一致：指纹一致则幂等返回；
-// 否则持部署锁重建——删旧模板与其遗留测试库、CREATE DATABASE、按序装载
-// 全量清单、置 is_template 并写入指纹。锁内先复查指纹，并发调用只重建
-// 一次。
+// testTemplate 描述一个测试模板库：name 是库名；stalePrefix 非空时重建前
+// 按该前缀回收由旧模板克隆的遗留库，没有克隆方的专属模板留空。
+type testTemplate struct {
+	name        string
+	stalePrefix string
+}
+
+// sharedTestTemplate 是各包集成测试共用的模板库：CloneTestDatabase 的克隆
+// 库均出自它，重建意味着这些克隆库一并失效。
+var sharedTestTemplate = testTemplate{name: TestTemplateDatabase, stalePrefix: TestDatabasePrefix}
+
+// EnsureTestTemplate 保证共用模板库存在且与当前清单一致（口径见
+// ensureTestTemplate）。
+func EnsureTestTemplate(ctx context.Context, adminDSN, grapeUPassword, testUPassword string) error {
+	return ensureTestTemplate(ctx, adminDSN, grapeUPassword, testUPassword, sharedTestTemplate)
+}
+
+// ensureTestTemplate 保证模板库 tpl.name 存在且与当前清单一致：指纹一致则
+// 幂等返回；否则持部署锁重建——回收遗留克隆库（stalePrefix 非空时）、
+// 删旧模板、CREATE DATABASE、按序装载全量清单、置 is_template 并写入指纹。
+// 锁内先复查指纹，并发调用只重建一次。
 //
 // 指纹跨调用不一致即重建是判定唯一事实源：清单 SQL、清单顺序或 PG 版本
 // 任一变化都会触发重建，无须人工清理。
-func EnsureTestTemplate(ctx context.Context, adminDSN, grapeUPassword, testUPassword string) error {
+func ensureTestTemplate(ctx context.Context, adminDSN, grapeUPassword, testUPassword string, tpl testTemplate) error {
 	admin, err := connectAdmin(ctx, adminDSN, "postgres")
 	if err != nil {
 		return err
@@ -57,7 +74,7 @@ func EnsureTestTemplate(ctx context.Context, adminDSN, grapeUPassword, testUPass
 	if err != nil {
 		return err
 	}
-	if templateUpToDate(ctx, admin, want) {
+	if templateUpToDate(ctx, admin, want, tpl.name) {
 		return nil
 	}
 
@@ -69,24 +86,26 @@ func EnsureTestTemplate(ctx context.Context, adminDSN, grapeUPassword, testUPass
 	defer release()
 
 	// 锁内复查：并发调用可能已完成重建。
-	if templateUpToDate(ctx, admin, want) {
+	if templateUpToDate(ctx, admin, want, tpl.name) {
 		return nil
 	}
-	if err := dropStaleTestDatabases(ctx, admin); err != nil {
-		return err
+	if tpl.stalePrefix != "" {
+		if err := dropStaleTestDatabases(ctx, admin, tpl.stalePrefix); err != nil {
+			return err
+		}
 	}
 	// 模板标记须先摘除：datistemplate=true 的库拒绝 DROP（42809）。模板
 	// 不存在时本句报错属预期，真正的失败由下方 DROP IF EXISTS 暴露。
-	_, _ = admin.Exec(ctx, "ALTER DATABASE "+TestTemplateDatabase+" WITH is_template FALSE")
-	if _, err := admin.Exec(ctx, "DROP DATABASE IF EXISTS "+TestTemplateDatabase+" WITH (FORCE)"); err != nil {
+	_, _ = admin.Exec(ctx, "ALTER DATABASE "+tpl.name+" WITH is_template FALSE")
+	if _, err := admin.Exec(ctx, "DROP DATABASE IF EXISTS "+tpl.name+" WITH (FORCE)"); err != nil {
 		return fmt.Errorf("deploy: drop template database: %w", err)
 	}
-	if _, err := admin.Exec(ctx, "CREATE DATABASE "+TestTemplateDatabase); err != nil {
+	if _, err := admin.Exec(ctx, "CREATE DATABASE "+tpl.name); err != nil {
 		return fmt.Errorf("deploy: create template database: %w", err)
 	}
 
 	// 装载全量清单：文件内含多语句与函数体，走 simple protocol。
-	tplConn, err := connectAdmin(ctx, adminDSN, TestTemplateDatabase)
+	tplConn, err := connectAdmin(ctx, adminDSN, tpl.name)
 	if err != nil {
 		return err
 	}
@@ -94,10 +113,10 @@ func EnsureTestTemplate(ctx context.Context, adminDSN, grapeUPassword, testUPass
 	if err := runTestManifest(ctx, tplConn, grapeUPassword, testUPassword); err != nil {
 		return err
 	}
-	if _, err := admin.Exec(ctx, "ALTER DATABASE "+TestTemplateDatabase+" WITH is_template TRUE"); err != nil {
+	if _, err := admin.Exec(ctx, "ALTER DATABASE "+tpl.name+" WITH is_template TRUE"); err != nil {
 		return fmt.Errorf("deploy: mark template: %w", err)
 	}
-	if _, err := admin.Exec(ctx, "COMMENT ON DATABASE "+TestTemplateDatabase+" IS '"+manifestHashCommentPrefix+want+"'"); err != nil {
+	if _, err := admin.Exec(ctx, "COMMENT ON DATABASE "+tpl.name+" IS '"+manifestHashCommentPrefix+want+"'"); err != nil {
 		return fmt.Errorf("deploy: record manifest fingerprint: %w", err)
 	}
 	return nil
@@ -121,7 +140,7 @@ func CloneTestDatabase(ctx context.Context, adminDSN, grapeUPassword, testUPassw
 	if _, err := admin.Exec(ctx, "DROP DATABASE IF EXISTS "+name+" WITH (FORCE)"); err != nil {
 		return "", fmt.Errorf("deploy: drop test database: %w", err)
 	}
-	if _, err := admin.Exec(ctx, "CREATE DATABASE "+name+" TEMPLATE "+TestTemplateDatabase); err != nil {
+	if _, err := admin.Exec(ctx, "CREATE DATABASE "+name+" TEMPLATE "+sharedTestTemplate.name); err != nil {
 		return "", fmt.Errorf("deploy: clone test database: %w", err)
 	}
 	// CONNECT 授权依赖库名，由克隆方执行（role.sql 同此约定）。
@@ -199,14 +218,14 @@ func connectAdmin(ctx context.Context, adminDSN, database string) (*pgx.Conn, er
 	return conn, nil
 }
 
-// templateUpToDate 报告模板库存在、已置 is_template 且指纹与 want 一致。
-func templateUpToDate(ctx context.Context, admin *pgx.Conn, want string) bool {
+// templateUpToDate 报告模板库 name 存在、已置 is_template 且指纹与 want 一致。
+func templateUpToDate(ctx context.Context, admin *pgx.Conn, want, name string) bool {
 	var isTemplate bool
 	var comment *string
 	err := admin.QueryRow(ctx,
 		// 数据库注释在共享目录 pg_shdescription，须经 shobj_description 读取
 		`SELECT datistemplate, shobj_description(oid, 'pg_database')
-		   FROM pg_database WHERE datname = $1`, TestTemplateDatabase).
+		   FROM pg_database WHERE datname = $1`, name).
 		Scan(&isTemplate, &comment)
 	if err != nil {
 		return false
@@ -222,10 +241,10 @@ func templateUpToDate(ctx context.Context, admin *pgx.Conn, want string) bool {
 // 清单已变化，旧模板克隆出的测试库全部失效。前提是同一集群不并发运行
 // 不同代码版本的测试套件（先克隆旧模板、后撞上重建会被误删）——开发与
 // CI 均满足；命中中的运行遗留库（进程被杀未及清理）由此一并回收。
-func dropStaleTestDatabases(ctx context.Context, admin *pgx.Conn) error {
+func dropStaleTestDatabases(ctx context.Context, admin *pgx.Conn, prefix string) error {
 	rows, err := admin.Query(ctx,
 		`SELECT datname FROM pg_database WHERE datname LIKE $1`,
-		TestDatabasePrefix+`\_%`)
+		prefix+`\_%`)
 	if err != nil {
 		return fmt.Errorf("deploy: list stale test databases: %w", err)
 	}

@@ -82,6 +82,12 @@ DO 贯穿全程禁止中途换形。各层允许的 import 方向与新增资源
   不使用 `super`（见 [permission.md](permission.md)）。
 - Agent 审计写入面与关联键语义以 [replay.md](replay.md) 为准，适配层只留
   装配事实（见 [internal/agent/README.md](internal/agent/README.md)）。
+- 全库无时区 `timestamp` 列承载 UTC 墙钟，pgx 绑定时丢弃时区：写入值与
+  时间过滤值一律传 UTC 定位的时刻（`.UTC()` / RFC3339 `Z` 形态），带偏移
+  的值会整体平移一个时区。会话时区由 role.sql 角色级默认与
+  `deploy.ForceSessionUTC` 强制，进程时区由空导入 `pkg/utc` 固定；用户
+  时区只在出口处理（展示、本地日界换算）。口径见
+  [internal/data/README.md](internal/data/README.md#时间口径)。
 
 ## 改前必读（按变更选读）
 

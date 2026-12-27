@@ -250,10 +250,12 @@ func TestModelCallLogRepo_filters_narrow_rows(t *testing.T) {
 		e.Status = biz.ModelCallStatusError
 	})
 
-	// 时间边界按本地墙钟格式化：created_at 是 tz-naive 列（timestamp(0)，
-	// 存库时钟的本地墙钟），前端日期筛选同样以本地偏移输出 RFC3339。
-	future := time.Now().Add(time.Hour).Format(time.RFC3339)
-	past := time.Now().Add(-time.Hour).Format(time.RFC3339)
+	// 时间边界以 UTC 定位的 RFC3339 下发：created_at 是 tz-naive 列，承载
+	// UTC 墙钟（会话时区强制 UTC，见 internal/data/README.md「时间口径」），
+	// 过滤值按值自身墙钟参与比较、偏移量不换算——按本地偏移格式化会把边界
+	// 整体平移一个时区偏移。
+	future := time.Now().Add(time.Hour).UTC().Format(time.RFC3339)
+	past := time.Now().Add(-time.Hour).UTC().Format(time.RFC3339)
 	cases := []struct {
 		name string
 		q    *dynq.Query
@@ -264,8 +266,12 @@ func TestModelCallLogRepo_filters_narrow_rows(t *testing.T) {
 		{"status", &dynq.Query{Where: []dynq.Condition{{Field: "status", Op: "eq", Value: biz.ModelCallStatusError}}}, 1},
 		{"document", &dynq.Query{Where: []dynq.Condition{{Field: "documentId", Op: "eq", Value: float64(7)}}}, 1},
 		{"membership", &dynq.Query{Where: []dynq.Condition{{Field: "scenario", Op: "in", Value: []any{biz.ModelCallScenarioEmbedDocument, biz.ModelCallScenarioEmbedQuery}}}}, 2},
+		// 时间过滤两侧各配一对：边界包住全部行的正向对照 + 边界排除全部行
+		// 的反向对照，算子失效或口径错位时能从哪一侧失手直接定位方向。
+		{"time from past", &dynq.Query{Where: []dynq.Condition{{Field: "createdAt", Op: "gte", Value: past}}}, 3},
 		{"time from future", &dynq.Query{Where: []dynq.Condition{{Field: "createdAt", Op: "gte", Value: future}}}, 0},
 		{"time to past", &dynq.Query{Where: []dynq.Condition{{Field: "createdAt", Op: "lte", Value: past}}}, 0},
+		{"time to future", &dynq.Query{Where: []dynq.Condition{{Field: "createdAt", Op: "lte", Value: future}}}, 3},
 	}
 	for _, tc := range cases {
 		got, err := repo.List(ctx, modelCallTenantA, tc.q)

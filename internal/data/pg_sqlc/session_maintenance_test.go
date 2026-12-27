@@ -19,13 +19,15 @@ import (
 // （GRAPE_TEST_ADMIN_DSN / GRAPE_TEST_DSN，未设置时跳过）。
 
 // openTestAdminConn 以超级用户连接指定测试库：装载事实与断言残留行的
-// 通道（超级用户绕过 RLS），仅供测试内部使用。
+// 通道（超级用户绕过 RLS），仅供测试内部使用。会话时区固定 UTC，直写的
+// 时间值与运行池同口径。
 func openTestAdminConn(t *testing.T, ctx context.Context, database string) *pgx.Conn {
 	t.Helper()
 	cfg, err := pgx.ParseConfig(os.Getenv("GRAPE_TEST_ADMIN_DSN"))
 	if err != nil {
 		t.Fatalf("parse admin dsn: %v", err)
 	}
+	deploy.ForceSessionUTC(cfg)
 	cfg.Database = database
 	conn, err := pgx.ConnectConfig(ctx, cfg)
 	if err != nil {
@@ -92,7 +94,10 @@ func TestSessionMaintenanceCleanup(t *testing.T) {
 		t.Fatalf("facility = %q, want postgres", got)
 	}
 
-	now := time.Now()
+	// 写入值按 UTC 定位：pgx 把 time.Time 绑定到无时区列时丢弃时区，带
+	// 本地偏移的值会比清理判定的「现在」晚一个时区偏移（见
+	// internal/data/README.md「时间口径」）。
+	now := time.Now().UTC()
 	// 四类行：keep-fresh 未过期、keep-in-grace 已过期但在宽限内（保留）；
 	// del-expired 过期超宽限（跨租户）、del-revoked 已撤销未过期（删除）。
 	insertMaintenanceSession(t, ctx, admin, 880000000001, "t-super-01", "keep-fresh", now.Add(time.Hour), false)

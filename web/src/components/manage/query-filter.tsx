@@ -201,22 +201,23 @@ function formatDateISO(date: Date): string {
   return `${date.getFullYear()}-${month}-${day}`
 }
 
-// localOffset 后缀输出本地时区偏移（如 +08:00），使日期边界落在用户视角
-// 的当日；RFC3339 接受带偏移的时间戳。
-function localOffsetSuffix(date: Date): string {
-  const minutes = date.getTimezoneOffset()
-  const sign = minutes <= 0 ? '+' : '-'
-  const abs = Math.abs(minutes)
-  const hours = String(Math.floor(abs / 60)).padStart(2, '0')
-  const mins = String(abs % 60).padStart(2, '0')
-  return `${sign}${hours}:${mins}`
+// dateBoundaryISO 把选中的日期换算为当日边界时刻：边界按用户本地时区取
+// 当日 00:00:00（gte/gt 型）或 23:59:59（lte/lt 型），再以 UTC（Z 形态）
+// 下发——服务端时间列承载 UTC 墙钟、过滤值按字面墙钟比较，带本地偏移的
+// 边界会被平移一个时区偏移。
+function dateBoundaryISO(date: Date, endOfDay: boolean): string {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate(), endOfDay ? 23 : 0, endOfDay ? 59 : 0, endOfDay ? 59 : 0).toISOString()
 }
 
-// dateBoundaryISO 把选中的日期换算为当日边界时间戳：datetime 列（timestamptz）
-// 服务端只收 RFC3339，故 gte/gt 型边界取当日 00:00:00，lte/lt 型取 23:59:59。
-function dateBoundaryISO(date: Date, endOfDay: boolean): string {
-  const time = endOfDay ? 'T23:59:59' : 'T00:00:00'
-  return `${formatDateISO(date)}${time}${localOffsetSuffix(date)}`
+// dateLocalISO 把边界时刻还原为用户本地日期的 YYYY-MM-DD：边界以 UTC 下发，
+// 直接截取字符串会落到别的日期；纯日期文本原样返回。
+function dateLocalISO(val: unknown): string {
+  const text = String(val)
+  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) {
+    return text
+  }
+  const date = new Date(text)
+  return Number.isNaN(date.getTime()) ? text.slice(0, 10) : formatDateISO(date)
 }
 
 // dateValueISO 按操作符方向选择日期边界：gte/lt 为「从该日起点算」语义
@@ -225,14 +226,14 @@ function dateValueISO(date: Date, op: QueryOp): string {
   return dateBoundaryISO(date, op === 'gt' || op === 'lte')
 }
 
-// displayValue 把条件值转为 chip 文案：select 选项映射为标签，日期取
-// YYYY-MM-DD（边界时间戳只用于服务端），数组逐项连接，其余按字符串展示。
+// displayValue 把条件值转为 chip 文案：select 选项映射为标签，日期还原为
+// 本地 YYYY-MM-DD（边界时刻只用于服务端），数组逐项连接，其余按字符串展示。
 function displayValue(field: FilterField | undefined, val: unknown): string {
   if (field?.valueType === 'select') {
     return field.options?.find((option) => String(option.value) === String(val))?.label ?? String(val)
   }
   if (field?.valueType === 'date') {
-    return String(val).slice(0, 10)
+    return dateLocalISO(val)
   }
   return String(val)
 }
@@ -324,11 +325,11 @@ export function QueryFilter({ fields, value, onChange, onSearch, ariaLabel = '�
           setSelectedSingle(String(cond.value))
         }
       } else if (isMultiValueOp(cond.op)) {
-        // 多值输入回填原数组（日期截到 YYYY-MM-DD 便于重编辑；展示用逗号
-        // 连接，重新提交时再拆分）。
+        // 多值输入回填原数组（日期还原为本地 YYYY-MM-DD 便于重编辑；展示用
+        // 逗号连接，重新提交时再拆分）。
         setMultiText(
           Array.isArray(cond.value)
-            ? cond.value.map((item) => (field.valueType === 'date' ? String(item).slice(0, 10) : String(item))).join(', ')
+            ? cond.value.map((item) => (field.valueType === 'date' ? dateLocalISO(item) : String(item))).join(', ')
             : cond.value === undefined
               ? ''
               : String(cond.value),

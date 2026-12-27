@@ -156,7 +156,11 @@ runner、AG-UI handler 与 ack 许可网关只在本层构造，server 经 servi
   取舍见 [operations.md](../../operations.md#运行并发限流)。
 - 框架 postgres 实现不接受外部连接池、内部自建池，故复用
   `data.database.master` 同一 DSN（同实例同库同角色 `grape_u`），运行期
-  存在业务池与会话池两条，生命周期各归各 cleanup。
+  存在业务池与会话池两条，生命周期各归各 cleanup。六表时间列与业务表
+  同为 UTC 墙钟：会话时区靠 role.sql 的角色级默认（本池不经
+  `deploy.ForceSessionUTC`），Go 侧写入靠进程时区 UTC
+  （[pkg/utc](../../pkg/utc/utc.go)），口径见
+  [internal/data/README.md](../data/README.md#时间口径)。
 - state TTL 的 0 = 不过期（框架默认）原样传入；track 事件 TTL 的 0 在
   框架里是显式「禁用过期」，故只在正值时接线（0 沿用 session_ttl）。
 
@@ -296,8 +300,9 @@ ack 分级按 `call_tool` 名评估（未列入分级表 → allow）；当前 d
   失败不反噬主流程；许可 remember / 吊销 / 作用域 / 重启存活 / 权限码
   边界；自动授权行的 RLS 边界。
 - 会话与检索：持久化与 userKey 隔离、TTL、压缩投影、`/history` 重启
-  回放、cancel；重启后孤儿确认的同意/拒绝恢复；摄取→检索闭环、跨租户
-  隔离、top_k 钳制与维度漂移。
+  回放、cancel；时间列 UTC 墙钟（grape_u 会话时区与进程时区两道保证）；
+  重启后孤儿确认的同意/拒绝恢复；摄取→检索闭环、跨租户隔离、top_k 钳制
+  与维度漂移。
 - 发现面与启停：首轮工具面与描述不泄露 deferred 工具名；中英关键词召回、
   required term 门控、namespace 限定与 description bias、max_results 切分、
   权限先于切分、并发加载不丢、`call_tool` 三重校验；PG 重载后已加载集合
@@ -321,11 +326,17 @@ PG 集成测试按环境变量门控（`GRAPE_SESSION_TEST_ADMIN_DSN`、
 `GRAPE_GRANT_TEST_ADMIN_DSN`、`GRAPE_PERMISSION_TEST_ADMIN_DSN`，依次
 对应五套件），未设置即跳过；各套件用专属库，经
 `testsupport.SetupSuiteDatabase` 按 `deploy.TestDeployFiles()`（生产清单
-+ test_seed.sql）部署。
++ test_seed.sql）部署。驱动框架 PG 池的三个套件（本包、`audit`、
+`httpapi`）空导入 `pkg/utc`，进程时区与生产一致——框架 Go 侧写入的墙钟
+因此落 UTC，与角色级会话时区同口径。
 
 重启模拟的确认恢复用例不 Close 旧栈：`Close` 会取消在途运行，ack 按
 「运行取消」清理待确认指针，孤儿场景即被破坏；新栈以全新连接池与新网关
-构建，等待者表不可达而库内状态完好。
+构建，等待者表不可达而库内状态完好。搁置的旧栈仍按框架 flush 间隔（默认
+1s）批量落 track 事件，而待确认指针即时持久化——用例在新栈决定前先等原
+运行的工具调用进入旧栈的 `/history` 快照
+（`confirmWaitOriginalRunPersisted`），否则续跑的 TOOL_CALL_RESULT 会先
+于原运行的 TOOL_CALL_START 入库，track 按 id 归约失败。
 
 ## 相关文档
 

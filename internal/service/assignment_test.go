@@ -105,9 +105,18 @@ func TestUserServiceAssignmentFailsClosedWithoutIdentity(t *testing.T) {
 			_, err := svc.SetUserRoles(ctx, &userv1.SetUserRolesRequest{UserId: 1, ExpectedVersion: "v"})
 			return err
 		}},
-		{"owner user", func() error { _, err := svc.ListOwnerUserOptions(ctx, &userv1.ListOwnerUserOptionsRequest{}); return err }},
-		{"owner dept", func() error { _, err := svc.ListOwnerDeptOptions(ctx, &userv1.ListOwnerDeptOptionsRequest{}); return err }},
-		{"owner group", func() error { _, err := svc.ListOwnerGroupOptions(ctx, &userv1.ListOwnerGroupOptionsRequest{}); return err }},
+		{"owner user", func() error {
+			_, err := svc.ListOwnerUserOptions(ctx, &userv1.ListOwnerUserOptionsRequest{})
+			return err
+		}},
+		{"owner dept", func() error {
+			_, err := svc.ListOwnerDeptOptions(ctx, &userv1.ListOwnerDeptOptionsRequest{})
+			return err
+		}},
+		{"owner group", func() error {
+			_, err := svc.ListOwnerGroupOptions(ctx, &userv1.ListOwnerGroupOptionsRequest{})
+			return err
+		}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

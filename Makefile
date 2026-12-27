@@ -22,9 +22,10 @@ config-init:
 	go run ./cmd/server configinit $(ARGS)
 
 .PHONY: api
-# generate api proto
+# generate api proto (gofmt last: protoc-gen-go-http emits doc comments gofmt rewrites)
 api:
 	buf generate --template buf.gen.yaml
+	gofmt -w api
 
 .PHONY: sqlc
 # generate storage code by sqlc

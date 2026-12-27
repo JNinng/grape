@@ -636,7 +636,7 @@ func (c *UserServiceHTTPClientImpl) GetUser(ctx context.Context, in *GetUserRequ
 }
 
 // ListAssignableRoles ListAssignableRoles 返回目标用户可分配、且尚未拥有的活跃角色
-//（操作者按 fn_can_assign_role 判定：角色可见性 + 目标部门范围 +
+// （操作者按 fn_can_assign_role 判定：角色可见性 + 目标部门范围 +
 // 分配权限码）。分配不要求目标用户可见；目标不存在/软删返回
 // NOT_FOUND。
 func (c *UserServiceHTTPClientImpl) ListAssignableRoles(ctx context.Context, in *ListAssignableRolesRequest, opts ...http.CallOption) (*ListAssignableRolesResponse, error) {
@@ -712,7 +712,7 @@ func (c *UserServiceHTTPClientImpl) ListOwnerUserOptions(ctx context.Context, in
 
 // ListUserRoles ListUserRoles 返回目标用户当前可管理范围的角色集合（locked 角色
 // 只计数不暴露明细）与版本号；目标不存在/软删返回 NOT_FOUND
-//（分配读面不要求目标可见）。
+// （分配读面不要求目标可见）。
 func (c *UserServiceHTTPClientImpl) ListUserRoles(ctx context.Context, in *ListUserRolesRequest, opts ...http.CallOption) (*ListUserRolesResponse, error) {
 	var out ListUserRolesResponse
 	pattern := "/v1/users/{user_id}/roles"
