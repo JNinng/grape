@@ -234,7 +234,7 @@ func TestConfirmLive_when_decide_query_and_body_threadId_mismatch_rejected(t *te
 		t.Fatalf("tool executed %d times via bypassed decide, want 0", len(updates))
 	}
 
-	// 归属者合法决定照常 live：排除残留指针把决定误路由到恢复路径。
+	// 归属者合法决定照常走 live 路径。
 	rec := testsupport.Decide(t, s.h, ownerThread, items[0].ConfirmationID, true)
 	if rec.Code != nethttp.StatusOK || !strings.Contains(rec.Body.String(), `"path":"live"`) {
 		t.Fatalf("owner decide after attack: status %d\n%s", rec.Code, rec.Body.String())

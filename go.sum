@@ -108,8 +108,8 @@ github.com/jninng/go_event/postgresschema v0.4.0 h1:yIE3SNZqce/X6g/IkUE/XVHsAUct
 github.com/jninng/go_event/postgresschema v0.4.0/go.mod h1:h/3N1tul0J3IKKcGoPf5/w35wMYZ9YtslbmCYb4iLeI=
 github.com/jninng/sqlc_gen_dynamic v0.6.0 h1:APjhEvOvb0GaSuGZdL5w43VbJXgzkR8ubwJlsBNyUFI=
 github.com/jninng/sqlc_gen_dynamic v0.6.0/go.mod h1:4usRsk7rRc5zvz6TBCEFPS658Qu6TGiBZEwtC0I8WDA=
-github.com/jninng/trpc_agent_go_ack v0.2.1 h1:gLRXQG6OYdZMeXpIaWXFR3ySG8sxEF1gxRkX0dzZ25M=
-github.com/jninng/trpc_agent_go_ack v0.2.1/go.mod h1:dKmkQAijReZ5NHkuNY1jG79n5C8swN4lLbQSfmiBMQM=
+github.com/jninng/trpc_agent_go_ack v0.3.1 h1:mW4yVIDXyJpP9naJUuqt9Q1Tr9A8tQra4fe6EuZI5R4=
+github.com/jninng/trpc_agent_go_ack v0.3.1/go.mod h1:XVcHEhXpNcXJO8MO1U8Vz/nQk44p/YryM1R3g/SIYO4=
 github.com/klauspost/compress v1.20.1 h1:T7kKElXUMXrUJ2E9QhQhxFtcK5rPyLdsGZvdbLMPdiQ=
 github.com/klauspost/compress v1.20.1/go.mod h1:LUdAzn7YLVvxLpc7y3V1m40wESHTgc1422pwwBSKYuI=
 github.com/kr/pretty v0.3.1 h1:flRD4NNwYAUpkphVc1HcthR4KEIFJ65n8Mw5qdRn3LE=

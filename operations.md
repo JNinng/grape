@@ -177,11 +177,10 @@ ack 的已知限制：**确认决定与运行必须同进程**。live 路径的�
    后孤儿确认：网关代执行工具并续跑，或合成拒绝续跑）——功能上不丢决定，
    但 live 等待被拆成「拒绝 + 恢复续跑」两段，前端表现为一次额外工具执行
    或拒绝结算；这是粘性失效时的既定降级语义，不是缺陷。
-3. 故障诊断备案：ack live 决定路径不校验决定者与会话归属，grape 在挂载点
-   以归属守卫（[ack_guard.go](internal/agent/httpapi/ack_guard.go)）强制
-   404；上游缺陷备案（等待者消失后属主会话状态里的待确认指针无人清理）见
-   [internal/agent/README.md](internal/agent/README.md#ack-归属守卫)，排查
-   「合法决定被误路由到恢复路径」时引用。
+3. ackhttp 不鉴权，grape 在挂载点以归属守卫
+   （[ack_guard.go](internal/agent/httpapi/ack_guard.go)）强制 404；live 决定
+   的结算归属（按会话属主而非决定者清指针、落许可）由 ack 保证，口径见
+   [internal/agent/README.md](internal/agent/README.md#ack-归属守卫)。
 4. 在途输出中继（[internal/agent/relay](internal/agent/relay/relay.go)）
    同为**每实例的内存态**（与 ack 等待者表、运行门控同口径）：刷新/断连后
    的恢复跟流（`POST /dialogue/history?follow=true`）被分到另一实例时，
@@ -212,7 +211,7 @@ ack 的已知限制：**确认决定与运行必须同进程**。live 路径的�
 | 数据面 | 保留策略 | 执行口径 |
 | --- | --- | --- |
 | 框架会话（`agent.agent_*` 六表） | conf `agent.session_storage` 四项 TTL（0=永不过期，默认）；track 事件 TTL 0 沿用 session TTL | 框架 session/postgres 自带清理；调整即改 conf 重启 |
-| ack 未决确认 | **不设 TTL**：保持到决定或会话删除，与会话 TTL 同生命周期 | 无需执行；泄漏指针口径见粘性节备案 |
+| ack 未决确认 | **不设 TTL**：保持到决定或会话删除，与会话 TTL 同生命周期 | 无需执行 |
 | 终态审计（`agent_tool_call_log` / `agent_confirmation_log`） | 证据面，默认全量保留；建议按合规要求定（如 180 天） | 超期行 `DELETE WHERE created_at < now() - interval '…'` 分批删除；归档目标由运维环境定 |
 | 检索留痕（`agent_retrieval_log`） | 同审计口径（append-only 证据面） | 同审计执行口径；两表可共用同一 cron 窗口 |
 | 模型调用留痕（`agent_model_call_log`） | 同审计口径（append-only 证据面） | 同审计执行口径；三张留痕表可共用同一 cron 窗口 |
@@ -316,7 +315,7 @@ WHERE (tenant_id, id) IN (
 
 trpc-agent-go / trpc_agent_go_ack / pgx 升级时逐项核对（当前基线：
 trpc-agent-go v1.12.0 + server/agui v1.12.0 + session/postgres v1.12.0 +
-ack v0.2.1 + pgx v5.11.0；对照各上游 tag 仓库）：
+ack v0.3.1 + pgx v5.11.0；对照各上游 tag 仓库）：
 
 1. **session schema diff 义务**：以新版本 session/postgres 建表模板 diff
    [agent_session.sql](internal/data/pg_sqlc/sqlc/agent_session.sql)（表结构

@@ -75,13 +75,12 @@ runner、AG-UI handler 与 ack 许可网关只在本层构造，server 经 servi
 
 ### ack 归属守卫
 
-- ack 的 live 决定路径不校验决定者归属、ackhttp 不鉴权，grape 在唯一
-  挂载点强制：threadId 取值源与 ackhttp 严格对齐（POST 只认请求体、GET
-  只认查询参数），会话不在调用者名下即 404（不区分不存在与非你所有）。
-- 上游缺陷备案：若 live 路径被跨用户触达（守卫缺失或绕过），ack 的
-  `settleLive` 以调用者 uid 定位会话失败仅记日志，工具照常执行，而属主
-  会话状态里的待确认指针无人清理——属主后续的合法决定会被误路由到恢复
-  路径（代执行重放，二次执行风险）。
+- ackhttp 不鉴权，grape 在唯一挂载点强制：threadId 取值源与 ackhttp 严格
+  对齐（POST 只认请求体、GET 只认查询参数），会话不在调用者名下即 404
+  （不区分不存在与非你所有）。
+- live 决定的结算归属由 ack 保证：等待者登记时携带会话属主，`settleLive`
+  按该属主清除待确认指针并落 Remember 许可，决定者身份只进 `decidedBy`
+  与许可的 `CreatedBy`。守卫因此只管「谁能决定」。
 
 ### 会话与运行
 

@@ -18,7 +18,7 @@ require (
 	github.com/jninng/go_event v0.4.0
 	github.com/jninng/go_event/pgxc v0.4.0
 	github.com/jninng/sqlc_gen_dynamic v0.6.0
-	github.com/jninng/trpc_agent_go_ack v0.2.1
+	github.com/jninng/trpc_agent_go_ack v0.3.1
 	github.com/pgvector/pgvector-go v0.4.1
 	github.com/prometheus/client_golang v1.25.0
 	github.com/rclone/gofakes3 v0.0.12
