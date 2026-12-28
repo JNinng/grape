@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"log/slog"
 	"strings"
+	"time"
+	"unicode/utf8"
 
 	"grape/internal/conf"
 	"grape/pkg/redact"
@@ -200,8 +202,9 @@ func (m *loggingModel) InputTokenBudget(ctx context.Context, request *model.Requ
 }
 
 // GenerateContent 实现流式模型调用：前回调（请求日志）→ 内层调用 →
-// 透传分片并累积补全 → 流结束后回调（响应日志）。内层系统级错误同样
-// 走 after 回调（记系统错误）后原样上抛。
+// 透传分片并累积补全 → 流结束后回调（响应日志）。log_chunks 开启时逐
+// 分片记时序（见 logChunk）。内层系统级错误同样走 after 回调（记系统错
+// 误）后原样上抛。
 func (m *loggingModel) GenerateContent(
 	ctx context.Context,
 	request *model.Request,
@@ -210,6 +213,7 @@ func (m *loggingModel) GenerateContent(
 	if err != nil {
 		return nil, err
 	}
+	start := time.Now()
 	ch, err := m.inner.GenerateContent(ctx, request)
 	if err != nil {
 		m.runAfter(ctx, request, nil, err)
@@ -220,10 +224,13 @@ func (m *loggingModel) GenerateContent(
 		defer close(out)
 		var last *model.Response
 		var completions strings.Builder
+		seq := 0
 		for resp := range ch {
 			if resp != nil {
 				last = resp
 				appendCompletion(&completions, resp)
+				m.logChunk(ctx, seq, start, resp)
+				seq++
 			}
 			select {
 			case out <- resp:
@@ -238,7 +245,7 @@ func (m *loggingModel) GenerateContent(
 
 // GenerateContentIter 实现调用方协程内的流式序列（框架 llmflow 优先走
 // 此形态）：内层实现 IterModel 时直接透传序列，否则把内层 channel 适配
-// 为序列。补全累积与前/后回调语义同 GenerateContent。
+// 为序列。补全累积、分片时序与前/后回调语义同 GenerateContent。
 func (m *loggingModel) GenerateContentIter(
 	ctx context.Context,
 	request *model.Request,
@@ -247,6 +254,7 @@ func (m *loggingModel) GenerateContentIter(
 	if err != nil {
 		return nil, err
 	}
+	start := time.Now()
 	var seq model.Seq[*model.Response]
 	if im, ok := m.inner.(model.IterModel); ok {
 		seq, err = im.GenerateContentIter(ctx, request)
@@ -270,10 +278,13 @@ func (m *loggingModel) GenerateContentIter(
 	return func(yield func(*model.Response) bool) {
 		var last *model.Response
 		var completions strings.Builder
+		chunkSeq := 0
 		seq(func(resp *model.Response) bool {
 			if resp != nil {
 				last = resp
 				appendCompletion(&completions, resp)
+				m.logChunk(ctx, chunkSeq, start, resp)
+				chunkSeq++
 			}
 			return yield(resp)
 		})
@@ -303,6 +314,45 @@ func (m *loggingModel) runAfter(ctx context.Context, request *model.Request, res
 	if _, err := m.log.RunAfterModel(ctx, &model.AfterModelArgs{Request: request, Response: resp, Error: modelErr}); err != nil {
 		llmLoggerOf().ErrorContext(ctx, "llm model after callback failed", slog.String("model", m.inner.Info().Name), slog.Any("error", err))
 	}
+}
+
+// logChunk 记录单个流式分片的时序事实（log_chunks 门控，默认关，debug
+// 级——需 log.level 调到 debug 才可见）：分片序号、距调用起始的毫秒数与
+// 各载体增量长度——正文 / 思考按 rune，工具参数按字节（JSON 载体），不打
+// 分片内容。诊断流内空窗（如思考中途长时间无增量）用；开启后日志量与分
+// 片数同量级。
+func (m *loggingModel) logChunk(ctx context.Context, seq int, start time.Time, resp *model.Response) {
+	if !m.conf.GetLogChunks() {
+		return
+	}
+	var textDelta, reasoningDelta, toolCalls, toolArgsBytes int
+	for i := range resp.Choices {
+		c := &resp.Choices[i]
+		textDelta += utf8.RuneCountInString(c.Delta.Content) + utf8.RuneCountInString(c.Message.Content)
+		reasoningDelta += utf8.RuneCountInString(c.Delta.ReasoningContent) + utf8.RuneCountInString(c.Message.ReasoningContent)
+		for _, tc := range c.Delta.ToolCalls {
+			toolCalls++
+			toolArgsBytes += len(tc.Function.Arguments)
+		}
+		for _, tc := range c.Message.ToolCalls {
+			toolCalls++
+			toolArgsBytes += len(tc.Function.Arguments)
+		}
+	}
+	args := []any{
+		slog.String("model", m.inner.Info().Name),
+		slog.Int("seq", seq),
+		slog.Int64("elapsed_ms", time.Since(start).Milliseconds()),
+		slog.Int("text_delta", textDelta),
+		slog.Int("reasoning_delta", reasoningDelta),
+		slog.Int("tool_calls", toolCalls),
+		slog.Int("tool_args_bytes", toolArgsBytes),
+		slog.Bool("done", resp.Done),
+	}
+	if errResp := resp.Error; errResp != nil {
+		args = append(args, slog.String("error_type", errResp.Type))
+	}
+	llmLoggerOf().DebugContext(ctx, "llm model chunk", args...)
 }
 
 // logLLMRequest 记录单次模型调用请求：调用面元数据恒记（模型名、消息

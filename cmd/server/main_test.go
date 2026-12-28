@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
@@ -93,5 +94,49 @@ func Test_run_when_flag_first_falls_through_to_serve_arg_parsing(t *testing.T) {
 	}
 	if strings.Contains(stdout.String(), "unknown command") {
 		t.Errorf("stdout = %q, flag-first args must not be treated as a subcommand", stdout.String())
+	}
+}
+
+// ---------- 日志级别解析（log.level） ----------
+
+func Test_parseLogLevel_when_empty_defaults_to_info(t *testing.T) {
+	level, err := parseLogLevel("")
+	if err != nil {
+		t.Fatalf(`parseLogLevel(""): %v`, err)
+	}
+	if level != slog.LevelInfo {
+		t.Fatalf(`parseLogLevel("") = %s, want INFO`, level)
+	}
+}
+
+func Test_parseLogLevel_when_valid_names_and_offsets_map_to_levels(t *testing.T) {
+	cases := map[string]slog.Level{
+		"debug":   slog.LevelDebug,
+		"INFO":    slog.LevelInfo,
+		"Warn":    slog.LevelWarn,
+		"ERROR":   slog.LevelError,
+		"debug+2": slog.LevelDebug + 2,
+	}
+	for input, want := range cases {
+		level, err := parseLogLevel(input)
+		if err != nil {
+			t.Fatalf("parseLogLevel(%q): %v", input, err)
+		}
+		if level != want {
+			t.Fatalf("parseLogLevel(%q) = %s, want %s", input, level, want)
+		}
+	}
+}
+
+func Test_parseLogLevel_when_invalid_reports_error_and_falls_back_info(t *testing.T) {
+	level, err := parseLogLevel("verbose")
+	if err == nil {
+		t.Fatalf(`parseLogLevel("verbose") = %s, want error`, level)
+	}
+	if !strings.Contains(err.Error(), "verbose") {
+		t.Fatalf("error = %q, want it to name the invalid value", err)
+	}
+	if level != slog.LevelInfo {
+		t.Fatalf(`parseLogLevel("verbose") level = %s, want fallback INFO`, level)
 	}
 }

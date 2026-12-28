@@ -181,6 +181,21 @@ func captureLLMLogger(t *testing.T) *bytes.Buffer {
 	return &buf
 }
 
+// captureLLMLoggerDebug 同 captureLLMLogger，但放行 debug 级——分片时序
+// 日志（llm model chunk）落 debug，默认 info 级 handler 会滤掉。
+func captureLLMLoggerDebug(t *testing.T) *bytes.Buffer {
+	t.Helper()
+	var buf bytes.Buffer
+	logger := kratoslog.NewLogger(
+		slog.NewJSONHandler(&buf, &slog.HandlerOptions{Level: slog.LevelDebug}),
+		kratoslog.WithExtractor(tracing.TraceAttrs),
+	)
+	prev := llmLoggerOf
+	llmLoggerOf = func() *slog.Logger { return logger }
+	t.Cleanup(func() { llmLoggerOf = prev })
+	return &buf
+}
+
 // llmLoggingConf 是回调日志测试的配置构造器（enabled 恒开，按需开关）。
 func llmLoggingConf(prompts, completions bool) *conf.Agent_LLM_Logging {
 	return &conf.Agent_LLM_Logging{
@@ -188,6 +203,13 @@ func llmLoggingConf(prompts, completions bool) *conf.Agent_LLM_Logging {
 		LogPrompts:     prompts,
 		LogCompletions: completions,
 	}
+}
+
+// chunkLoggingConf 是分片时序日志测试的配置构造器（仅 log_chunks 开）。
+func chunkLoggingConf() *conf.Agent_LLM_Logging {
+	c := llmLoggingConf(false, false)
+	c.LogChunks = true
+	return c
 }
 
 // ---------- 装配面：conf → 结构 ----------
@@ -460,6 +482,84 @@ func Test_loggingModel_when_log_completions_disabled_completion_absent(t *testin
 
 	if strings.Contains(buf.String(), "hidden text") {
 		t.Fatalf("completion text leaked with log_completions=false:\n%s", buf.String())
+	}
+}
+
+func Test_loggingModel_when_log_chunks_enabled_every_chunk_logged_without_content(t *testing.T) {
+	buf := captureLLMLoggerDebug(t)
+	stub := newStubModel("k-model", stubStep{chunks: []*model.Response{
+		{Choices: []model.Choice{{Delta: model.Message{Content: "he"}}}},
+		{Choices: []model.Choice{{Delta: model.Message{ReasoningContent: "想"}}}},
+		{Choices: []model.Choice{{Delta: model.Message{Content: "lo"}}}, Done: true},
+	}})
+	m := newLoggingModel(stub, chunkLoggingConf())
+
+	drainIter(t, context.Background(), m)
+
+	out := buf.String()
+	if got := strings.Count(out, `"msg":"llm model chunk"`); got != 3 {
+		t.Fatalf("chunk log lines = %d, want 3:\n%s", got, out)
+	}
+	for _, field := range []string{
+		`"seq":0`, `"seq":1`, `"seq":2`, `"elapsed_ms":`,
+		`"text_delta":2`, `"reasoning_delta":1`, `"tool_calls":0`, `"done":true`,
+	} {
+		if !strings.Contains(out, field) {
+			t.Fatalf("chunk log missing %s:\n%s", field, out)
+		}
+	}
+	if strings.Contains(out, `"he"`) || strings.Contains(out, `"想"`) {
+		t.Fatalf("chunk content leaked into logs:\n%s", out)
+	}
+}
+
+func Test_loggingModel_when_log_chunks_channel_path_each_chunk_logged(t *testing.T) {
+	buf := captureLLMLoggerDebug(t)
+	stub := newStubModel("k-model", stubStep{chunks: []*model.Response{
+		{Choices: []model.Choice{{Delta: model.Message{Content: "he"}}}},
+		{Choices: []model.Choice{{Delta: model.Message{Content: "lo"}}}, Done: true},
+	}})
+	m := newLoggingModel(stub, chunkLoggingConf())
+
+	ch, err := m.GenerateContent(context.Background(),
+		model.NewRequest([]model.Message{{Role: model.RoleUser, Content: "hi"}}))
+	if err != nil {
+		t.Fatalf("GenerateContent: %v", err)
+	}
+	for range ch {
+	}
+
+	if got := strings.Count(buf.String(), `"msg":"llm model chunk"`); got != 2 {
+		t.Fatalf("chunk log lines = %d, want 2:\n%s", got, buf.String())
+	}
+}
+
+func Test_loggingModel_when_log_chunks_disabled_no_chunk_lines(t *testing.T) {
+	// 用 debug 级捕获替身：若用默认 info 捕获，debug 行被级别过滤，
+	// 断言会空洞化；debug 放行下仍无 chunk 行才证明 log_chunks 门控生效。
+	buf := captureLLMLoggerDebug(t)
+	stub := newStubModel("k-model", stubStep{chunks: []*model.Response{
+		{Choices: []model.Choice{{Delta: model.Message{Content: "hidden"}}}},
+	}})
+	m := newLoggingModel(stub, llmLoggingConf(false, false))
+
+	drainIter(t, context.Background(), m)
+
+	if strings.Contains(buf.String(), `"msg":"llm model chunk"`) {
+		t.Fatalf("chunk lines present with log_chunks=false:\n%s", buf.String())
+	}
+}
+
+func Test_loggingModel_when_chunk_carries_error_error_type_logged(t *testing.T) {
+	buf := captureLLMLoggerDebug(t)
+	stub := newStubModel("k-model", stubStep{chunks: []*model.Response{errorResponse("provider exploded")}})
+	m := newLoggingModel(stub, chunkLoggingConf())
+
+	drainIter(t, context.Background(), m)
+
+	out := buf.String()
+	if !strings.Contains(out, `"msg":"llm model chunk"`) || !strings.Contains(out, `"error_type":"api_error"`) {
+		t.Fatalf("error chunk not logged with error_type:\n%s", out)
 	}
 }
 

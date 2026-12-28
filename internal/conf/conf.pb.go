@@ -911,7 +911,14 @@ type Log struct {
 	// 时间清理。
 	MaxAgeDays int32 `protobuf:"varint,4,opt,name=max_age_days,json=maxAgeDays,proto3" json:"max_age_days,omitempty"`
 	// 滚动出的旧文件是否 gzip 压缩。
-	Compress      bool `protobuf:"varint,5,opt,name=compress,proto3" json:"compress,omitempty"`
+	Compress bool `protobuf:"varint,5,opt,name=compress,proto3" json:"compress,omitempty"`
+	// 日志级别：debug / info / warn / error（大小写不敏感，支持
+	// DEBUG+2 这样的偏移形态，语义同 slog.Level.UnmarshalText）。留空
+	// 取 info。调试面（如 llm.logging 的分片时序）落 debug 级，需要
+	// 观察时把本值调到 debug。运行期热更新：配置文件变更即生效，无需
+	// 重启；经环境变量注入的值不参与热更，启动时本键缺失则热更不挂载
+	// （级别保持到下次重启）。
+	Level         string `protobuf:"bytes,6,opt,name=level,proto3" json:"level,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -979,6 +986,13 @@ func (x *Log) GetCompress() bool {
 		return x.Compress
 	}
 	return false
+}
+
+func (x *Log) GetLevel() string {
+	if x != nil {
+		return x.Level
+	}
+	return ""
 }
 
 // Embedding 是一个嵌入空间的配置（OpenAI 兼容 embeddings 端点，与
@@ -1644,8 +1658,15 @@ type Agent_LLM_Logging struct {
 	LogPrompts bool `protobuf:"varint,2,opt,name=log_prompts,json=logPrompts,proto3" json:"log_prompts,omitempty"`
 	// 记录模型补全文本（跨流式分片累积后按 512 rune 截断）。
 	LogCompletions bool `protobuf:"varint,3,opt,name=log_completions,json=logCompletions,proto3" json:"log_completions,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// 记录流式分片时序：每次分片一行（debug 级，"llm model chunk"）——
+	// 分片序号、距调用起始的毫秒数与各载体 delta 的 rune 数（正文 /
+	// 思考 / 工具参数），不打分片内容。诊断流内空窗（如思考中途长时
+	// 间无增量）用；开启后日志量与分片数同量级，仅在 enabled 开启时
+	// 有意义（包装不存在则本开关无效）。生效还要求 log.level 为
+	// debug（info 级输出下 debug 行被滤掉）。
+	LogChunks     bool `protobuf:"varint,4,opt,name=log_chunks,json=logChunks,proto3" json:"log_chunks,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Agent_LLM_Logging) Reset() {
@@ -1695,6 +1716,13 @@ func (x *Agent_LLM_Logging) GetLogPrompts() bool {
 func (x *Agent_LLM_Logging) GetLogCompletions() bool {
 	if x != nil {
 		return x.LogCompletions
+	}
+	return false
+}
+
+func (x *Agent_LLM_Logging) GetLogChunks() bool {
+	if x != nil {
+		return x.LogChunks
 	}
 	return false
 }
@@ -2232,14 +2260,14 @@ const file_conf_conf_proto_rawDesc = "" +
 	"\x05model\x18\x04 \x01(\tR\x05model\x12\x18\n" +
 	"\aversion\x18\x05 \x01(\tR\aversion\x12\x1c\n" +
 	"\tdimension\x18\x06 \x01(\x05R\tdimension\x123\n" +
-	"\atimeout\x18\a \x01(\v2\x19.google.protobuf.DurationR\atimeout\"\xd9\x0f\n" +
+	"\atimeout\x18\a \x01(\v2\x19.google.protobuf.DurationR\atimeout\"\xf9\x0f\n" +
 	"\x05Agent\x12\x19\n" +
 	"\bapp_name\x18\x01 \x01(\tR\aappName\x12'\n" +
 	"\x03llm\x18\x02 \x01(\v2\x15.kratos.api.Agent.LLMR\x03llm\x12*\n" +
 	"\x04agui\x18\x03 \x01(\v2\x16.kratos.api.Agent.AGUIR\x04agui\x12I\n" +
 	"\x0fsession_storage\x18\x04 \x01(\v2 .kratos.api.Agent.SessionStorageR\x0esessionStorage\x12?\n" +
 	"\vcompression\x18\x05 \x01(\v2\x1d.kratos.api.Agent.CompressionR\vcompression\x12E\n" +
-	"\rsummarization\x18\x06 \x01(\v2\x1f.kratos.api.Agent.SummarizationR\rsummarization\x1a\xc4\x06\n" +
+	"\rsummarization\x18\x06 \x01(\v2\x1f.kratos.api.Agent.SummarizationR\rsummarization\x1a\xe4\x06\n" +
 	"\x03LLM\x12\x1a\n" +
 	"\bprovider\x18\x01 \x01(\tR\bprovider\x12\x19\n" +
 	"\bbase_url\x18\x02 \x01(\tR\abaseUrl\x12\x17\n" +
@@ -2264,12 +2292,14 @@ const file_conf_conf_proto_rawDesc = "" +
 	"\aenabled\x18\x01 \x01(\bR\aenabled\x12/\n" +
 	"\x05delay\x18\x02 \x01(\v2\x19.google.protobuf.DurationR\x05delay\x12\x1d\n" +
 	"\n" +
-	"max_copies\x18\x03 \x01(\x05R\tmaxCopies\x1am\n" +
+	"max_copies\x18\x03 \x01(\x05R\tmaxCopies\x1a\x8c\x01\n" +
 	"\aLogging\x12\x18\n" +
 	"\aenabled\x18\x01 \x01(\bR\aenabled\x12\x1f\n" +
 	"\vlog_prompts\x18\x02 \x01(\bR\n" +
 	"logPrompts\x12'\n" +
-	"\x0flog_completions\x18\x03 \x01(\bR\x0elogCompletions\x1a\xd2\x01\n" +
+	"\x0flog_completions\x18\x03 \x01(\bR\x0elogCompletions\x12\x1d\n" +
+	"\n" +
+	"log_chunks\x18\x04 \x01(\bR\tlogChunks\x1a\xd2\x01\n" +
 	"\x04AGUI\x12\x1b\n" +
 	"\tbase_path\x18\x01 \x01(\tR\bbasePath\x123\n" +
 	"\atimeout\x18\x02 \x01(\v2\x19.google.protobuf.DurationR\atimeout\x12H\n" +
@@ -2320,7 +2350,7 @@ const file_conf_conf_proto_rawDesc = "" +
 	"\x06system\x18\x02 \x01(\v2\x1e.kratos.api.Data.Database.SlotR\x06system\x1a4\n" +
 	"\x04Slot\x12\x16\n" +
 	"\x06source\x18\x01 \x01(\tR\x06source\x12\x14\n" +
-	"\x05debug\x18\x02 \x01(\bR\x05debug\"\x98\x01\n" +
+	"\x05debug\x18\x02 \x01(\bR\x05debug\"\xae\x01\n" +
 	"\x03Log\x12\x12\n" +
 	"\x04file\x18\x01 \x01(\tR\x04file\x12\x1e\n" +
 	"\vmax_size_mb\x18\x02 \x01(\x05R\tmaxSizeMb\x12\x1f\n" +
@@ -2328,7 +2358,8 @@ const file_conf_conf_proto_rawDesc = "" +
 	"maxBackups\x12 \n" +
 	"\fmax_age_days\x18\x04 \x01(\x05R\n" +
 	"maxAgeDays\x12\x1a\n" +
-	"\bcompress\x18\x05 \x01(\bR\bcompressB\x1aZ\x18grape/internal/conf;confb\x06proto3"
+	"\bcompress\x18\x05 \x01(\bR\bcompress\x12\x14\n" +
+	"\x05level\x18\x06 \x01(\tR\x05levelB\x1aZ\x18grape/internal/conf;confb\x06proto3"
 
 var (
 	file_conf_conf_proto_rawDescOnce sync.Once

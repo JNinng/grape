@@ -263,6 +263,13 @@ message Agent {
       bool log_prompts = 2;
       // 记录模型补全文本（跨流式分片累积后按 512 rune 截断）。
       bool log_completions = 3;
+      // 记录流式分片时序：每次分片一行（debug 级，"llm model chunk"）——
+      // 分片序号、距调用起始的毫秒数与各载体 delta 的 rune 数（正文 /
+      // 思考 / 工具参数），不打分片内容。诊断流内空窗（如思考中途长时
+      // 间无增量）用；开启后日志量与分片数同量级，仅在 enabled 开启时
+      // 有意义（包装不存在则本开关无效）。生效还要求 log.level 为
+      // debug（info 级输出下 debug 行被滤掉）。
+      bool log_chunks = 4;
     }
     Logging logging = 8;
   }
@@ -438,4 +445,11 @@ message Log {
   int32 max_age_days = 4;
   // 滚动出的旧文件是否 gzip 压缩。
   bool compress = 5;
+  // 日志级别：debug / info / warn / error（大小写不敏感，支持
+  // DEBUG+2 这样的偏移形态，语义同 slog.Level.UnmarshalText）。留空
+  // 取 info。调试面（如 llm.logging 的分片时序）落 debug 级，需要
+  // 观察时把本值调到 debug。运行期热更新：配置文件变更即生效，无需
+  // 重启；经环境变量注入的值不参与热更，启动时本键缺失则热更不挂载
+  // （级别保持到下次重启）。
+  string level = 6;
 }

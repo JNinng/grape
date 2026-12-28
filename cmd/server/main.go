@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"flag"
 	"fmt"
 	"io"
@@ -149,10 +150,20 @@ func runServe(args []string) int {
 		defer w.Close()
 		sinks = append(sinks, w)
 	}
+	// 日志级别：log.level 配置（debug / info / warn / error，语义同
+	// slog.Level.UnmarshalText）；留空取 info。误配在启动期 fail-fast。
+	// 落在 LevelVar 上：log.level 热更时仅替换级别，不重建 handler 与
+	// sink（见下方 Watch 注册）。
+	level, err := parseLogLevel(bc.GetLog().GetLevel())
+	if err != nil {
+		panic(err)
+	}
+	levelVar := new(slog.LevelVar)
+	levelVar.Set(level)
 	logger := log.NewLogger(
 		slog.NewJSONHandler(io.MultiWriter(sinks...), &slog.HandlerOptions{
 			AddSource: true,
-			Level:     slog.LevelInfo,
+			Level:     levelVar,
 		}),
 		log.WithExtractor(tracing.TraceAttrs),
 	).With(
@@ -161,6 +172,28 @@ func runServe(args []string) int {
 		slog.String("service.version", version.Version),
 	)
 	log.SetDefault(logger)
+
+	// 日志级别热更新：file source 为 fsnotify 实时监听，log.level 变更
+	// 即重解析并替换 LevelVar，无需重启。热更路径误配不 fail-fast——记
+	// warn 并保持当前级别。启动期键缺失（配置未写 level）时 kratos 拒挂
+	// 观察者，本次运行的级别保持不变；经 KRATOS_LOG_LEVEL 注入的值不参
+	// 与热更（环境量进程内恒定）。
+	if err := c.Watch("log.level", func(_ string, value config.Value) {
+		s, err := value.String()
+		if err != nil {
+			slog.Default().WarnContext(context.Background(), "log.level hot reload read failed, keep current level", slog.Any("error", err))
+			return
+		}
+		next, err := parseLogLevel(s)
+		if err != nil {
+			slog.Default().WarnContext(context.Background(), "log.level hot reload rejected, keep current level", slog.Any("error", err))
+			return
+		}
+		levelVar.Set(next)
+		slog.Default().InfoContext(context.Background(), "log.level updated", slog.String("level", next.String()))
+	}); err != nil {
+		slog.Default().WarnContext(context.Background(), "log.level hot reload unavailable, keep startup level", slog.Any("error", err))
+	}
 
 	app, cleanup, err := wireApp(bc.Server, bc.Data, bc.Auth, bc.Agent, bc.Vector, bc.Telemetry, bc.Oss, bc.DocParse, bc.Event, secretRegistry, logger, task.InstanceID(utils.InstanceId()), task.AppID(id), startedAt)
 	if err != nil {
@@ -172,6 +205,20 @@ func runServe(args []string) int {
 		panic(err)
 	}
 	return 0
+}
+
+// parseLogLevel 解析 log.level 配置：留空取 info；大小写不敏感，支持
+// DEBUG+2 偏移形态（slog.Level.UnmarshalText 语义）。非法值报错——启动
+// 期调用方 fail-fast，热更路径调用方保旧级别。
+func parseLogLevel(s string) (slog.Level, error) {
+	level := slog.LevelInfo
+	if s == "" {
+		return level, nil
+	}
+	if err := level.UnmarshalText([]byte(s)); err != nil {
+		return slog.LevelInfo, fmt.Errorf("invalid log.level %q: %w", s, err)
+	}
+	return level, nil
 }
 
 // newApp 组装 Kratos 应用。mt 是后台维护任务、kt 是知识条目索引事件
