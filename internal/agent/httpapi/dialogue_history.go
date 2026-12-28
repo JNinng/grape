@@ -13,12 +13,14 @@
 //
 // 请求体 {threadId, follow?} 分两种形态：
 //
-//   - follow 缺省或 false（一次性快照）：在途运行（track 末段无终态且未
-//     过陈旧界限的 RUN_STARTED）并入主线集合，快照含其已落库的部分内容
+//   - follow 缺省或 false（一次性快照）：属于当前主线的在途运行（track
+//     末段无终态且未过陈旧界限的 RUN_STARTED，经在途归属门控判定，见
+//     handleHistory）并入主线集合，快照含其已落库的部分内容
 //     （RUN_STARTED(dialogue-history) → MESSAGES_SNAPSHOT →
 //     RUN_FINISHED(dialogue-history)），随即关流；即使运行在途，也不向
 //     外透传任何跟流事件。
-//   - follow=true 且有在途运行（刷新/断连后重进本页的恢复场景）：快照
+//   - follow=true 且有属于主线的在途运行（刷新/断连后重进本页的恢复场
+//     景）：快照
 //     只含已收口轮次的消息、外加在途这一轮的用户消息（排除在途运行自
 //     身的消息），随后自其 RUN_STARTED 起整轮重放该运行的事件并续接其后
 //     的实时输出，直到其终态（RUN_FINISHED/RUN_ERROR）即关流；合成
@@ -134,14 +136,26 @@ func (s *Dialogue) handleHistory(w nethttp.ResponseWriter, r *nethttp.Request) {
 		runIDs[runID] = true
 	}
 	active, inflight := activeRunOf(trackEvents, time.Now(), s.followLimit())
+	// 在途归属门控（单点，一次性并入与跟流两路共用）：在途运行不属于当
+	// 前主线即视同无在途。在途检测读的是会话级 track，事件不携带分支
+	// key；会话级并发限制下，切主线后在途的只可能是切出前发起的存量运行
+	// ——「在途必为主线构造」只在运行发起时成立，之后切主线即破，跨分
+	// 支并入或跟流都是可见性破口。归属从树反推，恰为 runIDs 的两路来源：
+	// ① 已锚定运行——A 行 RunID 命中且其父提问在主线序列
+	// （mainlineRunIDsOf）；② 在途续跑（换 runId 永不锚定）——经
+	// resumeRunIDsOf 的承接关系归属到被承接轮次所在分支。两样证据皆无
+	// （锚定异步写尚未落库的毫秒级窗口、锚定失败不重试）按保守排除处理
+	// 即视同无在途：破口彻底封死，代价是窗口内刷新主线页暂看不到新这一
+	// 轮（锚定落库后刷新即恢复；锚定失败的轮次收口后本就不进主线视图，
+	// 在途期与其保持一致）。门控通过即 runIDs 已含在途运行，一次性形态
+	// 无需再并入。
+	if inflight && !runIDs[active.runID] {
+		inflight = false
+	}
 	if !req.Follow || !inflight {
-		// 一次性形态：在途运行并入主线集合——树化会话上的在途运行必为
-		// 主线构造（resolver 对树化会话 fail-closed 注入主线分支 key），
-		// 其 runId 尚未落 A 行或恢复续跑换了 runId 时，快照仍把本轮消息
-		// 收进主线视图；快照含其已落库的部分内容，随后立即关流。
-		if inflight {
-			runIDs[active.runID] = true
-		}
+		// 一次性形态：主线在途运行已由归属门控收进主线集合，快照含其已
+		// 落库的部分内容，随后立即关流；不属于主线的在途运行已视同无在
+		// 途，其消息按分支归属被过滤，不向外透传任何跟流事件。
 		s.writeSnapshot(w, r, req.ThreadID, collectMainlineMessageIDs(trackEvents, runIDs, nil), true)
 		return
 	}

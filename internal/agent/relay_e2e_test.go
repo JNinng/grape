@@ -108,7 +108,9 @@ type relayE2EStack struct {
 
 // newRelayE2EStack 按生产装配口径搭链路：真实框架 runner → AG-UI runner
 // （与 stack.go 同一组会话 / 身份 / 落库间隔选项）→ 中继装饰器；对话树端
-// 点的快照器另建、内置跟流关闭；树只有本轮的提问节点。
+// 点的快照器另建、内置跟流关闭；树为本轮的提问节点与已锚定的 A 行
+// （anchor hook 在 RUN_STARTED 落 track 后即锚定，生产中途重连的常态）
+// ——在途归属门控据此放行跟流。
 func newRelayE2EStack(t *testing.T, llm model.Model) *relayE2EStack {
 	t.Helper()
 	sessSvc := inmemory.NewSessionService()
@@ -129,9 +131,12 @@ func newRelayE2EStack(t *testing.T, llm model.Model) *relayE2EStack {
 	}
 	snapshotter := aguirunner.New(coreRunner, append(runnerOpts, aguirunner.WithMessagesSnapshotFollowEnabled(false))...)
 	h, err := httpapi.NewDialogue(
-		biz.NewDialogueUsecase(newAnchorFakeRepo(&biz.DialogueNode{
-			ThreadID: relayE2EThread, NodeID: "q1", Kind: biz.DialogueNodeKindQuestion,
-		})),
+		biz.NewDialogueUsecase(newAnchorFakeRepo(
+			&biz.DialogueNode{ThreadID: relayE2EThread, NodeID: "q1", Kind: biz.DialogueNodeKindQuestion},
+			// 在途轮（run-live）已锚定进主线 A 行：在途归属门控据此放行跟流。
+			&biz.DialogueNode{ThreadID: relayE2EThread, NodeID: "a1", ParentID: "q1",
+				Kind: biz.DialogueNodeKindAnswer, RunID: "run-live"},
+		)),
 		sessSvc, snapshotter, relayE2EAppName, 5*time.Minute, runRelay)
 	if err != nil {
 		t.Fatalf("build dialogue handler: %v", err)

@@ -4,7 +4,8 @@ package httpapi
 // 跟流关闭，与 stack.go 装配的专用快照器同口径）+ 真实内存会话存储驱动
 // /dialogue/history，固化三种请求形态的输出形状——
 //
-//  1. follow 缺省且运行在途：一次性快照恰好三帧（合成 RUN_STARTED →
+//  1. follow 缺省且运行在途（已锚定进主线 A 行，经在途归属门控放行）：
+//     一次性快照恰好三帧（合成 RUN_STARTED →
 //     MESSAGES_SNAPSHOT → 合成 RUN_FINISHED），快照收编在途消息并物化部
 //     分内容（reduce finalizePartial 在折叠收尾写入累积增量），不透传任
 //     何跟流事件，随即关流。
@@ -287,10 +288,15 @@ func TestDialogueHistoryInflightRunWithoutFollowStopsAtSyntheticTerminal(t *test
 	seedActiveRun(t, ctx, sessSvc, sess, time.Now().UTC().Add(-time.Minute))
 
 	// followTTL 取 5 分钟：陈旧界限以它为窗，一分钟前的种子必须仍在窗内
-	// （在途检测成立）。
+	// （在途检测成立）。树把在途这一轮的 A 行列进主线（anchor hook 在
+	// RUN_STARTED 落 track 后即锚定，生产常态）——在途归属门控据此放行，
+	// 一次性快照收编在途消息；无锚定证据的窗口形态见
+	// dialogue_history_crossbranch_test.go。
 	h, err := NewDialogue(biz.NewDialogueUsecase(&activeRunRepo{nodes: []*biz.DialogueNode{
 		{NodeID: "q1", Kind: biz.DialogueNodeKindQuestion},
 		{NodeID: "a1", ParentID: "q1", Kind: biz.DialogueNodeKindAnswer, RunID: "run-1"},
+		{NodeID: "q2", ParentID: "a1", Kind: biz.DialogueNodeKindQuestion},
+		{NodeID: "a2", ParentID: "q2", Kind: biz.DialogueNodeKindAnswer, RunID: "run-live"},
 	}}), sessSvc, historySnapshotter(t, sessSvc), "grape-agent", 5*time.Minute, nil)
 	if err != nil {
 		t.Fatalf("build dialogue handler: %v", err)

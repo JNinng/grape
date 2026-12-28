@@ -48,7 +48,7 @@ runner、AG-UI handler 与 ack 许可网关只在本层构造，server 经 servi
 | [identity/](identity/) | userKey 编解码、`UserKeyFromContext`、`ErrMissingIdentity`；身份的单一代码点。 |
 | [tools/](tools/README.md) | 业务工具（echo / 用户 / 检索 / 列库）、检索 ctx 事实接线（会话 + 查询 + 来源）、biz 向量契约的框架适配器（top_k 20 硬上限，当前仅框架侧面保留）。 |
 | [audit/](audit/) | 审计挂点 `Hook`、工具终态 wrapper、恢复路径代执行归集器、自动授权终态转写器、共用写入纪律 `WriteAudit`。 |
-| [httpapi/](httpapi/) | 会话列表（框架元数据 + 对话树侧会话名投影）、事件窗口、会话模型用量（模型型号与 token 用量；首字/思考为本轮口径）、授权管理、工具箱用户级启停端点（`{base}/toolboxes`）、对话树端点（`{base}/dialogue*`：threads/tree/question/rename/switch 与主线过滤快照 history，后者按主线各提问的 run_id 运行边界过滤 track 事件后复用框架快照折叠，`follow=true` 且有在途运行时快照后整轮重放并跟流到终态——刷新/断连后的输出恢复，事件源优先取进程内中继实时推送、未命中回落查库轮询（见 relay/）；快照器为内置跟流关闭的专用实例，见 stack.go）、许可源适配器，以及 ack 归属守卫与决定审计拦截器。 |
+| [httpapi/](httpapi/) | 会话列表（框架元数据 + 对话树侧会话名投影）、事件窗口、会话模型用量（模型型号与 token 用量；首字/思考为本轮口径）、授权管理、工具箱用户级启停端点（`{base}/toolboxes`）、对话树端点（`{base}/dialogue*`：threads/tree/question/rename/switch 与主线过滤快照 history，后者按主线各提问的 run_id 运行边界过滤 track 事件后复用框架快照折叠，`follow=true` 且有属于主线的在途运行时快照后整轮重放并跟流到终态——刷新/断连后的输出恢复，事件源优先取进程内中继实时推送、未命中回落查库轮询（见 relay/）；快照器为内置跟流关闭的专用实例，见 stack.go）、许可源适配器，以及 ack 归属守卫与决定审计拦截器。 |
 | [internal/testsupport/](internal/testsupport/) | 各包共享的替身与夹具；只允许 `_test.go` 导入，且不 import agent 根包与其余子包的生产包（否则与使用方内部测试成环）——identity 是无回边叶子包，是唯一被引入的 agent 生产包。 |
 
 ## 关键约束
@@ -103,12 +103,19 @@ runner、AG-UI handler 与 ack 许可网关只在本层构造，server 经 servi
   向归属）见 httpapi/dialogue_history.go 的 resumeRunIDsOf。
   `/dialogue/history`
   （请求体 `{threadId, follow?}`）按 follow 分两种形态：缺省为一次性快
-  照——在途运行（track 末段无终态的 RUN_STARTED）并入主线集合，快照含
-  其已落库的部分内容，随即关流、不透传任何跟流事件；`follow=true` 且有
-  在途运行（RUN_STARTED 未过陈旧界限，界限取跟流上限，崩溃遗留的不算）
-  时，快照只含已收口轮次的消息与这一轮的用户消息，随后自其 RUN_STARTED
+  照——属于当前主线的在途运行（track 末段无终态的 RUN_STARTED，经在途
+  归属门控判定，见下）并入主线集合，快照含其已落库的部分内容，随即关
+  流、不透传任何跟流事件；`follow=true` 且有属于主线的在途运行
+  （RUN_STARTED 未过陈旧界限，界限取跟流上限，崩溃遗留的不算）时，快照
+  只含已收口轮次的消息与这一轮的用户消息，随后自其 RUN_STARTED
   起整轮重放并续接到终态（跟流上限对齐运行超时）——刷新/断连后的输出经
-  重连该端点渐进恢复。跟流段的事件源按序择一：运行在本实例内存里即由
+  重连该端点渐进恢复。在途归属门控：在途检测读会话级 track，事件不带分
+  支 key，切主线后在途的只可能是切出前发起的存量运行——归属从树反推
+  （A 行 RunID 命中且父提问在主线序列；在途续跑经 resumeRunIDsOf 的承接
+  关系归属到被承接轮次所在分支），不属于主线即视同无在途（一次性并入与
+  跟流两路共用该门控），跨分支不并入、不跟流；无锚定证据（锚定异步写
+  未落库或失败）按保守排除同视同无在途——窗口内主线新轮暂不可见，锚定
+  落库后刷新即恢复。跟流段的事件源按序择一：运行在本实例内存里即由
   在途中继实时推送（整轮重放 + 逐条续接，不等落库、不轮询）；未命中回
   落查库轮询（自 RUN_STARTED 重放已落库事件，按固定间隔转发增量，重放
   与轮询按条数衔接，不重叠不遗漏）。去重全在服务端——快照排除了在途运
