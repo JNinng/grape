@@ -74,7 +74,8 @@ export type ChatUnit =
 
 // groupChatUnits 把保序渲染项折叠为渲染分组：连续思考项与紧随其后的
 // 助手消息同属一轮；思考后没有助手消息（如直接进入工具调用）时仍成
-// 组，避免思考框脱离角色标签。
+// 组，避免思考框脱离角色标签。复现页按轮分组使用（证据逐轮对账），
+// 对话页的整段合并分组见 groupChatRuns。
 export function groupChatUnits(items: ChatItem[]): ChatUnit[] {
   const units: ChatUnit[] = []
   let reasoning: ReasoningItem[] = []
@@ -99,6 +100,45 @@ export function groupChatUnits(items: ChatItem[]): ChatUnit[] {
   }
   flushReasoning()
   return units
+}
+
+// AssistantEntry 是助手运行段内的有序成员：思考项、工具调用项与助手正文
+// 按流内到达顺序排列，多轮「思考 → 工具调用」不再拆组。
+export type AssistantEntry = ReasoningItem | ToolCallItem | MessageItem
+
+// ChatRun 是对话页渲染分组：一次用户提问触发的全部助手侧成员（思考 /
+// 工具调用 / 助手正文）合并为一个运行段，共用段首一个「助手」角色标签；
+// 用户 / 系统消息各自独立成组。分组只影响呈现，不改变流内时序。
+export type ChatRun =
+  | { kind: 'assistant'; entries: AssistantEntry[] }
+  | { kind: 'item'; item: MessageItem }
+
+// groupChatRuns 把保序渲染项折叠为对话页渲染分组：与复现页按轮分组的
+// groupChatUnits 不同，两条用户消息之间的助手侧成员全部并入同一段——
+// 连续多轮思考与工具调用在界面上连续显示，不逐轮重复角色标签。
+export function groupChatRuns(items: ChatItem[]): ChatRun[] {
+  const runs: ChatRun[] = []
+  let entries: AssistantEntry[] = []
+  const flushEntries = () => {
+    if (entries.length > 0) {
+      runs.push({ kind: 'assistant', entries })
+      entries = []
+    }
+  }
+  for (const item of items) {
+    if (item.kind === 'reasoning' || item.kind === 'tool') {
+      entries.push(item)
+      continue
+    }
+    if (item.role === 'assistant') {
+      entries.push(item)
+      continue
+    }
+    flushEntries()
+    runs.push({ kind: 'item', item })
+  }
+  flushEntries()
+  return runs
 }
 
 // StepInfo 是一次步骤（STEP_STARTED / STEP_FINISHED 对）的展示状态。

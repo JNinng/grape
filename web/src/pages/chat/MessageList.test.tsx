@@ -197,6 +197,29 @@ describe('MessageList rendering', () => {
     expect(screen.getByText('你').closest('article')).not.toBe(article)
   })
 
+  it('renders_consecutive_thinking_and_tool_rounds_under_one_assistant_label', () => {
+    const items: ChatItem[] = [
+      { kind: 'message', id: 'u-1', role: 'user', content: '问' },
+      { kind: 'reasoning', id: 'r-1', content: '第一轮思考', streaming: false },
+      { kind: 'tool', toolCallId: 'call-1', name: 'tool_search', argsText: '', result: 'ok', done: true },
+      { kind: 'reasoning', id: 'r-2', content: '第二轮思考', streaming: false },
+      { kind: 'tool', toolCallId: 'call-2', name: 'echo', argsText: '', result: 'pong', done: true },
+      { kind: 'message', id: 'a-1', role: 'assistant', content: '答' },
+    ]
+    render(<MessageList items={items} />)
+
+    // 连续多轮「思考 → 工具」共用段首一个「助手」标签，不逐轮重复。
+    expect(screen.getAllByText('助手')).toHaveLength(1)
+    // 两张思考卡与两张工具卡同属一个助手 article，保持流内时序连续排布。
+    const articles = screen.getAllByText('思考内容').map((el) => el.closest('article'))
+    expect(articles).toHaveLength(2)
+    expect(new Set(articles).size).toBe(1)
+    expect(articles[0]).toHaveAttribute('data-role', 'assistant')
+    expect(articles[0]).toHaveTextContent('答')
+    expect(screen.getByText(/工具 tool_search · 结果/)).toBeInTheDocument()
+    expect(screen.getByText(/工具 echo · 结果/)).toBeInTheDocument()
+  })
+
   it('renders_streaming_reasoning_as_a_thinking_indicator', () => {
     const items: ChatItem[] = [{ kind: 'reasoning', id: 'r-1', content: '思考中', streaming: true }]
     render(<MessageList items={items} />)

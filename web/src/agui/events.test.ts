@@ -3,6 +3,7 @@ import type { Event } from '@ag-ui/client'
 import {
   applyChatEvent,
   contentToText,
+  groupChatRuns,
   groupChatUnits,
   initialChatState,
   isToolConfirmationPayload,
@@ -316,6 +317,37 @@ describe('groupChatUnits', () => {
 
   it('leaves_plain_assistant_messages_as_assistant_units', () => {
     expect(groupChatUnits([assistant])).toEqual([{ kind: 'assistant', reasoning: [], message: assistant }])
+  })
+})
+
+describe('groupChatRuns', () => {
+  const reasoningA: ChatItem = { kind: 'reasoning', id: 'r-1', content: '思考一', streaming: false }
+  const reasoningB: ChatItem = { kind: 'reasoning', id: 'r-2', content: '思考二', streaming: false }
+  const assistant: ChatItem = { kind: 'message', id: 'a-1', role: 'assistant', content: '答' }
+  const user: ChatItem = { kind: 'message', id: 'u-1', role: 'user', content: '问' }
+  const system: ChatItem = { kind: 'message', id: 's-1', role: 'system', content: '提示' }
+  const toolA: ChatItem = { kind: 'tool', toolCallId: 'call-1', name: 'echo', argsText: '', result: null, done: true }
+  const toolB: ChatItem = { kind: 'tool', toolCallId: 'call-2', name: 'tool_search', argsText: '', result: null, done: true }
+
+  it('merges_consecutive_thinking_and_tool_rounds_into_one_assistant_run', () => {
+    expect(groupChatRuns([user, reasoningA, toolA, reasoningB, toolB, assistant])).toEqual([
+      { kind: 'item', item: user },
+      { kind: 'assistant', entries: [reasoningA, toolA, reasoningB, toolB, assistant] },
+    ])
+  })
+
+  it('breaks_the_run_at_user_and_system_messages', () => {
+    expect(groupChatRuns([reasoningA, toolA, user, assistant, system, reasoningB])).toEqual([
+      { kind: 'assistant', entries: [reasoningA, toolA] },
+      { kind: 'item', item: user },
+      { kind: 'assistant', entries: [assistant] },
+      { kind: 'item', item: system },
+      { kind: 'assistant', entries: [reasoningB] },
+    ])
+  })
+
+  it('absorbs_a_lone_tool_item_into_an_assistant_run', () => {
+    expect(groupChatRuns([toolA])).toEqual([{ kind: 'assistant', entries: [toolA] }])
   })
 })
 

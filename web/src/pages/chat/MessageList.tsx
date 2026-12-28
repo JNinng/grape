@@ -1,7 +1,14 @@
 import { useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { ChevronDownIcon, SparklesIcon } from 'lucide-react'
-import { groupChatUnits, type ChatItem, type MessageItem, type ReasoningItem, type ToolCallItem } from '../../agui/events'
+import {
+  groupChatRuns,
+  type AssistantEntry,
+  type ChatItem,
+  type MessageItem,
+  type ReasoningItem,
+  type ToolCallItem,
+} from '../../agui/events'
 import {
   Collapsible,
   CollapsibleContent,
@@ -91,53 +98,68 @@ function MessageTurn({
   )
 }
 
-// AssistantTurn 是助手回合：思考框与回答共用「助手」标签，思考在上、
-// 回答在下，宽度收敛到气泡列（85%）。正文与思考都经 Markdown 渲染；
-// 回答底部左侧是复制工具栏：「复制全文」取渲染后的整体文本（innerText
-// 口径，隐藏控件不计入），「复制原文」复制 Markdown 源文本。空内容流式
-// 阶段保留闪烁光标占位。
-function AssistantTurn({
-  reasoning,
-  message,
-}: {
-  reasoning: ReasoningItem[]
-  message?: MessageItem
-}) {
-  const answerRef = useRef<HTMLDivElement | null>(null)
+// assistantRunKey 取运行段渲染键：工具成员用调用 ID，其余用消息 ID；分组
+// 保证段内至少一个成员，undefined 兜底只为类型完整。
+function assistantRunKey(entry: AssistantEntry | undefined): string {
+  if (entry === undefined) {
+    return 'assistant-run'
+  }
+  return entry.kind === 'tool' ? entry.toolCallId : entry.id
+}
+
+// AssistantRun 是一次助手运行的连续呈现：一条用户提问触发的多轮「思考 →
+// 工具调用 → 正文」共用段首一个「助手」标签，成员按流内时序连续排布，
+// 不逐轮重复角色标签；宽度收敛到气泡列（85%）。正文与思考都经 Markdown
+// 渲染；每个正文气泡底部保留自己的复制工具栏。
+function AssistantRun({ entries }: { entries: AssistantEntry[] }) {
   return (
     <article data-role="assistant" className="flex flex-col items-start">
       <span className="mb-1 flex items-center gap-0.5 px-1 text-xs text-muted-foreground">
         {roleLabel('assistant')}
       </span>
-      <div className="flex w-full max-w-[85%] flex-col items-start gap-2">
-        {reasoning.map((item) => (
-          <ReasoningEntry key={item.id} item={item} />
-        ))}
-        {message !== undefined && (
-          <>
-            <div
-              ref={answerRef}
-              data-streaming={message.streaming ? 'true' : undefined}
-              className="w-full rounded-2xl rounded-bl-sm border bg-card px-4 py-2.5 text-sm leading-relaxed text-card-foreground shadow-xs"
-            >
-              {message.content === '' && message.streaming ? (
-                <span aria-hidden className="inline-block h-4 w-1 animate-pulse rounded-sm bg-current align-text-bottom" />
-              ) : (
-                <MarkdownContent text={message.content} streaming={message.streaming ?? false} />
-              )}
-            </div>
-            {message.content !== '' && (
-              <div className="flex items-center gap-1 px-1">
-                <AnswerCopyMenu
-                  whole={() => renderedPlainTextOf(answerRef.current)}
-                  source={() => message.content}
-                />
-              </div>
-            )}
-          </>
-        )}
+      <div className="flex w-full max-w-[85%] flex-col items-start gap-1.5">
+        {entries.map((entry) => {
+          if (entry.kind === 'reasoning') {
+            return <ReasoningEntry key={entry.id} item={entry} />
+          }
+          if (entry.kind === 'tool') {
+            return <ToolCallEntry key={entry.toolCallId} item={entry} />
+          }
+          return <AnswerEntry key={entry.id} item={entry} />
+        })}
       </div>
     </article>
+  )
+}
+
+// AnswerEntry 是助手正文气泡（运行段内可有多个：多段回复按流内时序各成
+// 一泡）：底部左侧是复制工具栏——「复制全文」取渲染后的整体文本
+// （innerText 口径，隐藏控件不计入），「复制原文」复制 Markdown 源文本。
+// 空内容流式阶段保留闪烁光标占位。
+function AnswerEntry({ item }: { item: MessageItem }) {
+  const answerRef = useRef<HTMLDivElement | null>(null)
+  return (
+    <>
+      <div
+        ref={answerRef}
+        data-streaming={item.streaming ? 'true' : undefined}
+        className="w-full rounded-2xl rounded-bl-sm border bg-card px-4 py-2.5 text-sm leading-relaxed text-card-foreground shadow-xs"
+      >
+        {item.content === '' && item.streaming ? (
+          <span aria-hidden className="inline-block h-4 w-1 animate-pulse rounded-sm bg-current align-text-bottom" />
+        ) : (
+          <MarkdownContent text={item.content} streaming={item.streaming ?? false} />
+        )}
+      </div>
+      {item.content !== '' && (
+        <div className="flex items-center gap-1 px-1">
+          <AnswerCopyMenu
+            whole={() => renderedPlainTextOf(answerRef.current)}
+            source={() => item.content}
+          />
+        </div>
+      )}
+    </>
   )
 }
 
@@ -159,7 +181,7 @@ function ReasoningEntry({ item }: { item: ReasoningItem }) {
       className="group/reasoning w-full overflow-hidden rounded-xl border border-dashed bg-card shadow-xs"
     >
       <div className="flex items-center gap-0.5 pr-1.5">
-        <CollapsibleTrigger className="group flex min-w-0 flex-1 cursor-pointer items-center gap-2 px-3.5 py-2.5 text-left text-sm text-muted-foreground transition-colors select-none hover:bg-soft">
+        <CollapsibleTrigger className="group flex min-w-0 flex-1 cursor-pointer items-center gap-2 px-3 py-1.5 text-left text-sm text-muted-foreground transition-colors select-none hover:bg-soft">
           {item.streaming ? (
             <Spinner aria-hidden className="size-3.5 shrink-0" />
           ) : (
@@ -312,7 +334,7 @@ function ToolCallEntry({ item }: { item: ToolCallItem }) {
       data-tool-state={item.result !== null ? 'result' : 'running'}
       className="w-full overflow-hidden rounded-xl border bg-card shadow-sm"
     >
-      <CollapsibleTrigger className="group flex w-full cursor-pointer items-center gap-2 px-3.5 py-2.5 text-left text-sm text-muted-foreground transition-colors select-none hover:bg-soft">
+      <CollapsibleTrigger className="group flex w-full cursor-pointer items-center gap-2 px-3 py-1.5 text-left text-sm text-muted-foreground transition-colors select-none hover:bg-soft">
         <span
           aria-hidden
           className={`size-1.5 shrink-0 rounded-full ${settled ? 'bg-success-text' : 'animate-pulse bg-warning-text'}`}
@@ -349,11 +371,11 @@ function ToolCallEntry({ item }: { item: ToolCallItem }) {
   )
 }
 
-// MessageList 按到达顺序渲染对话项：用户/系统消息、助手回合（思考框 +
-// 回答）与工具调用交错，保持流内时序；助手回合共用「助手」标签，思考框
-// 落在标签之下。运行中且无任何流式项时补一行载入提示——模型在等首个
-// token 或内部处理阶段，界面仍需表达「正在思考」；工具执行中由工具卡
-// 自身的运行态承担提示，不重复呈现。空列表给出占位文案。
+// MessageList 按到达顺序渲染对话项：用户/系统消息独立成组；一次运行的
+// 全部助手侧成员（思考框、工具卡、正文）合并为一个助手运行段，共用段首
+// 「助手」标签并按流内时序连续排布。运行中且无任何流式项时补一行载入提
+// 示——模型在等首个 token 或内部处理阶段，界面仍需表达「正在思考」；工
+// 具执行中由工具卡自身的运行态承担提示，不重复呈现。空列表给出占位文案。
 export function MessageList({
   items,
   running = false,
@@ -374,34 +396,22 @@ export function MessageList({
   )
   const toolRunning = items.some((item) => item.kind === 'tool' && !item.done)
   return (
-    <div role="log" aria-label="对话消息" className="space-y-4">
+    <div role="log" aria-label="对话消息" className="space-y-3">
       {items.length === 0 && !running && (
         <div className="rounded-xl border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
           <p>暂无消息，发送第一条消息开始对话。</p>
         </div>
       )}
-      {groupChatUnits(items).map((unit) =>
-        unit.kind === 'item' ? (
-          unit.item.kind === 'tool' ? (
-            // 工具卡与助手回合共用同一助手列（85% 收敛）：思考框、回答
-            // 框与工具卡三种框宽度一致，不随内容/整行自由伸缩。
-            <div key={unit.item.toolCallId} className="flex w-full max-w-[85%] flex-col items-start">
-              <ToolCallEntry item={unit.item} />
-            </div>
-          ) : (
-            <MessageTurn
-              key={unit.item.id}
-              item={unit.item}
-              userTools={renderUserTools?.(unit.item)}
-              editor={editBubble !== undefined && editBubble.messageId === unit.item.id ? editBubble.editor : undefined}
-            />
-          )
-        ) : (
-          <AssistantTurn
-            key={unit.message?.id ?? unit.reasoning[0]?.id}
-            reasoning={unit.reasoning}
-            message={unit.message}
+      {groupChatRuns(items).map((run) =>
+        run.kind === 'item' ? (
+          <MessageTurn
+            key={run.item.id}
+            item={run.item}
+            userTools={renderUserTools?.(run.item)}
+            editor={editBubble !== undefined && editBubble.messageId === run.item.id ? editBubble.editor : undefined}
           />
+        ) : (
+          <AssistantRun key={assistantRunKey(run.entries[0])} entries={run.entries} />
         ),
       )}
       {running && !streaming && !toolRunning && (
