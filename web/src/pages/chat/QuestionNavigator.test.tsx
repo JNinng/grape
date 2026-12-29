@@ -66,6 +66,17 @@ describe('QuestionNavigator', () => {
     expect(screen.queryByRole('button', { name: '第二个问题' })).not.toBeInTheDocument()
   })
 
+  it('shows_full_question_text_on_row_hover', async () => {
+    const user = userEvent.setup()
+    render(<QuestionNavigator items={historyItems()} onJump={vi.fn()} />)
+
+    await user.hover(screen.getByRole('button', { name: '跳转到提问 1' }))
+    expect(await screen.findByRole('button', { name: '第一个问题' })).toHaveAttribute(
+      'title',
+      '第一个问题',
+    )
+  })
+
   it('jumps_from_a_dot', async () => {
     const user = userEvent.setup()
     const onJump = vi.fn()

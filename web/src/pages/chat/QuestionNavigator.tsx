@@ -110,7 +110,6 @@ export function QuestionNavigator({
           onMouseLeave={scheduleClose}
           onOpenAutoFocus={handleContentAutoFocus}
         >
-          <p className="px-2 py-1 text-xs text-muted-foreground">提问列表</p>
           <ul className="space-y-0.5">
             {questions.map((question) => {
               const switchable = question.fork !== undefined && onForkSwitch !== undefined
@@ -119,6 +118,7 @@ export function QuestionNavigator({
                   <div className="flex w-full items-center gap-1.5 rounded-md px-1.5 py-1 transition-colors hover:bg-brand-soft">
                     <button
                       type="button"
+                      title={question.text}
                       onClick={() => jump(question.id)}
                       className="min-w-0 flex-1 cursor-pointer truncate text-left text-sm text-foreground select-none"
                     >
