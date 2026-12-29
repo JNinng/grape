@@ -73,7 +73,7 @@ func sessionAssertHistoryFollowStreamsTailOnce(t *testing.T, svc sessionFollowSt
 	defer stack.Close()
 
 	const threadID = "thread-follow-same-timestamp"
-	sess, err := svc.CreateSession(context.Background(), sessionKey(threadID), session.StateMap{})
+	sess, err := svc.CreateSession(sessionIdentityContext(), sessionKey(threadID), session.StateMap{})
 	if err != nil {
 		t.Fatalf("create session: %v", err)
 	}
@@ -147,7 +147,7 @@ func sessionAppendTrackAt(t *testing.T, svc sessionFollowStore, sess *session.Se
 		if err != nil {
 			t.Fatalf("encode track event: %v", err)
 		}
-		err = svc.AppendTrackEvent(context.Background(), sess, &session.TrackEvent{
+		err = svc.AppendTrackEvent(sessionIdentityContext(), sess, &session.TrackEvent{
 			Track:     aguiTrackName,
 			Payload:   payload,
 			Timestamp: at,

@@ -88,7 +88,7 @@ func pgCallDispatch(t *testing.T, idx *discovery.Index, ctx context.Context) map
 // GetSession 还原的会话直接可 call_tool，无需重新发现。
 func TestPGDiscovery_when_loaded_state_persisted_call_tool_succeeds_after_rebuild(t *testing.T) {
 	dsn := sessionSetupDatabase(t)
-	ctx := context.Background()
+	ctx := sessionIdentityContext()
 	const sessID = "sess-discovery-persist"
 
 	svc, cleanup := sessionSvcUnderTest(t, dsn, 0)
@@ -124,7 +124,7 @@ func TestPGDiscovery_when_loaded_state_persisted_call_tool_succeeds_after_rebuil
 // call_tool 判未加载——双写缺一不可。
 func TestPGDiscovery_when_state_only_in_memory_call_tool_fails_after_rebuild(t *testing.T) {
 	dsn := sessionSetupDatabase(t)
-	ctx := context.Background()
+	ctx := sessionIdentityContext()
 	const sessID = "sess-discovery-memory-only"
 
 	svc, cleanup := sessionSvcUnderTest(t, dsn, 0)

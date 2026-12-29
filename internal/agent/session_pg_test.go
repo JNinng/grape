@@ -6,6 +6,7 @@ package agent
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -17,6 +18,7 @@ import (
 	"time"
 
 	"grape/internal/agent/internal/testsupport"
+	"grape/internal/agent/identity"
 	"grape/internal/biz"
 	"grape/internal/conf"
 	"grape/internal/data/pg_sqlc/deploy"
@@ -26,6 +28,7 @@ import (
 	_ "grape/pkg/utc"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jninng/trpc_agent_go_ack/acktest"
 	"google.golang.org/protobuf/types/known/durationpb"
 	"trpc.group/trpc-go/trpc-agent-go/event"
@@ -154,6 +157,41 @@ func sessionKey(sessionID string) session.Key {
 	return session.Key{AppName: sessionAppName, UserID: "t-1:7", SessionID: sessionID}
 }
 
+// sessionIdentityContext 以套件身份（t-1:7）包装 ctx：PG 后端的会话服务
+// 经租户感知 Client（session_client.go）从认证 ctx 绑定 app.tenant_id
+// （RLS），内存后端不受影响。直调 session.Service 的用例一律经本 helper
+// 取 ctx——缺身份即 fail-closed。
+func sessionIdentityContext() context.Context {
+	return biz.WithIdentity(context.Background(), biz.Identity{TenantID: sessionTenant, UserID: sessionUserID})
+}
+
+// sessionIdentityContextFor 以指定会话键的 userKey 现算身份：RLS 的租户
+// 边界取 ctx 身份、应用层归属取会话键 user_id，跨租户/跨用户可见性用例
+// 按此分离两层口径。
+func sessionIdentityContextFor(key session.Key) context.Context {
+	tenant, uid, err := identity.DecodeUserKey(key.UserID)
+	if err != nil {
+		panic("invalid user key in test: " + err.Error())
+	}
+	return biz.WithIdentity(context.Background(), biz.Identity{TenantID: tenant, UserID: uid})
+}
+
+// sessionTenantConn 连接 grape_u 并把套件租户声明到连接级 GUC：RLS 下
+// 直查 agent schema 五表必须先绑定 app.tenant_id，否则策略默认全拒。
+// 连接是测试私有的，连接级声明不外泄。
+func sessionTenantConn(t *testing.T, ctx context.Context, dsn string) *pgx.Conn {
+	t.Helper()
+	conn, err := pgx.Connect(ctx, dsn)
+	if err != nil {
+		t.Fatalf("connect grape_u: %v", err)
+	}
+	if _, err := conn.Exec(ctx,
+		"SELECT set_config('app.tenant_id', $1, false)", sessionTenant); err != nil {
+		t.Fatalf("bind tenant for direct queries: %v", err)
+	}
+	return conn
+}
+
 // sessionUserTextEvent 构造带原文的用户消息事件（会话事件流的原料）。
 func sessionUserTextEvent(content string) *event.Event {
 	evt := event.New("b2-invocation", "user")
@@ -173,7 +211,7 @@ func sessionUserTextEvent(content string) *event.Event {
 // 关闭、连接池重建（模拟进程重启）后仍完整可读，事件原文逐字保留。
 func TestPGSession_when_service_rebuilt_same_userkey_sees_persisted_events(t *testing.T) {
 	dsn := sessionSetupDatabase(t)
-	ctx := context.Background()
+	ctx := sessionIdentityContext()
 	const rawText = "b2-raw-payload-persistent-marker"
 	const sessID = "sess-persist"
 
@@ -213,7 +251,7 @@ func TestPGSession_when_service_rebuilt_same_userkey_sees_persisted_events(t *te
 // 租户用户都读不到该会话。
 func TestPGSession_when_other_userkey_reads_finds_nothing(t *testing.T) {
 	dsn := sessionSetupDatabase(t)
-	ctx := context.Background()
+	ctx := sessionIdentityContext()
 	const sessID = "sess-isolated"
 
 	svc, cleanup := sessionSvcUnderTest(t, dsn, 0)
@@ -226,14 +264,17 @@ func TestPGSession_when_other_userkey_reads_finds_nothing(t *testing.T) {
 		{AppName: sessionAppName, UserID: "t-1:8", SessionID: sessID}, // 同租户其他用户
 		{AppName: sessionAppName, UserID: "t-2:7", SessionID: sessID}, // 跨租户同编号用户
 	} {
-		got, err := svc.GetSession(ctx, other)
+		// 读取方按其 userKey 现算身份：同租户用户 RLS 放行、应用层
+		// user_id 过滤兜底；跨租户用户在 RLS 即被拒。
+		got, err := svc.GetSession(sessionIdentityContextFor(other), other)
 		if err != nil {
 			t.Fatalf("get session as %s: %v", other.UserID, err)
 		}
 		if got != nil {
 			t.Fatalf("user %s must not read user t-1:7 session", other.UserID)
 		}
-		list, err := svc.ListSessions(ctx, session.UserKey{AppName: sessionAppName, UserID: other.UserID})
+		list, err := svc.ListSessions(sessionIdentityContextFor(other),
+			session.UserKey{AppName: sessionAppName, UserID: other.UserID})
 		if err != nil {
 			t.Fatalf("list sessions as %s: %v", other.UserID, err)
 		}
@@ -248,7 +289,7 @@ func TestPGSession_when_other_userkey_reads_finds_nothing(t *testing.T) {
 // 不等过期），未配置时保持 NULL（永不过期）。
 func TestPGSession_when_ttl_configured_sets_expires_at(t *testing.T) {
 	dsn := sessionSetupDatabase(t)
-	ctx := context.Background()
+	ctx := sessionIdentityContext()
 
 	svc, cleanup := sessionSvcUnderTest(t, dsn, time.Hour)
 	defer cleanup()
@@ -263,10 +304,7 @@ func TestPGSession_when_ttl_configured_sets_expires_at(t *testing.T) {
 		t.Fatalf("create zero-ttl session: %v", err)
 	}
 
-	pool, err := pgx.Connect(ctx, dsn)
-	if err != nil {
-		t.Fatalf("connect grape_u: %v", err)
-	}
+	pool := sessionTenantConn(t, ctx, dsn)
 	defer pool.Close(ctx)
 	var zeroExpires *time.Time
 	if err := pool.QueryRow(ctx,
@@ -302,12 +340,9 @@ func TestPGSession_when_ttl_configured_sets_expires_at(t *testing.T) {
 // 偏移——pgx 按 UTC 读回，API 下发的会话与事件时间随之整体偏移。
 func TestPGSession_when_persisted_track_rows_carry_utc_wall_clock(t *testing.T) {
 	dsn := sessionSetupDatabase(t)
-	ctx := context.Background()
+	ctx := sessionIdentityContext()
 
-	pool, err := pgx.Connect(ctx, dsn)
-	if err != nil {
-		t.Fatalf("connect grape_u: %v", err)
-	}
+	pool := sessionTenantConn(t, ctx, dsn)
 	defer pool.Close(ctx)
 	var tz string
 	if err := pool.QueryRow(ctx, "SHOW timezone").Scan(&tz); err != nil {
@@ -610,7 +645,7 @@ func sessionWaitHistoryPoll(t *testing.T, h http.Handler, threadID, wantContains
 // 必须跨运行构造历史。
 func TestPGSession_when_compaction_enabled_projection_placeholders_and_events_raw(t *testing.T) {
 	dsn := sessionSetupDatabase(t)
-	ctx := context.Background()
+	ctx := sessionIdentityContext()
 	const (
 		sessID    = "sess-compact"
 		markerOne = "AGENT-MARKER-ONE-oversized-tool-result"
@@ -666,10 +701,7 @@ func TestPGSession_when_compaction_enabled_projection_placeholders_and_events_ra
 	}
 
 	// 库内事件表原文完整（grape_u 直读，排除内存视图假象）。
-	pool, err := pgx.Connect(ctx, dsn)
-	if err != nil {
-		t.Fatalf("connect grape_u: %v", err)
-	}
+	pool := sessionTenantConn(t, ctx, dsn)
 	defer pool.Close(ctx)
 	var eventCount int
 	if err := pool.QueryRow(ctx,
@@ -916,5 +948,77 @@ func TestPGSession_when_cancel_requested_blocked_run_terminates(t *testing.T) {
 		sessionHasAnyEvent(t, sessionEventTypes(t, chatRec.Body.String()), "RUN_FINISHED", "RUN_ERROR")
 	case <-time.After(10 * time.Second):
 		t.Fatal("cancelled run did not terminate within 10s")
+	}
+}
+
+// TestPGSession_when_identity_missing_tenant_rls_enforced 验证五表租户
+// RLS 的两条边界：缺身份 fail-closed（租户感知 Client 拒绝执行语句），
+// 与租户边界在库内强制（跨租户 grape_u 直查不可见、写入缺 GUC 被拒），
+// 且正常路径 tenant_id 由列缺省取 GUC 落值。
+func TestPGSession_when_identity_missing_tenant_rls_enforced(t *testing.T) {
+	dsn := sessionSetupDatabase(t)
+	ctx := sessionIdentityContext()
+
+	svc, cleanup := sessionSvcUnderTest(t, dsn, 0)
+	defer cleanup()
+	if _, err := svc.CreateSession(ctx, sessionKey("sess-rls"), nil); err != nil {
+		t.Fatalf("create session: %v", err)
+	}
+
+	// 缺身份：会话服务任何语句都拒绝，错误为 ErrMissingIdentity。
+	if _, err := svc.GetSession(context.Background(), sessionKey("sess-rls")); !errors.Is(err, identity.ErrMissingIdentity) {
+		t.Fatalf("get session without identity err = %v, want ErrMissingIdentity", err)
+	}
+	if err := svc.DeleteSession(context.Background(), sessionKey("sess-rls")); !errors.Is(err, identity.ErrMissingIdentity) {
+		t.Fatalf("delete session without identity err = %v, want ErrMissingIdentity", err)
+	}
+
+	// 库内租户边界：绑定租户的 grape_u 可见本租户行且 tenant_id 已由
+	// 列缺省取 GUC 落值。
+	pool := sessionTenantConn(t, ctx, dsn)
+	defer pool.Close(ctx)
+	var tenant string
+	if err := pool.QueryRow(ctx,
+		"SELECT tenant_id FROM agent.agent_session_states WHERE session_id = $1", "sess-rls",
+	).Scan(&tenant); err != nil {
+		t.Fatalf("query tenant_id as bound tenant: %v", err)
+	}
+	if tenant != sessionTenant {
+		t.Fatalf("tenant_id = %q, want %q (column default takes the GUC)", tenant, sessionTenant)
+	}
+
+	// 跨租户：绑定他租户的连接读不到该行（RLS USING 过滤）。
+	other, err := pgx.Connect(ctx, dsn)
+	if err != nil {
+		t.Fatalf("connect grape_u: %v", err)
+	}
+	defer other.Close(ctx)
+	if _, err := other.Exec(ctx,
+		"SELECT set_config('app.tenant_id', 't-2', false)"); err != nil {
+		t.Fatalf("bind other tenant: %v", err)
+	}
+	var n int
+	if err := other.QueryRow(ctx,
+		"SELECT count(*) FROM agent.agent_session_states WHERE session_id = $1", "sess-rls",
+	).Scan(&n); err != nil {
+		t.Fatalf("query as other tenant: %v", err)
+	}
+	if n != 0 {
+		t.Fatal("rows of tenant t-1 must be invisible to tenant t-2 under RLS")
+	}
+
+	// 写入缺 GUC：tenant_id 列缺省对无 GUC 连接求值为 NULL，NOT NULL
+	// 约束拒绝插入（fail-closed 的库内侧）。
+	unbound, err := pgx.Connect(ctx, dsn)
+	if err != nil {
+		t.Fatalf("connect grape_u: %v", err)
+	}
+	defer unbound.Close(ctx)
+	_, err = unbound.Exec(ctx,
+		`INSERT INTO agent.agent_session_states (app_name, user_id, session_id)
+		 VALUES ('grape-agent', 't-1:7', 'sess-no-guc')`)
+	var pgErr *pgconn.PgError
+	if !errors.As(err, &pgErr) {
+		t.Fatalf("insert without tenant GUC err = %v, want a constraint violation", err)
 	}
 }

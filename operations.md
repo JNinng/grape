@@ -75,10 +75,14 @@ go build -o grape ./cmd/server
   清单（41 个文件），一键部署 `make dbdeploy`（单事务、失败整体回滚）；
   手工顺序见 [deploy_db.md](deploy_db.md)。
 - 角色拆分（[role.sql](internal/data/pg_sqlc/sqlc/role.sql)）：`grape_u`
-  供应用运行连接（非超级用户，真实承受 RLS），`test_u` 供演示/验收。口令
-  以 `{{GRAPE_U_PASSWORD}}` / `{{TEST_U_PASSWORD}}` 占位，dbdeploy 执行前
-  在内存中一次性替换，仓库与日志不落明文。CONNECT 授权依赖库名，由
-  dbdeploy 在事务内以 `current_database()` 动态补齐。
+  供应用运行连接（非超级用户，真实承受 RLS），`test_u` 供演示/验收，
+  `grape_ops_u` 供运维库槽位（`data.database.ops`，env 占位
+  `OPS_DATABASE_SOURCE`；BYPASSRLS 豁免行级安全、仍受 GRANT 面约束），
+  消费方为框架会话清理接管面等无租户身份的维护面，业务请求路径不走。
+  口令以 `{{GRAPE_U_PASSWORD}}` / `{{TEST_U_PASSWORD}}` /
+  `{{GRAPE_OPS_U_PASSWORD}}` 占位，dbdeploy 执行前在内存中一次性替换，
+  仓库与日志不落明文。CONNECT 授权依赖库名，由 dbdeploy 在事务内以
+  `current_database()` 动态补齐。
 - 应用 DSN 必须以 `grape_u` 连接；超级用户绕过 RLS，禁止作为运行角色。
 - 时间口径：全库无时区 `timestamp` 列承载 UTC 墙钟
   （[internal/data/README.md](internal/data/README.md#时间口径)）。会话时区
@@ -87,16 +91,31 @@ go build -o grape ./cmd/server
   时间戳因此都是 UTC，按本地时间读日志须自行换算；部署无须设置 `TZ`
   环境变量。
 
-## Agent 设施面例外（agent schema 无 RLS）
+## Agent 会话存储（agent schema 租户 RLS）
 
 - 框架会话存储六张表（`agent.agent_session_*`，部署文件
   [agent_session.sql](internal/data/pg_sqlc/sqlc/agent_session.sql)）是
-  trpc-agent-go 自管表：无 RLS、不存租户业务数据，属文档化的「设施面」
-  例外。租户隔离靠 userKey（`tenant_id:user_id`）应用层编码
+  trpc-agent-go 自管表：五张（session_states / events / track_events /
+  summaries / user_states）带 `tenant_id` 与租户 RLS（与基线租户表同一条
+  规则），租户隔离「RLS + 应用层」双保险——框架 SQL 不改、无 fork，租户
+  绑定落在适配层自实现 Client（经框架 `storage.SetClientBuilder` 注册，
+  见 [session_client.go](internal/agent/session_client.go)）：逐语句包
+  事务、事务入口 `set_config('app.tenant_id', …, true)`，缺身份
+  fail-closed；应用层兜底靠 userKey（`tenant_id:user_id`）编码
   （`EncodeUserKey` 单一代码点，AG-UI / ack / 审计共用），见
-  [permission.md](permission.md)。
-- 访问控制：库内授权只授予 `grape_u`；会话事件含原始提示词与工具结果，属
-  敏感数据面——保留期见下文统一节；不得把租户业务数据写入框架会话表。
+  [permission.md](permission.md)。存量库升级（加列回填 + 策略）随部署
+  清单幂等重放。
+- `agent_app_states` 豁免：应用级 state，grape 不在此存租户业务数据
+  （仅框架内部机制），无 `user_id` 可回填，无租户列与策略，维持设施面
+  例外。
+- 清理归属：框架内置 TTL 清理不启用——它以无身份 ctx 发语句，租户 RLS
+  下必然失败；过期清理由 grape 维护任务（`agentSessionMaintenance`，
+  `biz.FacilityMaintenance` 契约）经 ops 槽（`grape_ops_u`，BYPASSRLS）
+  承担，语义与框架内置清理一致（软删），TTL 取 conf
+  `agent.session_storage` 四项（0 = 永不过期即无清理对象，默认全零）。
+- 访问控制：库内授权授予 `grape_u` 与 `grape_ops_u`；会话事件含原始
+  提示词与工具结果，属敏感数据面——保留期见下文统一节；不得把租户业务
+  数据写入框架会话表。
 - 向量表 `agent.agent_document` 同为设施面（无 RLS，租户隔离由应用层
   VectorStore 适配器强制），授权收窄到该表、不覆盖 agent schema 全表。
 
@@ -220,7 +239,7 @@ ack 的已知限制：**确认决定与运行必须同进程**。live 路径的�
 
 | 数据面 | 保留策略 | 执行口径 |
 | --- | --- | --- |
-| 框架会话（`agent.agent_*` 六表） | conf `agent.session_storage` 四项 TTL（0=永不过期，默认）；track 事件 TTL 0 沿用 session TTL | 框架 session/postgres 自带清理；调整即改 conf 重启 |
+| 框架会话（`agent.agent_*` 六表） | conf `agent.session_storage` 四项 TTL（0=永不过期，默认）；track 事件 TTL 0 沿用 session TTL | 框架内置清理不启用（RLS 下无身份必然失败）；grape 维护任务经 ops 槽接管（软删，语义同框架），调整即改 conf 重启 |
 | ack 未决确认 | **不设 TTL**：保持到决定或会话删除，与会话 TTL 同生命周期 | 无需执行 |
 | 终态审计（`agent_tool_call_log` / `agent_confirmation_log`） | 证据面，默认全量保留；建议按合规要求定（如 180 天） | 超期行 `DELETE WHERE created_at < now() - interval '…'` 分批删除；归档目标由运维环境定 |
 | 检索留痕（`agent_retrieval_log`） | 同审计口径（append-only 证据面） | 同审计执行口径；两表可共用同一 cron 窗口 |

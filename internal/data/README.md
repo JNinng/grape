@@ -46,6 +46,7 @@ SQL 对象的签名、属性与三态返回值见
 | [pg_sqlc/knowledge_index.go](pg_sqlc/knowledge_index.go) | 知识条目异步摄取的 outbox 复合事务（业务写 + 事件追加原子同生，`IndexEventAppender` 窄接口由 eventbus 实现）与消费侧幂等 CAS（Begin/Indexed/Failed 按事件 ID 条件更新）；索引状态扫尾维护面（池直连 SECURITY DEFINER 函数） |
 | [pg_sqlc/knowledge_file.go](pg_sqlc/knowledge_file.go) | 文件介质仓储（kb_file 固定 CRUD）：行 ID 派生对象键 `kb-file/<发号 ID>`，跨租户介质行受 RLS 隔离等同不存在 |
 | [pg_sqlc/session_repo.go](pg_sqlc/session_repo.go) | 会话仓储兼介质维护：过期清理与 token_hash 索引 REINDEX 判定 |
+| [pg_sqlc/agent_session_maintenance.go](pg_sqlc/agent_session_maintenance.go) | 框架会话存储 TTL 清理接管面（biz.FacilityMaintenance）：经 OpsData（BYPASSRLS）软删过期行，语义同框架内置清理，TTL 取 conf `agent.session_storage` |
 | [pg_sqlc/tenant_admin.go](pg_sqlc/tenant_admin.go) | 租户树管理、平台租户判定与删除前置受控计数 |
 | [pg_sqlc/diagnostics.go](pg_sqlc/diagnostics.go) | PostgreSQL 原始压力指标采集（专题见 [diagnostics.md](pg_sqlc/diagnostics.md)） |
 | [pg_sqlc/vector/vector_repo.go](pg_sqlc/vector/vector_repo.go) | 多嵌入空间向量介质的装配探针、metadata 条件翻译与手写参数化 SQL |
@@ -75,6 +76,11 @@ SQL 对象的签名、属性与三态返回值见
 - 过期会话清理与知识条目索引状态扫尾走池直连 SECURITY DEFINER 函数；
   受控写/计数函数在函数内复位或校验租户边界。完整例外清单见
   [permission.md](../../permission.md)。
+- Agent 会话存储（框架 session/postgres）的语句不走本目录事务门面：
+  适配层以自实现框架 Client（[../../agent/session_client.go](../../agent/session_client.go)）
+  逐语句包事务并注入事务级 `app.tenant_id`（agent schema 五表 RLS），
+  缺身份 fail-closed；框架清理接管面（[agent_session_maintenance.go](pg_sqlc/agent_session_maintenance.go)）
+  经 ops 槽直连（`grape_ops_u` BYPASSRLS，无租户上下文的设施维护面例外）。
 
 绕过门面即绕过 RLS 会话变量注入，普通连接不得直连数据库。三层权限模型
 （租户边界、行级数据范围、功能权限码）与读写形态见
@@ -293,6 +299,13 @@ POST OpenAI 兼容 /rerank（Jina / Cohere 风格），响应 results 按 index
 - 索引重建：`token_hash` 唯一索引的死元组绝对数超过 10000 且占比超过
   20% 才 REINDEX，判定放在清理之后；`REINDEX CONCURRENTLY` 必须以池直连
   顶层语句执行，权限不足（42501）按跳过处理并留痕。
+
+框架会话存储（agent schema）的 TTL 清理接管面是独立设施
+（[agent_session_maintenance.go](pg_sqlc/agent_session_maintenance.go)，
+设施名 `agent_session`）：经 ops 槽（`grape_ops_u`，BYPASSRLS）软删过期
+行，事件表按会话粒度判定（会话末次更新早于 TTL 窗口即整会话软删），与
+框架内置清理同语义；全零 TTL 整轮跳过。框架内置清理不启用，口径见
+[operations.md](../../operations.md#agent-会话存储agent-schema-租户-rls)。
 
 ## 租户管理与删除孤儿判定
 

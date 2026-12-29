@@ -86,14 +86,14 @@ agent:
     # logger（ctx 带 trace_id 自动展开）。提示词/补全默认不记，内容级
     # 脱敏归审计与复现视图面；api_key 在 HTTP 客户端配置面，从不入日志。
     logging:
-      enabled: true
+      enabled: false
       log_prompts: false
       log_completions: false
       # 分片时序：开启后每次流式分片一行（debug 级，msg=llm model
       # chunk，需 log.level 调到 debug）——序号、距调用起始毫秒数与
       # 正文/思考/工具参数的增量长度，不打分片内容；诊断流内空窗用，
       # 日志量与分片数同量级。
-      log_chunks: true
+      log_chunks: false
   agui:
     # base_path：AG-UI 与 ack 的共同路由前缀；chat 在前缀根，
     # /history、/cancel 与 /ack/confirmations 同前缀。

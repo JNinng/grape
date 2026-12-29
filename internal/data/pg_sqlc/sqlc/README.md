@@ -48,7 +48,7 @@ doc）与本索引。再生成：本目录 `sqlc generate -f sqlc.yaml` 或项�
 | — | role.sql | grape_u / test_u / grape_ops_u（BYPASSRLS 特供运维角色）角色、schema 使用权、DML 授权、RLS 会话变量写入权与 grape_u / grape_ops_u 会话时区 UTC（角色级） |
 | — | [seed/](seed/) | 生产默认种子：根租户自举数据，12 个 SQL 文件，顺序由 [seed.go](seed/seed.go) 声明 |
 | — | test_seed.sql | 集成测试种子（`t-test-*` 租户），仅由 `TestDeployFiles` 在生产清单后追加 |
-| — | agent_session.sql | 框架 session/postgres 的六张 `agent_*` 表（不入 catalog） |
+| — | agent_session.sql | 框架 session/postgres 的六张 `agent_*` 表：五张带 tenant_id 与租户 RLS（app_states 豁免），存量升级与回填随文件幂等重放（不入 catalog） |
 | — | agent_vector.sql | pgvector 扩展与 `agent_document` 多空间向量表（不入 catalog） |
 | — | 99_goevent.sql | go_event 事件设施（schema grape_event：event / event_claim 两表与索引 + 运行角色 DML 授权；不入 catalog，语句自 go_event pgxc.Statements 导出固化，升级随库重导出） |
 
@@ -87,8 +87,12 @@ doc）与本索引。再生成：本目录 `sqlc generate -f sqlc.yaml` 或项�
   重复同一 cast 才命中。pgvector 维度超过 2000 时 vector ops 不可索引。
   HNSW 参数（`vector_cosine_ops`、m / ef_construction）固化在 DDL，不进 conf。
   词法侧同受装配探针核对：lexical 列必须存在且为 tsvector，缺失启动即失败。
-- **会话框架表无 RLS**：`agent_*` 会话表不进 `@scope`/RLS，租户隔离靠
-  userKey（`tenant_id:user_id`）应用层编码，属文档化「设施面」例外。
+- **会话框架表租户 RLS**：`agent_*` 六表中五张（session_states / events /
+  track_events / summaries / user_states）带 `tenant_id` 与租户 RLS（与
+  基线租户表同一条规则），框架 INSERT 不带该列、由列缺省取事务级
+  `app.tenant_id`（适配层自实现 Client 逐语句绑定，缺身份 fail-closed），
+  应用层 userKey 编码双保险；`agent_app_states` 豁免（应用级 state，
+  无 `user_id` 可回填）。表不入 `@scope`/catalog，DDL 见 agent_session.sql。
 - **软删过滤收敛为 `@filter`**：带 `deleted_at` 的业务表声明
   `@filter: deleted_at is_null`，动态读面与写面附加该不变量；固定命名查询
   自写条件；回收站类需求走专用命名查询。

@@ -14,10 +14,12 @@ runner、AG-UI handler 与 ack 许可网关只在本层构造，server 经 servi
   [permission.md](../../permission.md)）。
 - 存储以接口注入。会话存储 `session.Service` 生产走框架 session/postgres：
   独立 schema `agent` + `agent_` 表前缀，六张表由部署面预建、运行期跳过
-  DDL，属文档化「设施面」例外（口径见
-  [operations.md](../../operations.md#agent-设施面例外agent-schema-无-rls)，
+  DDL；五张带 `tenant_id` 与租户 RLS（`agent_app_states` 豁免），租户绑定
+  经自实现框架 Client（[session_client.go](session_client.go)，逐语句包
+  事务绑 `app.tenant_id`、缺身份 fail-closed），口径见
+  [operations.md](../../operations.md#agent-会话存储agent-schema-租户-rls)，
   DDL 与升级义务见
-  [agent_session.sql](../data/pg_sqlc/sqlc/agent_session.sql)）。向量存储
+  [agent_session.sql](../data/pg_sqlc/sqlc/agent_session.sql)。向量存储
   经 tools 包适配器把 biz 契约转为框架形状。
 - 手写端点的归属、`ctx.Middleware` 入链纪律与中间件链顺序见
   [../README.md](../README.md) 的「手写端点归属」，分层流向图见同文
@@ -162,7 +164,12 @@ runner、AG-UI handler 与 ack 许可网关只在本层构造，server 经 servi
   取舍见 [operations.md](../../operations.md#运行并发限流)。
 - 框架 postgres 实现不接受外部连接池、内部自建池，故复用
   `data.database.master` 同一 DSN（同实例同库同角色 `grape_u`），运行期
-  存在业务池与会话池两条，生命周期各归各 cleanup。六表时间列与业务表
+  存在业务池与会话池两条，生命周期各归各 cleanup。Client 经
+  [session_client.go](session_client.go) 换成租户感知实现：五表 RLS 的
+  `app.tenant_id` 绑定收在此处——逐语句包事务、事务入口 set_config、
+  缺身份 fail-closed；框架内置 TTL 清理因此不启用（context.Background()
+  无身份必然失败），过期清理由 grape 维护任务经 ops 槽接管（数据层
+  agentSessionMaintenance，语义与框架内置清理一致）。六表时间列与业务表
   同为 UTC 墙钟：会话时区靠 role.sql 的角色级默认（本池不经
   `deploy.ForceSessionUTC`），Go 侧写入靠进程时区 UTC
   （[pkg/utc](../../pkg/utc/utc.go)），口径见
@@ -300,8 +307,9 @@ ack 分级按 `call_tool` 名评估（未列入分级表 → allow）；当前 d
 
 - 身份与归属：身份缺失 fail-closed；ack 守卫的 threadId 取值源对齐
   （POST 体 / GET 查询）与尾随数据处理，跨用户会话统一 404；会话列表的
-  分页、事件窗口的窗口跨度、会话用量的响应 ID 去重，三者都守 userKey
-  可见性。
+  分页、事件窗口的窗口跨度、会话用量与对话树读面守 userKey 可见性；会话
+  存储五表 RLS 的缺身份语句拒绝、跨租户行不可见与无 GUC 写入拒绝在
+  session 套件守卫。
 - 授权与审计：live 与 recovery 的工具行/确认行组合、未结算不审计、挂点
   失败不反噬主流程；许可 remember / 吊销 / 作用域 / 重启存活 / 权限码
   边界；自动授权行的 RLS 边界。

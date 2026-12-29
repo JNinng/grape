@@ -37,9 +37,9 @@ type OpsData struct {
 }
 
 // NewData 建立业务主库（data.database.master）连接池，返回客户端与清理
-// 函数。装配期一并校验 ops 槽：运维库句柄（NewOpsData）暂无消费者，
-// wire 不实例化、不建池，其配置错误仍须在启动期暴露，fail-fast 不带病
-// 启动。当前两槽指向同一实例同库，仅角色不同。
+// 函数。装配期一并校验 ops 槽（validateSlots 覆盖两槽），任一配置错误
+// 在启动期暴露，fail-fast 不带病启动。当前两槽指向同一实例同库，仅角色
+// 不同。
 func NewData(c *conf.Data) (*Data, func(), error) {
 	if err := validateSlots(c); err != nil {
 		return nil, nil, err
@@ -48,8 +48,9 @@ func NewData(c *conf.Data) (*Data, func(), error) {
 }
 
 // NewOpsData 建立运维库（data.database.ops）连接池，返回客户端与
-// 清理函数。当前无消费方，wire 装配不实例化；两槽校验已由 NewData 在
-// 装配期统一完成，此处仅对本槽解析建池。DSN 指向特供角色 grape_ops_u。
+// 清理函数。消费方为框架清理接管面（agentSessionMaintenance）等无租户
+// 身份的维护面；两槽校验已由 NewData 在装配期统一完成，此处仅对本槽
+// 解析建池。DSN 指向特供角色 grape_ops_u。
 func NewOpsData(c *conf.Data) (*OpsData, func(), error) {
 	d, cleanup, err := newData(c.GetDatabase().GetOps())
 	if err != nil {
@@ -59,8 +60,7 @@ func NewOpsData(c *conf.Data) (*OpsData, func(), error) {
 }
 
 // validateSlots 装配期校验全部槽位：各槽 source 必填且须可解析为连接
-// 配置，任一缺失或非法即返回错误并指名槽位，不带病启动。运维库槽位
-// 暂无建池消费方，其校验收在本函数、由 NewData 统一触发。
+// 配置，任一缺失或非法即返回错误并指名槽位，不带病启动。
 func validateSlots(c *conf.Data) error {
 	for _, pair := range []struct {
 		name string

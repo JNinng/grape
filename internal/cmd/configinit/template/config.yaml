@@ -95,6 +95,11 @@ agent:
       enabled: false
       log_prompts: false
       log_completions: false
+      # 分片时序：开启后每次流式分片一行（debug 级，msg=llm model
+      # chunk，需 log.level 调到 debug）——序号、距调用起始毫秒数与
+      # 正文/思考/工具参数的增量长度，不打分片内容；诊断流内空窗用，
+      # 日志量与分片数同量级。
+      log_chunks: false
   agui:
     # base_path：AG-UI 与 ack 的共同路由前缀；chat 在前缀根，
     # /history、/cancel 与 /ack/confirmations 同前缀。
@@ -188,6 +193,11 @@ log:
   max_backups: 7
   max_age_days: 14
   compress: true
+  # 日志级别：debug / info / warn / error（大小写不敏感）。留空取
+  # info；debug 面（如 llm.logging 的分片时序）需调到 debug 才可见。
+  # 运行期热更新：改本文件即生效，无需重启；经 KRATOS_LOG_LEVEL 环
+  # 境量注入的值不参与热更，启动时本键缺失则热更不挂载。
+  level: info
 
 oss:
   # 内嵌对象存储设施（gofakes3，数据落 PostgreSQL oss_object 表）的启动

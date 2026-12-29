@@ -23,8 +23,16 @@ SQL 对象签名与索引见 [sqlc/README.md](internal/data/pg_sqlc/sqlc/README.
 - 操作者与 Scope 只从服务端认证上下文注入（`IdentityTx.Auth()`）；请求体
   中的 `tenantId`、`owner*`、`scope` 一律不可信。
 
-Agent 设施面（`agent` schema，如向量表 `agent.agent_document`）不走 RLS
-与 `@scope`：租户边界由应用层适配器强制——所有读写从认证 ctx 提取身份、
+框架会话存储（`agent` schema 五张 session/user state 表）的租户边界是
+「RLS + 应用层」双保险：表带 `tenant_id` 列与租户 RLS（与基线租户表同一
+条规则），框架 INSERT 不带该列、由列缺省取事务级 `app.tenant_id`——适配
+层以自实现框架 Client 逐语句包事务并绑定，缺身份 fail-closed；应用层
+兜底不变，框架查询按 userKey（`tenant_id:user_id` 编码）过滤，隔离正确
+性不押在数据库策略上。`agent_app_states`（应用级 state）豁免：无
+`user_id` 可回填，无租户列与策略，属设施面例外。
+
+向量表 `agent.agent_document` 不走 RLS 与 `@scope`：租户边界由应用层适
+配器强制——所有读写从认证 ctx 提取身份、
 每条 SQL 带租户过滤、缺身份 fail-closed，身份同时写入行与 metadata，调用
 方伪造不生效。建表脚本附 RLS 语句供按需启用，属第二道防线、不作隔离前提；
 集成测试以无 RLS 场景断言隔离仍成立。跨租户管理操作（在线重建索引、租户级

@@ -371,10 +371,32 @@ func wireApp(confServer *conf.Server, confData *conf.Data, confAuth *conf.Auth, 
 	}
 	facilityMaintenance := pg_sqlc.NewSessionMaintenance(pg_sqlcData)
 	knowledgeIndexMaintenance := pg_sqlc.NewKnowledgeIndexMaintenance(pg_sqlcData)
-	v2 := pg_sqlc.NewPgsqlcFacilityMaintenances(facilityMaintenance, knowledgeIndexMaintenance)
+	opsData, cleanup17, err := pg_sqlc.NewOpsData(confData)
+	if err != nil {
+		cleanup16()
+		cleanup15()
+		cleanup14()
+		cleanup13()
+		cleanup12()
+		cleanup11()
+		cleanup10()
+		cleanup9()
+		cleanup8()
+		cleanup7()
+		cleanup6()
+		cleanup5()
+		cleanup4()
+		cleanup3()
+		cleanup2()
+		cleanup()
+		return nil, nil, err
+	}
+	agentSessionMaintenance := pg_sqlc.NewAgentSessionMaintenance(confAgent, opsData)
+	v2 := pg_sqlc.NewPgsqlcFacilityMaintenances(facilityMaintenance, knowledgeIndexMaintenance, agentSessionMaintenance)
 	maintenanceTask := task.NewMaintenanceTask(v2, logger)
 	knowledgeIndexTask, err := task.NewKnowledgeIndexTask(bus, knowledgeUsecase, logger)
 	if err != nil {
+		cleanup17()
 		cleanup16()
 		cleanup15()
 		cleanup14()
@@ -395,6 +417,7 @@ func wireApp(confServer *conf.Server, confData *conf.Data, confAuth *conf.Auth, 
 	}
 	instanceStartedTask, err := task.NewInstanceStartedTask(bus, instanceID, appID, startedAt2, logger)
 	if err != nil {
+		cleanup17()
 		cleanup16()
 		cleanup15()
 		cleanup14()
@@ -415,6 +438,7 @@ func wireApp(confServer *conf.Server, confData *conf.Data, confAuth *conf.Auth, 
 	}
 	app := newApp(logger, grpcServer, httpServer, maintenanceTask, knowledgeIndexTask, instanceStartedTask)
 	return app, func() {
+		cleanup17()
 		cleanup16()
 		cleanup15()
 		cleanup14()
