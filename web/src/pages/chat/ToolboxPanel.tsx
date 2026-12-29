@@ -1,19 +1,24 @@
 import { useEffect, useRef, useState } from 'react'
 import { BlocksIcon, RotateCcwIcon } from 'lucide-react'
-import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Switch } from '@/components/ui/switch'
 import { fetchToolboxes, resetToolbox, setToolboxEnabled, type ToolboxState } from '../../api/sessionTools'
 import { loadToolboxOverrides, saveToolboxOverride } from '../../agui/toolboxPrefs'
-import { useHoverPopover } from './useHoverPopover'
 
-// ToolboxPanel 是输入框左侧的「会话工具」控件（图标触发器，悬浮弹出）：
+// ToolboxPanel 是输入框左侧的「会话工具」控件（图标触发器，点击弹出）：
 // 列出工具箱与「本会话覆盖 / 用户默认」两级开关，生效值按「本会话覆盖 >
 // 用户默认 > 缺省启用」解析展示。本会话覆盖存浏览器本地经 forwardedProps
 // 随运行下发，用户默认经 {base}/toolboxes 写后端（契约见 agui/toolboxPrefs.ts
 // 与 api/sessionTools.ts）。乐观更新失败回滚并提示；运行中禁用（启停对
 // 在途运行不即时生效，与思考强度控件同一口径）。
 export function ToolboxPanel({ threadId, disabled = false }: { threadId: string; disabled?: boolean }) {
-  const { open, setOpen, cancelClose, scheduleClose, handleTriggerFocus, handleContentAutoFocus } = useHoverPopover()
+  const [open, setOpen] = useState(false)
+  // 进入运行中时收起已打开的弹框：触发器禁用后无法再点开合。
+  useEffect(() => {
+    if (disabled) {
+      setOpen(false)
+    }
+  }, [disabled])
   // userToolboxes 是后端用户级状态投影；overrides 是当前会话的本地覆盖
   // （挂载即读，换会话时重读——上一会话的会话级覆盖不残留到新会话）。
   const [userToolboxes, setUserToolboxes] = useState<ToolboxState[]>([])
@@ -118,43 +123,23 @@ export function ToolboxPanel({ threadId, disabled = false }: { threadId: string;
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      {/* 与 ThinkingPicker 同款 Anchor 交互：悬浮与点击都只负责「打开」。 */}
-      <PopoverAnchor asChild>
+      <PopoverTrigger asChild>
         <button
           type="button"
           disabled={disabled}
-          aria-haspopup="dialog"
-          aria-expanded={open}
           aria-label="会话工具"
-          onMouseEnter={() => {
-            if (!disabled) {
-              cancelClose()
-              setOpen(true)
-            }
-          }}
-          onMouseLeave={scheduleClose}
-          onFocus={disabled ? undefined : handleTriggerFocus}
-          onClick={() => {
-            if (!disabled) {
-              cancelClose()
-              setOpen(true)
-            }
-          }}
           title="会话工具（启停对后续发送的消息生效）"
           className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors select-none hover:bg-soft disabled:cursor-not-allowed disabled:opacity-50"
         >
           <BlocksIcon aria-hidden className="size-4 shrink-0" />
         </button>
-      </PopoverAnchor>
+      </PopoverTrigger>
       <PopoverContent
         side="top"
         align="start"
         sideOffset={6}
         aria-label="会话工具"
         className="w-80 p-3"
-        onMouseEnter={cancelClose}
-        onMouseLeave={scheduleClose}
-        onOpenAutoFocus={handleContentAutoFocus}
       >
         <p className="pb-1 text-xs text-muted-foreground">
           会话工具：用户默认作用于全部新会话，本会话覆盖优先于用户默认；停用后模型不可见也不可调用。

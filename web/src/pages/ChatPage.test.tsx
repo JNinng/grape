@@ -490,16 +490,16 @@ describe('ChatPage question navigation', () => {
 })
 
 describe('ChatPage thinking intensity', () => {
-  it('selects_the_intensity_from_the_hover_popover_and_sends_it_with_each_run', async () => {
+  it('selects_the_intensity_from_the_click_popover_and_sends_it_with_each_run', async () => {
     const user = userEvent.setup()
     const stub = agentStub()
     mockCreateAgent.mockReturnValue(stub as never)
     renderChat()
 
     await screen.findByLabelText('会话列表')
-    // 触发器只呈现图标与当前档位；悬浮弹出档位单选。
+    // 触发器只呈现图标与当前档位；点击弹出档位单选。
     const trigger = screen.getByRole('button', { name: '思考强度：中' })
-    await user.hover(trigger)
+    await user.click(trigger)
     await user.click(await screen.findByRole('radio', { name: '高' }))
     expect(localStorage.getItem('grape.thinking')).toBe('high')
     expect(screen.getByRole('button', { name: '思考强度：高' })).toBeInTheDocument()

@@ -24,22 +24,34 @@ describe('ThinkingPicker', () => {
     expect(screen.queryByRole('radio')).not.toBeInTheDocument()
   })
 
-  it('opens_the_level_list_on_hover', async () => {
+  it('opens_the_level_list_on_click', async () => {
     const user = userEvent.setup()
     renderPicker({ value: 'medium' })
 
-    await user.hover(screen.getByRole('button', { name: '思考强度：中' }))
+    await user.click(screen.getByRole('button', { name: '思考强度：中' }))
 
     expect(await screen.findByRole('radiogroup', { name: '思考强度' })).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: '中' })).toHaveAttribute('aria-checked', 'true')
     expect(screen.getByRole('radio', { name: '高' })).toHaveAttribute('aria-checked', 'false')
   })
 
+  it('toggles_the_popover_on_trigger_click', async () => {
+    const user = userEvent.setup()
+    renderPicker({ value: 'medium' })
+    const trigger = screen.getByRole('button', { name: '思考强度：中' })
+
+    await user.click(trigger)
+    await screen.findByRole('radiogroup', { name: '思考强度' })
+    await user.click(trigger)
+
+    expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument()
+  })
+
   it('reports_the_selected_level_and_closes_the_popover', async () => {
     const user = userEvent.setup()
     const { onChange } = renderPicker({ value: 'medium' })
 
-    await user.hover(screen.getByRole('button', { name: '思考强度：中' }))
+    await user.click(screen.getByRole('button', { name: '思考强度：中' }))
     await user.click(await screen.findByRole('radio', { name: '高' }))
 
     expect(onChange).toHaveBeenCalledWith('high')
@@ -51,9 +63,10 @@ describe('ThinkingPicker', () => {
     const { onChange } = renderPicker({ value: 'off' })
 
     await user.tab()
+    await user.keyboard('{Enter}')
 
-    // Tab 聚焦触发器即键盘打开，焦点移入档位列表（portal 内容自动聚焦，
-    // 选中档位为 roving tabindex 的落点）；方向键移动、Enter 选择。
+    // Enter 打开弹框后焦点移入档位列表（portal 内容自动聚焦，选中档位为
+    // roving tabindex 的落点）；方向键移动、Enter 选择。
     expect(await screen.findByRole('radiogroup', { name: '思考强度' })).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: '关闭' })).toHaveFocus()
     expect(screen.getByRole('radio', { name: '关闭' })).toHaveAttribute('aria-checked', 'true')
@@ -68,6 +81,7 @@ describe('ThinkingPicker', () => {
     renderPicker({ value: 'medium', disabled: true })
 
     await user.hover(screen.getByRole('button', { name: '思考强度：中' }))
+    await user.click(screen.getByRole('button', { name: '思考强度：中' }))
 
     expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument()
   })

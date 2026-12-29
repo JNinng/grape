@@ -1103,7 +1103,7 @@ export function ChatPage() {
                   本地经 forwardedProps 随运行下发）；对在途运行不即时生效，
                   运行中同样禁用。 */}
               <ToolboxPanel threadId={threadId} disabled={chat.running} />
-              {/* 思考强度：触发器只显示图标与档位，悬浮弹出档位单选；在途
+              {/* 思考强度：触发器只显示图标与档位，点击弹出档位单选；在途
                   运行保持启动时的取值，运行时禁用避免误解为即时生效。 */}
               <ThinkingPicker
                 value={thinkingLevel}

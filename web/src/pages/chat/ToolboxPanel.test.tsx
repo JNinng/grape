@@ -35,9 +35,9 @@ afterEach(() => {
 
 async function openPanel(user: ReturnType<typeof userEvent.setup>, props = {}) {
   render(<ToolboxPanel threadId="thread-1" {...props} />)
-  // 与 ThinkingPicker 同款 Anchor 交互：悬浮打开浮层；面板以 dialog 角色
-  // 出现（加载失败用例不渲染工具箱条目，不能等条目文本）。
-  await user.hover(screen.getByRole('button', { name: '会话工具' }))
+  // 点击触发器打开浮层；面板以 dialog 角色出现（加载失败用例不渲染
+  // 工具箱条目，不能等条目文本）。
+  await user.click(screen.getByRole('button', { name: '会话工具' }))
   await screen.findByRole('dialog', { name: '会话工具' })
 }
 
@@ -78,7 +78,7 @@ describe('ToolboxPanel rendering', () => {
   it('reloads_the_local_overrides_when_the_thread_changes', async () => {
     const user = userEvent.setup()
     const view = render(<ToolboxPanel threadId="thread-1" />)
-    await user.hover(screen.getByRole('button', { name: '会话工具' }))
+    await user.click(screen.getByRole('button', { name: '会话工具' }))
     await screen.findByText('internal knowledge base: search docs / list libraries')
 
     // 上一会话有本地覆盖，新会话没有：换 threadId 即按新会话覆盖呈现。
@@ -154,8 +154,23 @@ describe('ToolboxPanel user default', () => {
 })
 
 describe('ToolboxPanel availability', () => {
-  it('disables_the_trigger_while_a_run_is_in_flight', () => {
+  it('disables_the_trigger_while_a_run_is_in_flight', async () => {
+    const user = userEvent.setup()
     render(<ToolboxPanel threadId="thread-1" disabled />)
     expect(screen.getByRole('button', { name: '会话工具' })).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: '会话工具' }))
+    expect(screen.queryByRole('dialog', { name: '会话工具' })).not.toBeInTheDocument()
+  })
+
+  it('toggles_the_panel_on_trigger_click', async () => {
+    const user = userEvent.setup()
+    render(<ToolboxPanel threadId="thread-1" />)
+    const trigger = screen.getByRole('button', { name: '会话工具' })
+
+    await user.click(trigger)
+    await screen.findByRole('dialog', { name: '会话工具' })
+    await user.click(trigger)
+
+    expect(screen.queryByRole('dialog', { name: '会话工具' })).not.toBeInTheDocument()
   })
 })
