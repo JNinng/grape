@@ -285,13 +285,13 @@ func TestAuditTool_when_hook_and_observer_both_present_both_fired(t *testing.T) 
 func TestRecordBlockedToolCall_writes_error_row(t *testing.T) {
 	rec := testsupport.NewAuditRecorder()
 	RecordBlockedToolCall(context.Background(), rec, slog.New(slog.DiscardHandler),
-		tools.SearchToolName, "call-blocked-1", `{"query":"x"}`, "You do not have permission.")
+		tools.DocsToolName, "call-blocked-1", `{"query":"x"}`, "You do not have permission.")
 	toolRows, confs, batches := rec.Snapshot()
 	if len(toolRows) != 1 || len(confs) != 0 || len(batches) != 0 {
 		t.Fatalf("audit rows = %d/%d/%d, want 1/0/0", len(toolRows), len(confs), len(batches))
 	}
 	row := toolRows[0]
-	if row.ToolName != tools.SearchToolName || row.ToolCallID != "call-blocked-1" {
+	if row.ToolName != tools.DocsToolName || row.ToolCallID != "call-blocked-1" {
 		t.Fatalf("row identity = %q/%q", row.ToolName, row.ToolCallID)
 	}
 	if row.Status != biz.ToolCallStatusError {
@@ -310,7 +310,7 @@ func TestRecordBlockedToolCall_writes_error_row(t *testing.T) {
 func TestRecordBlockedToolCall_when_call_id_missing_skips(t *testing.T) {
 	rec := testsupport.NewAuditRecorder()
 	RecordBlockedToolCall(context.Background(), rec, slog.New(slog.DiscardHandler),
-		tools.SearchToolName, "", `{}`, "denied")
+		tools.DocsToolName, "", `{}`, "denied")
 	if toolRows, _, _ := rec.Snapshot(); len(toolRows) != 0 {
 		t.Fatalf("audit rows = %d, want 0", len(toolRows))
 	}

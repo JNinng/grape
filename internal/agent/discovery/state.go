@@ -45,7 +45,7 @@ func (idx *Index) discoveredToolsLock(inv *agent.Invocation) *sync.Mutex {
 
 // saveDiscoveredTools 双写加载集合：先写本轮内存（后续回调立即可见），
 // 再经 SessionService 落库（重启后由 GetSession 还原）。落库失败只记
-// warn，不把已成功的 tool_search 变成硬错误。
+// warn，不把已成功的 discover_tools 变成硬错误。
 func (idx *Index) saveDiscoveredTools(ctx context.Context, inv *agent.Invocation, tools []string) {
 	if inv == nil || inv.Session == nil {
 		return

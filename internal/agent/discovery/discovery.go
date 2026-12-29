@@ -1,10 +1,10 @@
 // Package discovery 是业务侧自建的 deferred 工具发现面：把工具藏在固定
-// 的两个 preset 入口之后——tool_search 负责发现并加载，call_tool 负责按名
+// 的两个 preset 入口之后——discover_tools 负责发现并加载，call_tool 负责按名
 // 执行。首轮模型上下文只出现工具面本身，deferred 工具名与 schema 一律经
 // 发现结果披露，框架 toolsearch 插件因此不参与装配。
 //
 // 索引由真实工具的 Declaration() 生成（名字、描述、InputSchema、namespace
-// 归属），不维护手写 schema 副本；tool_search 的描述只披露 namespace 目录
+// 归属），不维护手写 schema 副本；discover_tools 的描述只披露 namespace 目录
 // 与显式暴露名单，未在名单内的工具名不出现在任何提示文本里。启停与权限
 // 经注入的 PermissionFilter 在发现与调用两处统一生效。
 package discovery
@@ -18,13 +18,13 @@ import (
 )
 
 const (
-	// ToolSearchToolName 是发现入口的工具名：模型可见、固定出现在工具面上。
-	ToolSearchToolName = "tool_search"
+	// DiscoverToolsToolName 是发现入口的工具名：模型可见、固定出现在工具面上。
+	DiscoverToolsToolName = "discover_tools"
 	// CallToolToolName 是执行入口的工具名：模型经它调用已加载的 deferred 工具。
 	CallToolToolName = "call_tool"
-	// DiscoveredToolsStateKey 是加载集合在会话状态中的键：沿用既有键名，
-	// 存量会话的已加载集合可直接沿用。
-	DiscoveredToolsStateKey = "tool_search:discovered_tools"
+	// DiscoveredToolsStateKey 是已加载工具名集合在会话状态中的键：
+	// 前缀为发现入口名，后缀 loaded 表示加载集合。
+	DiscoveredToolsStateKey = "discover_tools:loaded"
 
 	// defaultMaxResults 是关键词搜索结果的缺省上限。
 	defaultMaxResults = 5
@@ -47,9 +47,9 @@ type PermissionFilter func(ctx context.Context, toolNames []string) map[string]b
 
 // Toolbox 是一组语义相关的 deferred 工具及其 namespace 元数据。
 type Toolbox struct {
-	// Name 是模型在 tool_search 的 namespace 参数中使用的值；不能为空。
+	// Name 是模型在 discover_tools 的 namespace 参数中使用的值；不能为空。
 	Name string
-	// Description 是一行领域描述，随 namespace 目录写入 tool_search 描述。
+	// Description 是一行领域描述，随 namespace 目录写入 discover_tools 描述。
 	Description string
 	// Tools 是该 namespace 下的 deferred 工具。
 	Tools []tool.Tool
@@ -81,7 +81,7 @@ func WithMaxResults(n int) Option {
 	return func(o *options) { o.maxResults = n }
 }
 
-// WithExposedToolNames 指定允许写入 tool_search 描述的工具名白名单。
+// WithExposedToolNames 指定允许写入 discover_tools 描述的工具名白名单。
 // 名单只控制描述披露，不控制加载：名单为空时任何提示文本都不含工具名，
 // 索引仍可经 queries 发现。配置了权限过滤器时名单不渲染（静态描述无法
 // 按调用方判断可用性，避免向未授权方披露名字）。
@@ -109,7 +109,7 @@ type Index struct {
 	toolboxByName   map[string]*toolboxIndex
 	namespaceByTool map[string]string
 
-	toolSearchTool tool.Tool
+	discoverToolsTool tool.Tool
 	callToolEntry  tool.Tool
 
 	maxResults       int
@@ -170,15 +170,15 @@ func New(presetTools []tool.Tool, opts ...Option) *Index {
 		idx.registerToolbox(name, box.Description, box.Tools)
 	}
 	idx.exposedToolNames = idx.resolveExposedNames(o.exposedToolNames)
-	idx.toolSearchTool = newToolSearchTool(idx)
+	idx.discoverToolsTool = newDiscoverToolsTool(idx)
 	idx.callToolEntry = newCallTool(idx)
 	return idx
 }
 
-// Tools 返回固定的两个入口工具：tool_search 与 call_tool。它们作为 preset
+// Tools 返回固定的两个入口工具：discover_tools 与 call_tool。它们作为 preset
 // 经 llmagent.WithTools 下发，deferred 工具不进入该列表。
 func (idx *Index) Tools() []tool.Tool {
-	return []tool.Tool{idx.toolSearchTool, idx.callToolEntry}
+	return []tool.Tool{idx.discoverToolsTool, idx.callToolEntry}
 }
 
 // indexTool 把工具登记进按名字索引并预计算搜索元数据；不标记 deferred，
@@ -256,11 +256,11 @@ func (idx *Index) resolveExposedNames(names []string) []string {
 	return out
 }
 
-// toolSearchDescription 生成 tool_search 的静态描述：基础指引 + 由 toolbox
+// discoverToolsDescription 生成 discover_tools 的静态描述：基础指引 + 由 toolbox
 // 元数据渲染的 namespace 目录（namespace 名与描述不属于「具体工具名」），
 // 以及可选的暴露名单。名单在配置了权限过滤器时不渲染——静态描述无法按
 // 调用方判断名字是否可用，宁可不披露。
-func (idx *Index) toolSearchDescription() string {
+func (idx *Index) discoverToolsDescription() string {
 	var sb strings.Builder
 	sb.WriteString("Search the deferred tools available in this session and load matches for execution with call_tool. " +
 		"Loaded tools are invoked through call_tool (tool_name + params); never search for the same tool again.\n\n" +

@@ -201,7 +201,7 @@ func scoreToolForQuery(meta *toolMetadata, terms []string, patterns map[string]*
 	return totalScore
 }
 
-// searchInput 是 tool_search 的入参。
+// searchInput 是 discover_tools 的入参。
 type searchInput struct {
 	Queries    []string `json:"queries"`
 	Namespace  string   `json:"namespace"`
@@ -220,13 +220,13 @@ type searchRequest struct {
 func (r searchRequest) isSelect() bool { return len(r.toolNames) > 0 }
 func (r searchRequest) hasQuery() bool { return len(r.queries) > 0 }
 
-// newToolSearchTool 构造 tool_search：发现并加载工具，结果携带 input_schema。
-func newToolSearchTool(idx *Index) tool.Tool {
+// newDiscoverToolsTool 构造 discover_tools：发现并加载工具，结果携带 input_schema。
+func newDiscoverToolsTool(idx *Index) tool.Tool {
 	return function.NewFunctionTool(
 		idx.searchTools,
-		function.WithName(ToolSearchToolName),
-		function.WithDescription(idx.toolSearchDescription()),
-		function.WithInputSchema(toolSearchInputSchema()),
+		function.WithName(DiscoverToolsToolName),
+		function.WithDescription(idx.discoverToolsDescription()),
+		function.WithInputSchema(discoverToolsInputSchema()),
 		function.WithOutputSchema(&tool.Schema{
 			Type:        "string",
 			Description: "JSON search result with status, matched tools (name, description, input_schema, already_loaded) and additional_candidates.",
@@ -234,7 +234,7 @@ func newToolSearchTool(idx *Index) tool.Tool {
 	)
 }
 
-func toolSearchInputSchema() *tool.Schema {
+func discoverToolsInputSchema() *tool.Schema {
 	return &tool.Schema{
 		Type: "object",
 		Properties: map[string]*tool.Schema{
@@ -260,7 +260,7 @@ func toolSearchInputSchema() *tool.Schema {
 	}
 }
 
-// searchTools 是 tool_search 的入口：归一化入参 → 权限过滤 → 选择 →
+// searchTools 是 discover_tools 的入口：归一化入参 → 权限过滤 → 选择 →
 // 写入会话加载集合 → 格式化结果。
 func (idx *Index) searchTools(ctx context.Context, input searchInput) (string, error) {
 	maxResults := input.MaxResults

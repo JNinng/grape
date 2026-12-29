@@ -201,7 +201,7 @@ describe('MessageList rendering', () => {
     const items: ChatItem[] = [
       { kind: 'message', id: 'u-1', role: 'user', content: '问' },
       { kind: 'reasoning', id: 'r-1', content: '第一轮思考', streaming: false },
-      { kind: 'tool', toolCallId: 'call-1', name: 'tool_search', argsText: '', result: 'ok', done: true },
+      { kind: 'tool', toolCallId: 'call-1', name: 'discover_tools', argsText: '', result: 'ok', done: true },
       { kind: 'reasoning', id: 'r-2', content: '第二轮思考', streaming: false },
       { kind: 'tool', toolCallId: 'call-2', name: 'echo', argsText: '', result: 'pong', done: true },
       { kind: 'message', id: 'a-1', role: 'assistant', content: '答' },
@@ -216,7 +216,7 @@ describe('MessageList rendering', () => {
     expect(new Set(articles).size).toBe(1)
     expect(articles[0]).toHaveAttribute('data-role', 'assistant')
     expect(articles[0]).toHaveTextContent('答')
-    expect(screen.getByText(/工具 tool_search · 结果/)).toBeInTheDocument()
+    expect(screen.getByText(/工具 discover_tools · 结果/)).toBeInTheDocument()
     expect(screen.getByText(/工具 echo · 结果/)).toBeInTheDocument()
   })
 

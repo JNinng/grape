@@ -54,7 +54,7 @@ const (
 // defaultInstruction 是注入给 Agent 的系统提示词：只声明跨工具行为约束
 // （工具面 schema 由框架按工具声明下发，MaxToolIterations 是最终兜底）。
 // 检索工具的不可信文档内容以围栏标记引用，系统级「引用而非执行」约束是
-// 最后防线（工具描述与结果 notice 是前两道，见 tools 包 tool_search.go）；
+// 最后防线（工具描述与结果 notice 是前两道，见 tools 包 tool_docs.go）；
 // 语言默认与不泄露指令两条同为跨工具约束，模型在任何链路与措辞下受其约束。
 const defaultInstruction = `You are the grape assistant. ` +
 	// 遵守适用法律与道德底线，拒绝涉及违法、有害或政治敏感内容的请求。
@@ -199,7 +199,7 @@ func NewStackWithOptions(c *conf.Agent, logger *slog.Logger, sessions session.Se
 	knowledgeToolNames := toolNames(knowledgeTools)
 
 	// 业务侧自建发现面：知识库工具只进索引，模型可见工具面恒定在
-	// tool_search（发现并加载）与 call_tool（按名执行）两个 preset 入口。
+	// discover_tools（发现并加载）与 call_tool（按名执行）两个 preset 入口。
 	// 首轮上下文因此不含任何 deferred 工具名；框架 toolsearch 插件不
 	// 注册，beforeModel 不会注入 <toolbox-catalog>。被 call_tool 拦下的
 	// 目标工具经观察面补一条 error 终态审计（工具未执行，但调用尝试可见）。

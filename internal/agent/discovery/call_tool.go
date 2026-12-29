@@ -12,11 +12,11 @@ import (
 )
 
 // callToolDescription 只声明用途，不出现任何具体 deferred 工具名。
-const callToolDescription = "Invoke a deferred tool that tool_search has already loaded. " +
-	"Pass its exact tool_name (as returned by tool_search) and a params object matching that tool input_schema. " +
-	"If the tool is not loaded yet, call tool_search first."
+const callToolDescription = "Invoke a deferred tool that discover_tools has already loaded. " +
+	"Pass its exact tool_name (as returned by discover_tools) and a params object matching that tool input_schema. " +
+	"If the tool is not loaded yet, call discover_tools first."
 
-const unloadedToolErrorTemplate = `Tool %[1]q is not loaded yet. Call tool_search with tool_names=["%[1]s"] first, then retry this call.`
+const unloadedToolErrorTemplate = `Tool %[1]q is not loaded yet. Call discover_tools with tool_names=["%[1]s"] first, then retry this call.`
 
 // callToolInput 是 call_tool 的入参。
 type callToolInput struct {
@@ -50,11 +50,11 @@ func newCallTool(idx *Index) tool.Tool {
 			Properties: map[string]*tool.Schema{
 				"tool_name": {
 					Type:        "string",
-					Description: "The exact name of the deferred tool to execute (as returned by tool_search).",
+					Description: "The exact name of the deferred tool to execute (as returned by discover_tools).",
 				},
 				"params": {
 					Type:                 "object",
-					Description:          "Parameters for the target tool. Must match the input_schema returned by tool_search.",
+					Description:          "Parameters for the target tool. Must match the input_schema returned by discover_tools.",
 					AdditionalProperties: true,
 				},
 			},
@@ -119,7 +119,7 @@ func (idx *Index) resolveCallToolTarget(name string) (tool.Tool, string, bool, m
 	if !known || target == nil {
 		return nil, "", false, map[string]any{
 			"status":  "error",
-			"message": fmt.Sprintf("Unknown tool %q. Use tool_search to find the correct tool name.", name),
+			"message": fmt.Sprintf("Unknown tool %q. Use discover_tools to find the correct tool name.", name),
 		}
 	}
 	return target, canonical, isDeferred, nil

@@ -47,17 +47,17 @@ func pgDiscoveryIndex() *discovery.Index {
 	}}))
 }
 
-// pgLoad 经 tool_search 精确加载探针工具。
+// pgLoad 经 discover_tools 精确加载探针工具。
 func pgLoad(t *testing.T, idx *discovery.Index, ctx context.Context) {
 	t.Helper()
 	raw, err := idx.Tools()[0].(tool.CallableTool).Call(ctx,
 		[]byte(`{"tool_names":["`+pgDiscoveryToolName+`"]}`))
 	if err != nil {
-		t.Fatalf("tool_search: %v", err)
+		t.Fatalf("discover_tools: %v", err)
 	}
 	text, ok := raw.(string)
 	if !ok || !strings.Contains(text, pgDiscoveryToolName) {
-		t.Fatalf("tool_search result = %v, want load of %s", raw, pgDiscoveryToolName)
+		t.Fatalf("discover_tools result = %v, want load of %s", raw, pgDiscoveryToolName)
 	}
 }
 

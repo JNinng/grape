@@ -9,7 +9,7 @@ import (
 )
 
 // TestCallTool_when_unknown_name_returns_search_hint 验证未知名拒绝文案
-// 引导模型先用 tool_search。
+// 引导模型先用 discover_tools。
 func TestCallTool_when_unknown_name_returns_search_hint(t *testing.T) {
 	f := newFixture(t, nil, WithToolboxes([]Toolbox{knowledgeBox(
 		newFakeTool("search_internal_docs", "search docs"),
@@ -19,7 +19,7 @@ func TestCallTool_when_unknown_name_returns_search_hint(t *testing.T) {
 		t.Fatalf("status = %v, want error", res["status"])
 	}
 	msg, _ := res["message"].(string)
-	if !strings.Contains(msg, "Unknown tool") || !strings.Contains(msg, "tool_search") {
+	if !strings.Contains(msg, "Unknown tool") || !strings.Contains(msg, "discover_tools") {
 		t.Fatalf("unknown-name message = %q, want search hint", msg)
 	}
 }

@@ -9,10 +9,10 @@ import (
 	"trpc.group/trpc-go/trpc-agent-go/tool"
 )
 
-// TestToolSearch_when_exact_tool_names_load_returns_schema_and_loaded_flag
+// TestDiscoverTools_when_exact_tool_names_load_returns_schema_and_loaded_flag
 // 验证精确名加载：结果带 input_schema，首次 already_loaded=false，二次为
 // true，且加载集合写入会话状态。
-func TestToolSearch_when_exact_tool_names_load_returns_schema_and_loaded_flag(t *testing.T) {
+func TestDiscoverTools_when_exact_tool_names_load_returns_schema_and_loaded_flag(t *testing.T) {
 	f := newFixture(t, nil, WithToolboxes([]Toolbox{knowledgeBox(
 		newFakeTool("search_internal_docs", "search docs"),
 		newFakeTool("list_knowledge_libraries", "list libraries"),
@@ -37,9 +37,9 @@ func TestToolSearch_when_exact_tool_names_load_returns_schema_and_loaded_flag(t 
 	}
 }
 
-// TestToolSearch_when_ascii_term_respects_word_boundary 验证 ASCII 词边界：
+// TestDiscoverTools_when_ascii_term_respects_word_boundary 验证 ASCII 词边界：
 // get 不命中 target 内部的子串。
-func TestToolSearch_when_ascii_term_respects_word_boundary(t *testing.T) {
+func TestDiscoverTools_when_ascii_term_respects_word_boundary(t *testing.T) {
 	f := newFixture(t, nil, WithToolboxes([]Toolbox{knowledgeBox(
 		newFakeTool("get_time", "return current time"),
 		newFakeTool("target_tool", "operate on target"),
@@ -50,9 +50,9 @@ func TestToolSearch_when_ascii_term_respects_word_boundary(t *testing.T) {
 	}
 }
 
-// TestToolSearch_when_chinese_term_matches_by_substring 验证中文 term 回退
+// TestDiscoverTools_when_chinese_term_matches_by_substring 验证中文 term 回退
 // 子串匹配：文档 命中描述中的 知识库文档。
-func TestToolSearch_when_chinese_term_matches_by_substring(t *testing.T) {
+func TestDiscoverTools_when_chinese_term_matches_by_substring(t *testing.T) {
 	f := newFixture(t, nil, WithToolboxes([]Toolbox{knowledgeBox(
 		newFakeTool("search_internal_docs", "搜索内部知识库文档"),
 		newFakeTool("other_tool", "unrelated capability"),
@@ -63,9 +63,9 @@ func TestToolSearch_when_chinese_term_matches_by_substring(t *testing.T) {
 	}
 }
 
-// TestToolSearch_when_required_term_absent_excludes_tool 验证 + 前缀 AND
+// TestDiscoverTools_when_required_term_absent_excludes_tool 验证 + 前缀 AND
 // 门控：required term 未命中即排除，命中则召回。
-func TestToolSearch_when_required_term_absent_excludes_tool(t *testing.T) {
+func TestDiscoverTools_when_required_term_absent_excludes_tool(t *testing.T) {
 	f := newFixture(t, nil, WithToolboxes([]Toolbox{knowledgeBox(
 		newFakeTool("get_time", "return current time"),
 	)}))
@@ -77,9 +77,9 @@ func TestToolSearch_when_required_term_absent_excludes_tool(t *testing.T) {
 	}
 }
 
-// TestToolSearch_when_namespace_given_scopes_candidates 验证 namespace 限定
+// TestDiscoverTools_when_namespace_given_scopes_candidates 验证 namespace 限定
 // 候选集；未知 namespace 返回目录错误负载。
-func TestToolSearch_when_namespace_given_scopes_candidates(t *testing.T) {
+func TestDiscoverTools_when_namespace_given_scopes_candidates(t *testing.T) {
 	f := newFixture(t, nil, WithToolboxes([]Toolbox{
 		{Name: "knowledge", Description: "internal knowledge base", Tools: []tool.Tool{
 			newFakeTool("alpha_lookup", "lookup records"),
@@ -102,9 +102,9 @@ func TestToolSearch_when_namespace_given_scopes_candidates(t *testing.T) {
 	}
 }
 
-// TestToolSearch_when_namespace_only_lists_tools 验证无查询时列出 namespace
+// TestDiscoverTools_when_namespace_only_lists_tools 验证无查询时列出 namespace
 // 全部可用工具（按名排序）。
-func TestToolSearch_when_namespace_only_lists_tools(t *testing.T) {
+func TestDiscoverTools_when_namespace_only_lists_tools(t *testing.T) {
 	f := newFixture(t, nil, WithToolboxes([]Toolbox{knowledgeBox(
 		newFakeTool("list_knowledge_libraries", "list libraries"),
 		newFakeTool("search_internal_docs", "search docs"),
@@ -115,10 +115,10 @@ func TestToolSearch_when_namespace_only_lists_tools(t *testing.T) {
 	}
 }
 
-// TestToolSearch_when_description_bias_breaks_tie 验证全局搜索的同分
+// TestDiscoverTools_when_description_bias_breaks_tie 验证全局搜索的同分
 // tiebreaker：命中工具箱描述的 namespace 加分后改变排序；无 bias 时按名字
 // 排序（alpha 在前）。
-func TestToolSearch_when_description_bias_breaks_tie(t *testing.T) {
+func TestDiscoverTools_when_description_bias_breaks_tie(t *testing.T) {
 	f := newFixture(t, nil, WithToolboxes([]Toolbox{
 		{Name: "knowledge", Description: "knowledge base", Tools: []tool.Tool{
 			newFakeTool("zeta_lookup", "lookup records"),
@@ -137,9 +137,9 @@ func TestToolSearch_when_description_bias_breaks_tie(t *testing.T) {
 	}
 }
 
-// TestToolSearch_when_results_exceed_cap_splits_candidates 验证 max_results
+// TestDiscoverTools_when_results_exceed_cap_splits_candidates 验证 max_results
 // 切分：selected 带 schema，overflow 只给名字；缺省 5、模型上限 10。
-func TestToolSearch_when_results_exceed_cap_splits_candidates(t *testing.T) {
+func TestDiscoverTools_when_results_exceed_cap_splits_candidates(t *testing.T) {
 	tools := make([]tool.Tool, 0, 12)
 	for i := 1; i <= 12; i++ {
 		tools = append(tools, newFakeTool(fmt.Sprintf("tool_%02d", i), "generic tool"))
@@ -170,9 +170,9 @@ func TestToolSearch_when_results_exceed_cap_splits_candidates(t *testing.T) {
 	}
 }
 
-// TestToolSearch_when_permission_denied_excluded_before_cap 验证权限过滤先于
+// TestDiscoverTools_when_permission_denied_excluded_before_cap 验证权限过滤先于
 // 切分：被拒的高分工具不占名额，放行工具填满 max_results。
-func TestToolSearch_when_permission_denied_excluded_before_cap(t *testing.T) {
+func TestDiscoverTools_when_permission_denied_excluded_before_cap(t *testing.T) {
 	tools := make([]tool.Tool, 0, 7)
 	for _, prefix := range []string{"a", "b", "c", "d", "e", "f", "g"} {
 		tools = append(tools, newFakeTool(prefix+"_tool", "generic tool"))
@@ -198,9 +198,9 @@ func TestToolSearch_when_permission_denied_excluded_before_cap(t *testing.T) {
 	}
 }
 
-// TestToolSearch_when_invocation_missing_fails_closed 验证取不到 Invocation
+// TestDiscoverTools_when_invocation_missing_fails_closed 验证取不到 Invocation
 // 时不披露任何发现结果（与 call_tool 的 fail-closed 同口径）。
-func TestToolSearch_when_invocation_missing_fails_closed(t *testing.T) {
+func TestDiscoverTools_when_invocation_missing_fails_closed(t *testing.T) {
 	idx := New(nil, WithToolboxes([]Toolbox{knowledgeBox(newFakeTool("search_internal_docs", "search docs"))}))
 	out := callSearch(t, context.Background(), idx, `{"queries":["docs"]}`)
 	if len(out.Tools) != 0 || len(out.AdditionalCandidates) != 0 {
@@ -208,9 +208,9 @@ func TestToolSearch_when_invocation_missing_fails_closed(t *testing.T) {
 	}
 }
 
-// TestToolSearch_when_all_tools_denied_reports_no_matches 验证权限全拒时
+// TestDiscoverTools_when_all_tools_denied_reports_no_matches 验证权限全拒时
 // 搜索没有结果（停用工具箱的发现侧语义）。
-func TestToolSearch_when_all_tools_denied_reports_no_matches(t *testing.T) {
+func TestDiscoverTools_when_all_tools_denied_reports_no_matches(t *testing.T) {
 	filter := func(_ context.Context, names []string) map[string]bool {
 		out := make(map[string]bool, len(names))
 		for _, name := range names {

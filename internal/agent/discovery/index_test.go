@@ -15,13 +15,13 @@ func TestNew_when_exposure_empty_description_has_no_tool_names(t *testing.T) {
 		newFakeTool("search_internal_docs", "search docs"),
 		newFakeTool("list_knowledge_libraries", "list libraries"),
 	)}))
-	desc := idx.toolSearchTool.Declaration().Description
+	desc := idx.discoverToolsTool.Declaration().Description
 	if !strings.Contains(desc, "knowledge") {
-		t.Fatalf("tool_search description must list the namespace:\n%s", desc)
+		t.Fatalf("discover_tools description must list the namespace:\n%s", desc)
 	}
 	for _, name := range []string{"search_internal_docs", "list_knowledge_libraries"} {
 		if strings.Contains(desc, name) {
-			t.Fatalf("tool_search description leaks deferred tool %q:\n%s", name, desc)
+			t.Fatalf("discover_tools description leaks deferred tool %q:\n%s", name, desc)
 		}
 	}
 	if callDesc := idx.callToolEntry.Declaration().Description; strings.Contains(callDesc, "search_internal_docs") {
@@ -40,7 +40,7 @@ func TestNew_when_exposed_names_renders_only_deferred_names(t *testing.T) {
 		)}),
 		WithExposedToolNames([]string{"search_internal_docs", "echo", "missing_tool"}),
 	)
-	desc := idx.toolSearchTool.Declaration().Description
+	desc := idx.discoverToolsTool.Declaration().Description
 	if !strings.Contains(desc, "search_internal_docs") {
 		t.Fatalf("exposed deferred name must be rendered:\n%s", desc)
 	}
@@ -70,7 +70,7 @@ func TestNew_when_permission_filter_set_exposure_names_hidden(t *testing.T) {
 		WithPermissionFilter(allowed),
 		WithExposedToolNames([]string{"search_internal_docs"}),
 	)
-	if desc := idx.toolSearchTool.Declaration().Description; strings.Contains(desc, "search_internal_docs") {
+	if desc := idx.discoverToolsTool.Declaration().Description; strings.Contains(desc, "search_internal_docs") {
 		t.Fatalf("exposure list must not render with a permission filter:\n%s", desc)
 	}
 }
@@ -82,8 +82,8 @@ func TestTools_when_built_exposes_exactly_two_entries(t *testing.T) {
 	if len(tools) != 2 {
 		t.Fatalf("tools = %d, want 2", len(tools))
 	}
-	if tools[0].Declaration().Name != ToolSearchToolName {
-		t.Fatalf("first tool = %q, want %q", tools[0].Declaration().Name, ToolSearchToolName)
+	if tools[0].Declaration().Name != DiscoverToolsToolName {
+		t.Fatalf("first tool = %q, want %q", tools[0].Declaration().Name, DiscoverToolsToolName)
 	}
 	if tools[1].Declaration().Name != CallToolToolName {
 		t.Fatalf("second tool = %q, want %q", tools[1].Declaration().Name, CallToolToolName)

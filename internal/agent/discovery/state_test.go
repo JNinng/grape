@@ -15,17 +15,16 @@ import (
 	"trpc.group/trpc-go/trpc-agent-go/tool"
 )
 
-// TestLoadedToolsStateKey_matches_framework_key 验证会话状态键与框架同名，
-// 存量会话的加载集合可直接沿用。
-func TestLoadedToolsStateKey_matches_framework_key(t *testing.T) {
-	if DiscoveredToolsStateKey != "tool_search:discovered_tools" {
-		t.Fatalf("state key = %q, want tool_search:discovered_tools", DiscoveredToolsStateKey)
+// TestLoadedToolsStateKey_matches_tool_name 验证会话状态键前缀与发现入口同名。
+func TestLoadedToolsStateKey_matches_tool_name(t *testing.T) {
+	if DiscoveredToolsStateKey != "discover_tools:loaded" {
+		t.Fatalf("state key = %q, want discover_tools:loaded", DiscoveredToolsStateKey)
 	}
 }
 
-// TestToolSearch_when_loaded_persists_to_session_service 验证双写的落库侧：
+// TestDiscoverTools_when_loaded_persists_to_session_service 验证双写的落库侧：
 // 加载集合经 UpdateSessionState 写入会话存储。
-func TestToolSearch_when_loaded_persists_to_session_service(t *testing.T) {
+func TestDiscoverTools_when_loaded_persists_to_session_service(t *testing.T) {
 	f := newFixture(t, nil, WithToolboxes([]Toolbox{knowledgeBox(
 		newFakeTool("search_internal_docs", "search docs"),
 	)}))
@@ -49,9 +48,9 @@ func TestToolSearch_when_loaded_persists_to_session_service(t *testing.T) {
 	}
 }
 
-// TestToolSearch_when_concurrent_loads_merge_without_loss 验证按会话分片锁：
+// TestDiscoverTools_when_concurrent_loads_merge_without_loss 验证按会话分片锁：
 // 并发加载不同工具后集合完整，无互相覆盖。
-func TestToolSearch_when_concurrent_loads_merge_without_loss(t *testing.T) {
+func TestDiscoverTools_when_concurrent_loads_merge_without_loss(t *testing.T) {
 	const n = 20
 	tools := make([]tool.Tool, 0, n)
 	names := make([]string, 0, n)
@@ -69,7 +68,7 @@ func TestToolSearch_when_concurrent_loads_merge_without_loss(t *testing.T) {
 			defer wg.Done()
 			args := fmt.Appendf(nil, `{"tool_names":[%q]}`, name)
 			if _, err := f.index.Tools()[0].(tool.CallableTool).Call(f.ctx, args); err != nil {
-				t.Errorf("concurrent tool_search %s: %v", name, err)
+				t.Errorf("concurrent discover_tools %s: %v", name, err)
 			}
 		}(name)
 	}
@@ -87,7 +86,7 @@ func TestToolSearch_when_concurrent_loads_merge_without_loss(t *testing.T) {
 }
 
 // failingUpdateService 让落库失败：验证 UpdateSessionState 失败只记 warn，
-// 不反噬本轮内存态与 tool_search 成功。
+// 不反噬本轮内存态与 discover_tools 成功。
 type failingUpdateService struct {
 	session.Service
 }
@@ -96,9 +95,9 @@ func (failingUpdateService) UpdateSessionState(context.Context, session.Key, ses
 	return errors.New("update failed")
 }
 
-// TestToolSearch_when_update_fails_keeps_in_memory_state 验证落库失败时
+// TestDiscoverTools_when_update_fails_keeps_in_memory_state 验证落库失败时
 // 内存态仍然写入且调用成功。
-func TestToolSearch_when_update_fails_keeps_in_memory_state(t *testing.T) {
+func TestDiscoverTools_when_update_fails_keeps_in_memory_state(t *testing.T) {
 	svc := inmemory.NewSessionService()
 	t.Cleanup(func() { _ = svc.Close() })
 	ctx := context.Background()
@@ -120,9 +119,9 @@ func TestToolSearch_when_update_fails_keeps_in_memory_state(t *testing.T) {
 	}
 }
 
-// TestToolSearch_when_state_corrupt_treats_as_empty 验证损坏状态按空集合
+// TestDiscoverTools_when_state_corrupt_treats_as_empty 验证损坏状态按空集合
 // 处理，不阻断发现。
-func TestToolSearch_when_state_corrupt_treats_as_empty(t *testing.T) {
+func TestDiscoverTools_when_state_corrupt_treats_as_empty(t *testing.T) {
 	f := newFixture(t, nil, WithToolboxes([]Toolbox{knowledgeBox(
 		newFakeTool("search_internal_docs", "search docs"),
 	)}))

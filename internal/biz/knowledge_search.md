@@ -2,7 +2,7 @@
 
 `KnowledgeSearchUsecase` 是租户内知识检索的统一入口：前端 console 检索
 （`internal/service/knowledge.go`，展平回包单元的 Hits）与 agent 检索工具
-（`internal/agent/tools/tool_search.go`，逐单元围栏出参；列库工具与
+（`internal/agent/tools/tool_docs.go`，逐单元围栏出参；列库工具与
 `VisibleLibraries` 共用同一可见库解析实现）都经本用例。混合检索的全部编排
 ——召回、融合、重排、回包聚合——只在用例层，存储两路互不感知；本文是
 管线语义、参数纪律、错误降级与留痕口径的权威说明。代码落点：

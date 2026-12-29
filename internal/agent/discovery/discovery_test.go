@@ -97,7 +97,7 @@ func newFixture(t *testing.T, preset []tool.Tool, opts ...Option) *fixture {
 	}
 }
 
-// callSearch 经 tool_search 的 CallableTool 形状执行一次。
+// callSearch 经 discover_tools 的 CallableTool 形状执行一次。
 func (f *fixture) callSearch(t *testing.T, args string) searchOutput {
 	t.Helper()
 	return callSearch(t, f.ctx, f.index, args)
@@ -107,15 +107,15 @@ func callSearch(t *testing.T, ctx context.Context, idx *Index, args string) sear
 	t.Helper()
 	raw, err := idx.Tools()[0].(tool.CallableTool).Call(ctx, []byte(args))
 	if err != nil {
-		t.Fatalf("tool_search call: %v", err)
+		t.Fatalf("discover_tools call: %v", err)
 	}
 	text, ok := raw.(string)
 	if !ok {
-		t.Fatalf("tool_search result type = %T, want string", raw)
+		t.Fatalf("discover_tools result type = %T, want string", raw)
 	}
 	var out searchOutput
 	if err := json.Unmarshal([]byte(text), &out); err != nil {
-		t.Fatalf("unmarshal tool_search result %q: %v", text, err)
+		t.Fatalf("unmarshal discover_tools result %q: %v", text, err)
 	}
 	return out
 }

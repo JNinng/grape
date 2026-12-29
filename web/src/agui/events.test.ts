@@ -327,7 +327,7 @@ describe('groupChatRuns', () => {
   const user: ChatItem = { kind: 'message', id: 'u-1', role: 'user', content: '问' }
   const system: ChatItem = { kind: 'message', id: 's-1', role: 'system', content: '提示' }
   const toolA: ChatItem = { kind: 'tool', toolCallId: 'call-1', name: 'echo', argsText: '', result: null, done: true }
-  const toolB: ChatItem = { kind: 'tool', toolCallId: 'call-2', name: 'tool_search', argsText: '', result: null, done: true }
+  const toolB: ChatItem = { kind: 'tool', toolCallId: 'call-2', name: 'discover_tools', argsText: '', result: null, done: true }
 
   it('merges_consecutive_thinking_and_tool_rounds_into_one_assistant_run', () => {
     expect(groupChatRuns([user, reasoningA, toolA, reasoningB, toolB, assistant])).toEqual([
