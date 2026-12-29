@@ -490,7 +490,7 @@ function JsonOrText({ text }: { text: string }) {
       ref={containerRef}
       onClickCapture={handleCtrlToggle}
       title="Ctrl/⌘ + 点击 级联展开/收缩"
-      className="rounded-lg bg-muted p-3"
+      className="rounded-lg bg-code-surface p-3"
     >
       <JsonView
         data={data}
