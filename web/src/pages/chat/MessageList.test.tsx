@@ -115,6 +115,7 @@ describe('MessageList rendering', () => {
       ]
       render(<MessageList items={items} />)
 
+      await user.click(screen.getByRole('button', { name: '展开运行过程' }))
       await user.click(screen.getByRole('button', { name: '复制原文' }))
       expect(writeText).toHaveBeenCalledWith('先想 **一下**')
     } finally {
@@ -138,8 +139,8 @@ describe('MessageList rendering', () => {
     ]
     render(<MessageList items={items} />)
 
-    const summary = screen.getByText(/工具 echo/)
-    expect(summary).toHaveTextContent('结果')
+    await user.click(screen.getByRole('button', { name: '展开运行过程' }))
+    const summary = screen.getByText(/调用 echo/)
     // 折叠内容默认不挂载，展开后参数与结果可见。
     expect(screen.queryByText('{"text":"ping"}')).not.toBeInTheDocument()
     await user.click(summary)
@@ -157,12 +158,47 @@ describe('MessageList rendering', () => {
       ]
       render(<MessageList items={items} />)
 
-      await user.click(screen.getByText(/工具 echo/))
+      await user.click(screen.getByRole('button', { name: '展开运行过程' }))
+      await user.click(screen.getByText(/调用 echo/))
       await user.click(screen.getByRole('button', { name: '复制参数' }))
       await user.click(screen.getByRole('button', { name: '复制结果' }))
 
       expect(writeText).toHaveBeenNthCalledWith(1, '{"text":"ping"}')
       expect(writeText).toHaveBeenNthCalledWith(2, 'ping')
+    } finally {
+      restoreClipboard()
+    }
+  })
+
+  it('renders_a_fenced_json_result_as_a_json_tree', async () => {
+    const user = userEvent.setup()
+    const items: ChatItem[] = [
+      { kind: 'tool', toolCallId: 'call-1', name: 'echo', argsText: '', result: '```json\n{"a":1}\n```', done: true },
+    ]
+    const { container } = render(<MessageList items={items} />)
+
+    await user.click(screen.getByRole('button', { name: '展开运行过程' }))
+    await user.click(screen.getByText(/调用 echo/))
+    expect(container.querySelector('[role="tree"]')).not.toBeNull()
+    expect(screen.queryByText('```json')).not.toBeInTheDocument()
+  })
+
+  it('renders_a_double_encoded_json_result_as_a_tree_and_copies_the_raw_text', async () => {
+    const user = userEvent.setup()
+    const writeText = stubClipboard()
+    try {
+      const raw = JSON.stringify(JSON.stringify({ a: 1 }))
+      const items: ChatItem[] = [
+        { kind: 'tool', toolCallId: 'call-1', name: 'echo', argsText: '', result: raw, done: true },
+      ]
+      const { container } = render(<MessageList items={items} />)
+
+      await user.click(screen.getByRole('button', { name: '展开运行过程' }))
+      await user.click(screen.getByText(/调用 echo/))
+      expect(container.querySelector('[role="tree"]')).not.toBeNull()
+      // 复制始终取未加工原文（二次编码的外层字符串），不取解析后的内层。
+      await user.click(screen.getByRole('button', { name: '复制结果' }))
+      expect(writeText).toHaveBeenCalledWith(raw)
     } finally {
       restoreClipboard()
     }
@@ -175,6 +211,7 @@ describe('MessageList rendering', () => {
     ]
     render(<MessageList items={items} />)
 
+    await user.click(screen.getByRole('button', { name: '展开运行过程' }))
     const summary = screen.getByText('思考内容')
     expect(screen.queryByText('先比对上下文')).not.toBeInTheDocument()
     await user.click(summary)
@@ -182,7 +219,8 @@ describe('MessageList rendering', () => {
     expect(screen.getByText('先比对上下文')).toBeInTheDocument()
   })
 
-  it('places_the_reasoning_block_under_the_assistant_turn', () => {
+  it('places_the_reasoning_block_under_the_assistant_turn', async () => {
+    const user = userEvent.setup()
     const items: ChatItem[] = [
       { kind: 'message', id: 'u-1', role: 'user', content: '问' },
       { kind: 'reasoning', id: 'r-1', content: '先想一想', streaming: false },
@@ -190,6 +228,7 @@ describe('MessageList rendering', () => {
     ]
     render(<MessageList items={items} />)
 
+    await user.click(screen.getByRole('button', { name: '展开运行过程' }))
     const article = screen.getByText('思考内容').closest('article')
     expect(article).toHaveAttribute('data-role', 'assistant')
     expect(article).toHaveTextContent('助手')
@@ -197,7 +236,8 @@ describe('MessageList rendering', () => {
     expect(screen.getByText('你').closest('article')).not.toBe(article)
   })
 
-  it('renders_consecutive_thinking_and_tool_rounds_under_one_assistant_label', () => {
+  it('collapses_a_settled_multi_step_run_into_a_counted_summary_row', async () => {
+    const user = userEvent.setup()
     const items: ChatItem[] = [
       { kind: 'message', id: 'u-1', role: 'user', content: '问' },
       { kind: 'reasoning', id: 'r-1', content: '第一轮思考', streaming: false },
@@ -210,23 +250,168 @@ describe('MessageList rendering', () => {
 
     // 连续多轮「思考 → 工具」共用段首一个「助手」标签，不逐轮重复。
     expect(screen.getAllByText('助手')).toHaveLength(1)
-    // 两张思考卡与两张工具卡同属一个助手 article，保持流内时序连续排布。
-    const articles = screen.getAllByText('思考内容').map((el) => el.closest('article'))
-    expect(articles).toHaveLength(2)
-    expect(new Set(articles).size).toBe(1)
-    expect(articles[0]).toHaveAttribute('data-role', 'assistant')
-    expect(articles[0]).toHaveTextContent('答')
-    expect(screen.getByText(/工具 discover_tools · 结果/)).toBeInTheDocument()
-    expect(screen.getByText(/工具 echo · 结果/)).toBeInTheDocument()
+    // 运行终态后聚合框收起：一行分类计数摘要，卡片不挂载。
+    const summary = screen.getByRole('button', { name: '展开运行过程' })
+    expect(summary).toHaveTextContent('思考 2 次')
+    expect(summary).toHaveTextContent('工具 2 次')
+    expect(screen.queryByText('思考内容')).not.toBeInTheDocument()
+    expect(screen.queryByText(/调用 discover_tools/)).not.toBeInTheDocument()
+    // 展开后时间线内思考卡与工具卡按流内时序可见，正文保持在时间线之外。
+    await user.click(summary)
+    expect(screen.getByRole('button', { name: '收起运行过程' })).toBeInTheDocument()
+    expect(screen.getAllByText('思考内容')).toHaveLength(2)
+    expect(screen.getByText(/调用 discover_tools/)).toBeInTheDocument()
+    expect(screen.getByText(/调用 echo/)).toBeInTheDocument()
+    const article = screen.getAllByText('思考内容')[0]!.closest('article')
+    expect(article).toHaveAttribute('data-role', 'assistant')
+    expect(article).toHaveTextContent('答')
   })
 
-  it('renders_streaming_reasoning_as_a_thinking_indicator', () => {
-    const items: ChatItem[] = [{ kind: 'reasoning', id: 'r-1', content: '思考中', streaming: true }]
+  it('aggregates_a_single_step_run_into_the_process_box', async () => {
+    const user = userEvent.setup()
+    const items: ChatItem[] = [
+      { kind: 'reasoning', id: 'r-1', content: '先想一想', streaming: false },
+      { kind: 'message', id: 'a-1', role: 'assistant', content: '答' },
+    ]
     render(<MessageList items={items} />)
 
-    const log = screen.getByRole('log')
-    expect(log.querySelector('[data-reasoning-state="streaming"]')).not.toBeNull()
-    expect(log).toHaveTextContent('正在思考…')
+    // 过程一律收进聚合框：单步骤也不例外，主轴只留摘要行与正文。
+    const summary = screen.getByRole('button', { name: '展开运行过程' })
+    expect(summary).toHaveTextContent('思考 1 次')
+    expect(screen.queryByText('思考内容')).not.toBeInTheDocument()
+    await user.click(summary)
+    expect(screen.getByText('思考内容')).toBeInTheDocument()
+    expect(screen.getByText('答')).toBeInTheDocument()
+  })
+
+  it('shows_a_live_line_while_streaming_and_stays_collapsed', () => {
+    const items: ChatItem[] = [
+      { kind: 'reasoning', id: 'r-1', content: '第一轮思考', streaming: false },
+      { kind: 'tool', toolCallId: 'call-1', name: 'discover_tools', argsText: '', result: 'ok', done: true },
+      { kind: 'reasoning', id: 'r-2', content: '思考中'.repeat(30), streaming: true },
+    ]
+    render(<MessageList items={items} running />)
+
+    // 运行中聚合框默认收起：摘要行单行推进显示最新流式内容尾部，不显示
+    // 分类计数，卡片不挂载，也不追加「正在思考」载入提示。
+    const summary = screen.getByRole('button', { name: '展开运行过程' })
+    expect(summary).toHaveTextContent('思考中')
+    expect(summary).not.toHaveTextContent('思考 2 次')
+    expect(screen.queryByText('思考内容')).not.toBeInTheDocument()
+    expect(screen.queryByText('正在思考…')).not.toBeInTheDocument()
+  })
+
+  it('falls_back_to_counts_while_idle_between_steps_and_answer_streaming', () => {
+    const items: ChatItem[] = [
+      { kind: 'reasoning', id: 'r-1', content: '第一轮思考', streaming: false },
+      { kind: 'tool', toolCallId: 'call-1', name: 'echo', argsText: '', result: 'ok', done: true },
+      { kind: 'message', id: 'a-1', role: 'assistant', content: 'partial', streaming: true },
+    ]
+    render(<MessageList items={items} running />)
+
+    // 无活动成员（步骤间隙 / 正文流式）：摘要行回落分类计数，聚合框保持
+    // 收起，正文气泡正常流式。
+    const summary = screen.getByRole('button', { name: '展开运行过程' })
+    expect(summary).toHaveTextContent('思考 1 次')
+    expect(summary).toHaveTextContent('工具 1 次')
+    expect(screen.queryByText('思考内容')).not.toBeInTheDocument()
+    expect(screen.getByText('partial')).toBeInTheDocument()
+  })
+
+  it('keeps_a_manually_expanded_box_open_after_the_run_settles', async () => {
+    const user = userEvent.setup()
+    const liveItems: ChatItem[] = [{ kind: 'reasoning', id: 'r-1', content: '第一轮思考', streaming: true }]
+    const settledItems: ChatItem[] = [
+      { kind: 'reasoning', id: 'r-1', content: '第一轮思考', streaming: false },
+      { kind: 'message', id: 'a-1', role: 'assistant', content: '答' },
+    ]
+    const { rerender } = render(<MessageList items={liveItems} running />)
+
+    await user.click(screen.getByRole('button', { name: '展开运行过程' }))
+    // 展开后流式思考卡挂载（头部为思考中载入态）。
+    expect(screen.getByRole('button', { name: '收起运行过程' })).toBeInTheDocument()
+    expect(screen.getByText('正在思考…')).toBeInTheDocument()
+    // 用户手动展开的聚合框在运行终态后保持展开，不被自动收起。
+    rerender(<MessageList items={settledItems} />)
+    expect(screen.getByRole('button', { name: '收起运行过程' })).toBeInTheDocument()
+    expect(screen.getByText('思考内容')).toBeInTheDocument()
+  })
+
+  it('folds_interleaved_assistant_texts_into_the_box_and_keeps_only_the_trailing_answer', async () => {
+    const user = userEvent.setup()
+    const items: ChatItem[] = [
+      { kind: 'message', id: 'u-1', role: 'user', content: '问' },
+      { kind: 'reasoning', id: 'r-1', content: '第一轮思考', streaming: false },
+      { kind: 'tool', toolCallId: 'call-1', name: 'echo', argsText: '', result: 'ok', done: true },
+      { kind: 'message', id: 'm-1', role: 'assistant', content: '第 1 次查询：' },
+      { kind: 'reasoning', id: 'r-2', content: '第二轮思考', streaming: false },
+      { kind: 'tool', toolCallId: 'call-2', name: 'echo', argsText: '', result: 'pong', done: true },
+      { kind: 'message', id: 'm-2', role: 'assistant', content: '最终回答' },
+    ]
+    render(<MessageList items={items} />)
+
+    // 只有尾部连续的助手正文是最终回答，直接可见；中间正文收进聚合框，
+    // 不再以独立气泡割裂主轴。
+    expect(screen.getByText('最终回答')).toBeInTheDocument()
+    expect(screen.queryByText('第 1 次查询：')).not.toBeInTheDocument()
+    const summary = screen.getByRole('button', { name: '展开运行过程' })
+    expect(summary).toHaveTextContent('思考 2 次')
+    expect(summary).toHaveTextContent('工具 2 次')
+    expect(summary).toHaveTextContent('输出 1 段')
+    // 展开聚合框后中间正文以与主轴一致的回答气泡呈现（复用 AnswerEntry，
+    // 含同款复制全文/复制原文工具栏）。
+    await user.click(summary)
+    expect(screen.getByText('第 1 次查询：')).toBeInTheDocument()
+    expect(screen.queryByText('输出内容')).not.toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: '复制回答' })).toHaveLength(2)
+  })
+
+  it('folds_a_streaming_mid_run_text_into_the_box_once_the_run_continues', () => {
+    const items: ChatItem[] = [
+      { kind: 'reasoning', id: 'r-1', content: '第一轮思考', streaming: false },
+      { kind: 'tool', toolCallId: 'call-1', name: 'echo', argsText: '', result: 'ok', done: true },
+      { kind: 'message', id: 'm-1', role: 'assistant', content: '正在输出中间结果', streaming: true },
+      { kind: 'reasoning', id: 'r-2', content: '第二段思考', streaming: true },
+    ]
+    render(<MessageList items={items} running />)
+
+    // m-1 之后运行继续产生思考：它不再是尾部回答而是过程输出，收进聚合
+    // 框并计入「输出 N 段」，主轴与推进行都不再显示它，最新活动（第二段
+    // 思考）占据推进行。
+    expect(screen.getByRole('button', { name: '展开运行过程' })).toHaveTextContent('第二段思考')
+    expect(screen.queryByText('正在输出中间结果')).not.toBeInTheDocument()
+    expect(screen.queryByText('输出内容')).not.toBeInTheDocument()
+    expect(screen.queryByText('正在思考…')).not.toBeInTheDocument()
+  })
+
+  it('expands_inner_cards_from_the_collapsed_timeline_and_collapses_back', async () => {
+    const user = userEvent.setup()
+    const items: ChatItem[] = [
+      { kind: 'reasoning', id: 'r-1', content: '第一轮思考', streaming: false },
+      { kind: 'tool', toolCallId: 'call-1', name: 'echo', argsText: '{"text":"ping"}', result: 'ping', done: true },
+      { kind: 'reasoning', id: 'r-2', content: '第二轮思考', streaming: false },
+    ]
+    const { container } = render(<MessageList items={items} />)
+
+    await user.click(screen.getByRole('button', { name: '展开运行过程' }))
+    // 时间线内条目保留各自的展开与详情能力（参数以 JSON 树呈现）。
+    await user.click(screen.getByText(/调用 echo/))
+    expect(screen.getByText('参数')).toBeInTheDocument()
+    expect(container.querySelector('[role="tree"]')).not.toBeNull()
+    // 整行可从展开态收起，时间线整体卸载。
+    await user.click(screen.getByRole('button', { name: '收起运行过程' }))
+    expect(screen.queryByText('思考内容')).not.toBeInTheDocument()
+  })
+
+  it('shows_streaming_reasoning_as_the_live_line_of_the_process_box', () => {
+    const items: ChatItem[] = [{ kind: 'reasoning', id: 'r-1', content: '思考中的内容', streaming: true }]
+    render(<MessageList items={items} />)
+
+    // 流式思考以推进式单行呈现在聚合框摘要行上，卡片不挂载。
+    const summary = screen.getByRole('button', { name: '展开运行过程' })
+    expect(summary).toHaveTextContent('思考中的内容')
+    expect(screen.queryByText('思考内容')).not.toBeInTheDocument()
+    expect(screen.queryByText('正在思考…')).not.toBeInTheDocument()
   })
 
   it('renders_a_trailing_thinking_indicator_while_running_without_streaming_items', () => {
@@ -246,14 +431,15 @@ describe('MessageList rendering', () => {
     expect(screen.getByRole('log').querySelector('[data-streaming="true"]')).not.toBeNull()
   })
 
-  it('omits_the_trailing_indicator_while_a_tool_call_runs', () => {
+  it('shows_the_running_tool_as_the_live_line_and_omits_the_trailing_indicator', () => {
     const items: ChatItem[] = [
       { kind: 'tool', toolCallId: 'call-1', name: 'echo', argsText: '', result: null, done: false },
     ]
     render(<MessageList items={items} running />)
 
-    expect(screen.getByText(/工具 echo · 运行中/)).toBeInTheDocument()
+    expect(screen.getByText('正在调用 echo')).toBeInTheDocument()
     expect(screen.queryByText('正在思考…')).not.toBeInTheDocument()
+    expect(screen.queryByText('思考内容')).not.toBeInTheDocument()
   })
 
   it('cascades_collapse_on_ctrl_click_of_a_json_node', async () => {
@@ -269,7 +455,8 @@ describe('MessageList rendering', () => {
       },
     ]
     const { container } = render(<MessageList items={items} />)
-    await user.click(screen.getByText(/工具 f/))
+    await user.click(screen.getByRole('button', { name: '展开运行过程' }))
+    await user.click(screen.getByText(/调用 f/))
 
     const tree = container.querySelector('[role="tree"]')
     expect(tree).not.toBeNull()
@@ -293,7 +480,8 @@ describe('MessageList rendering', () => {
       },
     ]
     const { container } = render(<MessageList items={items} />)
-    fireEvent.click(screen.getByText(/工具 f/))
+    fireEvent.click(screen.getByRole('button', { name: '展开运行过程' }))
+    fireEvent.click(screen.getByText(/调用 f/))
 
     const tree = container.querySelector<HTMLElement>('[role="tree"]')!
     const aItem = within(tree).getByText(/"a"/).closest('[role="treeitem"]')!

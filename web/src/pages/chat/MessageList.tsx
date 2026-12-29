@@ -1,4 +1,4 @@
-import { useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { ChevronDownIcon, SparklesIcon } from 'lucide-react'
 import {
@@ -107,26 +107,162 @@ function assistantRunKey(entry: AssistantEntry | undefined): string {
   return entry.kind === 'tool' ? entry.toolCallId : entry.id
 }
 
-// AssistantRun 是一次助手运行的连续呈现：一条用户提问触发的多轮「思考 →
-// 工具调用 → 正文」共用段首一个「助手」标签，成员按流内时序连续排布，
-// 不逐轮重复角色标签；宽度收敛到气泡列（85%）。正文与思考都经 Markdown
-// 渲染；每个正文气泡底部保留自己的复制工具栏。
-function AssistantRun({ entries }: { entries: AssistantEntry[] }) {
+// ProcessEntry 是聚合框的成员：思考项、工具调用项与中间正文（运行在正文
+// 之后仍可能继续产生思考与工具调用，故除尾部最终回答外的助手正文都算过
+// 程输出）。
+type ProcessEntry = ReasoningItem | ToolCallItem | MessageItem
+
+// isStepCounted 判断步骤是否计入摘要行：思考段与正文以可见内容为准（空段
+// 且已收口不渲染空块，也不计入）；工具调用一律计入。
+function isStepCounted(entry: ProcessEntry): boolean {
+  if (entry.kind === 'reasoning' || entry.kind === 'message') {
+    return entry.content !== '' || entry.streaming === true
+  }
+  return true
+}
+
+// runActiveOf 判断运行段内是否仍有成员处于流式/执行中：思考或正文增量中、
+// 工具未收口即视为活跃。存活运行段（live）之外的兜底活跃信号。
+function runActiveOf(entries: AssistantEntry[]): boolean {
+  return entries.some(
+    (entry) =>
+      (entry.kind === 'tool' && !entry.done) ||
+      (entry.kind === 'reasoning' && entry.streaming) ||
+      (entry.kind === 'message' && entry.streaming === true),
+  )
+}
+
+// nestedStickyStyle 给聚合框内部条目声明吸附让位量：内层思考卡/工具卡的
+// 摘要栏吸附位下移一行摘要行的高度（py-1 + text-sm 行高 = 28px），与外层
+// 摘要行（吸附在滚动区顶部）不重叠。
+const nestedStickyStyle = { '--chat-nested-sticky-top': '1.75rem' } as CSSProperties
+
+// tailLine 取文本的单行尾部（代码点截取，随增量不断推进）：换行折叠为空
+// 格保证单行，超出宽度由摘要行的 truncate 兜底。
+function tailLine(text: string): string {
+  const chars = [...text.replace(/\s+/g, ' ')]
+  const tail = chars.slice(-64).join('')
+  return `${chars.length > 64 ? '…' : ''}${tail}`
+}
+
+// liveLineOf 取聚合框的单行推进摘要：自后向前找最近的活动成员——流式思
+// 考取内容尾部（随增量不断推进），执行中工具取调用提示；无活动成员（步
+// 骤间隙等）返回 undefined，由摘要行回落分类计数。流式中间正文不在此列：
+// 正文流式期间它是尾部回答，由主轴正文气泡直接呈现。
+function liveLineOf(items: ProcessEntry[]): string | undefined {
+  for (let i = items.length - 1; i >= 0; i -= 1) {
+    const item = items[i]
+    if (item.kind === 'tool' && !item.done) {
+      return item.name === '' ? '正在调用工具' : `正在调用 ${item.name}`
+    }
+    if (item.kind === 'reasoning' && item.streaming && item.content !== '') {
+      return tailLine(item.content)
+    }
+  }
+  return undefined
+}
+
+// ProcessTimeline 是中间步骤聚合框：一轮运行的全部思考与工具调用都收进
+// 这里，主轴只留聚合框与正文。运行中默认不展开，摘要行以单行推进式显示
+// 最新推送信息（流式思考尾部、执行中的工具调用，黄色脉冲状态点）；展开
+// 后摘要行退回分类计数，运行终态停止脉冲。展开与收起完全由手动控制，无
+// 自动开合；开合动画与思考卡一致（共享 CollapsibleContent 的高度过渡）。
+// open 态覆盖共享组件的 overflow-hidden——它会把 position: sticky 的定位
+// 基准劫持到动画容器上，内层卡片摘要栏便无法吸附到对话滚动区；闭合动画
+// 期间保持裁切，收起不穿帮。摘要行吸附在消息滚动区顶部（内容超出视口时
+// 保持可见，且随时可从吸附态收起）；内部条目复用思考卡、工具卡与主轴回
+// 答气泡（AnswerEntry，中间正文与最终回答同款呈现），展开态与复制能力
+// 不变。
+function ProcessTimeline({ items, active }: { items: ProcessEntry[]; active: boolean }) {
+  const [open, setOpen] = useState(false)
+  const reasoningCount = items.filter((item) => item.kind === 'reasoning' && isStepCounted(item)).length
+  const toolCount = items.filter((item) => item.kind === 'tool').length
+  const messageCount = items.filter((item) => item.kind === 'message' && isStepCounted(item)).length
+  const label = [
+    reasoningCount > 0 ? `思考 ${reasoningCount} 次` : '',
+    toolCount > 0 ? `工具 ${toolCount} 次` : '',
+    messageCount > 0 ? `输出 ${messageCount} 段` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ')
+  const line = active && !open ? liveLineOf(items) : undefined
+  return (
+    <Collapsible
+      open={open}
+      onOpenChange={setOpen}
+      data-process-timeline={open ? 'open' : 'closed'}
+      style={nestedStickyStyle}
+      className="w-full"
+    >
+      <button
+        type="button"
+        aria-label={open ? '收起运行过程' : '展开运行过程'}
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className="sticky top-0 z-20 flex w-full cursor-pointer items-center gap-2 rounded-lg bg-background px-2 py-1 text-left text-sm text-muted-foreground transition-colors select-none hover:bg-soft"
+      >
+        <span
+          aria-hidden
+          className={`size-1.5 shrink-0 rounded-full ${active ? 'animate-pulse bg-warning-text' : 'bg-muted-foreground/70'}`}
+        />
+        <span className="min-w-0 flex-1 truncate">{line ?? label}</span>
+        <ChevronDownIcon
+          aria-hidden
+          className={`size-4 shrink-0 opacity-60 transition-transform duration-200 ${open ? '[transform:rotate(180deg)]' : ''}`}
+        />
+      </button>
+      <CollapsibleContent className="data-[state=open]:overflow-visible">
+        <div className="mt-1 flex flex-col items-stretch gap-1.5 border-l pl-3">
+          {items.map((entry) =>
+            entry.kind === 'tool' ? (
+              <ToolCallEntry key={entry.toolCallId} item={entry} />
+            ) : entry.kind === 'message' ? (
+              // 中间正文直接复用主轴回答气泡（AnswerEntry）：呈现与复制工
+              // 具栏完全一致，只是位置换进聚合框，外部演化自动同步。
+              <AnswerEntry key={entry.id} item={entry} />
+            ) : (
+              <ReasoningEntry key={entry.id} item={entry} />
+            ),
+          )}
+        </div>
+      </CollapsibleContent>
+    </Collapsible>
+  )
+}
+
+// AssistantRun 是一次助手运行的连续呈现：一条用户提问触发的全部助手侧
+// 成员共用段首一个「助手」标签。一轮运行内消息按模式交替（思考 → 工具
+// → 正文 × N → 最终回答）：只有尾部连续的助手正文是最终回答，留在主轴
+// 成正文气泡；中间出现的正文只是过程输出（运行在其后仍可能继续产生思考
+// 与工具调用），以回答气泡同款组件（AnswerEntry）原样收进聚合框——复用
+// 而非复制实现，外部演化自动同步。正文与思考都经 Markdown 渲染，每个正
+// 文气泡底部保留自己的复制工具栏。
+// 聚合框全程收起、由用户手动展开；活跃度（存活运行段或段内仍有流式/执
+// 行成员）只驱动摘要行的推进式单行与状态点脉冲。宽度收敛到气泡列（85%）。
+function AssistantRun({ entries, live = false }: { entries: AssistantEntry[]; live?: boolean }) {
+  const active = live || runActiveOf(entries)
+  const process: ProcessEntry[] = []
+  const answers: MessageItem[] = []
+  let inAnswerTail = true
+  for (let i = entries.length - 1; i >= 0; i -= 1) {
+    const entry = entries[i]
+    if (inAnswerTail && entry.kind === 'message') {
+      answers.unshift(entry)
+      continue
+    }
+    inAnswerTail = false
+    process.unshift(entry)
+  }
   return (
     <article data-role="assistant" className="flex flex-col items-start">
       <span className="mb-1 flex items-center gap-0.5 px-1 text-xs text-muted-foreground">
         {roleLabel('assistant')}
       </span>
       <div className="flex w-full max-w-[85%] flex-col items-start gap-1.5">
-        {entries.map((entry) => {
-          if (entry.kind === 'reasoning') {
-            return <ReasoningEntry key={entry.id} item={entry} />
-          }
-          if (entry.kind === 'tool') {
-            return <ToolCallEntry key={entry.toolCallId} item={entry} />
-          }
-          return <AnswerEntry key={entry.id} item={entry} />
-        })}
+        {process.length > 0 && <ProcessTimeline items={process} active={active} />}
+        {answers.map((item) => (
+          <AnswerEntry key={item.id} item={item} />
+        ))}
       </div>
     </article>
   )
@@ -163,31 +299,50 @@ function AnswerEntry({ item }: { item: MessageItem }) {
   )
 }
 
-// ReasoningEntry 折叠展示一段模型思考内容：摘要行在思考中显示载入态
-// （旋转图标 +「正在思考…」），结束后退化为「思考内容」；正文默认收起，
-// 点按展开，Markdown 渲染并可复制原文。复制按钮位于展开箭头左侧、默认
-// 透明，指针进入思考框（或键盘聚焦）后才显现；空内容且已收口的段落不
-// 渲染空块。
+// ReasoningEntry 折叠展示一段模型思考内容：聚合框内的轻量灰字行——无卡
+// 片壳（无边框/底色/阴影），摘要行在思考中显示载入态（旋转图标 +
+// 「正在思考…」），结束后退化为「思考内容」，与主轴的实体回答气泡形成
+// 「线 vs 块」的层级对比；正文默认收起，点按展开，Markdown 渲染并可复制
+// 原文。复制按钮位于展开箭头左侧、默认透明，指针进入行（或键盘聚焦）后
+// 才显现；空内容且已收口的段落不渲染空块。流式中的思考自动展开、收口后
+// 自动折叠；内容限高滚动（超出部分内层滚动条），流式增量贴底跟随但尊重
+// 用户回看——向上滚动即停止跟随，滚回底部附近恢复（与对话页滚动区同口
+// 径）。摘要行吸附在滚动区顶部（嵌套于聚合框时经 CSS 变量让位），以页面
+// 底色遮挡滚过的内容，长内容滚动中折叠入口保持可达。
 function ReasoningEntry({ item }: { item: ReasoningItem }) {
-  const [open, setOpen] = useState(false)
-  if (!item.streaming && item.content === '') {
+  const streaming = item.streaming === true
+  const [open, setOpen] = useState(streaming)
+  const contentRef = useRef<HTMLDivElement | null>(null)
+  // followRef 与对话页滚动区的贴底判定同口径：流式增量只在用户停在底部
+  // 附近时跟随，向上回看即停止，滚回底部恢复；挂载时默认跟随到最新内容。
+  const followRef = useRef(true)
+  useEffect(() => {
+    setOpen(streaming)
+  }, [streaming])
+  useEffect(() => {
+    const el = contentRef.current
+    if (streaming && el !== null && followRef.current) {
+      el.scrollTop = el.scrollHeight
+    }
+  }, [item.content, streaming])
+  if (!streaming && item.content === '') {
     return null
   }
   return (
     <Collapsible
       open={open}
       onOpenChange={setOpen}
-      data-reasoning-state={item.streaming ? 'streaming' : 'done'}
-      className="group/reasoning w-full overflow-hidden rounded-xl border border-dashed bg-card shadow-xs"
+      data-reasoning-state={streaming ? 'streaming' : 'done'}
+      className="group/reasoning w-full"
     >
-      <div className="flex items-center gap-0.5 pr-1.5">
-        <CollapsibleTrigger className="group flex min-w-0 flex-1 cursor-pointer items-center gap-2 px-3 py-1.5 text-left text-sm text-muted-foreground transition-colors select-none hover:bg-soft">
-          {item.streaming ? (
+      <div className="sticky top-[var(--chat-nested-sticky-top,0px)] z-10 flex items-center gap-0.5 rounded-lg bg-background pr-0.5">
+        <CollapsibleTrigger className="group flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm text-muted-foreground transition-colors select-none hover:bg-soft">
+          {streaming ? (
             <Spinner aria-hidden className="size-3.5 shrink-0" />
           ) : (
             <SparklesIcon aria-hidden className="size-3.5 shrink-0" />
           )}
-          {item.streaming ? '正在思考…' : '思考内容'}
+          {streaming ? '正在思考…' : '思考内容'}
         </CollapsibleTrigger>
         {item.content !== '' && (
           <span className="hover-reveal pointer-events-none opacity-0 transition-opacity focus-within:pointer-events-auto focus-within:opacity-100 group-hover/reasoning:pointer-events-auto group-hover/reasoning:opacity-100">
@@ -203,13 +358,20 @@ function ReasoningEntry({ item }: { item: ReasoningItem }) {
         >
           <ChevronDownIcon
             aria-hidden
-            className={`size-4 transition-transform duration-200 ${open ? '[transform:rotate(180deg)]' : ''}`}
+            className={`size-4 opacity-60 transition-transform duration-200 ${open ? '[transform:rotate(180deg)]' : ''}`}
           />
         </button>
       </div>
       <CollapsibleContent>
-        <div className="border-t px-3.5 py-3 text-sm leading-relaxed text-muted-foreground">
-          <MarkdownContent text={item.content} streaming={item.streaming} />
+        <div
+          ref={contentRef}
+          onScroll={(event) => {
+            const el = event.currentTarget
+            followRef.current = el.scrollHeight - el.scrollTop - el.clientHeight <= 24
+          }}
+          className="max-h-72 overflow-y-auto py-1 pl-6 pr-2 text-sm leading-relaxed text-muted-foreground"
+        >
+          <MarkdownContent text={item.content} streaming={streaming} />
         </div>
       </CollapsibleContent>
     </Collapsible>
@@ -242,10 +404,9 @@ const jvStyle = {
   noQuotesForStringValues: false,
 }
 
-// parseJsonObject 尝试把不可信文本解析为对象/数组：仅对象/数组值得以树形
-// 呈现（工具载荷的常见形态）；标量（字符串/数字/布尔/null）与解析失败一律
-// 返回 undefined，由调用方回落纯文本，避免引号等冗余。
-function parseJsonObject(text: string): object | undefined {
+// tryParseObject 尝试把文本解析为对象/数组：标量（字符串/数字/布尔/null）
+// 与解析失败一律返回 undefined，由调用方回落纯文本，避免引号等冗余。
+function tryParseObject(text: string): object | undefined {
   try {
     const value: unknown = JSON.parse(text)
     if (value !== null && typeof value === 'object') return value
@@ -253,6 +414,28 @@ function parseJsonObject(text: string): object | undefined {
   } catch {
     return undefined
   }
+}
+
+// parseJsonObject 把不可信的参数/结果文本解析为可树形呈现的对象/数组：
+// 除整体即 JSON 的常见形态外，还容错两种包装——markdown 围栏（```json
+// ... ```）与二次 JSON 编码的字符串（内层仍是对象/数组时取内层）。仅用于
+// 展示解析，复制原文始终取未加工的原始文本。
+function parseJsonObject(text: string): object | undefined {
+  const direct = tryParseObject(text)
+  if (direct !== undefined) return direct
+  const fenced = text.trim().match(/^```[a-zA-Z0-9_-]*\s*([\s\S]*?)\s*```$/)
+  if (fenced && tryParseObject(fenced[1]) !== undefined) {
+    return tryParseObject(fenced[1])
+  }
+  try {
+    const value: unknown = JSON.parse(text)
+    if (typeof value === 'string') {
+      return tryParseObject(value)
+    }
+  } catch {
+    // 非二次编码形态，回落纯文本。
+  }
+  return undefined
 }
 
 // cascadeExpandIn 级联展开 scope 内的全部节点：父节点展开后子节点才进入 DOM，
@@ -319,34 +502,36 @@ function JsonOrText({ text }: { text: string }) {
   )
 }
 
-// ToolCallEntry 折叠展示一次工具调用：摘要行含工具名与状态；参数与
-// 结果仅在展开后可见，两段标题右侧各有复制图标（复制对应原文）。摘要行
-// 的文案保持单一直接文本节点（工具名与状态一体呈现），状态点与展开箭头
-// 为无障碍隐藏的装饰。
+// ToolCallEntry 折叠展示一次工具调用：聚合框内的轻量灰字行——无卡片壳
+// （无边框/底色/阴影），摘要行只含工具名（「调用 xx」），运行状态由前缀
+// 状态点标识（绿色已收口 / 黄色脉冲执行中），与主轴的实体回答气泡形成层
+// 级对比；参数与结果仅在展开后可见（缩进 + 浅底色块承载，JSON 树不变），
+// 两段标题右侧各有复制图标（复制对应原文，JSON 树只改变呈现、不改复制
+// 内容）。展开态下摘要行吸附在滚动区顶部（嵌套于聚合框时经 CSS 变量让
+// 位，以页面底色遮挡滚过的内容），长内容滚动中折叠入口保持可达。
 function ToolCallEntry({ item }: { item: ToolCallItem }) {
   const [open, setOpen] = useState(false)
-  const state = item.result !== null ? '结果' : item.done ? '已结束' : '运行中'
   const settled = item.result !== null || item.done
   return (
     <Collapsible
       open={open}
       onOpenChange={setOpen}
       data-tool-state={item.result !== null ? 'result' : 'running'}
-      className="w-full overflow-hidden rounded-xl border bg-card shadow-sm"
+      className="w-full"
     >
-      <CollapsibleTrigger className="group flex w-full cursor-pointer items-center gap-2 px-3 py-1.5 text-left text-sm text-muted-foreground transition-colors select-none hover:bg-soft">
+      <CollapsibleTrigger className="group sticky top-[var(--chat-nested-sticky-top,0px)] z-10 flex w-full cursor-pointer items-center gap-2 rounded-lg bg-background px-2 py-1.5 text-left text-sm text-muted-foreground transition-colors select-none hover:bg-soft">
         <span
           aria-hidden
           className={`size-1.5 shrink-0 rounded-full ${settled ? 'bg-success-text' : 'animate-pulse bg-warning-text'}`}
         />
-        {`工具 ${item.name || '(未知)'} · ${state}`}
+        {`调用 ${item.name || '(未知)'}`}
         <ChevronDownIcon
           aria-hidden
-          className="ml-auto size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-data-[state=open]:[transform:rotate(180deg)]"
+          className="ml-auto size-4 shrink-0 text-muted-foreground opacity-60 transition-transform duration-200 group-data-[state=open]:[transform:rotate(180deg)]"
         />
       </CollapsibleTrigger>
       <CollapsibleContent>
-        <div className="space-y-2 border-t px-3.5 py-3">
+        <div className="space-y-2 py-1 pl-6 pr-2">
           {item.argsText !== '' && (
             <>
               <div className="flex items-center justify-between gap-2">
@@ -372,10 +557,13 @@ function ToolCallEntry({ item }: { item: ToolCallItem }) {
 }
 
 // MessageList 按到达顺序渲染对话项：用户/系统消息独立成组；一次运行的
-// 全部助手侧成员（思考框、工具卡、正文）合并为一个助手运行段，共用段首
-// 「助手」标签并按流内时序连续排布。运行中且无任何流式项时补一行载入提
-// 示——模型在等首个 token 或内部处理阶段，界面仍需表达「正在思考」；工
-// 具执行中由工具卡自身的运行态承担提示，不重复呈现。空列表给出占位文案。
+// 全部助手侧成员（思考、工具调用、正文）合并为一个助手运行段，共用段首
+// 「助手」标签。一轮运行内消息按模式交替：只有尾部连续的助手正文是最终
+// 回答，中间正文与思考、工具调用一律收进聚合框，主轴只留聚合框与最终回
+// 答；running 修饰最后一个助手运行段为存活段，聚合框运行中保持收起、摘
+// 要行单行推进显示最新推送信息（见 AssistantRun）。运行中且无任何流式项
+// 时补一行载入提示——模型在等首个 token 或内部处理阶段，界面仍需表达
+// 「正在思考」。空列表给出占位文案。
 export function MessageList({
   items,
   running = false,
@@ -395,6 +583,18 @@ export function MessageList({
     (item) => (item.kind === 'message' && item.streaming) || (item.kind === 'reasoning' && item.streaming),
   )
   const toolRunning = items.some((item) => item.kind === 'tool' && !item.done)
+  // 存活运行段：running 时的最后一个助手运行段。收敛只发生在运行终态，
+  // 过程步骤的暂时收口（步骤间隙、正文仍在流式）不触发收敛。
+  let lastLiveRun = -1
+  if (running) {
+    const runs = groupChatRuns(items)
+    for (let i = runs.length - 1; i >= 0; i -= 1) {
+      if (runs[i].kind === 'assistant') {
+        lastLiveRun = i
+        break
+      }
+    }
+  }
   return (
     <div role="log" aria-label="对话消息" className="space-y-3">
       {items.length === 0 && !running && (
@@ -402,18 +602,21 @@ export function MessageList({
           <p>暂无消息，发送第一条消息开始对话。</p>
         </div>
       )}
-      {groupChatRuns(items).map((run) =>
-        run.kind === 'item' ? (
-          <MessageTurn
-            key={run.item.id}
-            item={run.item}
-            userTools={renderUserTools?.(run.item)}
-            editor={editBubble !== undefined && editBubble.messageId === run.item.id ? editBubble.editor : undefined}
-          />
-        ) : (
-          <AssistantRun key={assistantRunKey(run.entries[0])} entries={run.entries} />
-        ),
-      )}
+      {groupChatRuns(items).map((run, index) => {
+        if (run.kind === 'item') {
+          return (
+            <MessageTurn
+              key={run.item.id}
+              item={run.item}
+              userTools={renderUserTools?.(run.item)}
+              editor={editBubble !== undefined && editBubble.messageId === run.item.id ? editBubble.editor : undefined}
+            />
+          )
+        }
+        // running 只修饰最后一个助手运行段：存活段摘要行推进显示活动信息，
+        // 历史段按终态静态呈现。
+        return <AssistantRun key={assistantRunKey(run.entries[0])} entries={run.entries} live={index === lastLiveRun} />
+      })}
       {running && !streaming && !toolRunning && (
         <div role="status" aria-live="polite" className="flex items-center gap-2 text-sm text-muted-foreground">
           <Spinner aria-hidden className="size-3.5 shrink-0" />
