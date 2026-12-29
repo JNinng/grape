@@ -795,6 +795,7 @@ export function ChatPage() {
             {threadList.map((session) => {
               const active = session.id === threadId
               const named = (session.name ?? '').trim() !== ''
+              const title = sessionTitle(session)
               return (
                 <li key={session.id} className="group relative">
                   <button
@@ -806,11 +807,12 @@ export function ChatPage() {
                     } ${named ? 'pr-10' : ''}`}
                   >
                     <span
+                      title={title}
                       className={`w-full truncate text-sm font-medium ${
                         active ? 'text-brand-text' : 'text-foreground'
                       }`}
                     >
-                      {sessionTitle(session)}
+                      {title}
                     </span>
                     <time
                       dateTime={session.updatedAt}

@@ -156,6 +156,8 @@ describe('ChatPage session naming', () => {
     expect(list).toHaveTextContent('季度复盘')
     expect(list).toHaveTextContent('会话 thread-b')
     expect(list).not.toHaveTextContent('会话 thread-a')
+    expect(screen.getByText('季度复盘')).toHaveAttribute('title', '季度复盘')
+    expect(screen.getByText('会话 thread-b')).toHaveAttribute('title', '会话 thread-b')
   })
 
   it('keeps_name_from_threads_when_session_meta_lacks_it', async () => {

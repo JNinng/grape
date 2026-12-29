@@ -1040,4 +1040,15 @@ describe('ReplayPage four-facet evidence view', () => {
       expect(retrievalRow('trace-a')).toHaveClass('bg-brand-soft')
     })
   })
+
+  it('truncates_long_session_titles_in_the_sidebar', async () => {
+    const longName = '一个非常非常长的会话标题'.repeat(10)
+    mockFetchSessions.mockResolvedValue([
+      { id: 'thread-long', name: longName, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T02:00:00Z' },
+    ])
+    renderReplay()
+    const title = await screen.findByText(longName)
+    expect(title).toHaveClass('w-full', 'truncate')
+    expect(title).toHaveAttribute('title', longName)
+  })
 })

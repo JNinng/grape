@@ -1114,6 +1114,7 @@ export function ReplayPage() {
           <ul aria-label="复现会话列表" className="space-y-1">
             {sessions.map((session) => {
               const active = session.id === threadId
+              const title = sessionTitle(session)
               return (
                 <li key={session.id}>
                   <button
@@ -1124,12 +1125,15 @@ export function ReplayPage() {
                       active ? 'bg-brand-soft hover:bg-brand-soft' : ''
                     }`}
                   >
+                    {/* w-full 让 truncate 在 items-start 的纵向 flex 按钮内有确定
+                        宽度：否则长标题会把 span 撑开、溢出侧栏而不出省略号。 */}
                     <span
-                      className={`truncate text-sm font-medium ${
+                      title={title}
+                      className={`w-full truncate text-sm font-medium ${
                         active ? 'text-brand-text' : 'text-foreground'
                       }`}
                     >
-                      {sessionTitle(session)}
+                      {title}
                     </span>
                     <time
                       dateTime={session.updatedAt}
