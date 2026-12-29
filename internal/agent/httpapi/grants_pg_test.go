@@ -73,10 +73,10 @@ func grantSessionService(t *testing.T, grapeUDSN string) (session.Service, func(
 func grantUsecase(t *testing.T, grapeUDSN string) (*biz.GrantUsecase, func()) {
 	t.Helper()
 	data, cleanup, err := pg_sqlc.NewData(&conf.Data{Database: &conf.Data_Database{
-		// 两槽校验都要求 source 必填：测试只消费 master，system 槽以
+		// 两槽校验都要求 source 必填：测试只消费 master，ops 槽以
 		// 同一 DSN 占位过校验（不建池）。
 		Master: &conf.Data_Database_Slot{Source: grapeUDSN},
-		System: &conf.Data_Database_Slot{Source: grapeUDSN},
+		Ops:    &conf.Data_Database_Slot{Source: grapeUDSN},
 	}})
 	if err != nil {
 		t.Fatalf("build data: %v", err)

@@ -27,18 +27,19 @@ type Data struct {
 // 返回 nil。
 func (d *Data) Pool() *pgxpool.Pool { return d.db }
 
-// SystemData 是系统库句柄，供平台级设施使用。底层与业务主库句柄 *Data
-// 同构，以命名类型承载是为了在 wire 装配层与
+// OpsData 是运维库句柄，供平台级设施与维护面使用。底层与业务主库句柄
+// *Data 同构，以命名类型承载是为了在 wire 装配层与
 // *Data 区分——wire 按参数类型装配，同型双参无法区分（同 TraceMiddleware
-// 的处理）；按用途注入对应句柄，两库拆分时消费方零改动。
-type SystemData struct {
+// 的处理）；按用途注入对应句柄，两库拆分时消费方零改动。本槽 DSN 指向
+// 特供角色 grape_ops_u（BYPASSRLS 豁免行级安全），非业务请求路径。
+type OpsData struct {
 	*Data
 }
 
 // NewData 建立业务主库（data.database.master）连接池，返回客户端与清理
-// 函数。装配期一并校验 system 槽：系统库句柄（NewSystemData）暂无消费者，
+// 函数。装配期一并校验 ops 槽：运维库句柄（NewOpsData）暂无消费者，
 // wire 不实例化、不建池，其配置错误仍须在启动期暴露，fail-fast 不带病
-// 启动。当前两槽指向同一实例，拆分时只改配置。
+// 启动。当前两槽指向同一实例同库，仅角色不同。
 func NewData(c *conf.Data) (*Data, func(), error) {
 	if err := validateSlots(c); err != nil {
 		return nil, nil, err
@@ -46,19 +47,19 @@ func NewData(c *conf.Data) (*Data, func(), error) {
 	return newData(c.GetDatabase().GetMaster())
 }
 
-// NewSystemData 建立系统库（data.database.system）连接池，返回客户端与
+// NewOpsData 建立运维库（data.database.ops）连接池，返回客户端与
 // 清理函数。当前无消费方，wire 装配不实例化；两槽校验已由 NewData 在
-// 装配期统一完成，此处仅对本槽解析建池。
-func NewSystemData(c *conf.Data) (*SystemData, func(), error) {
-	d, cleanup, err := newData(c.GetDatabase().GetSystem())
+// 装配期统一完成，此处仅对本槽解析建池。DSN 指向特供角色 grape_ops_u。
+func NewOpsData(c *conf.Data) (*OpsData, func(), error) {
+	d, cleanup, err := newData(c.GetDatabase().GetOps())
 	if err != nil {
 		return nil, nil, err
 	}
-	return &SystemData{Data: d}, cleanup, nil
+	return &OpsData{Data: d}, cleanup, nil
 }
 
 // validateSlots 装配期校验全部槽位：各槽 source 必填且须可解析为连接
-// 配置，任一缺失或非法即返回错误并指名槽位，不带病启动。系统库槽位
+// 配置，任一缺失或非法即返回错误并指名槽位，不带病启动。运维库槽位
 // 暂无建池消费方，其校验收在本函数、由 NewData 统一触发。
 func validateSlots(c *conf.Data) error {
 	for _, pair := range []struct {
@@ -66,7 +67,7 @@ func validateSlots(c *conf.Data) error {
 		slot *conf.Data_Database_Slot
 	}{
 		{"master", c.GetDatabase().GetMaster()},
-		{"system", c.GetDatabase().GetSystem()},
+		{"ops", c.GetDatabase().GetOps()},
 	} {
 		if _, err := parseSlot(pair.slot); err != nil {
 			return fmt.Errorf("database slot %s: %w", pair.name, err)

@@ -22,12 +22,16 @@ type Options struct {
 	// TestUPassword 演示用户口令，替换 role.sql 的
 	// {{TEST_U_PASSWORD}} 占位符。
 	TestUPassword string
+	// OpsUPassword 运维角色口令（grape_ops_u，ops 槽特供、BYPASSRLS），
+	// 替换 role.sql 的 {{GRAPE_OPS_U_PASSWORD}} 占位符。
+	OpsUPassword string
 }
 
 const (
 	envAdminDSN       = "GRAPE_DEPLOY_ADMIN_DSN"
 	envGrapeUPassword = "GRAPE_DEPLOY_GRAPE_U_PASSWORD"
 	envTestUPassword  = "GRAPE_DEPLOY_TEST_U_PASSWORD"
+	envOpsUPassword   = "GRAPE_DEPLOY_OPS_U_PASSWORD"
 
 	defaultDatabase = "grape"
 )
@@ -44,6 +48,7 @@ func ParseOptions(args []string, getenv func(string) string) (*Options, error) {
 	database := fs.String("database", "", "target database, created when missing (default "+defaultDatabase+")")
 	grapeUPwd := fs.String("grape-u-password", "", "grape_u password (default "+envGrapeUPassword+"; prefer the env var)")
 	testUPwd := fs.String("test-u-password", "", "test_u password (default "+envTestUPassword+"; prefer the env var)")
+	opsUPwd := fs.String("ops-u-password", "", "grape_ops_u password (default "+envOpsUPassword+"; prefer the env var)")
 	if err := fs.Parse(args); err != nil {
 		return nil, fmt.Errorf("parse flags: %w", err)
 	}
@@ -53,6 +58,7 @@ func ParseOptions(args []string, getenv func(string) string) (*Options, error) {
 		Database:       firstNonEmpty(*database, getenv("GRAPE_DEPLOY_DATABASE"), defaultDatabase),
 		GrapeUPassword: firstNonEmpty(*grapeUPwd, getenv(envGrapeUPassword)),
 		TestUPassword:  firstNonEmpty(*testUPwd, getenv(envTestUPassword)),
+		OpsUPassword:   firstNonEmpty(*opsUPwd, getenv(envOpsUPassword)),
 	}
 	if err := opts.validate(); err != nil {
 		return nil, err
@@ -72,6 +78,9 @@ func (o *Options) validate() error {
 	}
 	if o.TestUPassword == "" {
 		return fmt.Errorf("missing test_u password: provide it via --test-u-password or %s", envTestUPassword)
+	}
+	if o.OpsUPassword == "" {
+		return fmt.Errorf("missing grape_ops_u password: provide it via --ops-u-password or %s", envOpsUPassword)
 	}
 	return nil
 }

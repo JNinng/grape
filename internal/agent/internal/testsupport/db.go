@@ -91,13 +91,13 @@ func SetupSuiteDatabase(t *testing.T, s SuiteDatabase) (grapeUDSN string) {
 		if err != nil {
 			t.Fatalf("read %s: %v", name, err)
 		}
-		deployed := deploy.ResolveDeployPasswords(string(sql), s.GrapeUPassword, testUPassword)
+		deployed := deploy.ResolveDeployPasswords(string(sql), s.GrapeUPassword, testUPassword, deploy.TestOpsUPassword)
 		if _, err := deployConn.Exec(ctx, deployed); err != nil {
 			t.Fatalf("deploy %s: %v", name, err)
 		}
 	}
 	if _, err := deployConn.Exec(ctx,
-		"GRANT CONNECT ON DATABASE "+s.Database+" TO grape_u, test_u"); err != nil {
+		"GRANT CONNECT ON DATABASE "+s.Database+" TO grape_u, test_u, grape_ops_u"); err != nil {
 		t.Fatalf("grant connect: %v", err)
 	}
 

@@ -419,9 +419,10 @@ message Data {
     }
     // 业务主库槽位：领域数据的唯一读写点。
     Slot master = 1;
-    // 系统库槽位：平台级设施；当前与
-    // master 指向同一实例。
-    Slot system = 2;
+    // 运维库槽位：平台级设施与维护面（如框架清理接管），以特供角色
+    // grape_ops_u（BYPASSRLS 豁免行级安全）连接；当前与 master 指向
+    // 同库同实例。
+    Slot ops = 2;
   }
   Database database = 1;
 }

@@ -638,7 +638,7 @@ func pgsqlcTestData(t *testing.T, testDSN string) *pgsqlc.Data {
 	t.Helper()
 	d, cleanup, err := pgsqlc.NewData(&conf.Data{Database: &conf.Data_Database{
 		Master: &conf.Data_Database_Slot{Source: testDSN},
-		System: &conf.Data_Database_Slot{Source: testDSN},
+		Ops:    &conf.Data_Database_Slot{Source: testDSN},
 	}})
 	if err != nil {
 		t.Fatalf("connect data facade: %v", err)

@@ -48,8 +48,10 @@ Agent 侧套件经 testsupport.SuiteDatabase 维护专属库：grape_u 连接串
   绕过——统一 `ALTER ROLE grape_u PASSWORD 'grape_u_pwd'` 对齐。
 - `test_u` 不被测试连接，仅随清单创建（固定口令 `test_u_pwd`，已存在
   则跳过）。
+- `grape_ops_u`（ops 槽特供运维角色，BYPASSRLS）同样不被测试连接，
+  仅随清单创建（固定口令 `grape_ops_u_pwd`，已存在则跳过）。
 - 自查（管理员连接执行）：`SELECT rolname FROM pg_roles WHERE rolname
-  IN ('grape_u', 'test_u')` 确认角色就绪；`SELECT name FROM
+  IN ('grape_u', 'test_u', 'grape_ops_u')` 确认角色就绪；`SELECT name FROM
   pg_available_extensions WHERE name = 'vector'` 确认扩展可用。
 
 ## Windows（PowerShell）

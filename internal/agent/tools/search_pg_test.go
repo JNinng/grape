@@ -197,7 +197,7 @@ func searchSetupDatabase(t *testing.T) (*pg_sqlc.Data, string) {
 	data, cleanup, err := pg_sqlc.NewData(&conf.Data{Database: &conf.Data_Database{
 		// 两槽同源（与 configs 注释口径一致）。
 		Master: &conf.Data_Database_Slot{Source: dsn},
-		System: &conf.Data_Database_Slot{Source: dsn},
+		Ops:    &conf.Data_Database_Slot{Source: dsn},
 	}})
 	if err != nil {
 		t.Fatalf("build data: %v", err)

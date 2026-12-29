@@ -16,12 +16,14 @@ grape 关系存储（PostgreSQL）的部署：按序执行
 export GRAPE_DEPLOY_ADMIN_DSN=postgres://<user>:<pass>@127.0.0.1:5432/postgres
 export GRAPE_DEPLOY_GRAPE_U_PASSWORD=<grape_u 口令>
 export GRAPE_DEPLOY_TEST_U_PASSWORD=<test_u 口令>
+export GRAPE_DEPLOY_OPS_U_PASSWORD=<grape_ops_u 口令>
 make dbdeploy ARGS="--database <库名>"
 ```
 
 连接 `postgres` 库幂等创建目标库（已存在沿用）→ 连接目标库 → **单事务内**
 按清单顺序执行全部文件（任一失败整体回滚）→ 事务内补 `GRANT CONNECT`。
-`role.sql` 的角色口令以 `{{GRAPE_U_PASSWORD}}` / `{{TEST_U_PASSWORD}}` 占位，
+`role.sql` 的角色口令以 `{{GRAPE_U_PASSWORD}}` / `{{TEST_U_PASSWORD}}` /
+`{{GRAPE_OPS_U_PASSWORD}}` 占位，
 dbdeploy 执行前在内存中一次性替换，仓库与日志不落明文。
 
 幂等边界：角色（判存）、角色级会话时区设置与种子（`ON CONFLICT DO
@@ -46,13 +48,13 @@ NOTHING`）可重复；结构 DDL 为裸创建，对已部署库重复执行会�
 | 9 | schema/90_config.sql | 全局/租户配置、功能开关、翻译 | 同上 |
 | 10 | schema/91_knowledge.sql | kb_library 知识库与 kb_document 条目 | 同上；租户 RLS 在 rls.sql 建策略 |
 | 11 | schema/92_model.sql | sys_model 模型目录（平台/租户双态） | 同上；平台行只能经受控函数写 |
-| 12 | role.sql | grape_u / test_u、schema 使用权、DML 授权、GRANT SET、grape_u 会话时区 UTC（集群级） | 必须先于 13–15（函数授权依赖角色） |
+| 12 | role.sql | grape_u / test_u / grape_ops_u（BYPASSRLS 特供运维角色）、schema 使用权、DML 授权、GRANT SET、grape_u 与 grape_ops_u 会话时区 UTC（集群级） | 必须先于 13–15（函数授权依赖角色） |
 | 13 | rls.sql | RLS 策略（含 kb_* 与 sys_model 双策略）、`fn_accessible_*` 三件套、updated_at 触发器 | 依赖 1–11 的表 |
 | 14 | expose.sql | 只读判定、范围版本表与 bump 触发器 | 依赖 13；先于 15（函数体引用）与 16（种子 bump） |
 | 15 | operate.sql | `fn_can_*` 与角色判定族 | 依赖 13/14 的函数；`fn_visible_role_ids` 依赖同文件 `fn_can_see_role` |
 | 16 | [seed/](internal/data/pg_sqlc/sqlc/seed/) | 根租户自举 12 个文件，顺序见 [seed.go](internal/data/pg_sqlc/sqlc/seed/seed.go) | RLS 已启用，须以超级用户/表 owner 执行 |
 | 17 | schema/93_oss.sql | oss_object 对象表（内嵌 gofakes3 数据介质，设施面无 RLS） | 尾部追加；依赖 12 的 grape_u（DML 授权文件内显式声明） |
-| 18 | agent_session.sql | 框架 session/postgres 六张 `agent_*` 表 | 只依赖 12 的 grape_u；尾部追加不改序 |
+| 18 | agent_session.sql | 框架 session/postgres 六张 `agent_*` 表 | 只依赖 12 的 grape_u / grape_ops_u；尾部追加不改序 |
 | 19 | agent_vector.sql | pgvector 扩展与 `agent_document` 多空间向量表 | 后于 12；超级用户执行；无 RLS，应用层隔离 |
 | 20 | schema/95_agent_audit.sql | Agent 审计两表、索引与租户 RLS | 尾部追加；依赖 12；授权由 role.sql 默认权限覆盖 |
 | 21 | 96_agent_grant.sql | 工具授权表、未撤销唯一约束与租户 RLS | 后于 12；超级用户执行；策略随域文件 |
@@ -90,11 +92,14 @@ NOTHING`）可重复；结构 DDL 为裸创建，对已部署库重复执行会�
 dbdeploy 在部署事务内自动补齐；手工部署时以超级用户执行一次：
 
 ```sql
-GRANT CONNECT ON DATABASE <库名> TO grape_u, test_u;
+GRANT CONNECT ON DATABASE <库名> TO grape_u, test_u, grape_ops_u;
 ```
 
-`grape_u` 供应用运行连接，`test_u` 供演示/验收。CONNECT 依赖库名，无法写进
-`role.sql`。此后应用 DSN 以 `grape_u` 连接，勿用超级用户（会绕过 RLS）。
+`grape_u` 供应用运行连接，`test_u` 供演示/验收，`grape_ops_u` 供
+`data.database.ops` 槽特供连接（BYPASSRLS 豁免行级安全、非超级用户，
+只用于平台设施与维护面，业务请求路径不走本角色）。CONNECT 依赖库名，
+无法写进 `role.sql`。此后应用 DSN 以 `grape_u` 连接，勿用超级用户
+（会绕过 RLS）。
 
 ## 种子口令
 

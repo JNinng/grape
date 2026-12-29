@@ -12,6 +12,7 @@ const (
 	envKeyAdminDSN     = "GRAPE_DEPLOY_ADMIN_DSN"
 	envKeyGrapeUPwd    = "GRAPE_DEPLOY_GRAPE_U_PASSWORD"
 	envKeyTestUPwd     = "GRAPE_DEPLOY_TEST_U_PASSWORD"
+	envKeyOpsUPwd      = "GRAPE_DEPLOY_OPS_U_PASSWORD"
 	envKeyDatabase     = "GRAPE_DEPLOY_DATABASE"
 	envFullPasswordSet = "env set"
 )
@@ -25,6 +26,7 @@ func fullEnv() map[string]string {
 		envKeyAdminDSN:  testAdminDSN,
 		envKeyGrapeUPwd: "env-grape-pwd",
 		envKeyTestUPwd:  "env-test-pwd",
+		envKeyOpsUPwd:   "env-ops-pwd",
 	}
 }
 
@@ -34,6 +36,7 @@ func TestParseOptions_flags_take_precedence_over_env(t *testing.T) {
 		"--database", "flag_db",
 		"--grape-u-password", "flag-grape-pwd",
 		"--test-u-password", "flag-test-pwd",
+		"--ops-u-password", "flag-ops-pwd",
 	}, envGetter(fullEnv()))
 	if err != nil {
 		t.Fatalf("ParseOptions returned error: %v", err)
@@ -44,8 +47,8 @@ func TestParseOptions_flags_take_precedence_over_env(t *testing.T) {
 	if opts.Database != "flag_db" {
 		t.Fatalf("Database = %q, want flag_db", opts.Database)
 	}
-	if opts.GrapeUPassword != "flag-grape-pwd" || opts.TestUPassword != "flag-test-pwd" {
-		t.Fatalf("passwords = %q/%q, want flag values", opts.GrapeUPassword, opts.TestUPassword)
+	if opts.GrapeUPassword != "flag-grape-pwd" || opts.TestUPassword != "flag-test-pwd" || opts.OpsUPassword != "flag-ops-pwd" {
+		t.Fatalf("passwords = %q/%q/%q, want flag values", opts.GrapeUPassword, opts.TestUPassword, opts.OpsUPassword)
 	}
 }
 
@@ -62,8 +65,8 @@ func TestParseOptions_env_fills_unset_flags(t *testing.T) {
 	if opts.Database != "env_db" {
 		t.Fatalf("Database = %q, want env_db", opts.Database)
 	}
-	if opts.GrapeUPassword != "env-grape-pwd" || opts.TestUPassword != "env-test-pwd" {
-		t.Fatalf("passwords = %q/%q, want env values", opts.GrapeUPassword, opts.TestUPassword)
+	if opts.GrapeUPassword != "env-grape-pwd" || opts.TestUPassword != "env-test-pwd" || opts.OpsUPassword != "env-ops-pwd" {
+		t.Fatalf("passwords = %q/%q/%q, want env values", opts.GrapeUPassword, opts.TestUPassword, opts.OpsUPassword)
 	}
 }
 
@@ -108,6 +111,15 @@ func TestParseOptions_missing_passwords_report_clear_errors(t *testing.T) {
 	if !strings.Contains(err.Error(), envKeyTestUPwd) {
 		t.Fatalf("error %q must mention env var %s", err.Error(), envKeyTestUPwd)
 	}
+
+	env[envKeyTestUPwd] = envFullPasswordSet
+	_, err = ParseOptions(nil, envGetter(env))
+	if err == nil {
+		t.Fatal("missing grape_ops_u password must be rejected")
+	}
+	if !strings.Contains(err.Error(), envKeyOpsUPwd) {
+		t.Fatalf("error %q must mention env var %s", err.Error(), envKeyOpsUPwd)
+	}
 }
 
 func TestParseOptions_invalid_database_name_rejected(t *testing.T) {
@@ -122,11 +134,12 @@ func TestParseOptions_invalid_database_name_rejected(t *testing.T) {
 	}
 }
 
-func TestResolveDeployPasswords_substitutes_both_placeholders(t *testing.T) {
+func TestResolveDeployPasswords_substitutes_all_placeholders(t *testing.T) {
 	sql := "CREATE USER grape_u WITH PASSWORD '" + deploy.GrapeUPasswordPlaceholder + "';\n" +
-		"CREATE USER test_u WITH PASSWORD '" + deploy.TestUPasswordPlaceholder + "';"
-	got := deploy.ResolveDeployPasswords(sql, "gp", "tp")
-	want := "CREATE USER grape_u WITH PASSWORD 'gp';\nCREATE USER test_u WITH PASSWORD 'tp';"
+		"CREATE USER test_u WITH PASSWORD '" + deploy.TestUPasswordPlaceholder + "';\n" +
+		"CREATE USER grape_ops_u WITH PASSWORD '" + deploy.OpsUPasswordPlaceholder + "' BYPASSRLS;"
+	got := deploy.ResolveDeployPasswords(sql, "gp", "tp", "op")
+	want := "CREATE USER grape_u WITH PASSWORD 'gp';\nCREATE USER test_u WITH PASSWORD 'tp';\nCREATE USER grape_ops_u WITH PASSWORD 'op' BYPASSRLS;"
 	if got != want {
 		t.Fatalf("resolved = %q, want %q", got, want)
 	}
@@ -134,7 +147,7 @@ func TestResolveDeployPasswords_substitutes_both_placeholders(t *testing.T) {
 
 func TestResolveDeployPasswords_escapes_single_quotes_in_password(t *testing.T) {
 	sql := "PASSWORD '" + deploy.GrapeUPasswordPlaceholder + "'"
-	got := deploy.ResolveDeployPasswords(sql, "it's", "x")
+	got := deploy.ResolveDeployPasswords(sql, "it's", "x", "y")
 	want := "PASSWORD 'it''s'"
 	if got != want {
 		t.Fatalf("resolved = %q, want escaped %q", got, want)

@@ -63,7 +63,7 @@ func setupRetrievalTestDB(t *testing.T) *pgsqlc.Data {
 	}
 	d, cleanup, err := pgsqlc.NewData(&conf.Data{Database: &conf.Data_Database{
 		Master: &conf.Data_Database_Slot{Source: poolDSN},
-		System: &conf.Data_Database_Slot{Source: poolDSN},
+		Ops:    &conf.Data_Database_Slot{Source: poolDSN},
 	}})
 	if err != nil {
 		t.Fatalf("connect grape_u: %v", err)

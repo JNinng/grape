@@ -36,7 +36,7 @@ SQL 对象的签名、属性与三态返回值见
 
 | 文件 | 不可从名称直接推出的职责 |
 | --- | --- |
-| [pg_sqlc/data.go](pg_sqlc/data.go) | 双槽位（master/system）装配期校验；`Pool()` 只供无身份装配期探针，业务读写必须经事务门面 |
+| [pg_sqlc/data.go](pg_sqlc/data.go) | 双槽位（master/ops）装配期校验；`Pool()` 只供无身份装配期探针，业务读写必须经事务门面 |
 | [pg_sqlc/session.go](pg_sqlc/session.go) | 三类事务门面与 RLS 会话变量注入；Scope 只从这里进入查询 |
 | [pg_sqlc/query_schema.go](pg_sqlc/query_schema.go) | 资源名→生成代码 schema 出口的纯函数注册表，只收录已暴露动态 List 的资源 |
 | [pg_sqlc/config_repo.go](pg_sqlc/config_repo.go) | 模型目录解析：文本/重排模型与嵌入空间选键（租户配置 > 全局配置 > conf），按租户行 > 平台行 > conf 找端点；重排键完全未配置报 `ErrRerankUnavailable`（跳过该层哨兵），rerank 无 conf 兜底条目 |

@@ -1,7 +1,8 @@
 package main
 
-// 本套件与 internal/data/pg_sqlc 集成套件都在目标集群创建 grape_u / test_u
-// 角色（集群级共享对象），二者不得并行运行（-p 1 或分次运行）。
+// 本套件与 internal/data/pg_sqlc 集成套件都在目标集群创建 grape_u /
+// test_u / grape_ops_u 角色（集群级共享对象），二者不得并行运行（-p 1
+// 或分次运行）。
 
 import (
 	"context"
@@ -32,6 +33,7 @@ const itDatabase = "grape_dbdeploy_test"
 const (
 	itGrapeUPassword = "grape_it_secret_pwd"
 	itTestUPassword  = "test_it_secret_pwd"
+	itOpsUPassword   = "ops_it_secret_pwd"
 )
 
 func TestDeploy_fresh_database_deployment_succeeds(t *testing.T) {
@@ -56,6 +58,26 @@ func TestDeploy_fresh_database_deployment_succeeds(t *testing.T) {
 	}
 	if dictRows != 0 {
 		t.Fatalf("bare grape_u connection saw %d dict rows, want 0 (RLS must deny)", dictRows)
+	}
+
+	// 特供运维角色 grape_ops_u（BYPASSRLS）：不设租户 GUC 也能看到种子
+	// 行——行级安全被豁免，但 GRANT 仍生效（ops 槽连接语义）。
+	ops := connectOpsU(t, adminDSN)
+	defer ops.Close(context.Background())
+	var opsDictRows int
+	if err := ops.QueryRow(context.Background(),
+		"SELECT count(*) FROM public.sys_dict_data").Scan(&opsDictRows); err != nil {
+		t.Fatalf("query dict data as grape_ops_u: %v", err)
+	}
+	if opsDictRows != 10 {
+		t.Fatalf("grape_ops_u saw %d dict rows, want 10 (BYPASSRLS must exempt RLS)", opsDictRows)
+	}
+	var opsSuper bool
+	if err := ops.QueryRow(context.Background(), "SELECT rolsuper FROM pg_roles WHERE rolname = 'grape_ops_u'").Scan(&opsSuper); err != nil {
+		t.Fatalf("query grape_ops_u rolsuper: %v", err)
+	}
+	if opsSuper {
+		t.Fatal("grape_ops_u must not be a superuser (BYPASSRLS only)")
 	}
 
 	// 管理员连接绕过 RLS，核对生产种子只含平台自举数据：演示租户、部门树、
@@ -86,7 +108,7 @@ func TestDeploy_fresh_database_deployment_succeeds(t *testing.T) {
 		t.Fatalf("production user name = %q, want admin", userName)
 	}
 
-	assertNoPassword(t, logs, nil, opts.GrapeUPassword, opts.TestUPassword)
+	assertNoPassword(t, logs, nil, opts.GrapeUPassword, opts.TestUPassword, opts.OpsUPassword)
 }
 
 // assertSeedCount 以管理员连接断言生产种子行数。
@@ -111,7 +133,7 @@ func TestDeploy_grape_u_password_with_quotes_deploys(t *testing.T) {
 	if err := Deploy(context.Background(), opts, recordingLogf(&logs)); err != nil {
 		t.Fatalf("deploy with quoted password: %v", err)
 	}
-	assertNoPassword(t, logs, nil, opts.GrapeUPassword, opts.TestUPassword)
+	assertNoPassword(t, logs, nil, opts.GrapeUPassword, opts.TestUPassword, opts.OpsUPassword)
 }
 
 // TestDeploy_repeated_role_and_seed_apply_on_deployed_database 验证幂等
@@ -142,14 +164,14 @@ func TestDeploy_repeated_role_and_seed_apply_on_deployed_database(t *testing.T) 
 	}
 	var roles int
 	if err := conn.QueryRow(ctx,
-		"SELECT count(*) FROM pg_roles WHERE rolname IN ('grape_u', 'test_u')").Scan(&roles); err != nil {
+		"SELECT count(*) FROM pg_roles WHERE rolname IN ('grape_u', 'test_u', 'grape_ops_u')").Scan(&roles); err != nil {
 		t.Fatalf("count roles: %v", err)
 	}
-	if roles != 2 {
-		t.Fatalf("roles after replay = %d, want 2", roles)
+	if roles != 3 {
+		t.Fatalf("roles after replay = %d, want 3", roles)
 	}
 	hashesAfter := rolePasswordHashes(ctx, t, conn)
-	for _, role := range []string{"grape_u", "test_u"} {
+	for _, role := range []string{"grape_u", "test_u", "grape_ops_u"} {
 		if hashesBefore[role] == "" {
 			t.Fatalf("role %s has no rolpassword entry before replay", role)
 		}
@@ -187,7 +209,7 @@ func TestDeploy_full_manifest_rerun_fails_on_deployed_database(t *testing.T) {
 	if err == nil {
 		t.Fatal("full manifest rerun on deployed database must fail")
 	}
-	assertNoPassword(t, logs, err, itGrapeUPassword, itTestUPassword)
+	assertNoPassword(t, logs, err, itGrapeUPassword, itTestUPassword, itOpsUPassword)
 }
 
 func itOptions(adminDSN string) *Options {
@@ -196,6 +218,7 @@ func itOptions(adminDSN string) *Options {
 		Database:       itDatabase,
 		GrapeUPassword: itGrapeUPassword,
 		TestUPassword:  itTestUPassword,
+		OpsUPassword:   itOpsUPassword,
 	}
 }
 
@@ -239,7 +262,7 @@ func connectAdmin(t *testing.T, adminDSN, database string) *pgx.Conn {
 func rolePasswordHashes(ctx context.Context, t *testing.T, conn *pgx.Conn) map[string]string {
 	t.Helper()
 	rows, err := conn.Query(ctx,
-		"SELECT rolname, rolpassword FROM pg_authid WHERE rolname IN ('grape_u', 'test_u')")
+		"SELECT rolname, rolpassword FROM pg_authid WHERE rolname IN ('grape_u', 'test_u', 'grape_ops_u')")
 	if err != nil {
 		t.Fatalf("query pg_authid: %v", err)
 	}
@@ -279,6 +302,27 @@ func connectGrapeU(t *testing.T, adminDSN string) *pgx.Conn {
 	return conn
 }
 
+// connectOpsU 以部署后的特供运维角色连接目标库（模拟 ops 槽 DSN）。
+func connectOpsU(t *testing.T, adminDSN string) *pgx.Conn {
+	t.Helper()
+	u, err := url.Parse(adminDSN)
+	if err != nil {
+		t.Fatalf("parse admin dsn: %v", err)
+	}
+	u.User = url.UserPassword("grape_ops_u", itOpsUPassword)
+	u.Path = "/" + itDatabase
+	cfg, err := pgx.ParseConfig(u.String())
+	if err != nil {
+		t.Fatalf("parse grape_ops_u dsn: %v", err)
+	}
+	cfg.DefaultQueryExecMode = pgx.QueryExecModeSimpleProtocol
+	conn, err := pgx.ConnectConfig(context.Background(), cfg)
+	if err != nil {
+		t.Fatalf("connect as grape_ops_u: %v", err)
+	}
+	return conn
+}
+
 // applyFile 对已部署库重放清单中的单个文件（替换口令占位符）。
 func applyFile(ctx context.Context, t *testing.T, conn *pgx.Conn, name string) error {
 	t.Helper()
@@ -290,7 +334,7 @@ func applyFile(ctx context.Context, t *testing.T, conn *pgx.Conn, name string) e
 	if err != nil {
 		t.Fatalf("read %s: %v", name, err)
 	}
-	sql := deploy.ResolveDeployPasswords(string(content), itGrapeUPassword, itTestUPassword)
+	sql := deploy.ResolveDeployPasswords(string(content), itGrapeUPassword, itTestUPassword, itOpsUPassword)
 	if _, err := conn.Exec(ctx, sql); err != nil {
 		return fmt.Errorf("exec %s: %w", name, err)
 	}

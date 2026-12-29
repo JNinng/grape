@@ -59,7 +59,7 @@ func setupModelCallTestDB(t *testing.T) *Data {
 	}
 	d, cleanup, err := NewData(&conf.Data{Database: &conf.Data_Database{
 		Master: &conf.Data_Database_Slot{Source: poolDSN},
-		System: &conf.Data_Database_Slot{Source: poolDSN},
+		Ops:    &conf.Data_Database_Slot{Source: poolDSN},
 	}})
 	if err != nil {
 		t.Fatalf("connect grape_u: %v", err)

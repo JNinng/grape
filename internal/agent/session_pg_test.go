@@ -104,13 +104,13 @@ func sessionSetupDatabase(t *testing.T) string {
 		if err != nil {
 			t.Fatalf("read %s: %v", name, err)
 		}
-		deployed := deploy.ResolveDeployPasswords(string(sql), sessionGrapeUPassword, "test_u_pwd")
+		deployed := deploy.ResolveDeployPasswords(string(sql), sessionGrapeUPassword, "test_u_pwd", deploy.TestOpsUPassword)
 		if _, err := deployConn.Exec(ctx, deployed); err != nil {
 			t.Fatalf("deploy %s: %v", name, err)
 		}
 	}
 	// CONNECT 授权依赖库名，由部署方执行（与 deploy_db.md 口径一致）。
-	if _, err := deployConn.Exec(ctx, "GRANT CONNECT ON DATABASE "+sessionTestDatabase+" TO grape_u, test_u"); err != nil {
+	if _, err := deployConn.Exec(ctx, "GRANT CONNECT ON DATABASE "+sessionTestDatabase+" TO grape_u, test_u, grape_ops_u"); err != nil {
 		t.Fatalf("grant connect: %v", err)
 	}
 

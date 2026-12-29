@@ -103,7 +103,7 @@ func deployInTransaction(ctx context.Context, opts *Options, dir string, logf fu
 		if err != nil {
 			return fmt.Errorf("read deploy file %s: %w", name, err)
 		}
-		sql := deploy.ResolveDeployPasswords(string(content), opts.GrapeUPassword, opts.TestUPassword)
+		sql := deploy.ResolveDeployPasswords(string(content), opts.GrapeUPassword, opts.TestUPassword, opts.OpsUPassword)
 		if deploy.HasResidualPlaceholder(sql) {
 			return fmt.Errorf("deploy file %s still contains a password placeholder after substitution, refusing to execute (transaction rolled back)", name)
 		}
@@ -114,13 +114,13 @@ func deployInTransaction(ctx context.Context, opts *Options, dir string, logf fu
 	}
 
 	// CONNECT 授权依赖库名，role.sql 无法预知：在目标库事务内以
-	// 当前库名动态补齐（应用 DSN 与验收连接均依赖此授权）
-	grant := fmt.Sprintf("GRANT CONNECT ON DATABASE %s TO grape_u, test_u",
+	// 当前库名动态补齐（应用 DSN、ops 槽特供 DSN 与验收连接均依赖此授权）
+	grant := fmt.Sprintf("GRANT CONNECT ON DATABASE %s TO grape_u, test_u, grape_ops_u",
 		pgx.Identifier{opts.Database}.Sanitize())
 	if _, err := tx.Exec(ctx, grant); err != nil {
-		return fmt.Errorf("grant connect to grape_u/test_u, deploy transaction rolled back: %w", err)
+		return fmt.Errorf("grant connect to grape_u/test_u/grape_ops_u, deploy transaction rolled back: %w", err)
 	}
-	logf("connect privilege granted (grape_u, test_u -> %s)", opts.Database)
+	logf("connect privilege granted (grape_u, test_u, grape_ops_u -> %s)", opts.Database)
 
 	if err := tx.Commit(ctx); err != nil {
 		return fmt.Errorf("commit deploy transaction: %w", err)

@@ -2092,9 +2092,10 @@ type Data_Database struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// 业务主库槽位：领域数据的唯一读写点。
 	Master *Data_Database_Slot `protobuf:"bytes,1,opt,name=master,proto3" json:"master,omitempty"`
-	// 系统库槽位：平台级设施；当前与
-	// master 指向同一实例。
-	System        *Data_Database_Slot `protobuf:"bytes,2,opt,name=system,proto3" json:"system,omitempty"`
+	// 运维库槽位：平台级设施与维护面（如框架清理接管），以特供角色
+	// grape_ops_u（BYPASSRLS 豁免行级安全）连接；当前与 master 指向
+	// 同库同实例。
+	Ops           *Data_Database_Slot `protobuf:"bytes,2,opt,name=ops,proto3" json:"ops,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2136,9 +2137,9 @@ func (x *Data_Database) GetMaster() *Data_Database_Slot {
 	return nil
 }
 
-func (x *Data_Database) GetSystem() *Data_Database_Slot {
+func (x *Data_Database) GetOps() *Data_Database_Slot {
 	if x != nil {
-		return x.System
+		return x.Ops
 	}
 	return nil
 }
@@ -2342,12 +2343,12 @@ const file_conf_conf_proto_rawDesc = "" +
 	"\x04addr\x18\x02 \x01(\tR\x04addr\x123\n" +
 	"\atimeout\x18\x03 \x01(\v2\x19.google.protobuf.DurationR\atimeout\x1a2\n" +
 	"\x05Trace\x12)\n" +
-	"\x10trusted_networks\x18\x01 \x03(\tR\x0ftrustedNetworks\"\xf0\x01\n" +
+	"\x10trusted_networks\x18\x01 \x03(\tR\x0ftrustedNetworks\"\xea\x01\n" +
 	"\x04Data\x125\n" +
-	"\bdatabase\x18\x01 \x01(\v2\x19.kratos.api.Data.DatabaseR\bdatabase\x1a\xb0\x01\n" +
+	"\bdatabase\x18\x01 \x01(\v2\x19.kratos.api.Data.DatabaseR\bdatabase\x1a\xaa\x01\n" +
 	"\bDatabase\x126\n" +
-	"\x06master\x18\x01 \x01(\v2\x1e.kratos.api.Data.Database.SlotR\x06master\x126\n" +
-	"\x06system\x18\x02 \x01(\v2\x1e.kratos.api.Data.Database.SlotR\x06system\x1a4\n" +
+	"\x06master\x18\x01 \x01(\v2\x1e.kratos.api.Data.Database.SlotR\x06master\x120\n" +
+	"\x03ops\x18\x02 \x01(\v2\x1e.kratos.api.Data.Database.SlotR\x03ops\x1a4\n" +
 	"\x04Slot\x12\x16\n" +
 	"\x06source\x18\x01 \x01(\tR\x06source\x12\x14\n" +
 	"\x05debug\x18\x02 \x01(\bR\x05debug\"\xae\x01\n" +
@@ -2455,7 +2456,7 @@ var file_conf_conf_proto_depIdxs = []int32{
 	31, // 43: kratos.api.Server.CORS.max_age:type_name -> google.protobuf.Duration
 	31, // 44: kratos.api.Server.GRPC.timeout:type_name -> google.protobuf.Duration
 	30, // 45: kratos.api.Data.Database.master:type_name -> kratos.api.Data.Database.Slot
-	30, // 46: kratos.api.Data.Database.system:type_name -> kratos.api.Data.Database.Slot
+	30, // 46: kratos.api.Data.Database.ops:type_name -> kratos.api.Data.Database.Slot
 	47, // [47:47] is the sub-list for method output_type
 	47, // [47:47] is the sub-list for method input_type
 	47, // [47:47] is the sub-list for extension type_name

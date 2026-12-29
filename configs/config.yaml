@@ -28,17 +28,20 @@ server:
       - ::1/128
 data:
   database:
-    # 槽位按用途分层：master 业务主库、system 系统库。当前各槽指向
-    # 同一实例，DSN 收敛到 data.database.<用途>.source。
+    # 槽位按用途分层：master 业务主库、ops 运维库（特供连接）。当前各槽
+    # 指向同一实例同库，DSN 收敛到 data.database.<用途>.source。
     master:
       # 运行角色 grape_u（非超级用户，真实承受 RLS；授权见 sqlc/rls.sql）。
       # 指向已按仓库根 deploy_db.md 完成部署的库。
       source: ${DATABASE_SOURCE:postgres://grape_u:grape_u_pwd@127.0.0.1:5432/grape}
       # Log every executed statement. Development only.
       debug: true
-    system:
-      # 当前与 master 同实例；拆分时只改此处。
-      source: ${DATABASE_SOURCE:postgres://grape_u:grape_u_pwd@127.0.0.1:5432/grape}
+    ops:
+      # 特供连接：运维角色 grape_ops_u（BYPASSRLS 豁免行级安全、非超级
+      # 用户，授权见 sqlc/role.sql），供平台设施与维护面（如框架清理
+      # 接管）使用；业务请求路径不走本槽。当前与 master 同实例同库；
+      # 拆分时只改此处。
+      source: ${OPS_DATABASE_SOURCE:postgres://grape_ops_u:grape_ops_u_pwd@127.0.0.1:5432/grape}
       debug: true
 auth:
   # default_tenant_id：登录未指明租户时的回落租户。指向种子数据里的全租户管理员。

@@ -96,11 +96,11 @@ func TestRedactArgs_credentialStatementsMaskHashShapedArgs(t *testing.T) {
 }
 
 // slotData 构造双槽 conf.Data：nil 槽位即配置缺失。
-func slotData(master, system *conf.Data_Database_Slot) *conf.Data {
+func slotData(master, ops *conf.Data_Database_Slot) *conf.Data {
 	return &conf.Data{
 		Database: &conf.Data_Database{
 			Master: master,
-			System: system,
+			Ops:    ops,
 		},
 	}
 }
@@ -117,19 +117,19 @@ func TestValidateSlots_missingMaster_returnsError(t *testing.T) {
 	}
 }
 
-// TestValidateSlots_missingSystem_returnsError 校验 system 槽缺失时装配期报错
-// （系统库句柄暂无消费者，配置错误仍须在启动期暴露）。
-func TestValidateSlots_missingSystem_returnsError(t *testing.T) {
+// TestValidateSlots_missingOps_returnsError 校验 ops 槽缺失时装配期报错
+// （运维库句柄暂无消费者，配置错误仍须在启动期暴露）。
+func TestValidateSlots_missingOps_returnsError(t *testing.T) {
 	err := validateSlots(slotData(validSlot(), nil))
 	if err == nil {
-		t.Fatal("missing system slot must fail validation")
+		t.Fatal("missing ops slot must fail validation")
 	}
 }
 
 // TestValidateSlots_brokenSlot_namesSlotInError 校验报错指名缺失槽位。
 func TestValidateSlots_brokenSlot_namesSlotInError(t *testing.T) {
 	err := validateSlots(slotData(validSlot(), nil))
-	if !strings.Contains(err.Error(), "system") {
+	if !strings.Contains(err.Error(), "ops") {
 		t.Fatalf("error must name the broken slot: %v", err)
 	}
 }

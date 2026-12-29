@@ -29,7 +29,7 @@ const (
 	retrievalMaxLoggedHits = 50
 )
 
-// VectorStoreSupply 是向量存储的 wire 供给包装（与 SystemData 对 *pgsqlc.Data
+// VectorStoreSupply 是向量存储的 wire 供给包装（与 OpsData 对 *pgsqlc.Data
 // 同一手法）：留痕装饰器以本类型为入参包装出最终对外的 biz.VectorStore，
 // 避免原仓储与装饰器提供同一接口类型造成装配环。字段嵌入保持零成本
 // 透传，测试与非 wire 消费方仍可直接用 NewVectorStore。

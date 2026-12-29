@@ -79,8 +79,8 @@ func Test_template_when_loaded_by_server_path_yields_required_sections(t *testin
 	if got := bc.GetData().GetDatabase().GetMaster().GetDebug(); !got {
 		t.Errorf("data.database.master.debug = %v, want true", got)
 	}
-	if got := bc.GetData().GetDatabase().GetSystem().GetSource(); got == "" {
-		t.Errorf("data.database.system.source is empty, want a DSN")
+	if got := bc.GetData().GetDatabase().GetOps().GetSource(); got == "" {
+		t.Errorf("data.database.ops.source is empty, want a DSN")
 	}
 	if got := bc.GetAuth().GetDefaultTenantId(); got != "t-super-01" {
 		t.Errorf("auth.default_tenant_id = %q, want %q", got, "t-super-01")

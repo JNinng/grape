@@ -26,9 +26,10 @@
 --   - 设施面例外：框架表无 RLS、无租户列，租户隔离
 --     靠 userKey = tenant_id:user_id 的应用层编码实现；该 schema 不
 --     存放 grape 租户业务数据，业务数据仍走 public + RLS。
---   - 授权只放 grape_u（应用运行角色）；test_u 与其他角色不自动放行，
---     需要时显式 GRANT（与 role.sql「其他角色所建表不自动放行」口径
---     一致）。
+--   - 授权放 grape_u（应用运行角色）与 grape_ops_u（ops 槽特供运维
+--     角色，供框架清理接管等无租户身份的维护任务）；test_u 与其他
+--     角色不自动放行，需要时显式 GRANT（与 role.sql「其他角色所建表
+--     不自动放行」口径一致）。
 -- ============================================================
 
 -- agent schema 是 agent 域设施的独立命名空间（向量检索表亦落此处）。
@@ -166,7 +167,8 @@ ON agent.agent_user_states(expires_at)
 WHERE expires_at IS NOT NULL;
 
 -- 运行授权：grape_u 对 agent schema 的使用与全套 DML/序列权限
--- （框架运行期含 TTL 清理删除路径，DELETE 必须放行）
-GRANT USAGE ON SCHEMA agent TO grape_u;
-GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA agent TO grape_u;
-GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA agent TO grape_u;
+-- （框架运行期含 TTL 清理删除路径，DELETE 必须放行）；grape_ops_u
+-- 同形态放行（ops 槽维护面，框架清理接管等无租户身份任务）。
+GRANT USAGE ON SCHEMA agent TO grape_u, grape_ops_u;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA agent TO grape_u, grape_ops_u;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA agent TO grape_u, grape_ops_u;

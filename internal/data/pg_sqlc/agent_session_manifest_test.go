@@ -75,9 +75,9 @@ func TestAgentSessionDDL_when_deployed_matches_manifest_and_framework_shape(t *t
 		}
 	}
 	for _, grant := range []string{
-		"GRANT USAGE ON SCHEMA agent TO grape_u;",
-		"GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA agent TO grape_u;",
-		"GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA agent TO grape_u;",
+		"GRANT USAGE ON SCHEMA agent TO grape_u, grape_ops_u;",
+		"GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA agent TO grape_u, grape_ops_u;",
+		"GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA agent TO grape_u, grape_ops_u;",
 	} {
 		if !strings.Contains(sql, grant) {
 			t.Errorf("agent_session.sql missing grant %q", grant)

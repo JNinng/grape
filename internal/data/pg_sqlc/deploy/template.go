@@ -33,7 +33,11 @@ const (
 const manifestHashCommentPrefix = "manifest-sha256: "
 
 // testRunRoles 是需要 CONNECT 授权的运行角色（与 role.sql 一致）。
-const testRunRoles = "grape_u, test_u"
+const testRunRoles = "grape_u, test_u, grape_ops_u"
+
+// TestOpsUPassword 是测试清单装载时 grape_ops_u 的口令占位替换值：
+// 测试套件不经 ops 槽建池连接，本值只保证 role.sql 可执行、口令可预期。
+const TestOpsUPassword = "grape_ops_u_pwd"
 
 // testTemplate 描述一个测试模板库：name 是库名；stalePrefix 非空时重建前
 // 按该前缀回收由旧模板克隆的遗留库，没有克隆方的专属模板留空。
@@ -308,7 +312,7 @@ func runTestManifest(ctx context.Context, conn *pgx.Conn, grapeUPassword, testUP
 		if err != nil {
 			return fmt.Errorf("deploy: read %s: %w", f, err)
 		}
-		deployed := ResolveDeployPasswords(string(sql), grapeUPassword, testUPassword)
+		deployed := ResolveDeployPasswords(string(sql), grapeUPassword, testUPassword, TestOpsUPassword)
 		if _, err := conn.Exec(ctx, deployed); err != nil {
 			return fmt.Errorf("deploy: exec %s: %w", f, err)
 		}

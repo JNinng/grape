@@ -132,6 +132,7 @@ func TestDeployFiles() []string {
 const (
 	GrapeUPasswordPlaceholder = "{{GRAPE_U_PASSWORD}}"
 	TestUPasswordPlaceholder  = "{{TEST_U_PASSWORD}}"
+	OpsUPasswordPlaceholder   = "{{GRAPE_OPS_U_PASSWORD}}"
 )
 
 // residualPlaceholder 在替换后的 SQL 中检测残留占位符，防止把字面
@@ -141,9 +142,10 @@ var residualPlaceholder = regexp.MustCompile(`\{\{[A-Z_]+\}\}`)
 // ResolveDeployPasswords 用真实口令替换 SQL 文本中的口令占位符：
 // 口令内的单引号按 SQL 字面量规则转义为两个单引号。只在内存中替换，
 // 不写回任何文件。
-func ResolveDeployPasswords(sql, grapeUPassword, testUPassword string) string {
+func ResolveDeployPasswords(sql, grapeUPassword, testUPassword, opsUPassword string) string {
 	sql = replacePlaceholder(sql, GrapeUPasswordPlaceholder, grapeUPassword)
 	sql = replacePlaceholder(sql, TestUPasswordPlaceholder, testUPassword)
+	sql = replacePlaceholder(sql, OpsUPasswordPlaceholder, opsUPassword)
 	return sql
 }
 
