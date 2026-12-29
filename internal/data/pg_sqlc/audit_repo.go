@@ -75,16 +75,17 @@ func (r *auditRepo) AppendConfirmation(ctx context.Context, rec *biz.Confirmatio
 	}
 	return r.data.IdentityTx(ctx, auth, func(s *IdentityTx) error {
 		_, err := s.Q().InsertAgentConfirmationLog(ctx, gen.InsertAgentConfirmationLogParams{
-			UserID:         auth.UserID,
-			TraceID:        textPtr(rec.TraceID),
-			ConfirmationID: rec.ConfirmationID,
-			SessionID:      rec.SessionID,
-			ToolCallID:     textPtr(rec.ToolCallID),
-			ToolName:       rec.ToolName,
-			Decision:       rec.Decision,
-			Remember:       textPtr(rec.Remember),
-			Path:           rec.Path,
-			DecidedBy:      rec.DecidedBy,
+			UserID:          auth.UserID,
+			TraceID:         textPtr(rec.TraceID),
+			DecisionTraceID: textPtr(rec.DecisionTraceID),
+			ConfirmationID:  rec.ConfirmationID,
+			SessionID:       rec.SessionID,
+			ToolCallID:      textPtr(rec.ToolCallID),
+			ToolName:        rec.ToolName,
+			Decision:        rec.Decision,
+			Remember:        textPtr(rec.Remember),
+			Path:            rec.Path,
+			DecidedBy:       rec.DecidedBy,
 		})
 		return err
 	})
@@ -122,16 +123,17 @@ func (r *auditRepo) AppendBatch(ctx context.Context, tool *biz.ToolCallAudit, co
 		}
 		if confirmation != nil {
 			_, err := s.Q().InsertAgentConfirmationLog(ctx, gen.InsertAgentConfirmationLogParams{
-				UserID:         auth.UserID,
-				TraceID:        textPtr(confirmation.TraceID),
-				ConfirmationID: confirmation.ConfirmationID,
-				SessionID:      confirmation.SessionID,
-				ToolCallID:     textPtr(confirmation.ToolCallID),
-				ToolName:       confirmation.ToolName,
-				Decision:       confirmation.Decision,
-				Remember:       textPtr(confirmation.Remember),
-				Path:           confirmation.Path,
-				DecidedBy:      confirmation.DecidedBy,
+				UserID:          auth.UserID,
+				TraceID:         textPtr(confirmation.TraceID),
+				DecisionTraceID: textPtr(confirmation.DecisionTraceID),
+				ConfirmationID:  confirmation.ConfirmationID,
+				SessionID:       confirmation.SessionID,
+				ToolCallID:      textPtr(confirmation.ToolCallID),
+				ToolName:        confirmation.ToolName,
+				Decision:        confirmation.Decision,
+				Remember:        textPtr(confirmation.Remember),
+				Path:            confirmation.Path,
+				DecidedBy:       confirmation.DecidedBy,
 			})
 			return err
 		}
@@ -281,19 +283,20 @@ func toolCallAuditToBiz(po *gen.AgentToolCallLog) *biz.ToolCallAudit {
 // confirmationAuditToBiz 转换为领域模型；可空列 NULL 渲染为零值。
 func confirmationAuditToBiz(po *gen.AgentConfirmationLog) *biz.ConfirmationAudit {
 	return &biz.ConfirmationAudit{
-		ID:             po.ID,
-		TenantID:       po.TenantID,
-		UserID:         po.UserID,
-		TraceID:        textValue(po.TraceID),
-		ConfirmationID: po.ConfirmationID,
-		SessionID:      po.SessionID,
-		ToolCallID:     textValue(po.ToolCallID),
-		ToolName:       po.ToolName,
-		Decision:       po.Decision,
-		Remember:       textValue(po.Remember),
-		Path:           po.Path,
-		DecidedBy:      po.DecidedBy,
-		DecidedAt:      tsToTime(po.DecidedAt),
+		ID:              po.ID,
+		TenantID:        po.TenantID,
+		UserID:          po.UserID,
+		TraceID:         textValue(po.TraceID),
+		DecisionTraceID: textValue(po.DecisionTraceID),
+		ConfirmationID:  po.ConfirmationID,
+		SessionID:       po.SessionID,
+		ToolCallID:      textValue(po.ToolCallID),
+		ToolName:        po.ToolName,
+		Decision:        po.Decision,
+		Remember:        textValue(po.Remember),
+		Path:            po.Path,
+		DecidedBy:       po.DecidedBy,
+		DecidedAt:       tsToTime(po.DecidedAt),
 	}
 }
 

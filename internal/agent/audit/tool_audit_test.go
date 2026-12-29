@@ -120,7 +120,7 @@ func TestAuditTool_when_capture_target_matches_records_into_capture(t *testing.T
 	wrapped := AuditedTools(newAuditEchoTool(), rec, nil, slog.New(slog.DiscardHandler))
 	ct := wrapped[0].(tool.CallableTool)
 
-	capture := NewRecoveryCapture("call-recovery-1", "thread-recovery")
+	capture := NewRecoveryCapture("call-recovery-1", "thread-recovery", "trace-origin-1")
 	ctx := ContextWithCapture(context.Background(), capture)
 	if _, err := ct.Call(ctx, []byte(`{"text":"hi"}`)); err != nil {
 		t.Fatalf("call: %v", err)
@@ -135,6 +135,9 @@ func TestAuditTool_when_capture_target_matches_records_into_capture(t *testing.T
 	}
 	if taken.SessionID != "thread-recovery" || taken.ToolCallID != "call-recovery-1" {
 		t.Fatalf("captured row = %s/%s, want thread-recovery/call-recovery-1", taken.SessionID, taken.ToolCallID)
+	}
+	if taken.TraceID != "trace-origin-1" {
+		t.Fatalf("captured row trace = %q, want origin backfill", taken.TraceID)
 	}
 
 	// 目标不一致：ctx 仍是捕获器所在链，但框架注入了新调用 ID。

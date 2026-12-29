@@ -38,7 +38,7 @@ func (q *Queries) CountAgentToolCallLogs(ctx context.Context, sessionID *string)
 }
 
 const getAgentConfirmationLogByConfirmationID = `-- name: GetAgentConfirmationLogByConfirmationID :one
-SELECT id, tenant_id, user_id, trace_id, confirmation_id, session_id, tool_call_id, tool_name, decision, remember, path, decided_by, decided_at, created_by, created_at FROM public.agent_confirmation_log
+SELECT id, tenant_id, user_id, trace_id, decision_trace_id, confirmation_id, session_id, tool_call_id, tool_name, decision, remember, path, decided_by, decided_at, created_by, created_at FROM public.agent_confirmation_log
 WHERE tenant_id = current_setting('app.tenant_id', true)
   AND confirmation_id = $1
 `
@@ -52,6 +52,7 @@ func (q *Queries) GetAgentConfirmationLogByConfirmationID(ctx context.Context, c
 		&i.TenantID,
 		&i.UserID,
 		&i.TraceID,
+		&i.DecisionTraceID,
 		&i.ConfirmationID,
 		&i.SessionID,
 		&i.ToolCallID,
@@ -98,34 +99,38 @@ func (q *Queries) GetAgentToolCallLogByToolCallID(ctx context.Context, toolCallI
 }
 
 const insertAgentConfirmationLog = `-- name: InsertAgentConfirmationLog :one
-INSERT INTO public.agent_confirmation_log (tenant_id, user_id, trace_id, confirmation_id,
-                                           session_id, tool_call_id, tool_name, decision,
-                                           remember, path, decided_by, created_by)
+INSERT INTO public.agent_confirmation_log (tenant_id, user_id, trace_id, decision_trace_id,
+                                           confirmation_id, session_id, tool_call_id, tool_name,
+                                           decision, remember, path, decided_by, created_by)
 VALUES (current_setting('app.tenant_id'), $1, $2,
         $3, $4, $5,
         $6, $7, $8,
-        $9, $10, $1)
-RETURNING id, tenant_id, user_id, trace_id, confirmation_id, session_id, tool_call_id, tool_name, decision, remember, path, decided_by, decided_at, created_by, created_at
+        $9, $10, $11, $1)
+RETURNING id, tenant_id, user_id, trace_id, decision_trace_id, confirmation_id, session_id, tool_call_id, tool_name, decision, remember, path, decided_by, decided_at, created_by, created_at
 `
 
 type InsertAgentConfirmationLogParams struct {
-	UserID         int64   `db:"user_id" json:"user_id"`
-	TraceID        *string `db:"trace_id" json:"trace_id"`
-	ConfirmationID string  `db:"confirmation_id" json:"confirmation_id"`
-	SessionID      string  `db:"session_id" json:"session_id"`
-	ToolCallID     *string `db:"tool_call_id" json:"tool_call_id"`
-	ToolName       string  `db:"tool_name" json:"tool_name"`
-	Decision       string  `db:"decision" json:"decision"`
-	Remember       *string `db:"remember" json:"remember"`
-	Path           string  `db:"path" json:"path"`
-	DecidedBy      string  `db:"decided_by" json:"decided_by"`
+	UserID          int64   `db:"user_id" json:"user_id"`
+	TraceID         *string `db:"trace_id" json:"trace_id"`
+	DecisionTraceID *string `db:"decision_trace_id" json:"decision_trace_id"`
+	ConfirmationID  string  `db:"confirmation_id" json:"confirmation_id"`
+	SessionID       string  `db:"session_id" json:"session_id"`
+	ToolCallID      *string `db:"tool_call_id" json:"tool_call_id"`
+	ToolName        string  `db:"tool_name" json:"tool_name"`
+	Decision        string  `db:"decision" json:"decision"`
+	Remember        *string `db:"remember" json:"remember"`
+	Path            string  `db:"path" json:"path"`
+	DecidedBy       string  `db:"decided_by" json:"decided_by"`
 }
 
-// 写入一条授权确认审计；租户取会话 app.tenant_id，写入者与用户同值
+// 写入一条授权确认审计；租户取会话 app.tenant_id，写入者与用户同值。
+// trace_id 收发起工具调用的运行链路（显式入参，缺失如实 NULL），
+// decision_trace_id 收写入请求自身链路
 func (q *Queries) InsertAgentConfirmationLog(ctx context.Context, arg InsertAgentConfirmationLogParams) (AgentConfirmationLog, error) {
 	row := q.db.QueryRow(ctx, insertAgentConfirmationLog,
 		arg.UserID,
 		arg.TraceID,
+		arg.DecisionTraceID,
 		arg.ConfirmationID,
 		arg.SessionID,
 		arg.ToolCallID,
@@ -141,6 +146,7 @@ func (q *Queries) InsertAgentConfirmationLog(ctx context.Context, arg InsertAgen
 		&i.TenantID,
 		&i.UserID,
 		&i.TraceID,
+		&i.DecisionTraceID,
 		&i.ConfirmationID,
 		&i.SessionID,
 		&i.ToolCallID,
@@ -226,7 +232,7 @@ func (q *Queries) InsertAgentToolCallLog(ctx context.Context, arg InsertAgentToo
 }
 
 const listAgentConfirmationLogs = `-- name: ListAgentConfirmationLogs :many
-SELECT id, tenant_id, user_id, trace_id, confirmation_id, session_id, tool_call_id, tool_name, decision, remember, path, decided_by, decided_at, created_by, created_at FROM public.agent_confirmation_log
+SELECT id, tenant_id, user_id, trace_id, decision_trace_id, confirmation_id, session_id, tool_call_id, tool_name, decision, remember, path, decided_by, decided_at, created_by, created_at FROM public.agent_confirmation_log
 WHERE tenant_id = current_setting('app.tenant_id', true)
   AND ($1::varchar IS NULL OR session_id = $1)
 ORDER BY decided_at DESC, id DESC
@@ -254,6 +260,7 @@ func (q *Queries) ListAgentConfirmationLogs(ctx context.Context, arg ListAgentCo
 			&i.TenantID,
 			&i.UserID,
 			&i.TraceID,
+			&i.DecisionTraceID,
 			&i.ConfirmationID,
 			&i.SessionID,
 			&i.ToolCallID,

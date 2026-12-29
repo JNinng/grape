@@ -76,19 +76,22 @@ type auditToolCallItem struct {
 	CalledAt         string `json:"calledAt"`
 }
 
-// auditConfirmationItem 是授权确认审计项的响应 DTO。
+// auditConfirmationItem 是授权确认审计项的响应 DTO。traceId 是发起工具
+// 调用的运行链路（与工具调用行同源可比）；decisionTraceId 是写入请求
+// 自身的链路（人工决定行即 ack 决定请求，系统决定行与 traceId 同值）。
 type auditConfirmationItem struct {
-	ID             int64  `json:"id"`
-	ConfirmationID string `json:"confirmationId"`
-	SessionID      string `json:"sessionId"`
-	ToolCallID     string `json:"toolCallId,omitempty"`
-	ToolName       string `json:"toolName"`
-	Decision       string `json:"decision"`
-	Remember       string `json:"remember,omitempty"`
-	Path           string `json:"path"`
-	DecidedBy      string `json:"decidedBy"`
-	TraceID        string `json:"traceId,omitempty"`
-	DecidedAt      string `json:"decidedAt"`
+	ID              int64  `json:"id"`
+	ConfirmationID  string `json:"confirmationId"`
+	SessionID       string `json:"sessionId"`
+	ToolCallID      string `json:"toolCallId,omitempty"`
+	ToolName        string `json:"toolName"`
+	Decision        string `json:"decision"`
+	Remember        string `json:"remember,omitempty"`
+	Path            string `json:"path"`
+	DecidedBy       string `json:"decidedBy"`
+	TraceID         string `json:"traceId,omitempty"`
+	DecisionTraceID string `json:"decisionTraceId,omitempty"`
+	DecidedAt       string `json:"decidedAt"`
 }
 
 // auditToolCallsReply 是工具调用审计列表响应体；items 恒非 nil。
@@ -249,17 +252,18 @@ func auditToolCallItemOf(rec *biz.ToolCallAudit) auditToolCallItem {
 // auditConfirmationItemOf 渲染授权确认审计项。
 func auditConfirmationItemOf(rec *biz.ConfirmationAudit) auditConfirmationItem {
 	return auditConfirmationItem{
-		ID:             rec.ID,
-		ConfirmationID: rec.ConfirmationID,
-		SessionID:      rec.SessionID,
-		ToolCallID:     rec.ToolCallID,
-		ToolName:       rec.ToolName,
-		Decision:       rec.Decision,
-		Remember:       rec.Remember,
-		Path:           rec.Path,
-		DecidedBy:      rec.DecidedBy,
-		TraceID:        rec.TraceID,
-		DecidedAt:      rec.DecidedAt.UTC().Format(time.RFC3339),
+		ID:              rec.ID,
+		ConfirmationID:  rec.ConfirmationID,
+		SessionID:       rec.SessionID,
+		ToolCallID:      rec.ToolCallID,
+		ToolName:        rec.ToolName,
+		Decision:        rec.Decision,
+		Remember:        rec.Remember,
+		Path:            rec.Path,
+		DecidedBy:       rec.DecidedBy,
+		TraceID:         rec.TraceID,
+		DecisionTraceID: rec.DecisionTraceID,
+		DecidedAt:       rec.DecidedAt.UTC().Format(time.RFC3339),
 	}
 }
 

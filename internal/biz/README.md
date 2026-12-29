@@ -66,7 +66,7 @@
 | [identity.go](identity.go) | 服务端身份事实与私有 ctx 载体；仅认证中间件注入，缺失由调用方 fail-closed。 |
 | [permission.go](permission.go) | 功能权限码常量、入口判定用例与权限码枚举；判定每请求库内直查、应用内无缓存。 |
 | [grant.go](grant.go) | Agent 工具授权：许可解析与本人/管理面吊销；管理面权限码在用例层判定。 |
-| [audit.go](audit.go) | Agent 工具调用/授权确认审计：入参校验、决定词表配对、摘要脱敏与截断。 |
+| [audit.go](audit.go) | Agent 工具调用/授权确认审计：入参校验、决定词表配对、链路事实双列（origin/decision）、摘要脱敏与截断。 |
 | [retrieval_log.go](retrieval_log.go) | 检索留痕契约与查询用例：读写 DO、`RetrievalLogRepo` 端口、查询过滤校验与 ctx 事实载体（会话/查询文本/来源/留痕抑制标记）。写入方有两处——data 层装饰器（单路直调与摄取侧）与检索编排层（混合检索自写完整行，经抑制标记跳过逐路留痕），脱敏义务随写入方。 |
 | [model_call_log.go](model_call_log.go) | 模型调用留痕契约：场景词表与列宽把门、查询用例、`ModelCallObserver` 观察面（身份缺失放弃、脱敏截断、5s 短超时旁路写入、失败只记日志）与场景/文档 ctx 载体；四个能力目录经接口消费。 |
 | [embedder.go](embedder.go) | 文本向量化与默认空间解析契约；嵌入空间经 ctx 载体传给框架适配器。 |

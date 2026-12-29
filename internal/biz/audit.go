@@ -119,6 +119,9 @@ const (
 	auditIDColumnWidth = 128
 	// auditSessionColumnWidth 是 session_id 列宽上限。
 	auditSessionColumnWidth = 255
+	// auditTraceColumnWidth 是 trace_id / decision_trace_id 列宽上限
+	//（OTel 32 位十六进制 32 字符，列宽留余量）。
+	auditTraceColumnWidth = 64
 	// AuditSummaryMaxRunes 是参数/结果摘要的截断上限（rune 计）：脱敏后的
 	// 兜底截断，防非标准注册表把超长原文送进审计表。
 	AuditSummaryMaxRunes = 4096
@@ -142,11 +145,16 @@ var (
 )
 
 // ToolCallRecordInput 是一次工具调用审计的写入入参：摘要字段收未脱敏
-// 原文，由用例在落库前消费脱敏注册表并截断。身份与链路事实不是入参——
-// 实现从认证 ctx 提取（与 VectorStore 同一纪律），杜绝请求侧伪造归属。
+// 原文，由用例在落库前消费脱敏注册表并截断。身份不是入参——实现从认证
+// ctx 提取（与 VectorStore 同一纪律），杜绝请求侧伪造归属；链路事实以
+// ctx 为缺省，仅恢复路径代执行行经 TraceID 显式回填发起运行的链路。
 type ToolCallRecordInput struct {
 	// SessionID 是框架会话 ID；agent 恢复路径外的场景可为空。
 	SessionID string
+	// TraceID 是链路事实的显式覆盖：恢复路径代执行行回填发起运行的链路
+	//（ack Payload 的 originTraceId，与关联确认行同值）；空串时从认证
+	// ctx 的 SpanContext 取（缺省路径，写入 ctx 即运行链路）。
+	TraceID string
 	// ToolCallID 是模型生成的工具调用 ID，租户内唯一。
 	ToolCallID string
 	// ToolName 是工具名。
@@ -165,9 +173,15 @@ type ToolCallRecordInput struct {
 }
 
 // ConfirmationRecordInput 是一次授权确认审计的写入入参（终态决定）。
-// 身份与链路事实同上从 ctx 提取；DecidedBy 收 ack 网关的决定人字符串
-// （userKey 编码），live 与 recovery 路径都必须提供。
+// 身份从认证 ctx 提取；DecidedBy 收 ack 网关的决定人字符串（userKey
+// 编码），live 与 recovery 路径都必须提供。链路事实双列拆分：TraceID
+// 是发起工具调用的运行链路（显式入参，缺失如实留空），决定请求自身的
+// 链路由实现从写入 ctx 提取（DecisionTraceID），两者不再混用一列。
 type ConfirmationRecordInput struct {
+	// TraceID 是发起工具调用的运行链路：人工决定行取 ack Payload 的
+	// originTraceId，系统决定行取评估 ctx 的 SpanContext；链路事实缺失
+	// 时如实留空，落库为 NULL——不回退到写入请求的链路。
+	TraceID string
 	// ConfirmationID 是确认 ID（ack Payload，与工具调用 ID 同源）。
 	ConfirmationID string
 	// SessionID 是确认所属会话 ID，必填。
@@ -208,19 +222,20 @@ type ToolCallAudit struct {
 
 // ConfirmationAudit 是授权确认审计的领域模型（读侧完整行）。
 type ConfirmationAudit struct {
-	ID             int64
-	TenantID       string
-	UserID         int64
-	TraceID        string
-	ConfirmationID string
-	SessionID      string
-	ToolCallID     string
-	ToolName       string
-	Decision       string
-	Remember       string // 空串表示未记住
-	Path           string
-	DecidedBy      string
-	DecidedAt      time.Time
+	ID              int64
+	TenantID        string
+	UserID          int64
+	TraceID         string // 发起工具调用的运行链路
+	DecisionTraceID string // 写入请求自身的链路（人工决定行即决定请求）
+	ConfirmationID  string
+	SessionID       string
+	ToolCallID      string
+	ToolName        string
+	Decision        string
+	Remember        string // 空串表示未记住
+	Path            string
+	DecidedBy       string
+	DecidedAt       time.Time
 }
 
 // AuditFilter 是审计查询的过滤与分页参数：租户边界不在此列（实现从
@@ -393,6 +408,8 @@ func (uc *AuditUsecase) buildToolCall(ctx context.Context, in *ToolCallRecordInp
 		return nil, ErrAuditInvalidArgument
 	case in.Status != ToolCallStatusSuccess && in.Status != ToolCallStatusError:
 		return nil, ErrAuditInvalidArgument
+	case len(in.TraceID) > auditTraceColumnWidth:
+		return nil, ErrAuditInvalidArgument
 	case in.RetryCount < 0 || in.DurationMS < 0:
 		return nil, ErrAuditInvalidArgument
 	case in.DurationMS > math.MaxInt32:
@@ -406,9 +423,13 @@ func (uc *AuditUsecase) buildToolCall(ctx context.Context, in *ToolCallRecordInp
 	if !ok {
 		return nil, ErrSessionInvalid
 	}
+	traceID := in.TraceID
+	if traceID == "" {
+		traceID = TraceIDFromContext(ctx)
+	}
 	return &ToolCallAudit{
 		UserID:           auth.UserID,
-		TraceID:          TraceIDFromContext(ctx),
+		TraceID:          traceID,
 		SessionID:        in.SessionID,
 		ToolCallID:       in.ToolCallID,
 		ToolName:         in.ToolName,
@@ -439,6 +460,8 @@ func (uc *AuditUsecase) buildConfirmation(ctx context.Context, in *ConfirmationR
 		return nil, ErrAuditInvalidArgument
 	case in.DecidedBy == "" || len(in.DecidedBy) > auditIDColumnWidth:
 		return nil, ErrAuditInvalidArgument
+	case len(in.TraceID) > auditTraceColumnWidth:
+		return nil, ErrAuditInvalidArgument
 	}
 	// 决定词表与生效路径的配对校验：人工决定（approved / denied）恒走
 	// live / recovery；系统决定（auto 词形）恒走 auto。既非人工封闭值
@@ -468,16 +491,17 @@ func (uc *AuditUsecase) buildConfirmation(ctx context.Context, in *ConfirmationR
 		return nil, ErrSessionInvalid
 	}
 	return &ConfirmationAudit{
-		UserID:         auth.UserID,
-		TraceID:        TraceIDFromContext(ctx),
-		ConfirmationID: in.ConfirmationID,
-		SessionID:      in.SessionID,
-		ToolCallID:     in.ToolCallID,
-		ToolName:       in.ToolName,
-		Decision:       in.Decision,
-		Remember:       in.Remember,
-		Path:           in.Path,
-		DecidedBy:      in.DecidedBy,
+		UserID:          auth.UserID,
+		TraceID:         in.TraceID,
+		DecisionTraceID: TraceIDFromContext(ctx),
+		ConfirmationID:  in.ConfirmationID,
+		SessionID:       in.SessionID,
+		ToolCallID:      in.ToolCallID,
+		ToolName:        in.ToolName,
+		Decision:        in.Decision,
+		Remember:        in.Remember,
+		Path:            in.Path,
+		DecidedBy:       in.DecidedBy,
 	}, nil
 }
 

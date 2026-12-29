@@ -575,7 +575,7 @@ RLS 为主，读侧 WHERE 显式带同源租户谓词作应用层兜底（RLS �
 | 查询 | 类型 | 参数 → 返回 | 作用 |
 | --- | --- | --- | --- |
 | InsertAgentToolCallLog | :one | 身份 + 工具调用字段 → AgentToolCallLog | 插入；`tenant_id+tool_call_id` 唯一，重复报冲突 |
-| InsertAgentConfirmationLog | :one | 身份 + 确认字段 → AgentConfirmationLog | 插入（仅终态决定）；`tenant_id+confirmation_id` 唯一 |
+| InsertAgentConfirmationLog | :one | 身份 + 确认字段（trace_id 收发起运行链路，decision_trace_id 收写入请求链路）→ AgentConfirmationLog | 插入（仅终态决定）；`tenant_id+confirmation_id` 唯一 |
 | ListAgentToolCallLogs | :many | 可空 session_id + limit/offset → 行集 | 按会话分页（时间倒序，同秒 id tie-break） |
 | CountAgentToolCallLogs | :one | 可空 session_id → 行数 | 与 List 同条件计数 |
 | ListAgentConfirmationLogs | :many | 可空 session_id + limit/offset → 行集 | 按会话分页 |

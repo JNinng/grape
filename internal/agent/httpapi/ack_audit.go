@@ -70,13 +70,19 @@ func (g *AckAuditGuard) ServeHTTP(w nethttp.ResponseWriter, r *nethttp.Request) 
 		return
 	}
 
-	// 结算前取待确认负载：工具名与工具调用 ID 是确认审计行的必填事实。
+	// 结算前取待确认负载：工具名与工具调用 ID 是确认审计行的必填事实，
+	// originTraceId 是确认行与恢复路径代执行工具行的发起运行链路。
 	payload := g.lookupPayload(r, decided.ThreadID, decided.ConfirmationID)
+	originTrace := ""
+	if payload != nil {
+		originTrace = payload.OriginTraceID
+	}
 
 	// 恢复路径代执行的归集：确认 ID 即工具调用 ID（ack Payload 两字段
 	// 同源），注入执行 ctx 后，代执行经审计 wrapper 以它命中捕获器；
+	// 代执行发生在决定请求 ctx 内，发起运行链路由捕获器显式回填。
 	// 续跑运行内框架会为后续调用注入新 ID，不被捕获、仍走直写。
-	capture := audit.NewRecoveryCapture(decided.ConfirmationID, decided.ThreadID)
+	capture := audit.NewRecoveryCapture(decided.ConfirmationID, decided.ThreadID, originTrace)
 	ctx := audit.ContextWithCapture(r.Context(), capture)
 
 	rec := &ackAuditRecorder{ResponseWriter: w, code: nethttp.StatusOK}
@@ -115,10 +121,13 @@ func (g *AckAuditGuard) lookupPayload(r *nethttp.Request, threadID, confirmation
 	return nil
 }
 
-// record 结算成功后写确认审计行：live 只写确认行（工具行由终态 wrapper
-// 自然落库）；recovery 的代执行行由捕获器归集，与确认行组合批量写入
-// （无代执行则单边批量）。deny 归一 Remember=""；decided_by 取网关回填的
-// userKey。
+// record 结算成功后写确认审计行：确认行的 trace_id 取待确认 Payload 的
+// originTraceId（发起工具调用的运行链路，与工具调用行同源可比，与决定
+// 请求自身链路解耦——后者由 biz 侧从写入 ctx 提取入 decision_trace_id）；
+// live 只写确认行（工具行由终态 wrapper 自然落库，写入 ctx 即运行链
+// 路）；recovery 的代执行行由捕获器归集回填 originTraceId，与确认行组
+// 合批量写入（无代执行则单边批量）。deny 归一 Remember=""；decided_by
+// 取网关回填的 userKey。
 func (g *AckAuditGuard) record(ctx context.Context, decided *ackDecisionBody, payload *ack.Payload, path string, capture *audit.RecoveryCapture) {
 	decidedBy, err := identity.UserKeyFromContext(ctx)
 	if err != nil {
@@ -148,14 +157,15 @@ func (g *AckAuditGuard) record(ctx context.Context, decided *ackDecisionBody, pa
 		remember = string(decided.Remember)
 	}
 	conf := &biz.ConfirmationRecordInput{
-		ConfirmationID: decided.ConfirmationID,
-		SessionID:      decided.ThreadID,
-		ToolCallID:     payload.ToolCallID,
-		ToolName:       payload.ToolName,
-		Decision:       decision,
-		Remember:       remember,
-		Path:           path,
-		DecidedBy:      decidedBy,
+		TraceID:         payload.OriginTraceID,
+		ConfirmationID:  decided.ConfirmationID,
+		SessionID:       decided.ThreadID,
+		ToolCallID:      payload.ToolCallID,
+		ToolName:        payload.ToolName,
+		Decision:        decision,
+		Remember:        remember,
+		Path:            path,
+		DecidedBy:       decidedBy,
 	}
 	if path == ack.PathLive {
 		audit.WriteAudit(ctx, g.logger, "record confirmation", func(wctx context.Context) error {

@@ -147,15 +147,21 @@ func (t *auditTool) record(ctx context.Context, jsonArgs []byte, result any, err
 type RecoveryCapture struct {
 	toolCallID string
 	sessionID  string
+	// originTraceID 是发起该工具调用的运行链路（ack Payload 的
+	// originTraceId）：代执行发生在决定请求 ctx 内，写入 ctx 的链路是
+	// 决定请求的，工具行经入参显式回填原运行链路，与关联确认行同值。
+	originTraceID string
 
 	mu   sync.Mutex
 	tool *biz.ToolCallRecordInput
 }
 
 // NewRecoveryCapture 构造以 toolCallID 为归集目标的捕获器；sessionID
-// 用于补齐代执行行的会话 ID（恢复路径代执行的 ctx 无框架 Invocation）。
-func NewRecoveryCapture(toolCallID, sessionID string) *RecoveryCapture {
-	return &RecoveryCapture{toolCallID: toolCallID, sessionID: sessionID}
+// 用于补齐代执行行的会话 ID（恢复路径代执行的 ctx 无框架 Invocation），
+// originTraceID 回填代执行行的发起运行链路（取自待确认 Payload，缺失
+// 如实留空）。
+func NewRecoveryCapture(toolCallID, sessionID, originTraceID string) *RecoveryCapture {
+	return &RecoveryCapture{toolCallID: toolCallID, sessionID: sessionID, originTraceID: originTraceID}
 }
 
 // captureKeyType 是捕获器的 ctx 键（防碰撞用私有类型）。
@@ -174,9 +180,11 @@ func captureFromContext(ctx context.Context) *RecoveryCapture {
 	return c
 }
 
-// Add 归集一次代执行（首个为准——同一确认 ID 只应代执行一次）。
+// Add 归集一次代执行（首个为准——同一确认 ID 只应代执行一次）：会话 ID
+// 与发起运行链路由捕获器补齐，覆盖写入 ctx 的决定请求链路。
 func (c *RecoveryCapture) Add(in *biz.ToolCallRecordInput) {
 	in.SessionID = c.sessionID
+	in.TraceID = c.originTraceID
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.tool == nil {

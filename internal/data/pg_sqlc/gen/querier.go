@@ -335,7 +335,9 @@ type Querier interface {
 	HasPermission(ctx context.Context, arg HasPermissionParams) (bool, error)
 	// 判断用户是否拥有指定角色的活跃映射
 	HasUserRole(ctx context.Context, arg HasUserRoleParams) (bool, error)
-	// 写入一条授权确认审计；租户取会话 app.tenant_id，写入者与用户同值
+	// 写入一条授权确认审计；租户取会话 app.tenant_id，写入者与用户同值。
+	// trace_id 收发起工具调用的运行链路（显式入参，缺失如实 NULL），
+	// decision_trace_id 收写入请求自身链路
 	InsertAgentConfirmationLog(ctx context.Context, arg InsertAgentConfirmationLogParams) (AgentConfirmationLog, error)
 	// 对话树节点的固定查询（public.agent_dialogue_node）。租户与身份取认证
 	// ctx（IdentityTx 注入），每条查询显式携带 tenant_id + user_id 作 RLS

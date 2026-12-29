@@ -48,6 +48,11 @@ func NewPermissionAuditor(hook Hook, logger *slog.Logger) ack.PermissionObserver
 		}
 		WriteAudit(ctx, logger, "record permission decision", func(wctx context.Context) error {
 			return hook.RecordConfirmation(wctx, &biz.ConfirmationRecordInput{
+				// trace_id 取评估 ctx 的 SpanContext：自动决定发生在运行
+				// 内，写入链路即发起运行的链路（显式传入，与新列语义对
+				// 齐——人工决定行取 Payload originTraceId，实现见
+				// httpapi 决定路由拦截器）。
+				TraceID: biz.TraceIDFromContext(ctx),
 				// confirmation_id 即 tool_call_id：ack 对自动终态不发确认
 				// ID，审计行以工具调用 ID 为对账锚点（与人工决定行同源）。
 				ConfirmationID: event.Call.ToolCallID,

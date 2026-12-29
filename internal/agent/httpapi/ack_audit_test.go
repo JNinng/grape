@@ -25,7 +25,7 @@ import (
 func TestAuditGuard_when_pending_preread_fails_captured_tool_row_written_alone(t *testing.T) {
 	rec := testsupport.NewAuditRecorder()
 	g := &AckAuditGuard{hook: rec, logger: slog.New(slog.DiscardHandler)}
-	capture := audit.NewRecoveryCapture("call-recover-orphan", "thread-recover-orphan")
+	capture := audit.NewRecoveryCapture("call-recover-orphan", "thread-recover-orphan", "")
 	capture.Add(&biz.ToolCallRecordInput{
 		SessionID:  "thread-recover-orphan",
 		ToolCallID: "call-recover-orphan",

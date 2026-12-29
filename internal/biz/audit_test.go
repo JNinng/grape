@@ -337,6 +337,62 @@ func TestAuditUsecase_batch_forwards_both_records(t *testing.T) {
 	}
 }
 
+// TestAuditUsecase_trace_facts_split_origin_and_decision 验证链路事实的
+// 双列拆分：显式 origin 覆盖优先（恢复路径回填形态），确认行的 origin
+// 缺失时如实留空不回退写入 ctx，决定请求自身的链路恒入 decision_trace_id。
+func TestAuditUsecase_trace_facts_split_origin_and_decision(t *testing.T) {
+	repo := &auditFakeRepo{}
+	uc := NewAuditUsecase(repo, redact.NewStandardRegistry())
+	ctx := auditIdentityContext(true) // 写入 ctx 带链路：人工决定行即决定请求
+	const origin = "1f2e3d4c5b6a79880112233445566778"
+	err := uc.RecordToolCallWithConfirmation(ctx,
+		&ToolCallRecordInput{ToolCallID: "call-tr", ToolName: "write", Status: ToolCallStatusSuccess, TraceID: origin},
+		&ConfirmationRecordInput{TraceID: origin, ConfirmationID: "call-tr", SessionID: "sess-tr", ToolName: "write",
+			Decision: ConfirmationDecisionApproved, Path: ConfirmationPathLive, DecidedBy: "t-1:7"})
+	if err != nil {
+		t.Fatalf("record batch: %v", err)
+	}
+	tool, conf := repo.batchTools[0], repo.batchConfirms[0]
+	if tool.TraceID != origin {
+		t.Fatalf("tool row trace = %q, want explicit origin override", tool.TraceID)
+	}
+	if conf.TraceID != origin {
+		t.Fatalf("confirmation trace = %q, want explicit origin", conf.TraceID)
+	}
+	if conf.DecisionTraceID != TraceIDFromContext(ctx) {
+		t.Fatalf("decision trace = %q, want write-request ctx trace", conf.DecisionTraceID)
+	}
+
+	// 缺省形态：工具行回退写入 ctx 链路；确认行 origin 如实留空。
+	repo2 := &auditFakeRepo{}
+	uc2 := NewAuditUsecase(repo2, redact.NewStandardRegistry())
+	if err := uc2.RecordToolCallWithConfirmation(ctx,
+		&ToolCallRecordInput{ToolCallID: "call-tr2", ToolName: "write", Status: ToolCallStatusSuccess},
+		&ConfirmationRecordInput{ConfirmationID: "call-tr2", SessionID: "sess-tr", ToolName: "write",
+			Decision: ConfirmationDecisionApproved, Path: ConfirmationPathLive, DecidedBy: "t-1:7"}); err != nil {
+		t.Fatalf("record batch: %v", err)
+	}
+	tool2, conf2 := repo2.batchTools[0], repo2.batchConfirms[0]
+	if tool2.TraceID != TraceIDFromContext(ctx) {
+		t.Fatalf("tool row trace = %q, want ctx fallback", tool2.TraceID)
+	}
+	if conf2.TraceID != "" {
+		t.Fatalf("confirmation trace = %q, want empty without explicit origin", conf2.TraceID)
+	}
+	if conf2.DecisionTraceID != TraceIDFromContext(ctx) {
+		t.Fatalf("decision trace = %q, want write-request ctx trace", conf2.DecisionTraceID)
+	}
+
+	// 超列宽的链路入参非法（varchar(64) 无 CHECK，应用层把门）。
+	if err := uc2.RecordConfirmation(ctx, &ConfirmationRecordInput{
+		TraceID:        strings.Repeat("a", auditTraceColumnWidth+1),
+		ConfirmationID: "cf-long", SessionID: "s", ToolName: "write",
+		Decision: ConfirmationDecisionApproved, Path: ConfirmationPathLive, DecidedBy: "t-1:7",
+	}); !errors.Is(err, ErrAuditInvalidArgument) {
+		t.Fatalf("oversize trace err = %v, want ErrAuditInvalidArgument", err)
+	}
+}
+
 func TestAuditUsecase_query_filter_boundaries(t *testing.T) {
 	uc := NewAuditUsecase(&auditFakeRepo{}, redact.NewStandardRegistry())
 	ctx := auditIdentityContext(false)

@@ -35,7 +35,8 @@
 | 键 | 含义 | 作用域 | 关联对象 |
 | --- | --- | --- | --- |
 | `session_id` | 框架会话 ID（前端称 threadId） | 用户（userKey） | 事件流、工具/确认审计、检索留痕 |
-| `trace_id` | 一次入站请求的链路 ID | 请求 | 同一轮内的工具/确认/检索/模型调用行、日志、span |
+| `trace_id` | 发起该行为的运行链路（审计行统一记发起侧，不随写入请求漂移） | 运行 | 同一轮内的工具/确认/检索/模型调用行、日志、span |
+| `decision_trace_id` | 确认审计行的写入请求自身链路（人工决定行即 ack 决定请求） | 请求 | 确认审计行 |
 | `tool_call_id` | 模型生成的工具调用 ID | 租户内唯一 | 工具审计、确认审计、事件流工具调用 |
 | `confirmation_id` | ack 确认 ID（与 `tool_call_id` 同源） | 租户内唯一 | 确认审计、恢复路径代执行的工具行 |
 | `event_id` | 会话事件 ID | 会话内 | 压缩占位符与原文事件 |
@@ -59,17 +60,21 @@ session_id（会话）
 轮次不同。会话级关联用 `session_id`；查询面与复现视图都以会话过滤、会话
 内按 trace 分组。
 
-确认交互跨两个请求，工具行与确认行的 trace 关系随路径不同：
+确认交互跨两个请求，审计行的 trace 语义统一为「发起该行为的运行链路」，
+与写入方请求解耦：
 
-- live：工具批准后在原 chat 运行内执行，工具行带原运行 trace；确认行由
-  ack 决定请求写入，带 ack 请求 trace——两者 trace 不同。
-- recovery：工具由 ack 请求内的网关代执行，工具行与确认行同带 ack 请求
-  trace。
+- 工具行：live 批准后在原 chat 运行内执行，trace 取运行 ctx；recovery 由
+  ack 决定请求内的网关代执行，写入 ctx 是决定请求的，trace 由确认捕获器
+  以待确认 Payload 的 `originTraceId` 显式回填。
+- 确认行：`trace_id` 记发起工具调用的运行链路（人工决定行取待确认
+  Payload 的 `originTraceId`，系统决定行取评估 ctx），与关联工具行恒同
+  值；决定请求自身的链路另入 `decision_trace_id`（人工决定行即 ack 决定
+  请求，系统决定行即发起运行的请求，后者与 `trace_id` 同值）。
+- 链路事实缺失时如实留空（NULL），不回退到写入请求的链路。
 
-因此 `trace_id` 不是工具与确认的关联键；两者以 `confirmation_id` ==
-`tool_call_id`（同源）与 `session_id` 关联。把一次工具调用与其确认归为
-一组时用 `tool_call_id`/`confirmation_id`，不要把 trace 改成会话级或跨
-请求复用。
+工具行与其确认行按 trace 可串联（同一调用的两行恒同值）；跨请求的对账锚
+点仍是 `confirmation_id` == `tool_call_id`（同源）与 `session_id`。不要
+把 trace 改成会话级或跨请求复用。
 
 ## 写入机制
 
@@ -83,7 +88,9 @@ session_id（会话）
   调用尝试与拒绝依据仍在审计面可见。未知名字不落行（索引无真实目标工具）。
 - `tool_call_id` 取框架执行 ctx；恢复路径代执行时取确认 ID（同源）。缺失
   调用 ID 无法构造合法行，记警告并跳过。`session_id` 在 live 路径取框架
-  Invocation，恢复路径由确认捕获器补入；`trace_id` 取 ctx 的 SpanContext。
+  Invocation，恢复路径由确认捕获器补入；`trace_id` 取 ctx 的 SpanContext，
+  恢复路径代执行行由确认捕获器以待确认 Payload 的 `originTraceId` 回填
+  （发起运行的链路）。
 - `duration_ms` 是本次调用墙钟耗时。重试在框架执行面内部收敛，终态只见
   最终一次；`retry_count` 恒记 0（框架不暴露）。
 - 工具 panic 先落一条 `status=error` 行再原样 re-panic；审计不改变工具
@@ -110,16 +117,19 @@ session_id（会话）
   交叉配对非法。
 - 人工决定写入点：在 ack 决定路由的归属守卫内层拦截
   `POST {prefix}/confirmation`，请求体得决定事实，结算前预读待确认负载
-  （工具名、工具调用 ID），200 响应体得生效路径。live 路径只写确认行
-  （工具行由执行终态自然落库）；recovery 路径代执行工具行与确认行在同一
-  审计事务内组合写入，无代执行时只写确认行；预读失败但已归集代执行行时
-  回退单边写，不丢工具行。拒绝决定不执行工具，因此只有确认行、没有对应
-  工具行。无结算（参数错误、归属不匹配、冲突）不审计；`remember` 仅人工
-  批准可携带，拒绝归一为空。
+  （工具名、工具调用 ID、originTraceId），200 响应体得生效路径。确认行
+  `trace_id` 取负载的 `originTraceId`（发起运行链路，与工具行同值），
+  决定请求自身链路由 biz 从写入 ctx 提取入 `decision_trace_id`。live 路
+  径只写确认行（工具行由执行终态自然落库）；recovery 路径代执行工具行
+  与确认行在同一审计事务内组合写入，无代执行时只写确认行；预读失败但已
+  归集代执行行时回退单边写，不丢工具行。拒绝决定不执行工具，因此只有确
+  认行、没有对应工具行。无结算（参数错误、归属不匹配、冲突）不审计；
+  `remember` 仅人工批准可携带，拒绝归一为空。
 - 系统自动决定写入点：`confirmation_id` 即 `tool_call_id`（自动终态不发
   确认 ID，以工具调用 ID 为对账锚点）、`path` 恒 auto、`remember` 恒空、
-  `decided_by` 取评估 ctx 的运行属主身份（userKey 编码）；来源名不合规时
-  该行 fail-closed 丢弃。
+  `decided_by` 取评估 ctx 的运行属主身份（userKey 编码）；`trace_id` 取
+  评估 ctx 的 SpanContext（发起运行链路），`decision_trace_id` 与之同值；
+  来源名不合规时该行 fail-closed 丢弃。
 - 两路写入共用旁路纪律：独立短超时预算（5s），取不到事实（负载/身份/调用
   ID）只记日志放弃该行，失败不反噬决定与授权主流程。
 - 表为 append-only，`(tenant_id, confirmation_id)` 唯一。自动行以工具调用
@@ -314,8 +324,9 @@ session_id（会话）
 3. 选交互：会话内按 trace 选择一轮；证据簇按出现频次排序，选中后过滤工具、
    确认、检索三面并高亮留存行；对话流按 `toolCallId` 桥接（审计与确认两面
    取并集）定位命中的工具项，命中项所在「用户消息为界」的整段交互保持
-   高亮。live 路径的确认行与工具行 trace 不同，看到确认行但工具面为空时
-   按 `confirmation_id`/`tool_call_id` 对账。
+   高亮。工具行与确认行的 `trace_id` 同记发起运行的链路、可直接串联；拒绝
+   决定无工具行，此时按 `confirmation_id`/`tool_call_id` 对账，决定请求自
+   身的链路看确认行的 `decision_trace_id`。
 4. 读事实：工具行看状态、耗时、参数与结果摘要；确认行看决定、记住作用域
    与 live/recovery 路径；检索行看查询、top_k、过滤、命中、阶段时间线
    （向量/词法召回 → 融合 → 重排 → 回包，含阶段失败摘要与未入包单元的

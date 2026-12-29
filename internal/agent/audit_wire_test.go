@@ -111,6 +111,10 @@ func TestAuditWire_when_live_approved_records_tool_call_and_confirmation(t *test
 	if want := testsupport.OwnerUserKey(t); cf.DecidedBy != want {
 		t.Fatalf("confirmation decidedBy = %q, want gateway backfill %q", cf.DecidedBy, want)
 	}
+	// 链路不变量：确认行与工具行同记发起运行的链路（同 trace 可串联）。
+	if cf.TraceID != tc.TraceID {
+		t.Fatalf("confirmation trace = %q, want same origin trace as tool row %q", cf.TraceID, tc.TraceID)
+	}
 }
 
 // TestAuditWire_when_live_denied_with_remember_records_normalized_confirmation
@@ -265,6 +269,10 @@ func TestAuditWire_when_recovery_approved_records_combined_batch(t *testing.T) {
 	}
 	if want := testsupport.OwnerUserKey(t); bc.DecidedBy != want {
 		t.Fatalf("batch confirmation decidedBy = %q, want %q", bc.DecidedBy, want)
+	}
+	// 链路不变量：代执行工具行与确认行同记发起运行的链路（捕获器回填）。
+	if bt.TraceID != bc.TraceID {
+		t.Fatalf("batch rows trace = (%s, %s), want same origin trace", bt.TraceID, bc.TraceID)
 	}
 }
 

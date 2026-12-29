@@ -19,15 +19,17 @@ VALUES (current_setting('app.tenant_id'), sqlc.arg('user_id'), sqlc.narg('trace_
         sqlc.arg('user_id'))
 RETURNING *;
 
--- 写入一条授权确认审计；租户取会话 app.tenant_id，写入者与用户同值
+-- 写入一条授权确认审计；租户取会话 app.tenant_id，写入者与用户同值。
+-- trace_id 收发起工具调用的运行链路（显式入参，缺失如实 NULL），
+-- decision_trace_id 收写入请求自身链路
 -- name: InsertAgentConfirmationLog :one
-INSERT INTO public.agent_confirmation_log (tenant_id, user_id, trace_id, confirmation_id,
-                                           session_id, tool_call_id, tool_name, decision,
-                                           remember, path, decided_by, created_by)
+INSERT INTO public.agent_confirmation_log (tenant_id, user_id, trace_id, decision_trace_id,
+                                           confirmation_id, session_id, tool_call_id, tool_name,
+                                           decision, remember, path, decided_by, created_by)
 VALUES (current_setting('app.tenant_id'), sqlc.arg('user_id'), sqlc.narg('trace_id'),
-        sqlc.arg('confirmation_id'), sqlc.arg('session_id'), sqlc.narg('tool_call_id'),
-        sqlc.arg('tool_name'), sqlc.arg('decision'), sqlc.narg('remember'),
-        sqlc.arg('path'), sqlc.arg('decided_by'), sqlc.arg('user_id'))
+        sqlc.narg('decision_trace_id'), sqlc.arg('confirmation_id'), sqlc.arg('session_id'),
+        sqlc.narg('tool_call_id'), sqlc.arg('tool_name'), sqlc.arg('decision'),
+        sqlc.narg('remember'), sqlc.arg('path'), sqlc.arg('decided_by'), sqlc.arg('user_id'))
 RETURNING *;
 
 -- 按会话过滤分页查询工具调用审计（时间倒序）；session_id 为 NULL 不过滤

@@ -16,8 +16,10 @@ type AgentConfirmationLog struct {
 	TenantID string `db:"tenant_id" json:"tenant_id"`
 	// 确认所属会话的发起用户 ID（认证身份）
 	UserID int64 `db:"user_id" json:"user_id"`
-	// 链路 ID：决定请求经链路中间件时从 SpanContext 取，无链路事实时为 NULL
+	// 链路 ID：发起工具调用的运行链路（与 agent_tool_call_log.trace_id 同源可比，按 tool_call_id 对账时同一运行恒同值）——系统决定行取评估 ctx 的 SpanContext，人工决定行取 ack Payload 的 originTraceId，链路事实缺失时如实留 NULL 不伪造
 	TraceID *string `db:"trace_id" json:"trace_id"`
+	// 决定请求自身的链路 ID：从写入请求 ctx 的 SpanContext 取（人工决定行即 ack 决定请求，系统决定行即发起运行的请求，后者与 trace_id 同值），无链路事实时为 NULL
+	DecisionTraceID *string `db:"decision_trace_id" json:"decision_trace_id"`
 	// 确认 ID（ack Payload 的 confirmationId，与工具调用 ID 同源），租户内唯一：一确认只有一次终态决定；系统自动决定行以工具调用 ID 充当本列，行唯一性以调用 ID 租户内唯一为前提（与 agent_tool_call_log 的 tool_call_id 唯一索引同一假设），重复 ID 的后到行由唯一索引收编、写入失败按审计旁路纪律记日志放弃
 	ConfirmationID string `db:"confirmation_id" json:"confirmation_id"`
 	// 确认所属的 Agent 会话 ID
@@ -182,7 +184,7 @@ type AgentToolCallLog struct {
 	TenantID string `db:"tenant_id" json:"tenant_id"`
 	// 发起运行的用户 ID（认证身份）
 	UserID int64 `db:"user_id" json:"user_id"`
-	// 链路 ID：从认证 ctx 的 SpanContext 取（链路中间件注入），无链路事实时为 NULL
+	// 链路 ID：发起该工具调用的运行链路——运行内执行从认证 ctx 的 SpanContext 取（链路中间件注入），恢复路径代执行行回填 ack Payload 的 originTraceId（与关联确认行同值），无链路事实时为 NULL
 	TraceID *string `db:"trace_id" json:"trace_id"`
 	// Agent 会话 ID（框架 session 键的会话段），按会话回放用
 	SessionID *string `db:"session_id" json:"session_id"`

@@ -89,12 +89,15 @@ func newAuditUsecaseForTest(d *Data) *biz.AuditUsecase {
 }
 
 // recordAuditPair 是往返用例的固定写入：一次组合批量落工具调用与授权
-// 确认两行，参数含敏感键，结果超长。
+// 确认两行，参数含敏感键，结果超长；TraceID 显式传入发起运行的链路
+//（决定路径的 origin 回填形态），与写入 ctx 的链路（decision_trace_id）
+// 取不同值以区分两列。
 func recordAuditPair(t *testing.T, uc *biz.AuditUsecase, sessionID string) {
 	t.Helper()
 	err := uc.RecordToolCallWithConfirmation(auditIdentityContext(auditTenantA, true),
 		&biz.ToolCallRecordInput{
 			SessionID:        sessionID,
+			TraceID:          auditTestOriginTraceID,
 			ToolCallID:       "call-" + sessionID,
 			ToolName:         "create_ticket",
 			ArgumentsSummary: `{"password":"hunter2","title":"grape audit"}`,
@@ -104,6 +107,7 @@ func recordAuditPair(t *testing.T, uc *biz.AuditUsecase, sessionID string) {
 			Status:           biz.ToolCallStatusSuccess,
 		},
 		&biz.ConfirmationRecordInput{
+			TraceID:        auditTestOriginTraceID,
 			ConfirmationID: "call-" + sessionID,
 			SessionID:      sessionID,
 			ToolCallID:     "call-" + sessionID,
@@ -117,6 +121,10 @@ func recordAuditPair(t *testing.T, uc *biz.AuditUsecase, sessionID string) {
 		t.Fatalf("record audit pair for %s: %v", sessionID, err)
 	}
 }
+
+// auditTestOriginTraceID 是往返用例的固定发起运行链路（合法 32 位十六进
+// 制，与写入 ctx 的 SpanContext 链路不同值）。
+const auditTestOriginTraceID = "1f2e3d4c5b6a79880112233445566778"
 
 func TestAuditRepo_write_then_read_round_trip_redacts_summaries(t *testing.T) {
 	t.Parallel()
@@ -139,9 +147,9 @@ func TestAuditRepo_write_then_read_round_trip_redacts_summaries(t *testing.T) {
 	if tool.TenantID != auditTenantA.TenantID || tool.UserID != auditTenantA.UserID {
 		t.Fatalf("identity = (%s, %d), want server-side identity", tool.TenantID, tool.UserID)
 	}
-	// 链路事实来自 SpanContext。
-	if tool.TraceID != "aa0102030405060708090a0b0c0d0e0f" {
-		t.Fatalf("trace id = %q, want span trace id", tool.TraceID)
+	// 链路事实来自入参显式覆盖（origin 回填形态优先于写入 ctx）。
+	if tool.TraceID != auditTestOriginTraceID {
+		t.Fatalf("trace id = %q, want explicit origin trace", tool.TraceID)
 	}
 	// 结果摘要被 retrieval 类别截断（1200 rune → 512 + "...(truncated)"）。
 	if got := len([]rune(tool.ResultSummary)); got != 512+len("...(truncated)") {
@@ -169,7 +177,11 @@ func TestAuditRepo_write_then_read_round_trip_redacts_summaries(t *testing.T) {
 			conf.Decision, conf.Remember, conf.Path, conf.DecidedBy)
 	}
 	if conf.ToolCallID != "call-sess-rt" || conf.TraceID != tool.TraceID {
-		t.Fatalf("confirmation linkage = (%s, %s), want tool call id and same trace", conf.ToolCallID, conf.TraceID)
+		t.Fatalf("confirmation linkage = (%s, %s), want tool call id and same origin trace", conf.ToolCallID, conf.TraceID)
+	}
+	// 决定请求自身的链路从写入 ctx 的 SpanContext 提取，与 origin 分列。
+	if conf.DecisionTraceID != "aa0102030405060708090a0b0c0d0e0f" {
+		t.Fatalf("decision trace id = %q, want write-request span trace id", conf.DecisionTraceID)
 	}
 }
 

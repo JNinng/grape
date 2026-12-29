@@ -19,7 +19,8 @@
 -- ============================================================================
 -- Agent 业务审计
 --    工具调用审计（谁、哪个租户、traceId、参数/结果摘要、重试、耗时、
---    状态）与授权确认审计（confirmation_id、决定、remember、路径、操作
+--    状态）与授权确认审计（traceId 记发起运行链路、decisionTraceId 记
+--    决定请求链路、confirmation_id、决定、remember、路径、操作
 --    者；决定词表与路径口径见 agent_confirmation_log 列注释），供运维复
 --    现视图按租户/时间/会话查询。
 -- ============================================================================
@@ -49,7 +50,7 @@ COMMENT ON TABLE public.agent_tool_call_log IS '工具调用审计表：记录 A
 COMMENT ON COLUMN public.agent_tool_call_log.id IS '日志 ID，自增序列';
 COMMENT ON COLUMN public.agent_tool_call_log.tenant_id IS '租户 ID，取写入事务的 app.tenant_id';
 COMMENT ON COLUMN public.agent_tool_call_log.user_id IS '发起运行的用户 ID（认证身份）';
-COMMENT ON COLUMN public.agent_tool_call_log.trace_id IS '链路 ID：从认证 ctx 的 SpanContext 取（链路中间件注入），无链路事实时为 NULL';
+COMMENT ON COLUMN public.agent_tool_call_log.trace_id IS '链路 ID：发起该工具调用的运行链路——运行内执行从认证 ctx 的 SpanContext 取（链路中间件注入），恢复路径代执行行回填 ack Payload 的 originTraceId（与关联确认行同值），无链路事实时为 NULL';
 COMMENT ON COLUMN public.agent_tool_call_log.session_id IS 'Agent 会话 ID（框架 session 键的会话段），按会话回放用';
 COMMENT ON COLUMN public.agent_tool_call_log.tool_call_id IS '工具调用 ID（模型生成的 function call ID），租户内唯一';
 COMMENT ON COLUMN public.agent_tool_call_log.tool_name IS '工具名';
@@ -69,21 +70,22 @@ CREATE INDEX idx_agent_tool_call_log_tenant_session ON public.agent_tool_call_lo
 -- agent_confirmation_log — 授权确认审计
 CREATE TABLE public.agent_confirmation_log
 (
-    id              bigserial                              NOT NULL,
-    tenant_id       varchar(16)                            NOT NULL,
-    user_id         int8                                   NOT NULL,
-    trace_id        varchar(64)                            NULL,
-    confirmation_id varchar(128)                           NOT NULL,
-    session_id      varchar(255)                           NOT NULL,
-    tool_call_id    varchar(128)                           NULL,
-    tool_name       varchar(128)                           NOT NULL,
-    decision        varchar(16)                            NOT NULL,
-    remember        varchar(16)                            NULL,
-    path            varchar(16)                            NOT NULL,
-    decided_by      varchar(128)                           NOT NULL,
-    decided_at      timestamp(0) DEFAULT CURRENT_TIMESTAMP NOT NULL,
-    created_by      int8                                   NOT NULL,
-    created_at      timestamp(0) DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    id               bigserial                              NOT NULL,
+    tenant_id        varchar(16)                            NOT NULL,
+    user_id          int8                                   NOT NULL,
+    trace_id         varchar(64)                            NULL,
+    decision_trace_id varchar(64)                           NULL,
+    confirmation_id  varchar(128)                           NOT NULL,
+    session_id       varchar(255)                           NOT NULL,
+    tool_call_id     varchar(128)                           NULL,
+    tool_name        varchar(128)                           NOT NULL,
+    decision         varchar(16)                            NOT NULL,
+    remember         varchar(16)                            NULL,
+    path             varchar(16)                            NOT NULL,
+    decided_by       varchar(128)                           NOT NULL,
+    decided_at       timestamp(0) DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    created_by       int8                                   NOT NULL,
+    created_at       timestamp(0) DEFAULT CURRENT_TIMESTAMP NOT NULL,
     CONSTRAINT agent_confirmation_log_pkey PRIMARY KEY (id)
 );
 COMMENT ON TABLE public.agent_confirmation_log IS '授权确认审计表：记录 ack 工具确认的授权终态——人工决定与系统自动决定互斥，每次工具调用恰好一行（一确认一行），append-only 不可变更';
@@ -91,7 +93,8 @@ COMMENT ON TABLE public.agent_confirmation_log IS '授权确认审计表：记�
 COMMENT ON COLUMN public.agent_confirmation_log.id IS '日志 ID，自增序列';
 COMMENT ON COLUMN public.agent_confirmation_log.tenant_id IS '租户 ID，取写入事务的 app.tenant_id';
 COMMENT ON COLUMN public.agent_confirmation_log.user_id IS '确认所属会话的发起用户 ID（认证身份）';
-COMMENT ON COLUMN public.agent_confirmation_log.trace_id IS '链路 ID：决定请求经链路中间件时从 SpanContext 取，无链路事实时为 NULL';
+COMMENT ON COLUMN public.agent_confirmation_log.trace_id IS '链路 ID：发起工具调用的运行链路（与 agent_tool_call_log.trace_id 同源可比，按 tool_call_id 对账时同一运行恒同值）——系统决定行取评估 ctx 的 SpanContext，人工决定行取 ack Payload 的 originTraceId，链路事实缺失时如实留 NULL 不伪造';
+COMMENT ON COLUMN public.agent_confirmation_log.decision_trace_id IS '决定请求自身的链路 ID：从写入请求 ctx 的 SpanContext 取（人工决定行即 ack 决定请求，系统决定行即发起运行的请求，后者与 trace_id 同值），无链路事实时为 NULL';
 COMMENT ON COLUMN public.agent_confirmation_log.confirmation_id IS '确认 ID（ack Payload 的 confirmationId，与工具调用 ID 同源），租户内唯一：一确认只有一次终态决定；系统自动决定行以工具调用 ID 充当本列，行唯一性以调用 ID 租户内唯一为前提（与 agent_tool_call_log 的 tool_call_id 唯一索引同一假设），重复 ID 的后到行由唯一索引收编、写入失败按审计旁路纪律记日志放弃';
 COMMENT ON COLUMN public.agent_confirmation_log.session_id IS '确认所属的 Agent 会话 ID';
 COMMENT ON COLUMN public.agent_confirmation_log.tool_call_id IS '关联的工具调用 ID（ack Payload 的 toolCallId），按会话回放时与工具调用审计对账';
