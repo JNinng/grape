@@ -66,7 +66,7 @@ func newAgentRetrievalTestServer(t *testing.T) *kratoshttp.Server {
 		// 审计查询端点本文件用例不触达，传 nil。
 		nil,
 		retrievalService,
-		nil, // AgentModelCallService（本文件用例不触达，传 nil）,
+		nil, // AgentPipelineCallService（本文件用例不触达，传 nil）,
 		nil, nil, nil, nil)
 	if err != nil {
 		t.Fatalf("build http server: %v", err)

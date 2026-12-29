@@ -15,13 +15,13 @@
 | 工具调用审计 | 一次工具调用的终态 | `public.agent_tool_call_log` | 工具执行审计包装器（含恢复路径代执行） |
 | 授权确认审计 | 一次授权终态（人工或系统决定，互斥） | `public.agent_confirmation_log` | ack 决定路由审计面 + 授权终态观察挂点 |
 | 检索留痕 | 一次检索或摄取操作（编排检索行带阶段时间线） | `public.agent_retrieval_log` | `biz.VectorStore` 留痕装饰器与知识检索编排层 |
-| 模型调用留痕 | 管线侧一次模型/类模型调用（文本生成、向量化、检索重排、外部解析） | `public.agent_model_call_log` | `biz.ModelCallObserver` 观察面（四个能力目录） |
+| 管线调用日志 | 管线侧一次模型/类模型调用（文本生成、向量化、检索重排、外部解析） | `public.agent_pipeline_call_log` | `biz.PipelineCallObserver` 观察面（四个能力目录） |
 | 运行指标 | 进程内聚合 | Prometheus `/metrics` | `biz.AgentRunObserver` 推送 |
 | 链路与日志 | 一次入站请求的因果链 | 日志 `trace_id`/`span_id`、`x-trace-id`、OTel span | 链路中间件与 telemetry 桥接 |
 
 前五面是可还原内容与决定的证据面；指标与日志提供时序、因果与聚合视角，
 不能替代内容证据。agent 对话 LLM 的模型调用事实由会话事件流与
-`/agui/session-usage` 承载，不写模型调用留痕表（避免双写）。
+`/agui/session-usage` 承载，不写管线调用日志表（避免双写）。
 
 授权状态（`public.agent_tool_grant`）不是按次调用的证据面，但解释
 `confirm` 层级「为什么没有弹出确认卡」时需要对照（`allow` 直接放行）：
@@ -35,13 +35,13 @@
 | 键 | 含义 | 作用域 | 关联对象 |
 | --- | --- | --- | --- |
 | `session_id` | 框架会话 ID（前端称 threadId） | 用户（userKey） | 事件流、工具/确认审计、检索留痕 |
-| `trace_id` | 发起该行为的运行链路（审计行统一记发起侧，不随写入请求漂移） | 运行 | 同一轮内的工具/确认/检索/模型调用行、日志、span |
+| `trace_id` | 发起该行为的运行链路（审计行统一记发起侧，不随写入请求漂移） | 运行 | 同一轮内的工具/确认/检索/管线调用行、日志、span |
 | `decision_trace_id` | 确认审计行的写入请求自身链路（人工决定行即 ack 决定请求） | 请求 | 确认审计行 |
 | `tool_call_id` | 模型生成的工具调用 ID | 租户内唯一 | 工具审计、确认审计、事件流工具调用 |
 | `confirmation_id` | ack 确认 ID（与 `tool_call_id` 同源） | 租户内唯一 | 确认审计、恢复路径代执行的工具行 |
 | `event_id` | 会话事件 ID | 会话内 | 压缩占位符与原文事件 |
 | `document_id` / `source_id` / `anchor` | 检索命中标识与原文锚点 | 向量表内（切片 ID 含内容哈希，重摄后旧行标 `superseded_at` 仍可读） | `agent.agent_document` 原文反查（保留期内退役行可反查，检索/管理读面不可见） |
-| 留痕行 `document_id` | 模型调用作用的知识条目 ID | `kb_document.id` | 摄取向量化/外部解析行 → 条目反查 |
+| 留痕行 `document_id` | 管线调用作用的知识条目 ID | `kb_document.id` | 摄取向量化/外部解析行 → 条目反查 |
 | userKey | `tenant_id:user_id` 编码 | 会话归属 | 框架会话表、ack 归属守卫、审计归属 |
 
 ```
@@ -50,7 +50,7 @@ session_id（会话）
                            ├─ 工具调用审计行
                            ├─ 授权确认审计行
                            ├─ 检索留痕行 ── document_id（向量切片反查）
-                           ├─ 模型调用留痕行 ── document_id（kb 条目反查）
+                           ├─ 管线调用日志行 ── document_id（kb 条目反查）
                            └─ 日志 / span / x-trace-id
   └─ event_id（会话事件）── 压缩占位符对照
 ```
@@ -203,9 +203,9 @@ session_id（会话）
   志；表为 append-only。装饰器实现与阈值见
   [internal/data/README.md](internal/data/README.md#检索留痕装饰器)。
 
-### 模型调用留痕
+### 管线调用日志
 
-- 观察面（`biz.ModelCallObserver`，由 `ModelCallLogUsecase` 实现）覆盖管线
+- 观察面（`biz.PipelineCallObserver`，由 `PipelineCallLogUsecase` 实现）覆盖管线
   侧模型/类模型调用面：文本生成（openaicompleter，场景 `ingest_summary`
   文档摘要 / `ingest_prefix` 块前缀）、向量化（openaiembedder，场景
   `embed_document` 摄取 / `embed_query` 检索）、检索重排（openaireranker，
@@ -220,11 +220,11 @@ session_id（会话）
   原始声明正是排查换模型/换端点事故的证据；`usage` token 取端点响应体
   （未上报为 NULL）；`document_id` 是作用知识条目 ID（摄取与解析链路经
   ctx 载体注入），检索查询向量化无文档事实恒 NULL。
-- 输入/输出摘要经 `pkg/redact` 的 `model_call` 类别脱敏（4096 rune 截断，
+- 输入/输出摘要经 `pkg/redact` 的 `pipeline_call` 类别脱敏（4096 rune 截断，
   对齐审计摘要口径）；docparse 的原件字节不落留痕（input 记
   mime/filename/size/sha256 事实摘要，output 记 markdown 产物截断），
   embedder 的向量产物不落留痕（output 记维度说明）。
-- 场景由调用链路经 ctx 载体声明（`biz.WithModelCallScene`），缺失时按实现
+- 场景由调用链路经 ctx 载体声明（`biz.WithPipelineCallScene`），缺失时按实现
   声明的缺省回落（embed→`embed_document`、completer→`ingest_prefix`、
   reranker→`rerank`；docparse 无回落，缺失放弃该行），不伪造其他值。词表
   由应用层把门（表无 CHECK），词表扩展随调用面演进同步 biz 常量与列注释。
@@ -262,15 +262,15 @@ session_id（会话）
 
 - 脱敏注册表 `pkg/redact` 是日志、审计与复现视图共用的单一代码点：
   `password`/`token` 固定掩码，`tool_param` 按键名清单对 JSON 敏感值掩码，
-  `retrieval` 按 512 rune 截断，`model_call` 按 4096 rune 截断。
+  `retrieval` 按 512 rune 截断，`pipeline_call` 按 4096 rune 截断。
 - 工具审计的参数/结果摘要分别按 `tool_param` / `retrieval` 脱敏，落库前
   再做 4096 rune 兜底；检索留痕的查询文本（主查询与各召回阶段的变体文本）
-  与过滤摘要同样处理，过滤摘要截断破坏 JSON 时降级为截断声明；模型调用
-  留痕的输入/输出摘要按 `model_call` 类别脱敏（4096 rune）+ 兜底截断，
+  与过滤摘要同样处理，过滤摘要截断破坏 JSON 时降级为截断声明；管线调用
+  日志的输入/输出摘要按 `pipeline_call` 类别脱敏（4096 rune）+ 兜底截断，
   错误摘要另截 512。
 - 脱敏是类别化的确定性改写，不是内容级全文识别：未登记键名、非 JSON 参数
   与自由文本可能保留原文；会话事件流本身不做脱敏，属敏感数据面。
-- 两张审计表、检索留痕表与模型调用留痕表 append-only，应用无更新/删除
+- 两张审计表、检索留痕表与管线调用日志表 append-only，应用无更新/删除
   面；保留与归档由运维执行（默认全量保留），统一口径见 operations.md
   「保留期与归档统一口径」。
 - 会话事件 TTL 与审计/留痕保留期相互独立：可能「审计行在、会话事件已
@@ -291,19 +291,19 @@ session_id（会话）
 | `GET /v1/agent/audit/confirmations` | 授权确认审计列表或点查 | session_id 或 confirmation_id；默认 20、上限 200 |
 | `GET /v1/agent/retrieval-logs` | 检索留痕列表 | session_id/source；默认 20、上限 200 |
 | `GET /v1/knowledge/documents/chunks/{chunk_id}` | 按切片 ID 反查分片原文与所属条目摘要（含退役标记；保留期内可反查重摄淘汰的旧行） | chunk_id 为 `<source_id>#<index>#<hash8>`（兼容历史 `<source_id>#<index>`） |
-| `POST /v1/agent/model-calls/list` | 模型调用留痕列表（系统设置「模型调用」管理页） | 动态查询协议：字段/操作符/排序/投影/分页由 `agent_model_call_log` 的列注释 DSL 声明（时间倒序缺省，默认 20、上限 200） |
+| `POST /v1/agent/pipeline-calls/list` | 管线调用日志列表（系统设置「管线调用日志」管理页） | 动态查询协议：字段/操作符/排序/投影/分页由 `agent_pipeline_call_log` 的列注释 DSL 声明（时间倒序缺省，默认 20、上限 200） |
 | `GET /metrics` | 运行指标 | 链外免认证、只读 |
 
 - 业务与复现端点都在 Kratos 中间件链内，缺令牌 401；参数非法 400，审计
   点查未命中或跨租户 404（不区分存在性），存储故障 500 固定文案。
 - 会话列表、事件窗口与历史快照按 userKey 归属过滤，跨用户不可见。
 - 工具/确认审计与检索留痕的查询面边界是认证 + 租户：仓储经 IdentityTx
-  注入 `app.tenant_id`，RLS 与应用层租户谓词双重强制。模型调用留痕走
+  注入 `app.tenant_id`，RLS 与应用层租户谓词双重强制。管线调用日志走
   动态查询协议（与 `sys_login_log` / `sys_operation_log` 同型），租户边界
   由 RLS 强制、应用层不重复过滤。各证据面都**按租户不按用户**过滤：复现
   视图只提供本人会话入口，但同租户内已认证用户若持有会话 ID，可经 API
-  读取该会话的证据行；模型调用留痕无会话过滤项，同租户全量可见，入口以
-  `agent:model-call:query` 功能码收敛（页面在系统设置）。需要用户级最小
+  读取该会话的证据行；管线调用日志无会话过滤项，同租户全量可见，入口以
+  `agent:pipeline-call:query` 功能码收敛（页面在系统设置）。需要用户级最小
   权限时，应在网关或部署层收口，或扩展端点权限码与用户过滤，不要把当前
   边界当作按用户隔离。
 - 响应是落库时已脱敏的形态，端点不二次脱敏、不回传原文；原文只在会话
@@ -376,7 +376,7 @@ session_id（会话）
   语义，不是重复执行。
 - 检索留痕的 pipeline 行没有会话与查询事实（分别为 NULL）；摄取证据用命中
   里的 `document_id` 反查。
-- 模型调用留痕行没有会话事实（`session_id` 恒 NULL，管线调用无会话）；
+- 管线调用日志行没有会话事实（`session_id` 恒 NULL，管线调用无会话）；
   模型/空间解析失败与解析端点未配置的「调用」不留行（无端点事实）。
   摄取与解析证据用 `document_id` 反查 `kb_document`。
 - 保留期两侧独立：审计或留痕可长于会话事件；会话事件过期后仍可能有审计行
@@ -389,7 +389,7 @@ API 是首选；需要跨会话或按 trace 批量核对时，运维可用只读
 [schema/95_agent_audit.sql](internal/data/pg_sqlc/sqlc/schema/95_agent_audit.sql)、
 [schema/97_agent_retrieval_log.sql](internal/data/pg_sqlc/sqlc/schema/97_agent_retrieval_log.sql)
 与
-[schema/99_model_call_log.sql](internal/data/pg_sqlc/sqlc/schema/99_model_call_log.sql)
+[schema/99_pipeline_call_log.sql](internal/data/pg_sqlc/sqlc/schema/99_pipeline_call_log.sql)
 为准。以 `grape_u` 连接时 RLS 生效，须在事务内先设租户；超级用户直查会
 绕过 RLS，需自律带 `tenant_id` 谓词。
 
@@ -413,11 +413,11 @@ FROM public.agent_retrieval_log
 WHERE tenant_id = :tenant_id AND trace_id = :trace_id
 ORDER BY created_at DESC, id DESC;
 
--- 同一 trace 的模型调用证据（摄取/解析链路的外部调用事实）
+-- 同一 trace 的管线调用证据（摄取/解析链路的外部调用事实）
 SELECT created_at, scenario, status, model_key, endpoint, document_id,
        input_summary, output_summary, input_tokens, output_tokens,
        duration_ms, error
-FROM public.agent_model_call_log
+FROM public.agent_pipeline_call_log
 WHERE tenant_id = :tenant_id AND trace_id = :trace_id
 ORDER BY created_at DESC, id DESC;
 COMMIT;

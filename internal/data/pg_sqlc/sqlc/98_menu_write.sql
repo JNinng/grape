@@ -34,7 +34,7 @@
 -- 的对象解析）。
 --
 -- 部署：尾部独立追加（DeployFiles 清单尾段，其后仅 schema/
--- 99_model_call_log.sql），只依赖 schema/40_rbac.sql 的 sys_menu 存在；
+-- 99_pipeline_call_log.sql），只依赖 schema/40_rbac.sql 的 sys_menu 存在；
 -- 入 sqlc catalog（函数签名），命名查询见 queries/menu.sql。
 -- ============================================================
 

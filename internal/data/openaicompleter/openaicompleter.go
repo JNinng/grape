@@ -4,7 +4,7 @@
 // biz.TextModelCatalog 按当前身份动态解析，HTTP 客户端按 base_url +
 // timeout 缓存。只实现单轮 user message 生成的最小面，不引入框架 model
 // 与其 SDK 依赖；biz 禁止触达 agent 框架适配层，本目录即管线侧文本生成
-// 的唯一落点。模型调用留痕经 biz.ModelCallObserver（留痕时序见 Complete、
+// 的唯一落点。管线调用日志经 biz.PipelineCallObserver（留痕时序见 Complete、
 // 载体契约见 observeCall）。测试一律以 httptest 替身服务进行，禁真实网络。
 package openaicompleter
 
@@ -33,8 +33,8 @@ const defaultTimeout = 30 * time.Second
 
 // New 构造 biz.Completer。无独立设施开关：可用性完全由文本模型解析决定
 // （租户未配置文本模型时 Complete 报 ErrTextModelUnavailable，消费方按
-// 质量增强降级处理）。observer 是模型调用留痕的观察面挂点，nil 即不留痕。
-func New(catalog biz.TextModelCatalog, observer biz.ModelCallObserver) (biz.Completer, func(), error) {
+// 质量增强降级处理）。observer 是管线调用日志的观察面挂点，nil 即不留痕。
+func New(catalog biz.TextModelCatalog, observer biz.PipelineCallObserver) (biz.Completer, func(), error) {
 	if catalog == nil {
 		return nil, nil, errors.New("openaicompleter: text model catalog is required")
 	}
@@ -51,7 +51,7 @@ type clientKey struct {
 // 客户端。
 type dynamicCompleter struct {
 	catalog  biz.TextModelCatalog
-	observer biz.ModelCallObserver
+	observer biz.PipelineCallObserver
 
 	mu      sync.Mutex
 	clients map[clientKey]*http.Client
@@ -162,11 +162,11 @@ func (c *dynamicCompleter) observeCall(ctx context.Context, modelKey, endpoint, 
 	if c.observer == nil {
 		return
 	}
-	scenario := biz.ModelCallSceneFromContext(ctx)
+	scenario := biz.PipelineCallSceneFromContext(ctx)
 	if scenario == "" {
-		scenario = biz.ModelCallScenarioIngestPrefix
+		scenario = biz.PipelineCallScenarioIngestPrefix
 	}
-	entry := &biz.ModelCallEntry{
+	entry := &biz.PipelineCallEntry{
 		Scenario:      scenario,
 		ModelKey:      modelKey,
 		Endpoint:      endpoint,
@@ -175,14 +175,14 @@ func (c *dynamicCompleter) observeCall(ctx context.Context, modelKey, endpoint, 
 		InputTokens:   usage.PromptTokens,
 		OutputTokens:  usage.CompletionTokens,
 		DurationMS:    elapsed.Milliseconds(),
-		Status:        biz.ModelCallStatusSuccess,
-		DocumentID:    biz.ModelCallDocumentFromContext(ctx),
+		Status:        biz.PipelineCallStatusSuccess,
+		DocumentID:    biz.PipelineCallDocumentFromContext(ctx),
 	}
 	if callErr != nil {
-		entry.Status = biz.ModelCallStatusError
+		entry.Status = biz.PipelineCallStatusError
 		entry.Error = callErr.Error()
 	}
-	c.observer.ObserveModelCall(ctx, entry)
+	c.observer.ObservePipelineCall(ctx, entry)
 }
 
 // client 取或构造按端点 + 超时复用的 HTTP 客户端。

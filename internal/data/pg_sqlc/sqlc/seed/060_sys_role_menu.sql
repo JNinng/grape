@@ -178,7 +178,7 @@ VALUES (101, 285, 't-super-01', 1) ON CONFLICT DO NOTHING;
 INSERT INTO public.sys_role_menu (role_id, menu_id, tenant_id, created_by)
 VALUES (101, 286, 't-super-01', 1) ON CONFLICT DO NOTHING;
 
--- 模型调用（287-288）：页面与查询权限点同批授予。
+-- 管线调用日志（287-288）：页面与查询权限点同批授予。
 INSERT INTO public.sys_role_menu (role_id, menu_id, tenant_id, created_by)
 VALUES (101, 287, 't-super-01', 1) ON CONFLICT DO NOTHING;
 INSERT INTO public.sys_role_menu (role_id, menu_id, tenant_id, created_by)

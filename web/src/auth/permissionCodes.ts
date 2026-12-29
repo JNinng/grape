@@ -93,8 +93,8 @@ export const PERM = {
   ModelPlatformUpdate: 'sys:model:platform:update',
   ModelPlatformDelete: 'sys:model:platform:delete',
 
-  AgentModelCallPage: 'agent:model-call',
-  AgentModelCallQuery: 'agent:model-call:query',
+  AgentPipelineCallPage: 'agent:pipeline-call',
+  AgentPipelineCallQuery: 'agent:pipeline-call:query',
 } as const
 
 export type PermissionCode = (typeof PERM)[keyof typeof PERM]

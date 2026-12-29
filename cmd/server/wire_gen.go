@@ -111,10 +111,10 @@ func wireApp(confServer *conf.Server, confData *conf.Data, confAuth *conf.Auth, 
 	querySchemaProvider := pg_sqlc.NewQuerySchemaRepo()
 	queryUsecase := biz.NewQueryUsecase(querySchemaProvider)
 	queryService := service.NewQueryService(queryUsecase)
-	modelCallLogRepo := pg_sqlc.NewModelCallLogRepo(pg_sqlcData)
+	pipelineCallLogRepo := pg_sqlc.NewPipelineCallLogRepo(pg_sqlcData)
 	registry := biz.NewRedactRegistry()
-	modelCallLogUsecase := biz.NewModelCallLogUsecase(modelCallLogRepo, registry)
-	agentModelCallService := service.NewAgentModelCallService(modelCallLogUsecase)
+	pipelineCallLogUsecase := biz.NewPipelineCallLogUsecase(pipelineCallLogRepo, registry)
+	agentPipelineCallService := service.NewAgentPipelineCallService(pipelineCallLogUsecase)
 	bus, cleanup3, err := data.NewEventBus(pg_sqlcData, confEvent, logger)
 	if err != nil {
 		cleanup2()
@@ -159,7 +159,7 @@ func wireApp(confServer *conf.Server, confData *conf.Data, confAuth *conf.Auth, 
 		cleanup()
 		return nil, nil, err
 	}
-	embedder, cleanup8, err := openaiembedder.New(modelResolver, confVector, modelCallLogUsecase)
+	embedder, cleanup8, err := openaiembedder.New(modelResolver, confVector, pipelineCallLogUsecase)
 	if err != nil {
 		cleanup7()
 		cleanup6()
@@ -170,7 +170,7 @@ func wireApp(confServer *conf.Server, confData *conf.Data, confAuth *conf.Auth, 
 		cleanup()
 		return nil, nil, err
 	}
-	completer, cleanup9, err := openaicompleter.New(modelResolver, modelCallLogUsecase)
+	completer, cleanup9, err := openaicompleter.New(modelResolver, pipelineCallLogUsecase)
 	if err != nil {
 		cleanup8()
 		cleanup7()
@@ -223,7 +223,7 @@ func wireApp(confServer *conf.Server, confData *conf.Data, confAuth *conf.Auth, 
 		cleanup()
 		return nil, nil, err
 	}
-	fileParser, cleanup12, err := docparse.New(confDocParse, modelCallLogUsecase)
+	fileParser, cleanup12, err := docparse.New(confDocParse, pipelineCallLogUsecase)
 	if err != nil {
 		cleanup11()
 		cleanup10()
@@ -239,7 +239,7 @@ func wireApp(confServer *conf.Server, confData *conf.Data, confAuth *conf.Auth, 
 		return nil, nil, err
 	}
 	knowledgeUsecase := biz.NewKnowledgeUsecase(knowledgeRepo, modelRepo, vectorStore, documentUsecase, knowledgeFileRepo, objectStore, fileParser)
-	reranker, cleanup13, err := openaireranker.New(modelResolver, modelCallLogUsecase)
+	reranker, cleanup13, err := openaireranker.New(modelResolver, pipelineCallLogUsecase)
 	if err != nil {
 		cleanup12()
 		cleanup11()
@@ -275,7 +275,7 @@ func wireApp(confServer *conf.Server, confData *conf.Data, confAuth *conf.Auth, 
 	knowledgeService := service.NewKnowledgeService(knowledgeUsecase, knowledgeSearchUsecase)
 	modelUsecase := biz.NewModelUsecase(modelRepo, secretCipher)
 	modelService := service.NewModelService(modelUsecase)
-	grpcServer := server.NewGRPCServer(confServer, setup, traceMiddleware, middlewareMiddleware, operationAuditMiddleware, permissionMiddleware, userService, deptService, userGroupService, roleService, menuService, dictService, configService, tenantConfigService, featureFlagService, translationService, tenantService, permissionService, sessionService, sessionAdminService, auditService, queryService, agentModelCallService, knowledgeService, modelService)
+	grpcServer := server.NewGRPCServer(confServer, setup, traceMiddleware, middlewareMiddleware, operationAuditMiddleware, permissionMiddleware, userService, deptService, userGroupService, roleService, menuService, dictService, configService, tenantConfigService, featureFlagService, translationService, tenantService, permissionService, sessionService, sessionAdminService, auditService, queryService, agentPipelineCallService, knowledgeService, modelService)
 	service2, cleanup14, err := agent.NewSessionService(confAgent, confData)
 	if err != nil {
 		cleanup13()
@@ -349,7 +349,7 @@ func wireApp(confServer *conf.Server, confData *conf.Data, confAuth *conf.Auth, 
 		return nil, nil, err
 	}
 	webHandler := server.NewWebHandler(agentService)
-	httpServer, err := server.NewHTTPServer(confServer, setup, traceMiddleware, routeTimeoutMiddleware, middlewareMiddleware, operationAuditMiddleware, permissionMiddleware, handler, userService, deptService, userGroupService, roleService, menuService, dictService, configService, tenantConfigService, featureFlagService, translationService, tenantService, permissionService, sessionService, sessionAdminService, auditService, queryService, agentService, agentSessionsService, agentEventWindowService, agentAuditService, agentRetrievalService, agentModelCallService, knowledgeService, modelService, s3Handler, webHandler)
+	httpServer, err := server.NewHTTPServer(confServer, setup, traceMiddleware, routeTimeoutMiddleware, middlewareMiddleware, operationAuditMiddleware, permissionMiddleware, handler, userService, deptService, userGroupService, roleService, menuService, dictService, configService, tenantConfigService, featureFlagService, translationService, tenantService, permissionService, sessionService, sessionAdminService, auditService, queryService, agentService, agentSessionsService, agentEventWindowService, agentAuditService, agentRetrievalService, agentPipelineCallService, knowledgeService, modelService, s3Handler, webHandler)
 	if err != nil {
 		cleanup16()
 		cleanup15()

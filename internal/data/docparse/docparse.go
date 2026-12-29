@@ -6,8 +6,8 @@
 //     /parse 路径，独立进程隔离恶意构造的解析输入。
 //
 // endpoint 为空即「未配置」，外部档按配置缺失拒绝（错误语义见
-// parseExternal）；纯文本类型不经解析器，Parse 收到即拒绝。模型调用
-// 留痕：外部解析档在调用终态观察一次调用一行（Go 内档与未配置不留
+// parseExternal）；纯文本类型不经解析器，Parse 收到即拒绝。管线调用
+// 日志：外部解析档在调用终态观察一次调用一行（Go 内档与未配置不留
 // 行），载体契约见 observeCall。测试一律以 httptest 替身服务与测试内
 // 构造的容器字节进行，禁真实网络。
 package docparse
@@ -48,16 +48,16 @@ const (
 type Parser struct {
 	endpoint string
 	client   *http.Client
-	observer biz.ModelCallObserver
+	observer biz.PipelineCallObserver
 }
 
 var _ biz.FileParser = (*Parser)(nil)
 
 // New 构造文件解析器。c 可为 nil（conf 未配置 doc_parse 段）：Go 内档
 // 类型照常解析，外部档按「未配置」拒绝——解析链路在装配期按有无端点
-// 定型，运行期改配置需重启。observer 是模型调用留痕的观察面挂点（外部
+// 定型，运行期改配置需重启。observer 是管线调用日志的观察面挂点（外部
 // 解析档的类模型调用面），nil 即不留痕。
-func New(c *conf.DocParse, observer biz.ModelCallObserver) (biz.FileParser, func(), error) {
+func New(c *conf.DocParse, observer biz.PipelineCallObserver) (biz.FileParser, func(), error) {
 	endpoint := ""
 	timeout := defaultTimeout
 	if c != nil {
@@ -147,24 +147,24 @@ func (p *Parser) observeCall(ctx context.Context, in *biz.FileParseInput, markdo
 	if p.observer == nil {
 		return
 	}
-	scenario := biz.ModelCallSceneFromContext(ctx)
+	scenario := biz.PipelineCallSceneFromContext(ctx)
 	if scenario == "" {
 		return
 	}
-	entry := &biz.ModelCallEntry{
+	entry := &biz.PipelineCallEntry{
 		Scenario:      scenario,
 		Endpoint:      p.endpoint + "/parse",
 		InputSummary:  fmt.Sprintf("mime=%s filename=%s size=%d sha256=%s", normalizeMIME(in.MIME), in.FileName, len(in.Body), sha256Hex(in.Body)),
 		OutputSummary: markdown,
 		DurationMS:    elapsed.Milliseconds(),
-		Status:        biz.ModelCallStatusSuccess,
-		DocumentID:    biz.ModelCallDocumentFromContext(ctx),
+		Status:        biz.PipelineCallStatusSuccess,
+		DocumentID:    biz.PipelineCallDocumentFromContext(ctx),
 	}
 	if parseErr != nil {
-		entry.Status = biz.ModelCallStatusError
+		entry.Status = biz.PipelineCallStatusError
 		entry.Error = parseErr.Error()
 	}
-	p.observer.ObserveModelCall(ctx, entry)
+	p.observer.ObservePipelineCall(ctx, entry)
 }
 
 // sha256Hex 计算字节的 sha256 十六进制（原件内容身份，进 input_summary

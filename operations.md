@@ -243,7 +243,7 @@ ack 的已知限制：**确认决定与运行必须同进程**。live 路径的�
 | ack 未决确认 | **不设 TTL**：保持到决定或会话删除，与会话 TTL 同生命周期 | 无需执行 |
 | 终态审计（`agent_tool_call_log` / `agent_confirmation_log`） | 证据面，默认全量保留；建议按合规要求定（如 180 天） | 超期行 `DELETE WHERE created_at < now() - interval '…'` 分批删除；归档目标由运维环境定 |
 | 检索留痕（`agent_retrieval_log`） | 同审计口径（append-only 证据面） | 同审计执行口径；两表可共用同一 cron 窗口 |
-| 模型调用留痕（`agent_model_call_log`） | 同审计口径（append-only 证据面） | 同审计执行口径；三张留痕表可共用同一 cron 窗口 |
+| 管线调用日志（`agent_pipeline_call_log`） | 同审计口径（append-only 证据面） | 同审计执行口径；三张留痕表可共用同一 cron 窗口 |
 | 授权吊销行（`agent_tool_grant.revoked_at` 非空） | 吊销是审计语义行，保留供追溯；查询面已过滤 | 同审计口径批量清理；清理后同键重授无历史可查，属预期 |
 | 向量切片（`agent.agent_document`） | 现行切片无独立保留期；重摄淘汰行（`metadata.superseded_at` 非空）保留期 = 检索留痕保留期（由运维按合规要求定，如 180 天；超期后可反查的留痕行已不存在） | 清理退役行按 `superseded_at` 早于保留期分批 `DELETE`（见下 SQL）；条目删除与删库仍物理删除 |
 | 事件设施（`grape_event.event` / `event_claim`） | go_event 保留窗口缺省 7 天（超窗且无活跃租约的行由库内惰性清理删除，被取代行一并收口） | 库内自带清理，无需运维 cron；failed 重放窗口 = 保留窗口（见「事件设施」节） |

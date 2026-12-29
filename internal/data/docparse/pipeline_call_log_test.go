@@ -13,10 +13,10 @@ import (
 
 // recordingObserver 是留痕观察面的替身：记录收到的载体，供行字段断言。
 type recordingObserver struct {
-	entries []*biz.ModelCallEntry
+	entries []*biz.PipelineCallEntry
 }
 
-func (o *recordingObserver) ObserveModelCall(_ context.Context, entry *biz.ModelCallEntry) {
+func (o *recordingObserver) ObservePipelineCall(_ context.Context, entry *biz.PipelineCallEntry) {
 	o.entries = append(o.entries, entry)
 }
 
@@ -38,7 +38,7 @@ func stubParseServer(t *testing.T) *httptest.Server {
 	return srv
 }
 
-func TestModelCallLog_success_row_records_facts_digest_without_raw_bytes(t *testing.T) {
+func TestPipelineCallLog_success_row_records_facts_digest_without_raw_bytes(t *testing.T) {
 	srv := stubParseServer(t)
 	obs := &recordingObserver{}
 	p, cleanup, err := New(docParseConfOf(srv.URL, 0), obs)
@@ -48,7 +48,7 @@ func TestModelCallLog_success_row_records_facts_digest_without_raw_bytes(t *test
 	defer cleanup()
 
 	body := []byte("%PDF-1.7 payload with secret content")
-	ctx := biz.WithModelCallDocument(biz.WithModelCallScene(context.Background(), biz.ModelCallScenarioParseDocument), 11)
+	ctx := biz.WithPipelineCallDocument(biz.WithPipelineCallScene(context.Background(), biz.PipelineCallScenarioParseDocument), 11)
 	out, err := p.Parse(ctx, &biz.FileParseInput{MIME: mimePDF, FileName: "paper.pdf", Body: body})
 	if err != nil || !strings.Contains(out, "parsed markdown") {
 		t.Fatalf("Parse = (%q, %v), want markdown", out, err)
@@ -58,13 +58,13 @@ func TestModelCallLog_success_row_records_facts_digest_without_raw_bytes(t *test
 	}
 	row := obs.entries[0]
 	switch {
-	case row.Scenario != biz.ModelCallScenarioParseDocument:
+	case row.Scenario != biz.PipelineCallScenarioParseDocument:
 		t.Fatalf("scenario = %q, want declared parse_document", row.Scenario)
 	case row.Endpoint != srv.URL+"/parse":
 		t.Fatalf("endpoint = %q, want protocol path url", row.Endpoint)
 	case row.DocumentID != 11:
 		t.Fatalf("document id = %d, want ctx fact", row.DocumentID)
-	case row.Status != biz.ModelCallStatusSuccess || row.Error != "":
+	case row.Status != biz.PipelineCallStatusSuccess || row.Error != "":
 		t.Fatalf("status = (%s, %q), want success without error", row.Status, row.Error)
 	case row.OutputSummary != "# parsed markdown\n\nbody paragraph.":
 		t.Fatalf("output = %q, want markdown product", row.OutputSummary)
@@ -84,7 +84,7 @@ func TestModelCallLog_success_row_records_facts_digest_without_raw_bytes(t *test
 	}
 }
 
-func TestModelCallLog_error_row_records_failure(t *testing.T) {
+func TestPipelineCallLog_error_row_records_failure(t *testing.T) {
 	srv := stubParseServer(t)
 	obs := &recordingObserver{}
 	p, cleanup, err := New(docParseConfOf(srv.URL, 0), obs)
@@ -93,13 +93,13 @@ func TestModelCallLog_error_row_records_failure(t *testing.T) {
 	}
 	defer cleanup()
 
-	ctx := biz.WithModelCallScene(context.Background(), biz.ModelCallScenarioParseDocument)
+	ctx := biz.WithPipelineCallScene(context.Background(), biz.PipelineCallScenarioParseDocument)
 	if _, err := p.Parse(ctx, &biz.FileParseInput{MIME: mimePDF, FileName: "bad.pdf", Body: []byte("boom")}); err == nil {
 		t.Fatal("Parse on 422 = nil error, want failure")
 	}
 	row := obs.entries[0]
 	switch {
-	case row.Status != biz.ModelCallStatusError:
+	case row.Status != biz.PipelineCallStatusError:
 		t.Fatalf("status = %s, want error", row.Status)
 	case row.Error == "":
 		t.Fatalf("error = %q, want failure summary", row.Error)
@@ -108,7 +108,7 @@ func TestModelCallLog_error_row_records_failure(t *testing.T) {
 	}
 }
 
-func TestModelCallLog_missing_scene_writes_no_row(t *testing.T) {
+func TestPipelineCallLog_missing_scene_writes_no_row(t *testing.T) {
 	// 场景缺失（调用方未声明）放弃该行：本目录无缺省回落，不伪造场景。
 	srv := stubParseServer(t)
 	obs := &recordingObserver{}
@@ -125,7 +125,7 @@ func TestModelCallLog_missing_scene_writes_no_row(t *testing.T) {
 	}
 }
 
-func TestModelCallLog_unconfigured_endpoint_writes_no_row(t *testing.T) {
+func TestPipelineCallLog_unconfigured_endpoint_writes_no_row(t *testing.T) {
 	// 端点未配置是调用前的配置缺失（未发生外部调用），不留行。
 	obs := &recordingObserver{}
 	p, cleanup, err := New(nil, obs)
@@ -133,7 +133,7 @@ func TestModelCallLog_unconfigured_endpoint_writes_no_row(t *testing.T) {
 		t.Fatalf("New: %v", err)
 	}
 	defer cleanup()
-	_, err = p.Parse(biz.WithModelCallScene(context.Background(), biz.ModelCallScenarioParseDocument),
+	_, err = p.Parse(biz.WithPipelineCallScene(context.Background(), biz.PipelineCallScenarioParseDocument),
 		&biz.FileParseInput{MIME: mimePDF, FileName: "x.pdf", Body: []byte("%PDF-1.7")})
 	if !errors.Is(err, biz.ErrFileTypeUnsupported) {
 		t.Fatalf("Parse(unconfigured) = %v, want unsupported", err)
@@ -143,14 +143,14 @@ func TestModelCallLog_unconfigured_endpoint_writes_no_row(t *testing.T) {
 	}
 }
 
-func TestModelCallLog_nil_observer_zero_cost(t *testing.T) {
+func TestPipelineCallLog_nil_observer_zero_cost(t *testing.T) {
 	srv := stubParseServer(t)
 	p, cleanup, err := New(docParseConfOf(srv.URL, 0), nil)
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}
 	defer cleanup()
-	out, err := p.Parse(biz.WithModelCallScene(context.Background(), biz.ModelCallScenarioParseDocument),
+	out, err := p.Parse(biz.WithPipelineCallScene(context.Background(), biz.PipelineCallScenarioParseDocument),
 		&biz.FileParseInput{MIME: mimePDF, FileName: "x.pdf", Body: []byte("%PDF-1.7")})
 	if err != nil || !strings.Contains(out, "parsed markdown") {
 		t.Fatalf("Parse = (%q, %v), want success with nil observer", out, err)

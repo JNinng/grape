@@ -91,11 +91,11 @@ func deployFiles() []string {
 		// 数（不返回行数据，不构成跨租户读面）；入 sqlc catalog，
 		// 只依赖 schema/20_tenant.sql。
 		"98_tenant_guard.sql",
-		// Agent 模型调用留痕：管线侧模型/类模型调用面（文本生成/向量化/
+		// Agent 管线调用日志：管线侧模型/类模型调用面（文本生成/向量化/
 		// 外部解析）的证据表 + 索引 + 租户 RLS；入 sqlc catalog
-		// （queries/agent_model_call_log.sql），策略随域文件走，
+		// （queries/agent_pipeline_call_log.sql），策略随域文件走，
 		// grape_u 的 DML 授权由 role.sql 默认权限覆盖。
-		"schema/99_model_call_log.sql",
+		"schema/99_pipeline_call_log.sql",
 		// go_event 事件设施：schema grape_event + event / event_claim 两表
 		// 与索引 + grape_u/test_u 授权；语句自 go_event v0.3.0 的
 		// pgxc.Statements 导出固化（幂等可重放），超级用户执行面，不入

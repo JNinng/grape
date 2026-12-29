@@ -9,40 +9,40 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-// AgentModelCallService 是模型调用留痕查询面的传输层适配器：DTO ↔ DO 转换、
+// AgentPipelineCallService 是管线调用日志查询面的传输层适配器：DTO ↔ DO 转换、
 // 动态查询协议转换，委托给 biz 用例。表 append-only，本服务无写端点（写入
-// 由 biz.ModelCallObserver 观察面旁路落库）；租户边界由存储层 RLS 承担。
+// 由 biz.PipelineCallObserver 观察面旁路落库）；租户边界由存储层 RLS 承担。
 // 输入/输出摘要与错误为落库时已脱敏形态，本层不二次脱敏、不回传原文。
-type AgentModelCallService struct {
-	agentv1.UnimplementedAgentModelCallServiceServer
-	uc *biz.ModelCallLogUsecase
+type AgentPipelineCallService struct {
+	agentv1.UnimplementedAgentPipelineCallServiceServer
+	uc *biz.PipelineCallLogUsecase
 }
 
-// NewAgentModelCallService 构造模型调用留痕查询服务。
-func NewAgentModelCallService(uc *biz.ModelCallLogUsecase) *AgentModelCallService {
-	return &AgentModelCallService{uc: uc}
+// NewAgentPipelineCallService 构造管线调用日志查询服务。
+func NewAgentPipelineCallService(uc *biz.PipelineCallLogUsecase) *AgentPipelineCallService {
+	return &AgentPipelineCallService{uc: uc}
 }
 
-// ListModelCalls 按动态查询协议返回一页模型调用留痕；协议非法映射为
+// ListPipelineCalls 按动态查询协议返回一页管线调用日志；协议非法映射为
 // INVALID_ARGUMENT。
-func (s *AgentModelCallService) ListModelCalls(ctx context.Context, req *agentv1.ListModelCallsRequest) (*agentv1.ListModelCallsResponse, error) {
+func (s *AgentPipelineCallService) ListPipelineCalls(ctx context.Context, req *agentv1.ListPipelineCallsRequest) (*agentv1.ListPipelineCallsResponse, error) {
 	auth, err := authOf(ctx)
 	if err != nil {
 		return nil, err
 	}
 	q, err := convertQuery(req.GetQuery(), nil)
 	if err != nil {
-		return nil, invalidQueryError(biz.ErrModelCallInvalidArgument, err)
+		return nil, invalidQueryError(biz.ErrPipelineCallInvalidArgument, err)
 	}
 	out, err := s.uc.List(ctx, auth, q)
 	if err != nil {
 		return nil, err
 	}
-	items := make([]*agentv1.ModelCallLog, 0, len(out.Items))
+	items := make([]*agentv1.PipelineCallLog, 0, len(out.Items))
 	for _, row := range out.Items {
-		items = append(items, toProtoModelCallLog(row))
+		items = append(items, toProtoPipelineCallLog(row))
 	}
-	return &agentv1.ListModelCallsResponse{
+	return &agentv1.ListPipelineCallsResponse{
 		Items:      items,
 		Total:      out.Total,
 		HasMore:    out.HasMore,
@@ -59,10 +59,10 @@ func strOrNil(v string) *string {
 	return &v
 }
 
-// toProtoModelCallLog 将领域模型转换为 DTO。可空列 NULL 渲染为字段缺省
+// toProtoPipelineCallLog 将领域模型转换为 DTO。可空列 NULL 渲染为字段缺省
 // （token 与文档 ID 的 0 值语义为「未上报 / 无文档事实」，不以 0 冒充）。
-func toProtoModelCallLog(row *biz.ModelCallLog) *agentv1.ModelCallLog {
-	out := &agentv1.ModelCallLog{
+func toProtoPipelineCallLog(row *biz.PipelineCallLog) *agentv1.PipelineCallLog {
+	out := &agentv1.PipelineCallLog{
 		Id:        row.ID,
 		UserId:    row.UserID,
 		Scenario:  row.Scenario,

@@ -39,7 +39,7 @@ sql:
       - "96_agent_grant.sql"
       - "96_agent_dialogue.sql"
       - "schema/97_agent_retrieval_log.sql"
-      - "schema/99_model_call_log.sql"
+      - "schema/99_pipeline_call_log.sql"
       - "98_menu_write.sql"
       - "98_config_write.sql"
       - "98_model_write.sql"
@@ -62,7 +62,7 @@ sql:
       - "queries/agent_grant.sql"
       - "queries/agent_dialogue.sql"
       - "queries/agent_retrieval_log.sql"
-      - "queries/agent_model_call_log.sql"
+      - "queries/agent_pipeline_call_log.sql"
       - "queries/sys_config.sql"
       - "queries/sys_tenant.sql"
       - "queries/kb_library.sql"
@@ -101,7 +101,7 @@ sql:
       - "96_agent_grant.sql"
       - "96_agent_dialogue.sql"
       - "schema/97_agent_retrieval_log.sql"
-      - "schema/99_model_call_log.sql"
+      - "schema/99_pipeline_call_log.sql"
       - "98_menu_write.sql"
       - "98_config_write.sql"
       - "98_model_write.sql"
@@ -124,7 +124,7 @@ sql:
       - "queries/agent_grant.sql"
       - "queries/agent_dialogue.sql"
       - "queries/agent_retrieval_log.sql"
-      - "queries/agent_model_call_log.sql"
+      - "queries/agent_pipeline_call_log.sql"
       - "queries/sys_config.sql"
       - "queries/sys_tenant.sql"
       - "queries/kb_library.sql"
@@ -925,7 +925,7 @@ sql:
               created_at:
                 label: "创建时间"
                 visibility: "optional"
-            agent_model_call_log:
+            agent_pipeline_call_log:
               id:
                 label: "留痕 ID"
                 visibility: "optional"
@@ -938,7 +938,7 @@ sql:
                 visibility: "optional"
               scenario:
                 label: "调用场景"
-                desc: "由调用链路经 ctx 事实载体声明，词表见 biz/model_call_log.go"
+                desc: "由调用链路经 ctx 事实载体声明，词表见 biz/pipeline_call_log.go"
                 options:
                   - value: "ingest_summary"
                     label: "摄取摘要"

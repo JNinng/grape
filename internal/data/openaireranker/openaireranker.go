@@ -5,7 +5,7 @@
 // timeout 缓存。只实现「query + documents 逐段打分」的最小面，不引入框架
 // reranker 与其 SDK 依赖；biz 禁止触达 agent 框架适配层，本目录即检索侧
 // 重排的唯一落点。可用性完全由模型解析决定（键完全未配置时 Rerank 报
-// biz.ErrRerankUnavailable）。模型调用留痕经 biz.ModelCallObserver
+// biz.ErrRerankUnavailable）。管线调用日志经 biz.PipelineCallObserver
 // （留痕时序见 Rerank、载体契约见 observeCall）。测试一律以 httptest 替
 // 身服务进行，禁真实网络。
 package openaireranker
@@ -35,9 +35,9 @@ const defaultTimeout = 30 * time.Second
 
 // New 构造 biz.Reranker。无独立设施开关：可用性完全由重排模型解析决定
 // （租户与全局均未配置 ai.rerank.model 时 Rerank 报 biz.ErrRerankUnavailable，
-// 消费方按跳过该层处理）。observer 是模型调用留痕的观察面挂点，nil 即
+// 消费方按跳过该层处理）。observer 是管线调用日志的观察面挂点，nil 即
 // 不留痕。
-func New(catalog biz.RerankModelCatalog, observer biz.ModelCallObserver) (biz.Reranker, func(), error) {
+func New(catalog biz.RerankModelCatalog, observer biz.PipelineCallObserver) (biz.Reranker, func(), error) {
 	if catalog == nil {
 		return nil, nil, errors.New("openaireranker: rerank model catalog is required")
 	}
@@ -53,7 +53,7 @@ type clientKey struct {
 // dynamicReranker 是按当前身份动态解析重排模型端点的 /rerank 客户端。
 type dynamicReranker struct {
 	catalog  biz.RerankModelCatalog
-	observer biz.ModelCallObserver
+	observer biz.PipelineCallObserver
 
 	mu      sync.Mutex
 	clients map[clientKey]*http.Client
@@ -191,15 +191,15 @@ func (r *dynamicReranker) observeCall(ctx context.Context, modelKey, endpoint, q
 	if r.observer == nil {
 		return
 	}
-	scenario := biz.ModelCallSceneFromContext(ctx)
+	scenario := biz.PipelineCallSceneFromContext(ctx)
 	if scenario == "" {
-		scenario = biz.ModelCallScenarioRerank
+		scenario = biz.PipelineCallScenarioRerank
 	}
 	output := ""
 	if callErr == nil {
 		output = fmt.Sprintf("relevance scores of %d documents (scores not persisted)", documents)
 	}
-	entry := &biz.ModelCallEntry{
+	entry := &biz.PipelineCallEntry{
 		Scenario:      scenario,
 		ModelKey:      modelKey,
 		Endpoint:      endpoint,
@@ -208,13 +208,13 @@ func (r *dynamicReranker) observeCall(ctx context.Context, modelKey, endpoint, q
 		InputTokens:   usage.PromptTokens,
 		OutputTokens:  usage.CompletionTokens,
 		DurationMS:    elapsed.Milliseconds(),
-		Status:        biz.ModelCallStatusSuccess,
+		Status:        biz.PipelineCallStatusSuccess,
 	}
 	if callErr != nil {
-		entry.Status = biz.ModelCallStatusError
+		entry.Status = biz.PipelineCallStatusError
 		entry.Error = callErr.Error()
 	}
-	r.observer.ObserveModelCall(ctx, entry)
+	r.observer.ObservePipelineCall(ctx, entry)
 }
 
 // client 取或构造按端点 + 超时复用的 HTTP 客户端。

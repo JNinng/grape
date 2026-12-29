@@ -227,10 +227,10 @@ func (u *DocumentUsecase) Ingest(ctx context.Context, doc *Document) (*IngestRes
 	// 逐块向量化在删除旧行之前完成：embed 失败（端点故障、维度漂移）
 	// 时不破坏存量数据，重摄即可补偿。前缀拼进 embed 输入，并随切片
 	// metadata 落库（context_prefix 键）供管理面核对；切片正文与锚点
-	// 保持切分产物原样。模型调用留痕场景在此声明（embed_document）：
-	// 作用文档 ID 由上游按 kb 行事实经 ctx 载体注入（WithModelCallDocument），
+	// 保持切分产物原样。管线调用日志场景在此声明（embed_document）：
+	// 作用文档 ID 由上游按 kb 行事实经 ctx 载体注入（WithPipelineCallDocument），
 	// 管线直调缺失落 NULL。
-	embedCtx := WithModelCallScene(ctx, ModelCallScenarioEmbedDocument)
+	embedCtx := WithPipelineCallScene(ctx, PipelineCallScenarioEmbedDocument)
 	docs := make([]*VectorDocument, 0, len(chunks))
 	for i, c := range chunks {
 		embedding, err := u.embedder.Embed(embedCtx, space, embedInput(prefixes, i, c.content))
@@ -308,18 +308,18 @@ func (u *DocumentUsecase) reconcileChunks(ctx context.Context, sourceID string, 
 // contextPrefixes 生成每块的上下文前缀（本文出处 + 本块要旨）：文档级
 // 摘要只生成一次，逐块前缀共享这份摘要。开关关闭、completer 缺失或任一次
 // 生成失败/产出为空时整篇降级为无前缀（nil），失败记服务日志——前缀是
-// 检索质量增强，降级不影响摄取正确性。模型调用留痕场景在此声明：文档摘要
+// 检索质量增强，降级不影响摄取正确性。管线调用日志场景在此声明：文档摘要
 // ingest_summary、块级前缀 ingest_prefix。
 func (u *DocumentUsecase) contextPrefixes(ctx context.Context, doc *Document, chunks []chunk) []string {
 	if !doc.Contextual || u.completer == nil {
 		return nil
 	}
-	summaryCtx := WithModelCallScene(ctx, ModelCallScenarioIngestSummary)
+	summaryCtx := WithPipelineCallScene(ctx, PipelineCallScenarioIngestSummary)
 	summary := sanitizeContextText(u.completerComplete(summaryCtx, documentSummaryPrompt(doc), doc), maxContextDocRunes)
 	if summary == "" {
 		return nil
 	}
-	prefixCtx := WithModelCallScene(ctx, ModelCallScenarioIngestPrefix)
+	prefixCtx := WithPipelineCallScene(ctx, PipelineCallScenarioIngestPrefix)
 	prefixes := make([]string, len(chunks))
 	for i, c := range chunks {
 		prefix := sanitizeContextText(u.completerComplete(prefixCtx, chunkContextPrompt(doc, summary, c.content), doc), maxContextPrefixRunes)

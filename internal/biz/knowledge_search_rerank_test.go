@@ -27,7 +27,7 @@ type stubReranker struct {
 func (r *stubReranker) Rerank(ctx context.Context, query string, documents []string) (*RerankResult, error) {
 	r.queries = append(r.queries, query)
 	r.documents = append(r.documents, documents)
-	r.scenes = append(r.scenes, ModelCallSceneFromContext(ctx))
+	r.scenes = append(r.scenes, PipelineCallSceneFromContext(ctx))
 	if r.err != nil {
 		return nil, r.err
 	}
@@ -89,8 +89,8 @@ func TestKnowledgeSearch_rerank_reorders_candidates_by_scores(t *testing.T) {
 	if !reflect.DeepEqual(reranker.documents[0], []string{"content of d1", "content of d2", "content of d3"}) {
 		t.Fatalf("rerank documents = %v, want fusion order contents", reranker.documents[0])
 	}
-	if reranker.scenes[0] != ModelCallScenarioRerank {
-		t.Fatalf("rerank scene = %q, want %q (declared by the pipeline)", reranker.scenes[0], ModelCallScenarioRerank)
+	if reranker.scenes[0] != PipelineCallScenarioRerank {
+		t.Fatalf("rerank scene = %q, want %q (declared by the pipeline)", reranker.scenes[0], PipelineCallScenarioRerank)
 	}
 }
 

@@ -346,15 +346,15 @@ type Querier interface {
 	// agent_dialogue_node_answer_un 部分唯一索引（重复提交回答）时 ON
 	// CONFLICT DO NOTHING，返回实际写入行数（0 = 已存在回答）
 	InsertAgentDialogueNode(ctx context.Context, arg InsertAgentDialogueNodeParams) (int64, error)
-	// Agent 模型调用留痕固定命名查询：表为追加写
+	// Agent 管线调用日志固定命名查询：表为追加写
 	// （append-only），只有写入，没有更新/删除面。租户边界双重声明：
-	// RLS（schema/99_model_call_log.sql 的策略）为主，写入侧租户一律取会话
+	// RLS（schema/99_pipeline_call_log.sql 的策略）为主，写入侧租户一律取会话
 	// app.tenant_id（IdentityTx 注入），调用方无法指定或伪造归属。动态查询
-	// 能力由 schema/99_model_call_log.sql 的列注释 DSL 声明（系统设置
-	// 「模型调用」管理页消费；ParseAgentModelCallLogQuery 等顶层函数为
+	// 能力由 schema/99_pipeline_call_log.sql 的列注释 DSL 声明（系统设置
+	// 「管线调用日志」管理页消费；ParseAgentPipelineCallLogQuery 等顶层函数为
 	// 生成物）。
-	// 写入一条模型调用留痕；租户取会话 app.tenant_id，写入者与用户同值
-	InsertAgentModelCallLog(ctx context.Context, arg InsertAgentModelCallLogParams) (AgentModelCallLog, error)
+	// 写入一条管线调用日志；租户取会话 app.tenant_id，写入者与用户同值
+	InsertAgentPipelineCallLog(ctx context.Context, arg InsertAgentPipelineCallLogParams) (AgentPipelineCallLog, error)
 	// Agent 检索留痕固定命名查询：表为追加写
 	// （append-only），只有写入与读取，没有更新/删除面。租户边界双重声明：
 	// RLS（schema/97_agent_retrieval_log.sql 的策略）为主，读侧 WHERE 再

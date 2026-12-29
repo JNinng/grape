@@ -154,8 +154,8 @@ var operationPermissionCodes = map[string]string{
 	modelv1.OperationModelServiceCreateModelSuper: biz.PermModelPlatformCreate,
 	modelv1.OperationModelServiceUpdateModelSuper: biz.PermModelPlatformUpdate,
 	modelv1.OperationModelServiceDeleteModelSuper: biz.PermModelPlatformDelete,
-	// 模型调用留痕（Agent 域证据面的管理查询，只读）
-	agentv1.OperationAgentModelCallServiceListModelCalls: biz.PermAgentModelCallQuery,
+	// 管线调用日志（Agent 域证据面的管理查询，只读）
+	agentv1.OperationAgentPipelineCallServiceListPipelineCalls: biz.PermAgentPipelineCallQuery,
 }
 
 // PermissionMiddleware 是功能权限码判定中间件的注入类型。它与认证、链路

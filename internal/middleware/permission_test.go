@@ -420,8 +420,8 @@ func TestOperationPermissionCodes_cover_gated_endpoints(t *testing.T) {
 		modelv1.OperationModelServiceCreateModelSuper: {},
 		modelv1.OperationModelServiceUpdateModelSuper: {},
 		modelv1.OperationModelServiceDeleteModelSuper: {},
-		// 模型调用留痕（Agent 域证据面的管理查询）
-		agentv1.OperationAgentModelCallServiceListModelCalls: {},
+		// 管线调用日志（Agent 域证据面的管理查询）
+		agentv1.OperationAgentPipelineCallServiceListPipelineCalls: {},
 	}
 	for op := range covered {
 		code, ok := operationPermissionCodes[op]

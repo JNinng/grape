@@ -2,7 +2,7 @@
 // versions:
 // 	protoc-gen-go v1.36.11
 // 	protoc        (unknown)
-// source: agent/v1/model_call.proto
+// source: agent/v1/pipeline_call.proto
 
 package agentv1
 
@@ -24,11 +24,11 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// ModelCallLog 是模型调用留痕的规范表示。全部字段只读（append-only，无
+// PipelineCallLog 是管线调用日志的规范表示。全部字段只读（append-only，无
 // 更新面）；input/output 摘要与 error 是落库时已脱敏的形态，服务端不二次
 // 脱敏、不回传原文。session_id 是保留列（管线侧调用恒 NULL），不出现在
 // 本契约。
-type ModelCallLog struct {
+type PipelineCallLog struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// 留痕 ID，自增序列。只读。
 	Id int64 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -68,21 +68,21 @@ type ModelCallLog struct {
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *ModelCallLog) Reset() {
-	*x = ModelCallLog{}
-	mi := &file_agent_v1_model_call_proto_msgTypes[0]
+func (x *PipelineCallLog) Reset() {
+	*x = PipelineCallLog{}
+	mi := &file_agent_v1_pipeline_call_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ModelCallLog) String() string {
+func (x *PipelineCallLog) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ModelCallLog) ProtoMessage() {}
+func (*PipelineCallLog) ProtoMessage() {}
 
-func (x *ModelCallLog) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_v1_model_call_proto_msgTypes[0]
+func (x *PipelineCallLog) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_v1_pipeline_call_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -93,128 +93,128 @@ func (x *ModelCallLog) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ModelCallLog.ProtoReflect.Descriptor instead.
-func (*ModelCallLog) Descriptor() ([]byte, []int) {
-	return file_agent_v1_model_call_proto_rawDescGZIP(), []int{0}
+// Deprecated: Use PipelineCallLog.ProtoReflect.Descriptor instead.
+func (*PipelineCallLog) Descriptor() ([]byte, []int) {
+	return file_agent_v1_pipeline_call_proto_rawDescGZIP(), []int{0}
 }
 
-func (x *ModelCallLog) GetId() int64 {
+func (x *PipelineCallLog) GetId() int64 {
 	if x != nil {
 		return x.Id
 	}
 	return 0
 }
 
-func (x *ModelCallLog) GetUserId() int64 {
+func (x *PipelineCallLog) GetUserId() int64 {
 	if x != nil {
 		return x.UserId
 	}
 	return 0
 }
 
-func (x *ModelCallLog) GetTraceId() string {
+func (x *PipelineCallLog) GetTraceId() string {
 	if x != nil && x.TraceId != nil {
 		return *x.TraceId
 	}
 	return ""
 }
 
-func (x *ModelCallLog) GetScenario() string {
+func (x *PipelineCallLog) GetScenario() string {
 	if x != nil {
 		return x.Scenario
 	}
 	return ""
 }
 
-func (x *ModelCallLog) GetModelKey() string {
+func (x *PipelineCallLog) GetModelKey() string {
 	if x != nil && x.ModelKey != nil {
 		return *x.ModelKey
 	}
 	return ""
 }
 
-func (x *ModelCallLog) GetEndpoint() string {
+func (x *PipelineCallLog) GetEndpoint() string {
 	if x != nil && x.Endpoint != nil {
 		return *x.Endpoint
 	}
 	return ""
 }
 
-func (x *ModelCallLog) GetDocumentId() int64 {
+func (x *PipelineCallLog) GetDocumentId() int64 {
 	if x != nil && x.DocumentId != nil {
 		return *x.DocumentId
 	}
 	return 0
 }
 
-func (x *ModelCallLog) GetInputSummary() string {
+func (x *PipelineCallLog) GetInputSummary() string {
 	if x != nil && x.InputSummary != nil {
 		return *x.InputSummary
 	}
 	return ""
 }
 
-func (x *ModelCallLog) GetOutputSummary() string {
+func (x *PipelineCallLog) GetOutputSummary() string {
 	if x != nil && x.OutputSummary != nil {
 		return *x.OutputSummary
 	}
 	return ""
 }
 
-func (x *ModelCallLog) GetInputTokens() int32 {
+func (x *PipelineCallLog) GetInputTokens() int32 {
 	if x != nil && x.InputTokens != nil {
 		return *x.InputTokens
 	}
 	return 0
 }
 
-func (x *ModelCallLog) GetOutputTokens() int32 {
+func (x *PipelineCallLog) GetOutputTokens() int32 {
 	if x != nil && x.OutputTokens != nil {
 		return *x.OutputTokens
 	}
 	return 0
 }
 
-func (x *ModelCallLog) GetDurationMs() int32 {
+func (x *PipelineCallLog) GetDurationMs() int32 {
 	if x != nil && x.DurationMs != nil {
 		return *x.DurationMs
 	}
 	return 0
 }
 
-func (x *ModelCallLog) GetStatus() string {
+func (x *PipelineCallLog) GetStatus() string {
 	if x != nil {
 		return x.Status
 	}
 	return ""
 }
 
-func (x *ModelCallLog) GetError() string {
+func (x *PipelineCallLog) GetError() string {
 	if x != nil && x.Error != nil {
 		return *x.Error
 	}
 	return ""
 }
 
-func (x *ModelCallLog) GetCreatedBy() int64 {
+func (x *PipelineCallLog) GetCreatedBy() int64 {
 	if x != nil {
 		return x.CreatedBy
 	}
 	return 0
 }
 
-func (x *ModelCallLog) GetCreatedAt() *timestamppb.Timestamp {
+func (x *PipelineCallLog) GetCreatedAt() *timestamppb.Timestamp {
 	if x != nil {
 		return x.CreatedAt
 	}
 	return nil
 }
 
-// ListModelCallsResponse 是 ListModelCalls 返回的分页集合。
-type ListModelCallsResponse struct {
+// ListPipelineCallsResponse 是 ListPipelineCalls 返回的分页集合。
+type ListPipelineCallsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// 本页模型调用留痕，顺序遵循查询中的 sort；零命中时键省略（空集合不输出），客户端按空数组处理。
-	Items []*ModelCallLog `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
+	// 本页管线调用日志，顺序遵循查询中的 sort；零命中时键省略（空集合不输出），客户端按空数组处理。
+	Items []*PipelineCallLog `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
 	// 匹配的总行数。include_total 设为 false 时不出现，JSON 响应中未设置时键省略。
 	Total *int64 `protobuf:"varint,2,opt,name=total,proto3,oneof" json:"total,omitempty"`
 	// 是否还有后续页；JSON 响应中为 false 时键省略，客户端按 false 处理。
@@ -227,21 +227,21 @@ type ListModelCallsResponse struct {
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *ListModelCallsResponse) Reset() {
-	*x = ListModelCallsResponse{}
-	mi := &file_agent_v1_model_call_proto_msgTypes[1]
+func (x *ListPipelineCallsResponse) Reset() {
+	*x = ListPipelineCallsResponse{}
+	mi := &file_agent_v1_pipeline_call_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ListModelCallsResponse) String() string {
+func (x *ListPipelineCallsResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ListModelCallsResponse) ProtoMessage() {}
+func (*ListPipelineCallsResponse) ProtoMessage() {}
 
-func (x *ListModelCallsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_v1_model_call_proto_msgTypes[1]
+func (x *ListPipelineCallsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_v1_pipeline_call_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -252,48 +252,48 @@ func (x *ListModelCallsResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ListModelCallsResponse.ProtoReflect.Descriptor instead.
-func (*ListModelCallsResponse) Descriptor() ([]byte, []int) {
-	return file_agent_v1_model_call_proto_rawDescGZIP(), []int{1}
+// Deprecated: Use ListPipelineCallsResponse.ProtoReflect.Descriptor instead.
+func (*ListPipelineCallsResponse) Descriptor() ([]byte, []int) {
+	return file_agent_v1_pipeline_call_proto_rawDescGZIP(), []int{1}
 }
 
-func (x *ListModelCallsResponse) GetItems() []*ModelCallLog {
+func (x *ListPipelineCallsResponse) GetItems() []*PipelineCallLog {
 	if x != nil {
 		return x.Items
 	}
 	return nil
 }
 
-func (x *ListModelCallsResponse) GetTotal() int64 {
+func (x *ListPipelineCallsResponse) GetTotal() int64 {
 	if x != nil && x.Total != nil {
 		return *x.Total
 	}
 	return 0
 }
 
-func (x *ListModelCallsResponse) GetHasMore() bool {
+func (x *ListPipelineCallsResponse) GetHasMore() bool {
 	if x != nil {
 		return x.HasMore
 	}
 	return false
 }
 
-func (x *ListModelCallsResponse) GetNextCursor() string {
+func (x *ListPipelineCallsResponse) GetNextCursor() string {
 	if x != nil {
 		return x.NextCursor
 	}
 	return ""
 }
 
-func (x *ListModelCallsResponse) GetPage() int32 {
+func (x *ListPipelineCallsResponse) GetPage() int32 {
 	if x != nil {
 		return x.Page
 	}
 	return 0
 }
 
-// ListModelCallsRequest 是 AgentModelCallService.ListModelCalls 的输入。
-type ListModelCallsRequest struct {
+// ListPipelineCallsRequest 是 AgentPipelineCallService.ListPipelineCalls 的输入。
+type ListPipelineCallsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// 动态查询。协议见 query.v1.Query。
 	Query         *v1.Query `protobuf:"bytes,1,opt,name=query,proto3" json:"query,omitempty"`
@@ -301,21 +301,21 @@ type ListModelCallsRequest struct {
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *ListModelCallsRequest) Reset() {
-	*x = ListModelCallsRequest{}
-	mi := &file_agent_v1_model_call_proto_msgTypes[2]
+func (x *ListPipelineCallsRequest) Reset() {
+	*x = ListPipelineCallsRequest{}
+	mi := &file_agent_v1_pipeline_call_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ListModelCallsRequest) String() string {
+func (x *ListPipelineCallsRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ListModelCallsRequest) ProtoMessage() {}
+func (*ListPipelineCallsRequest) ProtoMessage() {}
 
-func (x *ListModelCallsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_v1_model_call_proto_msgTypes[2]
+func (x *ListPipelineCallsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_v1_pipeline_call_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -326,24 +326,24 @@ func (x *ListModelCallsRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ListModelCallsRequest.ProtoReflect.Descriptor instead.
-func (*ListModelCallsRequest) Descriptor() ([]byte, []int) {
-	return file_agent_v1_model_call_proto_rawDescGZIP(), []int{2}
+// Deprecated: Use ListPipelineCallsRequest.ProtoReflect.Descriptor instead.
+func (*ListPipelineCallsRequest) Descriptor() ([]byte, []int) {
+	return file_agent_v1_pipeline_call_proto_rawDescGZIP(), []int{2}
 }
 
-func (x *ListModelCallsRequest) GetQuery() *v1.Query {
+func (x *ListPipelineCallsRequest) GetQuery() *v1.Query {
 	if x != nil {
 		return x.Query
 	}
 	return nil
 }
 
-var File_agent_v1_model_call_proto protoreflect.FileDescriptor
+var File_agent_v1_pipeline_call_proto protoreflect.FileDescriptor
 
-const file_agent_v1_model_call_proto_rawDesc = "" +
+const file_agent_v1_pipeline_call_proto_rawDesc = "" +
 	"\n" +
-	"\x19agent/v1/model_call.proto\x12\bagent.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x14query/v1/query.proto\"\xd1\x05\n" +
-	"\fModelCallLog\x12\x0e\n" +
+	"\x1cagent/v1/pipeline_call.proto\x12\bagent.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x14query/v1/query.proto\"\xd4\x05\n" +
+	"\x0fPipelineCallLog\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x03R\x02id\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\x03R\x06userId\x12\x1e\n" +
 	"\btrace_id\x18\x03 \x01(\tH\x00R\atraceId\x88\x01\x01\x12\x1a\n" +
@@ -375,47 +375,47 @@ const file_agent_v1_model_call_proto_rawDesc = "" +
 	"\r_input_tokensB\x10\n" +
 	"\x0e_output_tokensB\x0e\n" +
 	"\f_duration_msB\b\n" +
-	"\x06_error\"\xbb\x01\n" +
-	"\x16ListModelCallsResponse\x12,\n" +
-	"\x05items\x18\x01 \x03(\v2\x16.agent.v1.ModelCallLogR\x05items\x12\x19\n" +
+	"\x06_error\"\xc1\x01\n" +
+	"\x19ListPipelineCallsResponse\x12/\n" +
+	"\x05items\x18\x01 \x03(\v2\x19.agent.v1.PipelineCallLogR\x05items\x12\x19\n" +
 	"\x05total\x18\x02 \x01(\x03H\x00R\x05total\x88\x01\x01\x12\x19\n" +
 	"\bhas_more\x18\x03 \x01(\bR\ahasMore\x12\x1f\n" +
 	"\vnext_cursor\x18\x04 \x01(\tR\n" +
 	"nextCursor\x12\x12\n" +
 	"\x04page\x18\x05 \x01(\x05R\x04pageB\b\n" +
-	"\x06_total\">\n" +
-	"\x15ListModelCallsRequest\x12%\n" +
-	"\x05query\x18\x01 \x01(\v2\x0f.query.v1.QueryR\x05query2\x97\x01\n" +
-	"\x15AgentModelCallService\x12~\n" +
-	"\x0eListModelCalls\x12\x1f.agent.v1.ListModelCallsRequest\x1a .agent.v1.ListModelCallsResponse\")\x82\xd3\xe4\x93\x02#:\x05query\"\x1a/v1/agent/model-calls/listBI\n" +
-	"\x19io.grpc.examples.agent.v1B\x0eModelCallProtoP\x01Z\x1agrape/api/agent/v1;agentv1b\x06proto3"
+	"\x06_total\"A\n" +
+	"\x18ListPipelineCallsRequest\x12%\n" +
+	"\x05query\x18\x01 \x01(\v2\x0f.query.v1.QueryR\x05query2\xa7\x01\n" +
+	"\x18AgentPipelineCallService\x12\x8a\x01\n" +
+	"\x11ListPipelineCalls\x12\".agent.v1.ListPipelineCallsRequest\x1a#.agent.v1.ListPipelineCallsResponse\",\x82\xd3\xe4\x93\x02&:\x05query\"\x1d/v1/agent/pipeline-calls/listBL\n" +
+	"\x19io.grpc.examples.agent.v1B\x11PipelineCallProtoP\x01Z\x1agrape/api/agent/v1;agentv1b\x06proto3"
 
 var (
-	file_agent_v1_model_call_proto_rawDescOnce sync.Once
-	file_agent_v1_model_call_proto_rawDescData []byte
+	file_agent_v1_pipeline_call_proto_rawDescOnce sync.Once
+	file_agent_v1_pipeline_call_proto_rawDescData []byte
 )
 
-func file_agent_v1_model_call_proto_rawDescGZIP() []byte {
-	file_agent_v1_model_call_proto_rawDescOnce.Do(func() {
-		file_agent_v1_model_call_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_agent_v1_model_call_proto_rawDesc), len(file_agent_v1_model_call_proto_rawDesc)))
+func file_agent_v1_pipeline_call_proto_rawDescGZIP() []byte {
+	file_agent_v1_pipeline_call_proto_rawDescOnce.Do(func() {
+		file_agent_v1_pipeline_call_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_agent_v1_pipeline_call_proto_rawDesc), len(file_agent_v1_pipeline_call_proto_rawDesc)))
 	})
-	return file_agent_v1_model_call_proto_rawDescData
+	return file_agent_v1_pipeline_call_proto_rawDescData
 }
 
-var file_agent_v1_model_call_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
-var file_agent_v1_model_call_proto_goTypes = []any{
-	(*ModelCallLog)(nil),           // 0: agent.v1.ModelCallLog
-	(*ListModelCallsResponse)(nil), // 1: agent.v1.ListModelCallsResponse
-	(*ListModelCallsRequest)(nil),  // 2: agent.v1.ListModelCallsRequest
-	(*timestamppb.Timestamp)(nil),  // 3: google.protobuf.Timestamp
-	(*v1.Query)(nil),               // 4: query.v1.Query
+var file_agent_v1_pipeline_call_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
+var file_agent_v1_pipeline_call_proto_goTypes = []any{
+	(*PipelineCallLog)(nil),           // 0: agent.v1.PipelineCallLog
+	(*ListPipelineCallsResponse)(nil), // 1: agent.v1.ListPipelineCallsResponse
+	(*ListPipelineCallsRequest)(nil),  // 2: agent.v1.ListPipelineCallsRequest
+	(*timestamppb.Timestamp)(nil),     // 3: google.protobuf.Timestamp
+	(*v1.Query)(nil),                  // 4: query.v1.Query
 }
-var file_agent_v1_model_call_proto_depIdxs = []int32{
-	3, // 0: agent.v1.ModelCallLog.created_at:type_name -> google.protobuf.Timestamp
-	0, // 1: agent.v1.ListModelCallsResponse.items:type_name -> agent.v1.ModelCallLog
-	4, // 2: agent.v1.ListModelCallsRequest.query:type_name -> query.v1.Query
-	2, // 3: agent.v1.AgentModelCallService.ListModelCalls:input_type -> agent.v1.ListModelCallsRequest
-	1, // 4: agent.v1.AgentModelCallService.ListModelCalls:output_type -> agent.v1.ListModelCallsResponse
+var file_agent_v1_pipeline_call_proto_depIdxs = []int32{
+	3, // 0: agent.v1.PipelineCallLog.created_at:type_name -> google.protobuf.Timestamp
+	0, // 1: agent.v1.ListPipelineCallsResponse.items:type_name -> agent.v1.PipelineCallLog
+	4, // 2: agent.v1.ListPipelineCallsRequest.query:type_name -> query.v1.Query
+	2, // 3: agent.v1.AgentPipelineCallService.ListPipelineCalls:input_type -> agent.v1.ListPipelineCallsRequest
+	1, // 4: agent.v1.AgentPipelineCallService.ListPipelineCalls:output_type -> agent.v1.ListPipelineCallsResponse
 	4, // [4:5] is the sub-list for method output_type
 	3, // [3:4] is the sub-list for method input_type
 	3, // [3:3] is the sub-list for extension type_name
@@ -423,28 +423,28 @@ var file_agent_v1_model_call_proto_depIdxs = []int32{
 	0, // [0:3] is the sub-list for field type_name
 }
 
-func init() { file_agent_v1_model_call_proto_init() }
-func file_agent_v1_model_call_proto_init() {
-	if File_agent_v1_model_call_proto != nil {
+func init() { file_agent_v1_pipeline_call_proto_init() }
+func file_agent_v1_pipeline_call_proto_init() {
+	if File_agent_v1_pipeline_call_proto != nil {
 		return
 	}
-	file_agent_v1_model_call_proto_msgTypes[0].OneofWrappers = []any{}
-	file_agent_v1_model_call_proto_msgTypes[1].OneofWrappers = []any{}
+	file_agent_v1_pipeline_call_proto_msgTypes[0].OneofWrappers = []any{}
+	file_agent_v1_pipeline_call_proto_msgTypes[1].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
-			RawDescriptor: unsafe.Slice(unsafe.StringData(file_agent_v1_model_call_proto_rawDesc), len(file_agent_v1_model_call_proto_rawDesc)),
+			RawDescriptor: unsafe.Slice(unsafe.StringData(file_agent_v1_pipeline_call_proto_rawDesc), len(file_agent_v1_pipeline_call_proto_rawDesc)),
 			NumEnums:      0,
 			NumMessages:   3,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
-		GoTypes:           file_agent_v1_model_call_proto_goTypes,
-		DependencyIndexes: file_agent_v1_model_call_proto_depIdxs,
-		MessageInfos:      file_agent_v1_model_call_proto_msgTypes,
+		GoTypes:           file_agent_v1_pipeline_call_proto_goTypes,
+		DependencyIndexes: file_agent_v1_pipeline_call_proto_depIdxs,
+		MessageInfos:      file_agent_v1_pipeline_call_proto_msgTypes,
 	}.Build()
-	File_agent_v1_model_call_proto = out.File
-	file_agent_v1_model_call_proto_goTypes = nil
-	file_agent_v1_model_call_proto_depIdxs = nil
+	File_agent_v1_pipeline_call_proto = out.File
+	file_agent_v1_pipeline_call_proto_goTypes = nil
+	file_agent_v1_pipeline_call_proto_depIdxs = nil
 }

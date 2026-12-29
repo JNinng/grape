@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LoginReply } from '../api/types'
 import { clearSession, setSession } from '../auth/store'
-import { listModelCalls } from './agentModelCalls'
+import { listPipelineCalls } from './agentPipelineCalls'
 
 const fetchMock = vi.fn<typeof fetch>()
 
@@ -33,7 +33,7 @@ function jsonResponse(status: number, body: unknown): Response {
   })
 }
 
-describe('listModelCalls dynamic query', () => {
+describe('listPipelineCalls dynamic query', () => {
   it('posts_the_dynamic_query_and_normalizes_missing_items', async () => {
     fetchMock.mockResolvedValue(
       jsonResponse(200, {
@@ -61,13 +61,13 @@ describe('listModelCalls dynamic query', () => {
       }),
     )
 
-    const set = await listModelCalls({
+    const set = await listPipelineCalls({
       where: [{ field: 'scenario', op: 'eq', value: 'embed_document' }],
       pagination: { page: 1, pageSize: 20 },
     })
 
     const [target, init] = fetchMock.mock.calls[0]
-    expect(target).toBe('/v1/agent/model-calls/list')
+    expect(target).toBe('/v1/agent/pipeline-calls/list')
     expect((init as RequestInit).method).toBe('POST')
     expect(JSON.parse((init as RequestInit).body as string)).toEqual({
       where: [{ field: 'scenario', op: 'eq', value: 'embed_document' }],
@@ -84,7 +84,7 @@ describe('listModelCalls dynamic query', () => {
   it('sends_an_empty_object_without_a_query_and_returns_an_empty_list', async () => {
     fetchMock.mockResolvedValue(jsonResponse(200, { hasMore: false, nextCursor: '', page: 1 }))
 
-    const set = await listModelCalls()
+    const set = await listPipelineCalls()
 
     expect(JSON.parse((fetchMock.mock.calls[0][1] as RequestInit).body as string)).toEqual({})
     expect(set.items).toEqual([])
@@ -92,8 +92,8 @@ describe('listModelCalls dynamic query', () => {
   })
 
   it('propagates_the_backend_error_message_on_failure', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(400, { message: 'invalid model call log argument' }))
+    fetchMock.mockResolvedValue(jsonResponse(400, { message: 'invalid pipeline call log argument' }))
 
-    await expect(listModelCalls()).rejects.toThrow('invalid model call log argument')
+    await expect(listPipelineCalls()).rejects.toThrow('invalid pipeline call log argument')
   })
 })

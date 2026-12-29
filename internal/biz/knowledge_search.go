@@ -154,9 +154,9 @@ func (uc *KnowledgeSearchUsecase) Search(ctx context.Context, q *KnowledgeSearch
 	if err != nil {
 		return nil, fmt.Errorf("biz: resolve default embedder for search: %w", err)
 	}
-	// 模型调用留痕场景在此声明（embed_query）：检索查询向量化无文档
+	// 管线调用日志场景在此声明（embed_query）：检索查询向量化无文档
 	// 事实，document_id 恒 NULL。
-	embedCtx := WithModelCallScene(ctx, ModelCallScenarioEmbedQuery)
+	embedCtx := WithPipelineCallScene(ctx, PipelineCallScenarioEmbedQuery)
 	ctx = WithRetrievalQuery(ctx, query)
 	if RetrievalSourceFromContext(ctx) == "" {
 		ctx = WithRetrievalSource(ctx, RetrievalSourceConsole)
@@ -381,9 +381,9 @@ func (uc *KnowledgeSearchUsecase) applyRerank(ctx context.Context, tracker *retr
 	// 记重排输入候选的重排后序（条数为 2×top_k 的召回窗口，不因输出上限
 	// 截断）——见 retrievalStage.Limit 注释与 schema/97 列注释。
 	stageStart := uc.now()
-	// 模型调用留痕场景在此声明（rerank）：重排无 kb_document 行上下文，
+	// 管线调用日志场景在此声明（rerank）：重排无 kb_document 行上下文，
 	// 文档 ID 恒缺省。
-	res, err := uc.reranker.Rerank(WithModelCallScene(ctx, ModelCallScenarioRerank), query, documents)
+	res, err := uc.reranker.Rerank(WithPipelineCallScene(ctx, PipelineCallScenarioRerank), query, documents)
 	if err != nil {
 		if errors.Is(err, ErrRerankUnavailable) {
 			return fused

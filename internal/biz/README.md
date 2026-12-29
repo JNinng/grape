@@ -35,7 +35,7 @@
   权限；部署顺序见 [deploy_db.md](../../deploy_db.md)，SQL 对象索引见
   [sqlc/README.md](../data/pg_sqlc/sqlc/README.md)。
 
-- Agent 工具调用/授权确认审计、检索留痕与模型调用留痕的证据面、写入点与
+- Agent 工具调用/授权确认审计、检索留痕与管线调用日志的证据面、写入点与
   关联键见 [replay.md](../../replay.md)。
 
 - 工具授权：`FindActive*` 未命中以 `(nil, nil)` 表达正常控制流，`Resolve` 会话级先于
@@ -68,7 +68,7 @@
 | [grant.go](grant.go) | Agent 工具授权：许可解析与本人/管理面吊销；管理面权限码在用例层判定。 |
 | [audit.go](audit.go) | Agent 工具调用/授权确认审计：入参校验、决定词表配对、链路事实双列（origin/decision）、摘要脱敏与截断。 |
 | [retrieval_log.go](retrieval_log.go) | 检索留痕契约与查询用例：读写 DO、`RetrievalLogRepo` 端口、查询过滤校验与 ctx 事实载体（会话/查询文本/来源/留痕抑制标记）。写入方有两处——data 层装饰器（单路直调与摄取侧）与检索编排层（混合检索自写完整行，经抑制标记跳过逐路留痕），脱敏义务随写入方。 |
-| [model_call_log.go](model_call_log.go) | 模型调用留痕契约：场景词表与列宽把门、查询用例、`ModelCallObserver` 观察面（身份缺失放弃、脱敏截断、5s 短超时旁路写入、失败只记日志）与场景/文档 ctx 载体；四个能力目录经接口消费。 |
+| [pipeline_call_log.go](pipeline_call_log.go) | 管线调用日志契约：场景词表与列宽把门、查询用例、`PipelineCallObserver` 观察面（身份缺失放弃、脱敏截断、5s 短超时旁路写入、失败只记日志）与场景/文档 ctx 载体；四个能力目录经接口消费。 |
 | [embedder.go](embedder.go) | 文本向量化与默认空间解析契约；嵌入空间经 ctx 载体传给框架适配器。 |
 | [completer.go](completer.go) | 单次文本生成契约（质量增强面）：实现按当前身份解析租户文本模型，消费方必须把失败降级为主流程。 |
 | [reranker.go](reranker.go) | 检索重排契约（query + documents 逐段打分，质量增强面）与重排模型目录解析：未配置（`ErrRerankUnavailable`）按跳过该层处理，调用失败降级融合序；实现按当前身份解析租户重排模型，解析出的模型键随 `RerankResult` 返回供阶段留痕记录。 |
@@ -102,7 +102,7 @@
 - 安全单点：口令多算法校验与重哈希、登录防枚举与登录日志 best-effort、会话令牌
   哈希/元数据截断/登出幂等、身份 ctx 往返。
 - Agent 面：审计词表配对与脱敏截断、授权会话优先/幂等/权限码边界、检索留痕分页
-  与 fail-closed、模型调用留痕的观察面纪律（脱敏截断、身份缺失放弃、旁路失败
+  与 fail-closed、管线调用日志的观察面纪律（脱敏截断、身份缺失放弃、旁路失败
   不反噬、超时预算、panic 恢复、身份与动态查询透传）、对话树主线推导（selected 命中与首兄弟回落）与分支
   filter key（链式构造、越界拒绝、A 回落所属 Q）、继续/重编辑/切换的分支
   语义、摄取切分（固定窗口与区分串、markdown 标题切分）/切片 ID 内容哈希（同内容同 ID、改内容或换空间出新 ID）/维度对账/

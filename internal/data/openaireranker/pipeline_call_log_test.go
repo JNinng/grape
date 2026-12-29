@@ -12,10 +12,10 @@ import (
 
 // recordingObserver 是留痕观察面的替身：记录收到的载体，供行字段断言。
 type recordingObserver struct {
-	entries []*biz.ModelCallEntry
+	entries []*biz.PipelineCallEntry
 }
 
-func (o *recordingObserver) ObserveModelCall(_ context.Context, entry *biz.ModelCallEntry) {
+func (o *recordingObserver) ObservePipelineCall(_ context.Context, entry *biz.PipelineCallEntry) {
 	o.entries = append(o.entries, entry)
 }
 
@@ -40,7 +40,7 @@ func rerankEndpoint(t *testing.T, status int) *httptest.Server {
 	return srv
 }
 
-func TestModelCallLog_success_row_records_endpoint_usage_and_fallback_scene(t *testing.T) {
+func TestPipelineCallLog_success_row_records_endpoint_usage_and_fallback_scene(t *testing.T) {
 	srv := rerankEndpoint(t, http.StatusOK)
 	obs := &recordingObserver{}
 	c, cleanup, err := New(&stubCatalog{spec: biz.RerankModelSpec{Key: "bge-reranker", BaseURL: srv.URL, Model: "bge-reranker"}}, obs)
@@ -59,7 +59,7 @@ func TestModelCallLog_success_row_records_endpoint_usage_and_fallback_scene(t *t
 	}
 	row := obs.entries[0]
 	switch {
-	case row.Scenario != biz.ModelCallScenarioRerank:
+	case row.Scenario != biz.PipelineCallScenarioRerank:
 		t.Fatalf("scenario = %q, want fallback rerank", row.Scenario)
 	case row.ModelKey != "bge-reranker":
 		t.Fatalf("model key = %q, want resolved rerank model key", row.ModelKey)
@@ -73,12 +73,12 @@ func TestModelCallLog_success_row_records_endpoint_usage_and_fallback_scene(t *t
 		t.Fatalf("tokens = (%d, %d), want endpoint usage with unreported completion", row.InputTokens, row.OutputTokens)
 	case row.DocumentID != 0:
 		t.Fatalf("document id = %d, want 0 (no kb_document facts)", row.DocumentID)
-	case row.Status != biz.ModelCallStatusSuccess || row.Error != "":
+	case row.Status != biz.PipelineCallStatusSuccess || row.Error != "":
 		t.Fatalf("status = (%s, %q), want success without error", row.Status, row.Error)
 	}
 }
 
-func TestModelCallLog_declared_scene_honored(t *testing.T) {
+func TestPipelineCallLog_declared_scene_honored(t *testing.T) {
 	srv := rerankEndpoint(t, http.StatusOK)
 	obs := &recordingObserver{}
 	c, cleanup, err := New(&stubCatalog{spec: biz.RerankModelSpec{Key: "bge-reranker", BaseURL: srv.URL, Model: "bge-reranker"}}, obs)
@@ -87,16 +87,16 @@ func TestModelCallLog_declared_scene_honored(t *testing.T) {
 	}
 	defer cleanup()
 
-	ctx := biz.WithModelCallScene(context.Background(), biz.ModelCallScenarioEmbedQuery)
+	ctx := biz.WithPipelineCallScene(context.Background(), biz.PipelineCallScenarioEmbedQuery)
 	if _, err := c.Rerank(ctx, "query", []string{"doc-a", "doc-b"}); err != nil {
 		t.Fatalf("Rerank: %v", err)
 	}
-	if obs.entries[0].Scenario != biz.ModelCallScenarioEmbedQuery {
+	if obs.entries[0].Scenario != biz.PipelineCallScenarioEmbedQuery {
 		t.Fatalf("scenario = %q, want declared scene to win", obs.entries[0].Scenario)
 	}
 }
 
-func TestModelCallLog_error_row_records_failure_and_keeps_call_error(t *testing.T) {
+func TestPipelineCallLog_error_row_records_failure_and_keeps_call_error(t *testing.T) {
 	srv := rerankEndpoint(t, http.StatusUnauthorized)
 	obs := &recordingObserver{}
 	c, cleanup, err := New(&stubCatalog{spec: biz.RerankModelSpec{Key: "bge-reranker", BaseURL: srv.URL, Model: "bge-reranker"}}, obs)
@@ -113,7 +113,7 @@ func TestModelCallLog_error_row_records_failure_and_keeps_call_error(t *testing.
 	}
 	row := obs.entries[0]
 	switch {
-	case row.Status != biz.ModelCallStatusError:
+	case row.Status != biz.PipelineCallStatusError:
 		t.Fatalf("status = %s, want error", row.Status)
 	case row.Error == "":
 		t.Fatalf("error = %q, want failure summary", row.Error)
@@ -124,7 +124,7 @@ func TestModelCallLog_error_row_records_failure_and_keeps_call_error(t *testing.
 	}
 }
 
-func TestModelCallLog_catalog_failure_writes_no_row(t *testing.T) {
+func TestPipelineCallLog_catalog_failure_writes_no_row(t *testing.T) {
 	// 模型解析失败（无端点事实）不留行：留痕点从解析成功后开始。
 	obs := &recordingObserver{}
 	c, cleanup, err := New(&stubCatalog{err: biz.ErrRerankUnavailable}, obs)
@@ -140,7 +140,7 @@ func TestModelCallLog_catalog_failure_writes_no_row(t *testing.T) {
 	}
 }
 
-func TestModelCallLog_nil_observer_zero_cost(t *testing.T) {
+func TestPipelineCallLog_nil_observer_zero_cost(t *testing.T) {
 	// 观察面缺省 nil：调用照常成功，无任何留痕副作用。
 	srv := rerankEndpoint(t, http.StatusOK)
 	c, cleanup, err := New(&stubCatalog{spec: biz.RerankModelSpec{Key: "bge-reranker", BaseURL: srv.URL, Model: "bge-reranker"}}, nil)

@@ -3,8 +3,8 @@
 // 端点不在装配期固化：每次 Embed 经 biz.EmbedderResolver 按空间键动态
 // 解析，HTTP 客户端按 base_url + timeout 缓存。只实现单文本 embeddings
 // 调用的最小面，不引入框架 embedder 与其 SDK 依赖；每次响应按解析出的
-// 空间维度复核，端点维度漂移在调用点显式报错。模型调用留痕经
-// biz.ModelCallObserver（留痕时序见 Embed、载体契约见 observeCall）。
+// 空间维度复核，端点维度漂移在调用点显式报错。管线调用日志经
+// biz.PipelineCallObserver（留痕时序见 Embed、载体契约见 observeCall）。
 // 测试一律以 httptest 替身服务进行，禁真实网络。
 package openaiembedder
 
@@ -37,7 +37,7 @@ const defaultTimeout = 30 * time.Second
 // 端点则由 resolver 在每次调用时解析。模型真实产出维度无法离线探知，
 // 维度对账在每次 Embed 响应复核与存储层索引维度对账。observer 是模型
 // 调用留痕的观察面挂点，nil 即不留痕。
-func New(resolver biz.EmbedderResolver, c *conf.Vector, observer biz.ModelCallObserver) (biz.Embedder, func(), error) {
+func New(resolver biz.EmbedderResolver, c *conf.Vector, observer biz.PipelineCallObserver) (biz.Embedder, func(), error) {
 	if !c.GetEnabled() {
 		return disabledEmbedder{}, func() {}, nil
 	}
@@ -65,7 +65,7 @@ type clientKey struct {
 // dynamicEmbedder 是按空间键动态解析端点的 embeddings 客户端。
 type dynamicEmbedder struct {
 	resolver biz.EmbedderResolver
-	observer biz.ModelCallObserver
+	observer biz.PipelineCallObserver
 
 	mu      sync.Mutex
 	clients map[clientKey]*http.Client
@@ -196,15 +196,15 @@ func (e *dynamicEmbedder) observeCall(ctx context.Context, modelKey, endpoint, t
 	if e.observer == nil {
 		return
 	}
-	scenario := biz.ModelCallSceneFromContext(ctx)
+	scenario := biz.PipelineCallSceneFromContext(ctx)
 	if scenario == "" {
-		scenario = biz.ModelCallScenarioEmbedDocument
+		scenario = biz.PipelineCallScenarioEmbedDocument
 	}
 	output := ""
 	if embedErr == nil {
 		output = fmt.Sprintf("embedding vector of %d dimensions (vector not persisted)", len(vector))
 	}
-	entry := &biz.ModelCallEntry{
+	entry := &biz.PipelineCallEntry{
 		Scenario:      scenario,
 		ModelKey:      modelKey,
 		Endpoint:      endpoint,
@@ -212,14 +212,14 @@ func (e *dynamicEmbedder) observeCall(ctx context.Context, modelKey, endpoint, t
 		OutputSummary: output,
 		InputTokens:   usage.PromptTokens,
 		DurationMS:    elapsed.Milliseconds(),
-		Status:        biz.ModelCallStatusSuccess,
-		DocumentID:    biz.ModelCallDocumentFromContext(ctx),
+		Status:        biz.PipelineCallStatusSuccess,
+		DocumentID:    biz.PipelineCallDocumentFromContext(ctx),
 	}
 	if embedErr != nil {
-		entry.Status = biz.ModelCallStatusError
+		entry.Status = biz.PipelineCallStatusError
 		entry.Error = embedErr.Error()
 	}
-	e.observer.ObserveModelCall(ctx, entry)
+	e.observer.ObservePipelineCall(ctx, entry)
 }
 
 // rememberDimension 记录空间维度供无 ctx 的 Dimension 查询。

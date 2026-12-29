@@ -2,20 +2,20 @@
 //
 // 策略来源(DDL 注释 DSL;预设展开为 op,隐式 sortable 与 default_ops 授予的 op 不回显):
 //
-//	table agent_model_call_log: [@default_sort: created_at DESC]
-//	table agent_model_call_log: [@pk: id]
-//	column agent_model_call_log.id: [@dynamic: eq, neq, in, not_in]
-//	column agent_model_call_log.tenant_id: [@internal]
-//	column agent_model_call_log.user_id: [@dynamic: eq, neq, in, not_in]
-//	column agent_model_call_log.trace_id: [@dynamic: eq, neq, prefix]
-//	column agent_model_call_log.session_id: [@internal]
-//	column agent_model_call_log.scenario: [@dynamic: eq, neq, in, not_in]
-//	column agent_model_call_log.model_key: [@dynamic: eq, neq, prefix]
-//	column agent_model_call_log.document_id: [@dynamic: eq, neq, in, not_in]
-//	column agent_model_call_log.duration_ms: [@dynamic: sort, eq, neq, gt, gte, lt, lte, between]
-//	column agent_model_call_log.status: [@dynamic: eq, neq, in, not_in]
-//	column agent_model_call_log.error: [@dynamic: contains, prefix, suffix]
-//	column agent_model_call_log.created_at: [@dynamic: sort, eq, neq, in, not_in, gt, gte, lt, lte, between]
+//	table agent_pipeline_call_log: [@default_sort: created_at DESC]
+//	table agent_pipeline_call_log: [@pk: id]
+//	column agent_pipeline_call_log.id: [@dynamic: eq, neq, in, not_in]
+//	column agent_pipeline_call_log.tenant_id: [@internal]
+//	column agent_pipeline_call_log.user_id: [@dynamic: eq, neq, in, not_in]
+//	column agent_pipeline_call_log.trace_id: [@dynamic: eq, neq, prefix]
+//	column agent_pipeline_call_log.session_id: [@internal]
+//	column agent_pipeline_call_log.scenario: [@dynamic: eq, neq, in, not_in]
+//	column agent_pipeline_call_log.model_key: [@dynamic: eq, neq, prefix]
+//	column agent_pipeline_call_log.document_id: [@dynamic: eq, neq, in, not_in]
+//	column agent_pipeline_call_log.duration_ms: [@dynamic: sort, eq, neq, gt, gte, lt, lte, between]
+//	column agent_pipeline_call_log.status: [@dynamic: eq, neq, in, not_in]
+//	column agent_pipeline_call_log.error: [@dynamic: contains, prefix, suffix]
+//	column agent_pipeline_call_log.created_at: [@dynamic: sort, eq, neq, in, not_in, gt, gte, lt, lte, between]
 //
 // UI 元数据(label / desc / order / visibility / options / api):sqlc.yaml 的 codegen.options.ui
 //
@@ -31,12 +31,12 @@ import (
 	dynq "github.com/jninng/sqlc_gen_dynamic/dynq"
 )
 
-// agent_model_call_logRegistry 是本表的生成期元数据:协议校验白名单、typed 查询参数与前端
+// agent_pipeline_call_logRegistry 是本表的生成期元数据:协议校验白名单、typed 查询参数与前端
 // schema 均由该元数据生成,三者由构造保证一致。运行期能力为 registry 能力
 // 减去 opts 禁用项(纯减法,只能禁用不能开启)。
-var agent_model_call_logRegistry = dynq.TableMeta{
-	Resource: "agent_model_call_log",
-	Table:    "agent_model_call_log",
+var agent_pipeline_call_logRegistry = dynq.TableMeta{
+	Resource: "agent_pipeline_call_log",
+	Table:    "agent_pipeline_call_log",
 	Fields: []dynq.FieldMeta{
 		{
 			Key:        "id",
@@ -100,7 +100,7 @@ var agent_model_call_logRegistry = dynq.TableMeta{
 			Sortable:   false,
 			Visibility: dynq.VisibilityOptional,
 			Hidden:     false,
-			Desc:       "由调用链路经 ctx 事实载体声明，词表见 biz/model_call_log.go",
+			Desc:       "由调用链路经 ctx 事实载体声明，词表见 biz/pipeline_call_log.go",
 			Options: []dynq.FieldOption{
 				{Value: "ingest_summary", Label: "摄取摘要"},
 				{Value: "ingest_prefix", Label: "块前缀"},
@@ -255,8 +255,8 @@ var agent_model_call_logRegistry = dynq.TableMeta{
 	PageMax:     200,
 }
 
-// agent_model_call_logFieldIndex 是逻辑字段名到 registry 字段下标的映射,供白名单校验使用。
-var agent_model_call_logFieldIndex = map[dynq.FieldName]int{
+// agent_pipeline_call_logFieldIndex 是逻辑字段名到 registry 字段下标的映射,供白名单校验使用。
+var agent_pipeline_call_logFieldIndex = map[dynq.FieldName]int{
 	"id":            0,
 	"tenantId":      1,
 	"userId":        2,
@@ -277,9 +277,9 @@ var agent_model_call_logFieldIndex = map[dynq.FieldName]int{
 	"createdAt":     17,
 }
 
-// AgentModelCallLogField 提供逻辑字段常量,供禁用选项、OrderBy 与 SelectFields 引用。
+// AgentPipelineCallLogField 提供逻辑字段常量,供禁用选项、OrderBy 与 SelectFields 引用。
 // 字段名拼写错误将在编译期被捕获;@internal 列不提供常量。
-var AgentModelCallLogField = struct {
+var AgentPipelineCallLogField = struct {
 	ID            dynq.FieldName
 	UserID        dynq.FieldName
 	TraceID       dynq.FieldName
@@ -315,7 +315,7 @@ var AgentModelCallLogField = struct {
 	CreatedAt:     "createdAt",
 }
 
-// ListAgentModelCallLogParams 是 typed 门的查询参数,供内部调用方直接构造(编译期安全)。
+// ListAgentPipelineCallLogParams 是 typed 门的查询参数,供内部调用方直接构造(编译期安全)。
 // 每个字段以单值承载一个操作符,因此无法表达协议门可拒绝的条件冲突——
 // 冲突检测仅在协议门执行。
 //
@@ -323,7 +323,7 @@ var AgentModelCallLogField = struct {
 //   - 指针/切片字段为 nil 或空时,该条件不参与过滤;
 //   - 模糊匹配字段为零值 "" 时,该条件不参与过滤;
 //   - IsNull/NotNull 为 false 时不参与,二者同时为 true 非法。
-type ListAgentModelCallLogParams struct {
+type ListAgentPipelineCallLogParams struct {
 	ID              *int64
 	IDNeq           *int64
 	IDIn            []int64
@@ -379,7 +379,7 @@ type ListAgentModelCallLogParams struct {
 	After *string
 }
 
-// ParseAgentModelCallLogQuery 是协议门:将严格解码后的 JSON 查询信封转换为 typed 查询参数。
+// ParseAgentPipelineCallLogQuery 是协议门:将严格解码后的 JSON 查询信封转换为 typed 查询参数。
 // 解析过程为穷举 switch,零反射;排序回落与游标内容校验统一在查询函数执行。
 //
 // 参数:
@@ -387,19 +387,19 @@ type ListAgentModelCallLogParams struct {
 //   - opts: 运行期能力收窄选项;禁用目标不在 registry 时返回错误。
 //
 // 返回值:
-//   - ListAgentModelCallLogParams: 解析后的查询参数,可直接传给 ListAgentModelCallLog/CountAgentModelCallLog。
+//   - ListAgentPipelineCallLogParams: 解析后的查询参数,可直接传给 ListAgentPipelineCallLog/CountAgentPipelineCallLog。
 //   - error:          解析失败时的结构化错误(字段未知、op 越权、条件冲突、类型不符等)。
-func ParseAgentModelCallLogQuery(q *dynq.Query, opts ...dynq.QueryOption) (ListAgentModelCallLogParams, error) {
-	cfg, err := dynq.NewQueryConfig(agent_model_call_logRegistry, opts...)
+func ParseAgentPipelineCallLogQuery(q *dynq.Query, opts ...dynq.QueryOption) (ListAgentPipelineCallLogParams, error) {
+	cfg, err := dynq.NewQueryConfig(agent_pipeline_call_logRegistry, opts...)
 	if err != nil {
-		return ListAgentModelCallLogParams{}, err
+		return ListAgentPipelineCallLogParams{}, err
 	}
-	var out ListAgentModelCallLogParams
+	var out ListAgentPipelineCallLogParams
 	slots := dynq.NewSlots()
 	budget := dynq.NewBudget()
 
 	// 解析投影字段:显式空数组、@internal 字段、被禁用字段与未知字段均被拒绝;重复字段去重并保持顺序。
-	selectFields, err := dynq.ParseSelectFields(q.Fields, cfg, agent_model_call_logRegistry)
+	selectFields, err := dynq.ParseSelectFields(q.Fields, cfg, agent_pipeline_call_logRegistry)
 	if err != nil {
 		return out, err
 	}
@@ -410,11 +410,11 @@ func ParseAgentModelCallLogQuery(q *dynq.Query, opts ...dynq.QueryOption) (ListA
 		return out, dynq.ErrTooManyConditions()
 	}
 	for i, c := range q.Where {
-		idx, ok := agent_model_call_logFieldIndex[dynq.FieldName(c.Field)]
+		idx, ok := agent_pipeline_call_logFieldIndex[dynq.FieldName(c.Field)]
 		if !ok {
 			return out, dynq.NewErr(dynq.KindWhere, c.Field, "unknown field", i)
 		}
-		f := agent_model_call_logRegistry.Fields[idx]
+		f := agent_pipeline_call_logRegistry.Fields[idx]
 		if f.Hidden {
 			return out, dynq.NewErr(dynq.KindWhere, c.Field, "field hidden", i)
 		}
@@ -929,11 +929,11 @@ func ParseAgentModelCallLogQuery(q *dynq.Query, opts ...dynq.QueryOption) (ListA
 
 	// 解析排序:字段须在注册表内且可排序;方向归一化为 asc/desc,并转为逻辑键。
 	for i, s := range q.Sort {
-		idx, ok := agent_model_call_logFieldIndex[dynq.FieldName(s.Field)]
+		idx, ok := agent_pipeline_call_logFieldIndex[dynq.FieldName(s.Field)]
 		if !ok {
 			return out, dynq.NewErr(dynq.KindSort, s.Field, "unknown field", i)
 		}
-		f := agent_model_call_logRegistry.Fields[idx]
+		f := agent_pipeline_call_logRegistry.Fields[idx]
 		if f.Hidden {
 			return out, dynq.NewErr(dynq.KindSort, s.Field, "field hidden", i)
 		}
@@ -951,7 +951,7 @@ func ParseAgentModelCallLogQuery(q *dynq.Query, opts ...dynq.QueryOption) (ListA
 	}
 
 	// 解析分页:判定 offset/游标模式并归一化(page→Offset、pageSize→Limit)。
-	limit, offset, after, err := dynq.NormalizePagination(agent_model_call_logRegistry, q.Pagination)
+	limit, offset, after, err := dynq.NormalizePagination(agent_pipeline_call_logRegistry, q.Pagination)
 	if err != nil {
 		return out, err
 	}
@@ -959,7 +959,7 @@ func ParseAgentModelCallLogQuery(q *dynq.Query, opts ...dynq.QueryOption) (ListA
 	return out, nil
 }
 
-// validateAgentModelCallLogParams 校验 params 在当前 opts 下的合法性,List 与 Count 共用。
+// validateAgentPipelineCallLogParams 校验 params 在当前 opts 下的合法性,List 与 Count 共用。
 // 禁用字段携带非零值、IsNull 与 NotNull 同时为真均显式报错,不做静默剔除。
 //
 // 参数:
@@ -968,7 +968,7 @@ func ParseAgentModelCallLogQuery(q *dynq.Query, opts ...dynq.QueryOption) (ListA
 //
 // 返回值:
 //   - error: 复核通过返回 nil,否则返回结构化错误。
-func validateAgentModelCallLogParams(params ListAgentModelCallLogParams, cfg *dynq.QueryConfig) error {
+func validateAgentPipelineCallLogParams(params ListAgentPipelineCallLogParams, cfg *dynq.QueryConfig) error {
 	if cfg.WhereDisabled("id") && (params.ID != nil || params.IDNeq != nil || params.IDIn != nil || params.IDNotIn != nil) {
 		return dynq.NewErr(dynq.KindWhere, "id", "field disabled in this context", -1)
 	}
@@ -999,10 +999,10 @@ func validateAgentModelCallLogParams(params ListAgentModelCallLogParams, cfg *dy
 	if cfg.WhereDisabled("createdAt") && (params.CreatedAt != nil || params.CreatedAtNeq != nil || params.CreatedAtIn != nil || params.CreatedAtNotIn != nil || params.CreatedAtGt != nil || params.CreatedAtGte != nil || params.CreatedAtLt != nil || params.CreatedAtLte != nil) {
 		return dynq.NewErr(dynq.KindWhere, "createdAt", "field disabled in this context", -1)
 	}
-	return dynq.ValidateTypedSelectFields(params.SelectFields, cfg, agent_model_call_logRegistry)
+	return dynq.ValidateTypedSelectFields(params.SelectFields, cfg, agent_pipeline_call_logRegistry)
 }
 
-// buildAgentModelCallLogWhere 构建过滤 WHERE 条件,List 与 Count 共用,过滤结果一致。
+// buildAgentPipelineCallLogWhere 构建过滤 WHERE 条件,List 与 Count 共用,过滤结果一致。
 // 所有值均经占位符参数化,列名与操作符为白名单字面量。
 //
 // 参数:
@@ -1010,7 +1010,7 @@ func validateAgentModelCallLogParams(params ListAgentModelCallLogParams, cfg *dy
 //
 // 返回值:
 //   - []sq.Sqlizer: 按 AND 语义组合的过滤条件列表。
-func buildAgentModelCallLogWhere(params ListAgentModelCallLogParams) []sq.Sqlizer {
+func buildAgentPipelineCallLogWhere(params ListAgentPipelineCallLogParams) []sq.Sqlizer {
 	var conds []sq.Sqlizer
 	if params.ID != nil {
 		conds = append(conds, sq.Eq{"id": *params.ID})
@@ -1144,7 +1144,7 @@ func buildAgentModelCallLogWhere(params ListAgentModelCallLogParams) []sq.Sqlize
 	return conds
 }
 
-// agent_model_call_logCursorValues 提取用于构造 nextCursor 的排序列值,顺序与有效排序一致。
+// agent_pipeline_call_logCursorValues 提取用于构造 nextCursor 的排序列值,顺序与有效排序一致。
 //
 // 参数:
 //   - row: 查询结果中的一行模型。
@@ -1152,7 +1152,7 @@ func buildAgentModelCallLogWhere(params ListAgentModelCallLogParams) []sq.Sqlize
 //
 // 返回值:
 //   - []any: 与 seq 一一对应的列值切片。
-func agent_model_call_logCursorValues(row AgentModelCallLog, seq []dynq.SortField) []any {
+func agent_pipeline_call_logCursorValues(row AgentPipelineCallLog, seq []dynq.SortField) []any {
 	vals := make([]any, len(seq))
 	for i, sf := range seq {
 		switch sf.Key {
@@ -1169,51 +1169,51 @@ func agent_model_call_logCursorValues(row AgentModelCallLog, seq []dynq.SortFiel
 	return vals
 }
 
-// ListAgentModelCallLog 按 params 的过滤、排序、投影与分页条件查询列表页。
-// 返回本页行、是否还有下一页与续翻游标;total 由 CountAgentModelCallLog 单独计算
+// ListAgentPipelineCallLog 按 params 的过滤、排序、投影与分页条件查询列表页。
+// 返回本页行、是否还有下一页与续翻游标;total 由 CountAgentPipelineCallLog 单独计算
 // (非强一致快照)。生成代码为纯函数,不持有连接状态。
 // 未查询列在结果中留零值(动态投影固有语义),需区分时按请求 fields 做 DTO 化。
 //
 // 参数:
 //   - ctx:    查询上下文。
 //   - db:     数据库连接,满足 DBTX 接口即可。
-//   - params: typed 查询参数,可由 ParseAgentModelCallLogQuery 产出或直接构造。
+//   - params: typed 查询参数,可由 ParseAgentPipelineCallLogQuery 产出或直接构造。
 //   - opts:   运行期能力收窄选项;禁用目标不在 registry 时返回错误。
 //
 // 返回值:
-//   - dynq.Result[AgentModelCallLog]: 本页行、是否还有下一页与续翻游标。
+//   - dynq.Result[AgentPipelineCallLog]: 本页行、是否还有下一页与续翻游标。
 //   - error:              查询或校验失败时的错误。
-func ListAgentModelCallLog(ctx context.Context, db DBTX, params ListAgentModelCallLogParams, opts ...dynq.QueryOption) (dynq.Result[AgentModelCallLog], error) {
-	cfg, err := dynq.NewQueryConfig(agent_model_call_logRegistry, opts...)
+func ListAgentPipelineCallLog(ctx context.Context, db DBTX, params ListAgentPipelineCallLogParams, opts ...dynq.QueryOption) (dynq.Result[AgentPipelineCallLog], error) {
+	cfg, err := dynq.NewQueryConfig(agent_pipeline_call_logRegistry, opts...)
 	if err != nil {
-		return dynq.Result[AgentModelCallLog]{}, err
+		return dynq.Result[AgentPipelineCallLog]{}, err
 	}
-	if err := validateAgentModelCallLogParams(params, cfg); err != nil {
-		return dynq.Result[AgentModelCallLog]{}, err
+	if err := validateAgentPipelineCallLogParams(params, cfg); err != nil {
+		return dynq.Result[AgentPipelineCallLog]{}, err
 	}
-	limit, err := dynq.CheckPagination(agent_model_call_logRegistry, params.Limit, params.Offset, params.After)
+	limit, err := dynq.CheckPagination(agent_pipeline_call_logRegistry, params.Limit, params.Offset, params.After)
 	if err != nil {
-		return dynq.Result[AgentModelCallLog]{}, err
+		return dynq.Result[AgentPipelineCallLog]{}, err
 	}
 	// 解析有效排序:未指定排序时回落表级 @default_sort。
-	seq, err := dynq.ResolveSort(agent_model_call_logRegistry, cfg, params.OrderBy)
+	seq, err := dynq.ResolveSort(agent_pipeline_call_logRegistry, cfg, params.OrderBy)
 	if err != nil {
-		return dynq.Result[AgentModelCallLog]{}, err
+		return dynq.Result[AgentPipelineCallLog]{}, err
 	}
-	fp := dynq.CursorFingerprint(agent_model_call_logRegistry.Resource, seq)
+	fp := dynq.CursorFingerprint(agent_pipeline_call_logRegistry.Resource, seq)
 	// 计算 SELECT 列:投影列并集排序列(排序所需列始终参与查询)。
-	cols := dynq.SelectColumns(agent_model_call_logRegistry, params.SelectFields, seq)
-	b := sq.Select(cols...).From("agent_model_call_log").PlaceholderFormat(sq.Dollar).Where(sq.And(buildAgentModelCallLogWhere(params))).
+	cols := dynq.SelectColumns(agent_pipeline_call_logRegistry, params.SelectFields, seq)
+	b := sq.Select(cols...).From("agent_pipeline_call_log").PlaceholderFormat(sq.Dollar).Where(sq.And(buildAgentPipelineCallLogWhere(params))).
 		OrderBy(dynq.OrderBySQL(seq)).Limit(uint64(limit) + 1)
 	// After 非 nil 时为游标模式:解码并校验游标,从该位置继续读取。
 	if params.After != nil {
 		vals, err := dynq.DecodeCursor(*params.After, fp, seq)
 		if err != nil {
-			return dynq.Result[AgentModelCallLog]{}, err
+			return dynq.Result[AgentPipelineCallLog]{}, err
 		}
 		seek, err := dynq.SeekPredicate(seq, vals)
 		if err != nil {
-			return dynq.Result[AgentModelCallLog]{}, err
+			return dynq.Result[AgentPipelineCallLog]{}, err
 		}
 		b = b.Where(seek)
 	}
@@ -1222,15 +1222,15 @@ func ListAgentModelCallLog(ctx context.Context, db DBTX, params ListAgentModelCa
 	}
 	query, args, err := b.ToSql()
 	if err != nil {
-		return dynq.Result[AgentModelCallLog]{}, err
+		return dynq.Result[AgentPipelineCallLog]{}, err
 	}
 	rows, err := db.Query(ctx, query, args...)
 	if err != nil {
-		return dynq.Result[AgentModelCallLog]{}, err
+		return dynq.Result[AgentPipelineCallLog]{}, err
 	}
-	items, err := pgx.CollectRows(rows, pgx.RowToStructByNameLax[AgentModelCallLog])
+	items, err := pgx.CollectRows(rows, pgx.RowToStructByNameLax[AgentPipelineCallLog])
 	if err != nil {
-		return dynq.Result[AgentModelCallLog]{}, err
+		return dynq.Result[AgentPipelineCallLog]{}, err
 	}
 	// 以 LIMIT n+1 探测是否还有下一页,并构造 nextCursor。
 	hasMore := len(items) > int(limit)
@@ -1239,38 +1239,38 @@ func ListAgentModelCallLog(ctx context.Context, db DBTX, params ListAgentModelCa
 	}
 	var next string
 	if hasMore {
-		next, err = dynq.EncodeCursor(fp, seq, agent_model_call_logCursorValues(items[len(items)-1], seq))
+		next, err = dynq.EncodeCursor(fp, seq, agent_pipeline_call_logCursorValues(items[len(items)-1], seq))
 		if err != nil {
-			return dynq.Result[AgentModelCallLog]{}, err
+			return dynq.Result[AgentPipelineCallLog]{}, err
 		}
 	}
-	return dynq.Result[AgentModelCallLog]{Items: items, HasMore: hasMore, NextCursor: next}, nil
+	return dynq.Result[AgentPipelineCallLog]{Items: items, HasMore: hasMore, NextCursor: next}, nil
 }
 
-// CountAgentModelCallLog 统计满足过滤条件的行数,与分页模式和游标位置无关;
+// CountAgentPipelineCallLog 统计满足过滤条件的行数,与分页模式和游标位置无关;
 // 忽略投影、排序与游标。
 //
 // 参数:
 //   - ctx:    查询上下文。
 //   - db:     数据库连接,满足 DBTX 接口即可。
-//   - params: typed 查询参数,与 ListAgentModelCallLog 使用同一份形态复核。
+//   - params: typed 查询参数,与 ListAgentPipelineCallLog 使用同一份形态复核。
 //   - opts:   运行期能力收窄选项。
 //
 // 返回值:
 //   - int64: 满足过滤条件的行数。
 //   - error: 查询或校验失败时返回错误。
-func CountAgentModelCallLog(ctx context.Context, db DBTX, params ListAgentModelCallLogParams, opts ...dynq.QueryOption) (int64, error) {
-	cfg, err := dynq.NewQueryConfig(agent_model_call_logRegistry, opts...)
+func CountAgentPipelineCallLog(ctx context.Context, db DBTX, params ListAgentPipelineCallLogParams, opts ...dynq.QueryOption) (int64, error) {
+	cfg, err := dynq.NewQueryConfig(agent_pipeline_call_logRegistry, opts...)
 	if err != nil {
 		return 0, err
 	}
-	if err := validateAgentModelCallLogParams(params, cfg); err != nil {
+	if err := validateAgentPipelineCallLogParams(params, cfg); err != nil {
 		return 0, err
 	}
-	if _, err := dynq.CheckPagination(agent_model_call_logRegistry, params.Limit, params.Offset, params.After); err != nil {
+	if _, err := dynq.CheckPagination(agent_pipeline_call_logRegistry, params.Limit, params.Offset, params.After); err != nil {
 		return 0, err
 	}
-	query, args, err := sq.Select("COUNT(*)").From("agent_model_call_log").PlaceholderFormat(sq.Dollar).Where(sq.And(buildAgentModelCallLogWhere(params))).ToSql()
+	query, args, err := sq.Select("COUNT(*)").From("agent_pipeline_call_log").PlaceholderFormat(sq.Dollar).Where(sq.And(buildAgentPipelineCallLogWhere(params))).ToSql()
 	if err != nil {
 		return 0, err
 	}
@@ -1281,7 +1281,7 @@ func CountAgentModelCallLog(ctx context.Context, db DBTX, params ListAgentModelC
 	return total, nil
 }
 
-// AgentModelCallLogQuerySchema 是前端契约出口:返回经 opts 减法投影后的展示字段集合,
+// AgentPipelineCallLogQuerySchema 是前端契约出口:返回经 opts 减法投影后的展示字段集合,
 // 前端据此渲染查询组件。@internal 字段与被 opts.SelectDisabled 移除的字段不
 // 出现;其余字段保留,where / sort 禁用只收窄 ops 与 sortable。
 // Schema 是(生成期元数据, opts)的确定性纯函数,同一 opts 产出字节级相同
@@ -1292,12 +1292,12 @@ func CountAgentModelCallLog(ctx context.Context, db DBTX, params ListAgentModelC
 //
 // 返回值:
 //   - dynq.ResourceSchema: 前端渲染所需的能力描述(字段、操作符、排序、分页配置)。
-func AgentModelCallLogQuerySchema(opts ...dynq.QueryOption) dynq.ResourceSchema {
-	cfg, err := dynq.NewQueryConfig(agent_model_call_logRegistry, opts...)
+func AgentPipelineCallLogQuerySchema(opts ...dynq.QueryOption) dynq.ResourceSchema {
+	cfg, err := dynq.NewQueryConfig(agent_pipeline_call_logRegistry, opts...)
 	if err != nil {
 		// 禁用目标不在 registry 属于编程错误。Parse/List/Count/Schema 四点同参纪律
 		// 下,此处 panic 显式暴露;静默吞错会掩盖权限收窄失效。
 		panic(err)
 	}
-	return dynq.BuildSchema(agent_model_call_logRegistry, cfg)
+	return dynq.BuildSchema(agent_pipeline_call_logRegistry, cfg)
 }

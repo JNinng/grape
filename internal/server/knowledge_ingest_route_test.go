@@ -120,7 +120,7 @@ func newIngestRouteTestServer(t *testing.T, embeddingTimeout time.Duration, stor
 		permStubMiddleware(),
 		ops.NewMetricsHandler(nil, nil),
 		nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil,
-		nil, // AgentModelCallService（本文件用例不触达，传 nil）,
+		nil, // AgentPipelineCallService（本文件用例不触达，传 nil）,
 		knowledge,
 		nil, nil, nil,
 	)

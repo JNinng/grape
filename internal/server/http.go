@@ -60,7 +60,7 @@ func NewHTTPServer(
 	agentEventWindow *service.AgentEventWindowService,
 	agentAudit *service.AgentAuditService,
 	agentRetrieval *service.AgentRetrievalService,
-	agentModelCall *service.AgentModelCallService,
+	agentPipelineCall *service.AgentPipelineCallService,
 	knowledge *service.KnowledgeService,
 	model *service.ModelService,
 	s3 oss.S3Handler,
@@ -128,7 +128,7 @@ func NewHTTPServer(
 	permv1.RegisterPermissionServiceHTTPServer(srv, perm)
 	sessionv1.RegisterSessionServiceHTTPServer(srv, session)
 	queryv1.RegisterQueryServiceHTTPServer(srv, query)
-	agentv1.RegisterAgentModelCallServiceHTTPServer(srv, agentModelCall)
+	agentv1.RegisterAgentPipelineCallServiceHTTPServer(srv, agentPipelineCall)
 	knowledgev1.RegisterLibraryServiceHTTPServer(srv, knowledge)
 	knowledgev1.RegisterDocumentServiceHTTPServer(srv, knowledge)
 	// 文件上传的手写路由（multipart，POST /v1/knowledge/documents/upload）：

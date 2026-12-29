@@ -133,11 +133,11 @@ const (
 	PermModelPlatformUpdate = "sys:model:platform:update"
 	PermModelPlatformDelete = "sys:model:platform:delete"
 
-	// 模型调用留痕（agent_model_call_log，种子菜单 287 子树：操作级权限点
-	// 288 由 seed 包预铺）。Agent 域证据面的管理查询：页面级码 agent:model-call
-	// 只做前端导航收敛，List 端点以 agent:model-call:query 判定（对齐
+	// 管线调用日志（agent_pipeline_call_log，种子菜单 287 子树：操作级权限点
+	// 288 由 seed 包预铺）。Agent 域证据面的管理查询：页面级码 agent:pipeline-call
+	// 只做前端导航收敛，List 端点以 agent:pipeline-call:query 判定（对齐
 	// agent:grant 的域内命名）；表按租户不按用户过滤，租户内全量可见由码表收敛。
-	PermAgentModelCallQuery = "agent:model-call:query"
+	PermAgentPipelineCallQuery = "agent:pipeline-call:query"
 )
 
 // PermissionRepo 是功能权限码仓储接口：fn_has_permission / GetPermissionCodes

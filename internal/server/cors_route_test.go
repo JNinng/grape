@@ -165,7 +165,7 @@ func Test_new_http_server_rejects_enabled_cors_without_origins(t *testing.T) {
 		nil,
 		nil,
 		nil,
-		nil, // AgentModelCallService（本文件用例不触达，传 nil）,
+		nil, // AgentPipelineCallService（本文件用例不触达，传 nil）,
 		// 条目、模型、OSS 与静态托管位本文件用例不触达，传 nil。
 		nil, nil, nil, nil)
 	if err == nil || !strings.Contains(err.Error(), "allowed_origins") {
@@ -233,7 +233,7 @@ func newCorsTestServer(t *testing.T, confServer *conf.Server) *agentTestServer {
 		nil,
 		nil,
 		nil,
-		nil, // AgentModelCallService（本文件用例不触达，传 nil）,
+		nil, // AgentPipelineCallService（本文件用例不触达，传 nil）,
 		// 条目、模型、OSS 与静态托管位本文件用例不触达，传 nil。
 		nil, nil, nil, nil)
 	if err != nil {

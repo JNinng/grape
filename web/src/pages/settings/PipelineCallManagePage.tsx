@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import type { ModelCallDTO } from '@/api/agentModelCalls'
-import { listModelCalls } from '@/api/agentModelCalls'
+import type { PipelineCallDTO } from '@/api/agentPipelineCalls'
+import { listPipelineCalls } from '@/api/agentPipelineCalls'
 import type { QueryCondition, QuerySort } from '@/api/query'
 import type { ListSchemaDTO } from '@/api/querySchema'
 import { DataTable, schemaColumns, type DataTableColumn } from '@/components/manage/data-table'
@@ -20,9 +20,9 @@ import {
 } from '@/components/ui/dialog'
 import { Spinner } from '@/components/ui/spinner'
 
-// MODEL_CALL_SCHEMA_RESOURCE 是模型调用留痕的动态 List schema 资源名
+// PIPELINE_CALL_SCHEMA_RESOURCE 是管线调用日志的动态 List schema 资源名
 //（存储表名）。
-const MODEL_CALL_SCHEMA_RESOURCE = 'agent_model_call_log'
+const PIPELINE_CALL_SCHEMA_RESOURCE = 'agent_pipeline_call_log'
 
 // formatDateTime 渲染本地时间展示；非法时间回退原文，不伪造语义。
 function formatDateTime(iso: string): string {
@@ -31,7 +31,7 @@ function formatDateTime(iso: string): string {
 }
 
 // tokensText 渲染 token 用量：未上报（缺省）给占位，不以 0 冒充。
-function tokensText(row: ModelCallDTO): ReactNode {
+function tokensText(row: PipelineCallDTO): ReactNode {
   if (row.inputTokens === undefined && row.outputTokens === undefined) {
     return '—'
   }
@@ -65,15 +65,15 @@ function DetailCell({ label, children }: { label: string; children: ReactNode })
   )
 }
 
-// ModelCallDetailDialog 是留痕详情弹窗：列表行已携带全部展示事实（落库
+// PipelineCallDetailDialog 是留痕详情弹窗：列表行已携带全部展示事实（落库
 // 即所显），无需二次点查；输入/输出摘要与错误原样渲染（`<pre>` 纯文本，
 // 不走 innerHTML——web/README.md 约束）。
-function ModelCallDetailDialog({ row, scenarioLabel, onClose }: { row: ModelCallDTO; scenarioLabel: (value: string) => string; onClose: () => void }) {
+function PipelineCallDetailDialog({ row, scenarioLabel, onClose }: { row: PipelineCallDTO; scenarioLabel: (value: string) => string; onClose: () => void }) {
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
       <DialogContent size="lg">
         <DialogHeader>
-          <DialogTitle>模型调用详情 #{row.id}</DialogTitle>
+          <DialogTitle>管线调用日志详情 #{row.id}</DialogTitle>
           <DialogDescription>
             管线侧模型/类模型调用的留痕快照，append-only 只读；摘要为落库时已脱敏形态。
           </DialogDescription>
@@ -132,7 +132,7 @@ function ModelCallDetailDialog({ row, scenarioLabel, onClose }: { row: ModelCall
 
 // ---------- 行内动作 ----------
 
-function ModelCallRowActions({ row, onOpen }: { row: ModelCallDTO; onOpen: (row: ModelCallDTO) => void }) {
+function PipelineCallRowActions({ row, onOpen }: { row: PipelineCallDTO; onOpen: (row: PipelineCallDTO) => void }) {
   return (
     <RowActionsMenu
       rowLabel={`#${row.id}`}
@@ -147,15 +147,15 @@ function ModelCallRowActions({ row, onOpen }: { row: ModelCallDTO; onOpen: (row:
 
 // ---------- 页面 ----------
 
-// ModelCallManagePage 模型调用：管线侧模型/类模型调用留痕（摄取摘要/
+// PipelineCallManagePage 管线调用日志：管线侧模型/类管线调用日志（摄取摘要/
 // 块前缀/向量化/检索重排/外部解析）的只读列表。作为 append-only 证据面，
 // 页面无写动作；筛选与列定义动态响应 GetListSchema 响应，行为对齐审计
 // 日志（筛选、排序、分页全部走 query.v1 动态查询协议）。
-export function ModelCallManagePage() {
+export function PipelineCallManagePage() {
   const [filters, setFilters] = useState<QueryCondition[]>([])
   const [reloadKey, setReloadKey] = useState(0)
-  const [detailRow, setDetailRow] = useState<ModelCallDTO | null>(null)
-  const { schema, error: schemaError, loading: schemaLoading, retry: retrySchema } = useListSchema(MODEL_CALL_SCHEMA_RESOURCE)
+  const [detailRow, setDetailRow] = useState<PipelineCallDTO | null>(null)
+  const { schema, error: schemaError, loading: schemaLoading, retry: retrySchema } = useListSchema(PIPELINE_CALL_SCHEMA_RESOURCE)
 
   const filterFields = useMemo(() => (schema === null ? [] : filterFieldsFromSchema(schema)), [schema])
   const defaultSort = useMemo<QuerySort[]>(() => (schema === null ? [] : defaultSortFromSchema(schema)), [schema])
@@ -165,11 +165,11 @@ export function ModelCallManagePage() {
   // columns 动态响应 schema：场景渲染中文标签、状态出徽标（其余列走
   // schema 缺省渲染，未上报值出破折号占位）；行操作列恒追加在末尾
   //（详情查看）。
-  const columns = useMemo<DataTableColumn<ModelCallDTO>[]>(
+  const columns = useMemo<DataTableColumn<PipelineCallDTO>[]>(
     () =>
       schema === null
         ? []
-        : schemaColumns<ModelCallDTO>(
+        : schemaColumns<PipelineCallDTO>(
             schema,
             {
               scenario: { header: '场景', render: (row) => scenarioLabel(row.scenario) },
@@ -181,7 +181,7 @@ export function ModelCallManagePage() {
                 header: '操作',
                 className: 'w-16 text-right',
                 sticky: 'right' as const,
-                render: (row) => <ModelCallRowActions row={row} onOpen={setDetailRow} />,
+                render: (row) => <PipelineCallRowActions row={row} onOpen={setDetailRow} />,
               },
             ],
           ),
@@ -205,23 +205,23 @@ export function ModelCallManagePage() {
         </div>
       ) : (
         <DataTable
-          title="模型调用"
-          description="管线侧模型/类模型调用留痕（摄取摘要、块前缀、向量化、检索重排、外部解析），append-only 只读；不含对话 LLM（其事实在会话事件流）。"
-          filters={<QueryFilter fields={filterFields} value={filters} onChange={setFilters} onSearch={() => setReloadKey((key) => key + 1)} ariaLabel="模型调用筛选" />}
+          title="管线调用日志"
+          description="管线侧模型/类管线调用日志（摄取摘要、块前缀、向量化、检索重排、外部解析），append-only 只读；不含对话 LLM（其事实在会话事件流）。"
+          filters={<QueryFilter fields={filterFields} value={filters} onChange={setFilters} onSearch={() => setReloadKey((key) => key + 1)} ariaLabel="管线调用日志筛选" />}
           rowKey={(row) => row.id}
           columns={columns}
-          fetchPage={listModelCalls}
+          fetchPage={listPipelineCalls}
           where={filters}
           schema={schema}
           reloadKey={reloadKey}
           defaultSort={defaultSort}
           pageSize={pageSize}
-          emptyText="没有符合条件的模型调用留痕"
+          emptyText="没有符合条件的管线调用日志"
         />
       )}
 
       {detailRow === null ? null : (
-        <ModelCallDetailDialog row={detailRow} scenarioLabel={scenarioLabel} onClose={() => setDetailRow(null)} />
+        <PipelineCallDetailDialog row={detailRow} scenarioLabel={scenarioLabel} onClose={() => setDetailRow(null)} />
       )}
     </div>
   )

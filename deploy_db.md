@@ -64,7 +64,7 @@ NOTHING`）可重复；结构 DDL 为裸创建，对已部署库重复执行会�
 | 25 | 98_config_write.sql | 三个受控写函数 | 尾部；依赖 9；EXECUTE 默认 PUBLIC |
 | 26 | 98_model_write.sql | 平台模型建/改/软删三个受控写函数 | 尾部；依赖 11；EXECUTE 默认 PUBLIC |
 | 27 | 98_tenant_guard.sql | 租户删除前置计数函数 | 尾部；依赖 2；`CREATE OR REPLACE` 可重复 |
-| 28 | schema/99_model_call_log.sql | 模型调用留痕表、索引与租户 RLS | 同 20 追加口径 |
+| 28 | schema/99_pipeline_call_log.sql | 管线调用日志表、索引与租户 RLS | 同 20 追加口径 |
 | 29 | 99_goevent.sql | go_event 事件设施（schema grape_event：event / event_claim 两表与索引）+ grape_u/test_u DML 授权 | 尾部；依赖 12 的角色；语句自 go_event pgxc.Statements 导出固化（幂等可重放），升级随库重导出 |
 | 30 | 98_kb_index_sweep.sql | 知识条目索引状态扫尾函数（事件终态对账 + 超时兜底） | 尾部；依赖 10 与 29；`CREATE OR REPLACE` 可重复 |
 

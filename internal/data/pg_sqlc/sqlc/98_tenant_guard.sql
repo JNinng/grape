@@ -25,7 +25,7 @@
 -- SECURITY DEFINER 的安全惯例（防 search_path 劫持函数体内的对象解析）。
 --
 -- 部署：尾部独立追加（DeployFiles 清单位于 98_model_write.sql 之后、
--- schema/99_model_call_log.sql 之前），只依赖 schema/20_tenant.sql 的
+-- schema/99_pipeline_call_log.sql 之前），只依赖 schema/20_tenant.sql 的
 -- sys_tenant 存在；入 sqlc catalog（函数签名），命名查询见
 -- queries/sys_tenant.sql。
 --

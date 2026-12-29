@@ -2,15 +2,15 @@ import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ModelCallDTO } from '@/api/agentModelCalls'
-import { listModelCalls } from '@/api/agentModelCalls'
+import type { PipelineCallDTO } from '@/api/agentPipelineCalls'
+import { listPipelineCalls } from '@/api/agentPipelineCalls'
 import { fetchMyPermissions } from '@/api/permissions'
 import { getListSchema, type ListSchemaDTO } from '@/api/querySchema'
-import { ModelCallManagePage } from './ModelCallManagePage'
+import { PipelineCallManagePage } from './PipelineCallManagePage'
 import { SettingsLayout } from './SettingsLayout'
 
-vi.mock('@/api/agentModelCalls', () => ({
-  listModelCalls: vi.fn(),
+vi.mock('@/api/agentPipelineCalls', () => ({
+  listPipelineCalls: vi.fn(),
 }))
 
 vi.mock('@/api/permissions', () => ({
@@ -21,15 +21,15 @@ vi.mock('@/api/querySchema', () => ({
   getListSchema: vi.fn(),
 }))
 
-const mockListModelCalls = vi.mocked(listModelCalls)
+const mockListPipelineCalls = vi.mocked(listPipelineCalls)
 const mockFetchMyPermissions = vi.mocked(fetchMyPermissions)
 const mockGetListSchema = vi.mocked(getListSchema)
 
-// modelCallSchema 基线对齐 GetListSchema(agent_model_call_log) 响应口径。
-function modelCallSchema(): ListSchemaDTO {
+// pipelineCallSchema 基线对齐 GetListSchema(agent_pipeline_call_log) 响应口径。
+function pipelineCallSchema(): ListSchemaDTO {
   return {
-    resource: 'agent_model_call_log',
-    hash: 'test-hash-model-call',
+    resource: 'agent_pipeline_call_log',
+    hash: 'test-hash-pipeline-call',
     fields: [
       { field: 'id', label: '留痕 ID', dataType: 'integer', sortable: true, visibility: 'optional', ops: ['eq', 'in'] },
       {
@@ -54,7 +54,7 @@ function modelCallSchema(): ListSchemaDTO {
   }
 }
 
-function modelCall(overrides: Partial<ModelCallDTO> = {}): ModelCallDTO {
+function pipelineCall(overrides: Partial<PipelineCallDTO> = {}): PipelineCallDTO {
   return {
     id: '31',
     userId: '7',
@@ -76,11 +76,11 @@ function modelCall(overrides: Partial<ModelCallDTO> = {}): ModelCallDTO {
 
 beforeEach(() => {
   mockFetchMyPermissions.mockRejectedValue(new Error('permission denied'))
-  mockGetListSchema.mockResolvedValue(modelCallSchema())
-  mockListModelCalls.mockResolvedValue({
+  mockGetListSchema.mockResolvedValue(pipelineCallSchema())
+  mockListPipelineCalls.mockResolvedValue({
     items: [
-      modelCall(),
-      modelCall({
+      pipelineCall(),
+      pipelineCall({
         id: '32',
         scenario: 'parse_document',
         modelKey: undefined,
@@ -107,27 +107,27 @@ afterEach(() => {
   vi.resetAllMocks()
 })
 
-// renderPage 以真实布局挂载模型调用页：顺带覆盖子路由经 Outlet 的装配。
+// renderPage 以真实布局挂载管线调用日志页：顺带覆盖子路由经 Outlet 的装配。
 function renderPage() {
   return render(
-    <MemoryRouter initialEntries={['/settings/model-calls']}>
+    <MemoryRouter initialEntries={['/settings/pipeline-calls']}>
       <Routes>
         <Route path="/settings" element={<SettingsLayout />}>
-          <Route path="model-calls" element={<ModelCallManagePage />} />
+          <Route path="pipeline-calls" element={<PipelineCallManagePage />} />
         </Route>
       </Routes>
     </MemoryRouter>,
   )
 }
 
-describe('ModelCallManagePage dynamic list', () => {
-  it('loads_model_calls_with_the_schema_default_sort_on_mount', async () => {
+describe('PipelineCallManagePage dynamic list', () => {
+  it('loads_pipeline_calls_with_the_schema_default_sort_on_mount', async () => {
     renderPage()
 
-    expect(await screen.findByRole('heading', { name: '模型调用' })).toBeInTheDocument()
-    expect(mockGetListSchema).toHaveBeenCalledWith('agent_model_call_log')
-    expect(mockListModelCalls).toHaveBeenCalledTimes(1)
-    expect(mockListModelCalls.mock.calls[0][0]).toEqual({
+    expect(await screen.findByRole('heading', { name: '管线调用日志' })).toBeInTheDocument()
+    expect(mockGetListSchema).toHaveBeenCalledWith('agent_pipeline_call_log')
+    expect(mockListPipelineCalls).toHaveBeenCalledTimes(1)
+    expect(mockListPipelineCalls.mock.calls[0][0]).toEqual({
       where: [],
       sort: [{ field: 'createdAt', order: 'desc' }],
       pagination: { page: 1, pageSize: 20 },
@@ -153,7 +153,7 @@ describe('ModelCallManagePage dynamic list', () => {
     await user.click(within(menu).getByRole('menuitem', { name: '详情' }))
 
     const dialog = screen.getByRole('dialog')
-    expect(within(dialog).getByText('模型调用详情 #32')).toBeInTheDocument()
+    expect(within(dialog).getByText('管线调用日志详情 #32')).toBeInTheDocument()
     expect(within(dialog).getByText('external parse service status 422: parse failed')).toBeInTheDocument()
     expect(within(dialog).getByText('mime=application/pdf filename=paper.pdf')).toBeInTheDocument()
     // 未上报字段出占位，不以 0 冒充。
@@ -167,7 +167,7 @@ describe('ModelCallManagePage dynamic list', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('查询能力加载失败：boom')
 
-    mockGetListSchema.mockResolvedValue(modelCallSchema())
+    mockGetListSchema.mockResolvedValue(pipelineCallSchema())
     await user.click(screen.getByRole('button', { name: '重试' }))
     expect(await screen.findByText('摄取向量化')).toBeInTheDocument()
   })

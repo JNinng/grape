@@ -14,7 +14,7 @@ type querySchemaFunc = func(opts ...dynq.QueryOption) dynq.ResourceSchema
 // 仅收录已暴露动态 List 的资源；新资源接入 List API 时在此追加一行。
 // 出口不传能力收窄 opts，与仓储 Parse/List 的调用形态保持同参。
 var querySchemaRegistry = map[string]querySchemaFunc{
-	"agent_model_call_log": gen.AgentModelCallLogQuerySchema,
+	"agent_pipeline_call_log": gen.AgentPipelineCallLogQuerySchema,
 	"sys_config":           gen.SysConfigQuerySchema,
 	"sys_dept":             gen.SysDeptQuerySchema,
 	"sys_dict_data":        gen.SysDictDataQuerySchema,

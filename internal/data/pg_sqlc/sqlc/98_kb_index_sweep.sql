@@ -25,7 +25,7 @@
 --      无终态——事件行已丢失类异常的最后防线，写固定英文摘要。
 --
 -- 部署：尾部独立追加（DeployFiles 清单位于 98_tenant_guard.sql 之后、
--- schema/99_model_call_log.sql 之前），依赖 schema/91_knowledge.sql 与
+-- schema/99_pipeline_call_log.sql 之前），依赖 schema/91_knowledge.sql 与
 -- 99_goevent.sql 先行执行；入 sqlc catalog（函数签名），命名查询见
 -- queries/kb_document.sql。由介质维护任务经池直连调用（不经租户事务
 -- 门面）；updated_at 触发器照常触发（无租户 GUC 依赖）。

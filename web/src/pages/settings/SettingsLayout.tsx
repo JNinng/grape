@@ -142,11 +142,11 @@ const SETTINGS_MODULES: SettingsModule[] = [
     path: '/settings/models',
   },
   {
-    key: 'model-calls',
-    label: '模型调用',
+    key: 'pipeline-calls',
+    label: '管线调用日志',
     icon: ActivityIcon,
-    requirement: { required: [PERM.AgentModelCallPage, PERM.AgentModelCallQuery] },
-    path: '/settings/model-calls',
+    requirement: { required: [PERM.AgentPipelineCallPage, PERM.AgentPipelineCallQuery] },
+    path: '/settings/pipeline-calls',
   },
 ]
 

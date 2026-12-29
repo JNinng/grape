@@ -51,18 +51,18 @@ SQL 对象的签名、属性与三态返回值见
 | [pg_sqlc/diagnostics.go](pg_sqlc/diagnostics.go) | PostgreSQL 原始压力指标采集（专题见 [diagnostics.md](pg_sqlc/diagnostics.md)） |
 | [pg_sqlc/vector/vector_repo.go](pg_sqlc/vector/vector_repo.go) | 多嵌入空间向量介质的装配探针、metadata 条件翻译与手写参数化 SQL |
 | [pg_sqlc/vector/retrieval_log.go](pg_sqlc/vector/retrieval_log.go) | 检索留痕装饰器与 wire 供给包装 `VectorStoreSupply` |
-| [pg_sqlc/model_call_repo.go](pg_sqlc/model_call_repo.go) | 模型调用留痕仓储（append-only 写入 + 动态 List 读，租户边界由 RLS 承担）；场景/状态词表复检是落库前最后把门 |
+| [pg_sqlc/pipeline_call_repo.go](pg_sqlc/pipeline_call_repo.go) | 管线调用日志仓储（append-only 写入 + 动态 List 读，租户边界由 RLS 承担）；场景/状态词表复检是落库前最后把门 |
 | [pg_sqlc/oss/server.go](pg_sqlc/oss/server.go) | 内嵌 S3 服务的 /s3/ 挂载构造（挂载决策矩阵、外层 SigV4 校验 + 前缀剥离），专题见 [pg_sqlc/oss/README.md](pg_sqlc/oss/README.md) |
 | [pg_sqlc/oss/backend.go](pg_sqlc/oss/backend.go) | gofakes3.Backend 的 PG 实现（oss_object 介质：覆盖写、Range、列举、限流、复制） |
 | [pg_sqlc/deploy/deploy.go](pg_sqlc/deploy/deploy.go) | `DeployFiles` 部署顺序单一事实源，测试种子在其后追加 |
 | [pg_sqlc/deploy/template.go](pg_sqlc/deploy/template.go) | 集成测试模板库（`grape_test_tpl`）：全量清单只装载一次，各测试 setup 经指纹失效判定后按 `grape_t_<测试名哈希>` 克隆；含 DSN 库名改写 |
 | [pg_sqlc/oss_config.go](pg_sqlc/oss_config.go) | biz.OSSConfigResolver 实现：sys_config oss.* 六键现场解析，键缺即按设施未配置拒绝 |
 | [ossclient/ossclient.go](ossclient/ossclient.go) | biz.ObjectStore 的 S3 SDK 实现：端点按调用解析、客户端按端点+凭据缓存、预签名与错误映射 |
-| [openaiembedder/openaiembedder.go](openaiembedder/openaiembedder.go) | 按空间键动态解析端点、HTTP 客户端缓存、每次响应维度复核与禁用占位；注入 ModelCallObserver 在端点事实成立后留痕（场景缺省回落 embed_document，输出记维度说明） |
-| [openaicompleter/openaicompleter.go](openaicompleter/openaicompleter.go) | 按当前身份解析租户文本模型端点、单轮 user message 生成与 HTTP 客户端缓存；注入 ModelCallObserver 在端点事实成立后留痕（场景缺省回落 ingest_prefix，usage 随响应体采集） |
-| [openaireranker/openaireranker.go](openaireranker/openaireranker.go) | biz.Reranker 的 /rerank 客户端：按当前身份解析重排模型端点、HTTP 客户端按端点+超时缓存、响应 results 按 index 还原为与输入对齐的分数（不覆盖全部下标按协议错误拒绝）；注入 ModelCallObserver 在端点事实成立后留痕（场景缺省回落 rerank，输出只记分数条数说明） |
+| [openaiembedder/openaiembedder.go](openaiembedder/openaiembedder.go) | 按空间键动态解析端点、HTTP 客户端缓存、每次响应维度复核与禁用占位；注入 PipelineCallObserver 在端点事实成立后留痕（场景缺省回落 embed_document，输出记维度说明） |
+| [openaicompleter/openaicompleter.go](openaicompleter/openaicompleter.go) | 按当前身份解析租户文本模型端点、单轮 user message 生成与 HTTP 客户端缓存；注入 PipelineCallObserver 在端点事实成立后留痕（场景缺省回落 ingest_prefix，usage 随响应体采集） |
+| [openaireranker/openaireranker.go](openaireranker/openaireranker.go) | biz.Reranker 的 /rerank 客户端：按当前身份解析重排模型端点、HTTP 客户端按端点+超时缓存、响应 results 按 index 还原为与输入对齐的分数（不覆盖全部下标按协议错误拒绝）；注入 PipelineCallObserver 在端点事实成立后留痕（场景缺省回落 rerank，输出只记分数条数说明） |
 | [gsetokenizer/gsetokenizer.go](gsetokenizer/gsetokenizer.go) | biz.Tokenizer 的纯 Go 分词实现（go-ego/gse）：DAG 无 HMM 确定性切分，词典/停用词 embed 装载，词元小写归一并过滤停用词；词法召回的正确性前提是摄取与查询两侧共用本实例 |
-| [docparse/docparse.go](docparse/docparse.go) | biz.FileParser 两档实现：嗅探 MIME 是唯一路由依据；外部档 POST {endpoint}/parse（嗅探事实走自定义头），未配置端点按组合错误拒绝；注入 ModelCallObserver 只在外部档留痕（无场景回落放弃该行，原件字节不落留痕记 size/sha256） |
+| [docparse/docparse.go](docparse/docparse.go) | biz.FileParser 两档实现：嗅探 MIME 是唯一路由依据；外部档 POST {endpoint}/parse（嗅探事实走自定义头），未配置端点按组合错误拒绝；注入 PipelineCallObserver 只在外部档留痕（无场景回落放弃该行，原件字节不落留痕记 size/sha256） |
 | [eventbus/bus.go](eventbus/bus.go) | go_event 装配仪式收口：Store/Wake/Publisher/Runner 构造、Verify 启动自检、事件信封与领域消息的折叠、outbox 追加（事件 ID 生成 + 合并键）与直接发布（进程启动事件，元数据透传身份）；MaxProcessing 显式 30min 并对齐 handler 超时，防大条目摄取被接管重复处理 |
 
 ## 事务门面
@@ -120,22 +120,22 @@ UTC 由三个单点共同保证，缺一则同一张表内两种墙钟并存：
 ## 审计与留痕
 
 Agent 审计仓储 [audit_repo.go](pg_sqlc/audit_repo.go)、检索留痕仓储
-[retrieval_repo.go](pg_sqlc/retrieval_repo.go) 与模型调用留痕仓储
-[model_call_repo.go](pg_sqlc/model_call_repo.go) 只做 append-only 写入与
+[retrieval_repo.go](pg_sqlc/retrieval_repo.go) 与管线调用日志仓储
+[pipeline_call_repo.go](pg_sqlc/pipeline_call_repo.go) 只做 append-only 写入与
 分页读；租户边界以 RLS 为主。Agent 审计与检索留痕走固定命名查询，读侧
-WHERE 再带同源租户谓词作应用层兜底（RLS 关闭时仍不越租户）；模型调用
-留痕的读面走动态查询协议，与 `sys_login_log` / `sys_operation_log`
+WHERE 再带同源租户谓词作应用层兜底（RLS 关闭时仍不越租户）；管线调用
+日志的读面走动态查询协议，与 `sys_login_log` / `sys_operation_log`
 同型，租户边界由 RLS 承担、应用层不重复过滤。Agent 审计的批量写入在同一
 事务内原子落两表。
 
-模型调用留痕的写入方是 `biz.ModelCallObserver` 观察面
-（`ModelCallLogUsecase` 实现，wire 绑定为同一实例）：四个模型/类模型调用
+管线调用日志的写入方是 `biz.PipelineCallObserver` 观察面
+（`PipelineCallLogUsecase` 实现，wire 绑定为同一实例）：四个模型/类模型调用
 能力目录（openaicompleter / openaiembedder / openaireranker / docparse）
 在「解析出端点事实之后、调用终态（含 error）」构造载体并交给观察面——
-身份缺失放弃该行、场景词表由应用层把门、脱敏（`model_call` 类别
+身份缺失放弃该行、场景词表由应用层把门、脱敏（`pipeline_call` 类别
 4096 rune）与错误摘要（512）在观察面完成、独立 5s 短超时旁路写入、失败
 只记日志不反噬主流程。场景与作用文档由调用链路经 ctx 载体声明
-（`biz.WithModelCallScene` / `WithModelCallDocument`），缺失按目录声明的
+（`biz.WithPipelineCallScene` / `WithPipelineCallDocument`），缺失按目录声明的
 缺省回落（embed→embed_document、completer→ingest_prefix、
 reranker→rerank；docparse 无回落放弃该行），不伪造其他值。向量产物与
 原件字节不落留痕（embedder 记维度说明、reranker 记分数条数说明、docparse
@@ -337,7 +337,7 @@ postgres 是当前唯一设施，采集范围、指标清单、可见性边界�
 测试按主题覆盖，不逐文件列断言：
 
 - **租户隔离与事务纪律**：未设 `app.tenant_id` 读写全拒、跨租户不可见；
-  审计、检索留痕与向量面在 RLS 关闭时仍不越租户；模型调用留痕走动态
+  审计、检索留痕与向量面在 RLS 关闭时仍不越租户；管线调用日志走动态
   查询协议，租户边界由 RLS 强制（与 `sys_login_log` / `sys_operation_log`
   同型），集成测试断言跨租户不可见与无身份拒绝。
 - **仓储读写边界**：固定 CRUD 的软删复用、唯一冲突与错误映射
@@ -358,7 +358,7 @@ postgres 是当前唯一设施，采集范围、指标清单、可见性边界�
   追加关系；模板库指纹驱动的失效重建与克隆库等效性。
 
 集成测试由 `GRAPE_TEST_ADMIN_DSN` / `GRAPE_TEST_DSN` 及向量、审计、
-检索留痕、模型调用留痕、内嵌 OSS 等专属 DSN 门控，未设置时自动跳过。
+检索留痕、管线调用日志、内嵌 OSS 等专属 DSN 门控，未设置时自动跳过。
 集成测试库由模板库 `grape_test_tpl` 统一派生：全量清单只在模板库装载
 一次，指纹（清单内容 + 顺序 + PG 版本）变化即自动重建；各测试 setup 从
 模板克隆按测试名确定性命名的独立库（`grape_t_<测试名哈希>`，直连管理面
