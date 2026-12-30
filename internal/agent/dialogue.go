@@ -14,7 +14,10 @@
 //     过滤的双向前缀匹配下两轮互不可见、已执行工具的结果回填不上；推导
 //     不出（track 读不到、找不到该调用、R1 没有 A 行等）回落主线叶推导
 //     并记 Warn；
-//   - thread 不在树表（存量会话）不注入，保持框架默认行为。
+//   - thread 不在树表（存量会话）不注入，保持框架默认行为；
+//   - taskrun 唤醒运行（RunID 以 taskresult- 开头，回送器注入的任务结果
+//     提示）直接走主线叶推导、锚定跳过——归属推导对它必然失败，先试只
+//     会各多记一条 Warn（行为不变，见 isTaskRunWakeInput）。
 //
 // 树化会话上推导失败一律拒绝运行（fail-closed），绝不回落空 key 或默认
 // key——空 key 由 invocation 回落 agent 名，会成为所有路径的祖先，一条未
@@ -38,6 +41,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strings"
 	"time"
 
 	aguievents "github.com/ag-ui-protocol/ag-ui/sdks/community/go/pkg/core/events"
@@ -137,10 +141,12 @@ func dialogueRunOptionResolver(
 		if !has {
 			return base(ctx, input)
 		}
-		// 恢复路径形态（user/tool 结尾）优先按工具调用归属推导；assistant
-		// 结尾的外部注入运行直接走主线叶推导（既有行为不变）。推导不出
-		// 回落主线叶推导并记 Warn，回落本身失败仍拒绝运行（fail-closed）。
-		if anchorableInput(input) {
+		// 恢复路径形态（user/tool 结尾）优先按工具调用归属推导；taskrun
+		// 唤醒运行（无 forwardedProps、以 user 结尾，形态同恢复续跑但归
+		// 属推导必然失败——见 isTaskRunWakeInput）与 assistant 结尾的外部
+		// 注入运行直接走主线叶推导（既有行为不变）。推导不出回落主线叶
+		// 推导并记 Warn，回落本身失败仍拒绝运行（fail-closed）。
+		if !isTaskRunWakeInput(input) && anchorableInput(input) {
 			if key, err := resumeBranchKey(ctx, dialogue, tracks, auth, appName, input); err == nil {
 				opts, err := base(ctx, input)
 				if err != nil {
@@ -294,6 +300,11 @@ func anchorDialogueAnswer(dialogue *biz.DialogueUsecase, tracks trackEventReader
 		if !anchorableInput(input) {
 			return
 		}
+		// taskrun 唤醒运行是任务结果提示而非回答：跳过锚定——归属推导对
+		// 它必然失败，回落主线叶会把唤醒 runId 错锚在主线叶提问的 A 行上。
+		if isTaskRunWakeInput(input) {
+			return
+		}
 		// 存量无树会话没有归属可推导：直接跳过（不增加任何读取）；树查
 		// 询故障记日志（与回落路径的查询失败同等可见），不反噬运行。
 		has, err := dialogue.ThreadHasTree(ctx, auth, input.ThreadID)
@@ -354,4 +365,12 @@ func anchorableInput(input *adapter.RunAgentInput) bool {
 	}
 	last := msgs[len(msgs)-1]
 	return last.Role == aguitypes.RoleUser || last.Role == aguitypes.RoleTool
+}
+
+// isTaskRunWakeInput 判定输入是否为子 agent 任务结果的唤醒运行（回送器
+// 注入，RunID 以 taskRunWakeRunIDPrefix 开头，见 taskrun.go 常量契约）：
+// 它没有 forwardedProps、以 user 消息结尾，形态与 ack 恢复续跑同形，但
+// 不归属任何提问——归属推导对它必然失败，两处先试只会各多记一条 Warn。
+func isTaskRunWakeInput(input *adapter.RunAgentInput) bool {
+	return input != nil && strings.HasPrefix(input.RunID, taskRunWakeRunIDPrefix)
 }

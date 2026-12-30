@@ -12,6 +12,7 @@ import (
 	"log/slog"
 	nethttp "net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"grape/internal/agent/identity"
@@ -23,9 +24,15 @@ import (
 // sessionListDefaultLimit / sessionListMaxLimit 是 agent 会话列表端点的
 // 默认与上限分页参数：条数上限防止单请求拖回全量会话；
 // offset/limit 语义对齐框架 ListSessions 的 offset 分页。
+// sessionListScanPage / sessionListMaxScanPages 约束带排除规则时的补页
+// 扫描：每批至少取 sessionListScanPage 条原始记录（避免小 limit 逐条
+// 翻页），最多扫 sessionListMaxScanPages 批即停——极端情况下宁少返回，
+// 不无限扫描。
 const (
 	sessionListDefaultLimit = 20
 	sessionListMaxLimit     = 100
+	sessionListScanPage     = 50
+	sessionListMaxScanPages = 20
 )
 
 // ThreadNamer 是会话名称投影来源（对话树用例实现）：按当前身份批量取
@@ -38,17 +45,23 @@ type ThreadNamer interface {
 // session.Service 与 app 名（与 AG-UI / ack 同一实例、同一命名空间），
 // 归属过滤以认证身份经 identity.EncodeUserKey 编码的 userKey 为唯一来源，不信任
 // 任何请求侧归属参数；会话名称从对话树侧按同一身份批量投影（namer 可为
-// nil，此时名称恒为空）。装配期随 Stack 构造（NewStackWithOptions），HTTP
-// 形态经 Stack.SessionsHandler 交 service 注册进 Kratos 链。
+// nil，此时名称恒为空）。excludePrefixes 按 id 前缀剔除会话（装配层决定
+// 剔除什么，本类型不知道子 agent 等业务概念）。装配期随 Stack 构造
+// （NewStackWithOptions），HTTP 形态经 Stack.SessionsHandler 交 service
+// 注册进 Kratos 链。
 type SessionList struct {
-	sessions session.Service
-	appName  string
-	namer    ThreadNamer
+	sessions        session.Service
+	appName         string
+	namer           ThreadNamer
+	excludePrefixes []string
 }
 
 // NewSessionList 构造会话列表装配物；namer 为 nil 时只返回框架元数据。
-func NewSessionList(sessions session.Service, appName string, namer ThreadNamer) *SessionList {
-	return &SessionList{sessions: sessions, appName: appName, namer: namer}
+// excludePrefixes 非空时按 id 前缀剔除匹配会话（如子 agent 的 taskrun:
+// 子会话——以同一 userKey 建档，但不是用户发起的会话），剔除后继续向后
+// 取页补足 limit；为空时单页直取，行为与无规则时一致。
+func NewSessionList(sessions session.Service, appName string, namer ThreadNamer, excludePrefixes ...string) *SessionList {
+	return &SessionList{sessions: sessions, appName: appName, namer: namer, excludePrefixes: excludePrefixes}
 }
 
 // sessionMeta 是会话列表项的元数据投影：不含事件与轨迹（框架
@@ -61,8 +74,39 @@ type sessionMeta struct {
 
 // listSessions 是会话列表的程序化取用点：按 userKey 列出会话元数据
 // （框架 WithListSessionOnlyMeta + offset 分页）。HTTP 形态经此取用，
-// 不直触框架会话存储。
+// 不直触框架会话存储。无排除规则时按 offset/limit 单页直取；有排除
+// 规则时从 offset 起逐批扫描、剔除匹配项后凑足 limit 或扫完为止——
+// 被剔除的会话不会让本页变短、把更早的会话挤出列表。
 func (s *SessionList) listSessions(ctx context.Context, userKey string, offset, limit int) ([]sessionMeta, error) {
+	if len(s.excludePrefixes) == 0 {
+		return s.listPage(ctx, userKey, offset, limit)
+	}
+	pageSize := max(limit, sessionListScanPage)
+	metas := make([]sessionMeta, 0, limit)
+	for page := 0; page < sessionListMaxScanPages && len(metas) < limit; page++ {
+		batch, err := s.listPage(ctx, userKey, offset, pageSize)
+		if err != nil {
+			return nil, err
+		}
+		for _, meta := range batch {
+			if s.excluded(meta.ID) {
+				continue
+			}
+			metas = append(metas, meta)
+			if len(metas) == limit {
+				break
+			}
+		}
+		if len(batch) < pageSize {
+			break
+		}
+		offset += len(batch)
+	}
+	return metas, nil
+}
+
+// listPage 取一页原始会话元数据（不做剔除）。
+func (s *SessionList) listPage(ctx context.Context, userKey string, offset, limit int) ([]sessionMeta, error) {
 	sessions, err := s.sessions.ListSessions(ctx,
 		session.UserKey{AppName: s.appName, UserID: userKey},
 		session.WithListSessionOnlyMeta(),
@@ -80,6 +124,16 @@ func (s *SessionList) listSessions(ctx context.Context, userKey string, offset, 
 		})
 	}
 	return metas, nil
+}
+
+// excluded 判定会话 id 是否命中任一非空排除前缀。
+func (s *SessionList) excluded(id string) bool {
+	for _, prefix := range s.excludePrefixes {
+		if prefix != "" && strings.HasPrefix(id, prefix) {
+			return true
+		}
+	}
+	return false
 }
 
 // sessionItem 是会话列表项的响应 DTO：时间以 UTC RFC3339 渲染，前端按

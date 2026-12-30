@@ -2,8 +2,9 @@ package agent
 
 // 中继装饰器（relay_runner.go）直测：逐帧原对象原序转发、缓冲自
 // RUN_STARTED 起到终态帧、内层错误与身份缺失的原样直通、装配期可选能力
-// 校验、Cancel / MessagesSnapshot 的暴露与委托，以及背压保持（发布先于转
-// 发、不抢读消费方）与病态事件不反噬转发。
+// 校验、Cancel / MessagesSnapshot 的暴露与委托、运行收尾回调 onEnd 的触发
+// 与缺省不触发，以及背压保持（发布先于转发、不抢读消费方）与病态事件不
+// 反噬转发。
 
 import (
 	"context"
@@ -11,6 +12,7 @@ import (
 	"fmt"
 	"reflect"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -428,5 +430,80 @@ func TestRelayRunnerRun_unserializableEvent_forwardedAndRunContinues(t *testing.
 	assertSameEvents(t, drainEvents(out), events)
 	if _, ok := relayFrames(t, r, relayTestRunID); ok {
 		t.Fatal("run with an unserializable frame still replayable, want degraded to non-replayable")
+	}
+}
+
+// relayEndRecord 记录 onEnd 的一次调用参数。
+type relayEndRecord struct {
+	userKey  string
+	threadID string
+	runID    string
+}
+
+func TestRelayRunnerRun_streamFinished_invokesOnEndOnceWithRunIdentity(t *testing.T) {
+	inner := newRelayStubRunner()
+	r := relay.New(nil)
+	var mu sync.Mutex
+	var calls []relayEndRecord
+	signaled := make(chan struct{})
+	teed, err := newRelayRunner(inner, r, withRelayRunnerOnEnd(func(userKey, threadID, runID string) {
+		mu.Lock()
+		calls = append(calls, relayEndRecord{userKey: userKey, threadID: threadID, runID: runID})
+		mu.Unlock()
+		signaled <- struct{}{}
+	}))
+	if err != nil {
+		t.Fatalf("build relay runner: %v", err)
+	}
+	events := relayRunEvents(relayTestRunID)
+
+	out, err := teed.Run(relayIdentityCtx(), relayInput(relayTestRunID))
+	if err != nil {
+		t.Fatalf("run: %v", err)
+	}
+	feedEvents(inner.events, events, &atomic.Int32{})
+	assertSameEvents(t, drainEvents(out), events)
+
+	select {
+	case <-signaled:
+	case <-time.After(5 * time.Second):
+		t.Fatal("onEnd not invoked within 5s after the stream finished")
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	// 外侧通道已关闭即 tee 主体已返回：onEnd 至此恰被调用一次。
+	if len(calls) != 1 {
+		t.Fatalf("onEnd calls = %d, want exactly 1", len(calls))
+	}
+	wantKey := testsupport.OwnerUserKey(t)
+	if got := calls[0]; got.userKey != wantKey || got.threadID != relayTestThreadID || got.runID != relayTestRunID {
+		t.Fatalf("onEnd args = (%s, %s, %s), want (%s, %s, %s)",
+			got.userKey, got.threadID, got.runID, wantKey, relayTestThreadID, relayTestRunID)
+	}
+}
+
+func TestRelayRunnerRun_withoutOnEnd_streamFinishesNormally(t *testing.T) {
+	inner := newRelayStubRunner()
+	r := relay.New(nil)
+	teed, err := newRelayRunner(inner, r)
+	if err != nil {
+		t.Fatalf("build relay runner: %v", err)
+	}
+	events := relayRunEvents(relayTestRunID)
+
+	out, err := teed.Run(relayIdentityCtx(), relayInput(relayTestRunID))
+	if err != nil {
+		t.Fatalf("run: %v", err)
+	}
+	feedEvents(inner.events, events, &atomic.Int32{})
+
+	// 未注册收尾回调：流照常整轮转发、收尾，中继条目照常 End 进入保留窗。
+	assertSameEvents(t, drainEvents(out), events)
+	frames, ok := relayFrames(t, r, relayTestRunID)
+	if !ok {
+		t.Fatal("finished run missing from relay, want a normal finish without onEnd")
+	}
+	if len(frames) != len(events) {
+		t.Fatalf("relaid frames = %d, want the whole round of %d", len(frames), len(events))
 	}
 }

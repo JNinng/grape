@@ -34,6 +34,36 @@ describe('userQuestionsOf', () => {
     expect(questions[0].fork).toBeUndefined()
     expect(questions[1].fork).toEqual({ index: 0, count: 2 })
   })
+
+  // 任务结果回送不是提问：混在消息流里不得生成节点，也不得后移后续提问
+  // 的位次（对位主线提问节点的基准序）。
+  it('skips_taskrun_returns_so_later_questions_keep_their_positions', () => {
+    const items: ChatItem[] = [
+      { kind: 'message', id: 'u-1', role: 'user', name: 'user', content: '第一个问题' },
+      { kind: 'message', id: 'a-1', role: 'assistant', content: '回答' },
+      {
+        kind: 'message',
+        id: 't-1',
+        role: 'user',
+        name: 'taskrun',
+        content: '[taskrun] Background task t-9 finished: completed.',
+      },
+      { kind: 'message', id: 'u-2', role: 'user', name: 'user', content: '第二个问题' },
+    ]
+    const forkCalls: string[] = []
+    const questions = userQuestionsOf(items, (id) => {
+      forkCalls.push(id)
+      return { index: 0, count: 3 }
+    })
+
+    expect(questions.map((question) => question.id)).toEqual(['u-1', 'u-2'])
+    // 位次回调只对真实提问发起：回送消息不进入对位序列。
+    expect(forkCalls).toEqual(['u-1', 'u-2'])
+  })
+
+  it('keeps_the_stream_order_when_no_taskrun_return_exists', () => {
+    expect(userQuestionsOf(historyItems()).map((question) => question.id)).toEqual(['u-1', 'u-2'])
+  })
 })
 
 describe('QuestionNavigator', () => {
@@ -52,6 +82,24 @@ describe('QuestionNavigator', () => {
     render(<QuestionNavigator items={historyItems()} onJump={vi.fn()} />)
 
     expect(screen.getAllByRole('button', { name: /跳转到提问/ })).toHaveLength(2)
+  })
+
+  it('renders_no_dot_for_a_taskrun_return_in_the_stream', () => {
+    const items: ChatItem[] = [
+      { kind: 'message', id: 'u-1', role: 'user', content: '第一个问题' },
+      {
+        kind: 'message',
+        id: 't-1',
+        role: 'user',
+        name: 'taskrun',
+        content: '[taskrun] Background task t-9 finished: completed.',
+      },
+    ]
+    render(<QuestionNavigator items={items} onJump={vi.fn()} />)
+
+    // 只有真实提问成点：回送消息不占导航位次。
+    expect(screen.getAllByRole('button', { name: /跳转到提问/ })).toHaveLength(1)
+    expect(screen.queryByRole('button', { name: /taskrun/ })).not.toBeInTheDocument()
   })
 
   it('lists_questions_on_hover_and_jumps_from_a_row', async () => {

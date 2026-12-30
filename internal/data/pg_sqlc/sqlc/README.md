@@ -2,7 +2,7 @@
 
 关系存储的声明资产目录：`schema/` 十五个域文件（表结构与注释 DSL）、
 `rls.sql` / `operate.sql` / `expose.sql`、`96_agent_grant.sql`、
-`96_agent_dialogue.sql`、`98_*.sql` 函数声明文件与 `queries/`。本文件是这些对象里函数与命名查询的
+`96_agent_dialogue.sql`、`96_agent_taskrun.sql`、`98_*.sql` 函数声明文件与 `queries/`。本文件是这些对象里函数与命名查询的
 索引：签名、属性与返回值约定。
 
 三层权限模型见 [permission.md](../../../../permission.md)，部署执行顺序见
@@ -37,14 +37,15 @@ doc）与本索引。再生成：本目录 `sqlc generate -f sqlc.yaml` 或项�
 | 16 | expose.sql | 只读判定函数、范围版本表与 bump 触发器 |
 | 17 | 96_agent_grant.sql | Agent 工具授权表、未撤销唯一约束与租户 RLS |
 | 18 | 96_agent_dialogue.sql | Agent 对话树节点表（Q/A 交替、分叉与主线选择）、会话名表（thread 级元数据）、回答部分唯一约束与租户 RLS |
-| 19 | schema/97_agent_retrieval_log.sql | Agent 检索留痕表（append-only，`hits` 最终命中 + `stages` 阶段时间线 jsonb）与租户 RLS |
-| 20 | schema/99_pipeline_call_log.sql | Agent 管线调用日志表（append-only，动态查询能力由列注释 DSL 声明）与租户 RLS |
-| 21 | queries/ | 写侧判定、固定 CRUD、权限查询与 Agent 审计/授权/对话树/留痕/管线调用/知识库/介质/模型/对象读写（24 个文件、210 条查询） |
-| 22 | 98_menu_write.sql | sys_menu 四个 SECURITY DEFINER 受控写函数 |
-| 23 | 98_config_write.sql | sys_config 三个 SECURITY DEFINER 受控写函数 |
-| 24 | 98_model_write.sql | sys_model 平台行建/改/软删三个 SECURITY DEFINER 受控写函数 |
-| 25 | 98_tenant_guard.sql | 租户删除前置受控计数函数 |
-| 26 | 98_kb_index_sweep.sql | 知识条目索引状态扫尾函数（事件终态对账 + 超时兜底，SECURITY DEFINER） |
+| 19 | 96_agent_taskrun.sql | 子 agent 任务运行表（框架 taskrun Run 的持久化镜像）与回送锚点表（outbox 形态，agent 设施域）、租户 RLS 与运行角色授权 |
+| 20 | schema/97_agent_retrieval_log.sql | Agent 检索留痕表（append-only，`hits` 最终命中 + `stages` 阶段时间线 jsonb）与租户 RLS |
+| 21 | schema/99_pipeline_call_log.sql | Agent 管线调用日志表（append-only，动态查询能力由列注释 DSL 声明）与租户 RLS |
+| 22 | queries/ | 写侧判定、固定 CRUD、权限查询与 Agent 审计/授权/对话树/taskrun/留痕/管线调用/知识库/介质/模型/对象读写（25 个文件、218 条查询） |
+| 23 | 98_menu_write.sql | sys_menu 四个 SECURITY DEFINER 受控写函数 |
+| 24 | 98_config_write.sql | sys_config 三个 SECURITY DEFINER 受控写函数 |
+| 25 | 98_model_write.sql | sys_model 平台行建/改/软删三个 SECURITY DEFINER 受控写函数 |
+| 26 | 98_tenant_guard.sql | 租户删除前置受控计数函数 |
+| 27 | 98_kb_index_sweep.sql | 知识条目索引状态扫尾函数（事件终态对账 + 超时兜底，SECURITY DEFINER） |
 | — | role.sql | grape_u / test_u / grape_ops_u（BYPASSRLS 特供运维角色）角色、schema 使用权、DML 授权、RLS 会话变量写入权与 grape_u / grape_ops_u 会话时区 UTC（角色级） |
 | — | [seed/](seed/) | 生产默认种子：根租户自举数据，12 个 SQL 文件，顺序由 [seed.go](seed/seed.go) 声明 |
 | — | test_seed.sql | 集成测试种子（`t-test-*` 租户），仅由 `TestDeployFiles` 在生产清单后追加 |
@@ -68,10 +69,10 @@ doc）与本索引。再生成：本目录 `sqlc generate -f sqlc.yaml` 或项�
 91_knowledge + 92_model + 93_oss + 95_agent_audit + 97_agent_retrieval_log +
 99_pipeline_call_log）+
 `rls.sql` / `operate.sql` / `expose.sql` + `96_agent_grant.sql` +
-`96_agent_dialogue.sql` +
+`96_agent_dialogue.sql` + `96_agent_taskrun.sql` +
 `98_menu_write.sql` + `98_config_write.sql` + `98_model_write.sql` +
 `98_tenant_guard.sql` + `98_kb_index_sweep.sql`；queries 列表 = `queries/`
-二十四个文件。函数声明文件只提供 queries 调用所需签名（受控写、删除前置
+二十五个文件。函数声明文件只提供 queries 调用所需签名（受控写、删除前置
 计数、权限判定、索引扫尾），函数体是否存在由部署顺序保证；`99_goevent.sql`
 的事件表（grape_event schema）不入 catalog，仅供部署执行。
 
@@ -619,6 +620,30 @@ RLS 为主，读侧 WHERE 显式带同源租户谓词作应用层兜底（RLS �
 | ClearAgentDialogueForkSelection | :execrows | 租户/用户/thread_id/parent → 行数 | 分叉组内清零主线选择（组内首个插入的兄弟兜底） |
 | SelectAgentDialogueNode | :execrows | 租户/用户/thread_id/node_id → 行数 | 置位主线选择；目标不存在或非 Q 更新 0 行 |
 
+### agent_taskrun.sql（子 agent 任务运行与回送锚点）
+
+带身份的查询显式携带 `tenant_id + user_id`（取认证身份），作 RLS 关闭时
+的应用层兜底；`LoadAgentTaskRuns` 与 `ListPendingAgentTaskReturnsAll` 是
+启动期/重启补投的设施维护读，走 ops 直连槽、不带租户条件（归属事实在
+行内，见 permission.md 例外清单）。运行角色授权与 96_agent_grant.sql /
+96_agent_dialogue.sql 同口径并有两点补充：两表 GRANT 显式追加
+`grape_ops_u`（ops 槽 BYPASSRLS 只豁免 RLS 策略、不豁免 GRANT），并补
+`GRANT USAGE ON SCHEMA agent TO test_u`（agent_session.sql 的 schema 级
+授权只覆盖执行时尚不存在的对象）。delivered_* 列空值约定：未消费为
+NULL，带内消费落空串、唤醒投递落非空运行 id（与 biz.TaskReturn 的
+`*string` 读回语义对齐）。
+
+| 查询 | 类型 | 参数 → 返回 | 作用 |
+| --- | --- | --- | --- |
+| LoadAgentTaskRuns | :many | （无参，ops 槽）→ 行集 | 全量加载任务运行（框架启动期重建内存表，created_at, id 序） |
+| UpsertAgentTaskRun | :execrows | 整行字段 → 行数 | 整行 upsert：同 id 归属一致覆盖可变字段（created_at 保留原值），归属不一致 0 行不覆盖 |
+| EnsureAgentTaskReturn | :execrows | 租户/用户/父会话/run_id/branch_key/status → 行数 | 幂等落锚点：同主键 DO NOTHING（0 行=已锚定） |
+| ClaimAgentTaskReturn | :execrows | 租户/用户/父会话/run_id + delivered_run_id/delivered_branch_key → 行数 | 认领即消费：原子置 consumed_at 与 delivered_*，未消费行恰命中 1 行 |
+| ReleaseAgentTaskReturn | :execrows | 租户/用户/父会话/run_id + delivered_run_id 凭证 → 行数 | 回退本方认领：凭证相等才清 consumed_at/delivered_* |
+| ListPendingAgentTaskReturns | :many | 租户/用户/父会话 → 行集 | 未消费锚点（created_at 升序，回送器投递扫描） |
+| ListDeliveredAgentTaskReturns | :many | 租户/用户/父会话 → 行集 | 已唤醒投递的锚点（delivered_run_id 非空串，带内消费不算投递） |
+| ListPendingAgentTaskReturnsAll | :many | （无参，ops 槽）→ 行集 | 全部未消费锚点（重启补投扫描，created_at 升序） |
+
 ### agent_retrieval_log.sql（Agent 检索留痕读写）
 
 | 查询 | 类型 | 参数 → 返回 | 作用 |
@@ -657,7 +682,7 @@ append-only 日志面，应用层不重复过滤）；写入侧租户一律取�
 且表主不豁免（FORCE）；会话未设置变量时什么都读写不到。策略随域文件走
 （基线在 `rls.sql`、范围版本在 `expose.sql`、Agent 审计在
 `schema/95_agent_audit.sql`、工具授权在 `96_agent_grant.sql`、对话树在
-`96_agent_dialogue.sql`、检索留痕在
+`96_agent_dialogue.sql`、taskrun 两表在 `96_agent_taskrun.sql`、检索留痕在
 `schema/97_agent_retrieval_log.sql`、管线调用日志在
 `schema/99_pipeline_call_log.sql`）。`sys_tenant` 额外允许命中自身 `id`；
 `sys_config` 无租户列，不设 RLS。

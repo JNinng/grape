@@ -71,6 +71,11 @@ func deployFiles() []string {
 		// （queries/agent_dialogue.sql），策略随域文件走，只依赖 role.sql
 		// 的角色存在。
 		"96_agent_dialogue.sql",
+		// 子 agent 任务运行：任务运行表（框架 taskrun Run 的持久化镜像）
+		// 与回送锚点表（outbox 形态）+ 租户 RLS + 运行角色授权；表落
+		// agent 设施域，依赖 agent_session.sql 先建 schema；入 sqlc
+		// catalog（queries/agent_taskrun.sql），策略随域文件走。
+		"96_agent_taskrun.sql",
 		// Agent 检索留痕：表 + 租户 RLS；入 sqlc catalog
 		// （queries/agent_retrieval_log.sql），策略随域文件走，
 		// grape_u 的 DML 授权由 role.sql 默认权限覆盖。

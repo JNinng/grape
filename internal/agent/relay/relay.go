@@ -276,6 +276,26 @@ func (r *Relay) Subscribe(userKey, threadID, runID string) (*Subscription, bool)
 	return sub, true
 }
 
+// Active 报告该会话当前是否有在途条目：条目存在且未结束、未到期、未脱离
+// 即返回其 runId 与 true，只看键不看 runId（同键至多一个条目，同键新一轮
+// 即其 runId）。供跟流在途检测补一路——track 事件查无在途时据此判断
+// （RUN_STARTED 尚未落库的窗口里，运行已在途、可被立即跟流），返回的
+// runId 即跟流目标。
+func (r *Relay) Active(userKey, threadID string) (string, bool) {
+	// 与 Subscribe 同一口径：消费侧以接口持有中继，typed-nil 不得变成请
+	// 求期 panic。
+	if r == nil {
+		return "", false
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	e := r.runs[runKey{userKey: userKey, threadID: threadID}]
+	if e == nil || e.done || e.expired || e.detached {
+		return "", false
+	}
+	return e.runID, true
+}
+
 // Close 关闭中继：全部条目脱离、缓冲释放、在挂订阅关闭；此后 Begin 返回
 // 空转句柄、Subscribe 一律未命中。可重复调用。
 func (r *Relay) Close() {

@@ -42,15 +42,21 @@ runner、AG-UI handler 与 ack 许可网关只在本层构造，server 经 servi
 | [llm.go](llm.go) | 模型链构造：OpenAI 兼容候选，failover / hedge / logging 包装与日志脱敏。 |
 | [textmodel.go](textmodel.go) | 按运行解析文本模型：catalog 非 nil 时经租户目录取 spec、按可变字段缓存整条链，否则用静态模型；非空时以 `agent.WithModel` 覆盖本次运行，并按 spec 的生成预算包装输出上限（`GenerationConfig.MaxTokens`）与追加 `agent.WithModelContextWindow`。 |
 | [thinking.go](thinking.go) | 按运行覆盖思考强度：从 `forwardedProps.thinking` 解析档位（off / low / medium / high），包装本次运行的模型并在每次请求副本上写 `GenerationConfig.ThinkingEnabled` 与 `ReasoningEffort`（保留 IterModel 能力）。 |
-| [dialogue.go](dialogue.go) | 对话树（可重编辑提问）的分支 filter key 注入与回答行锚定：resolver 每次运行必被调用——live 运行按 `forwardedProps.dialogue.nodeId` 推导（节点必须在当前主线上，不在即拒绝）；ack 恢复续跑（无 forwardedProps、user/tool 结尾）按工具调用归属推导：续跑输入末尾 tool 消息的 ToolCallID 发生于被中断的运行（track 里 TOOL_CALL_START 所在运行段），在树里找该 run_id 锚定的 A 行、其父提问即被承接的轮次，按该提问的父链构造 key（= 该轮原始运行的 key，`biz.ParentChainFilterKey`，不要求在主线上——被中断轮可能已切出主线或不再是主线叶）；推导不出回落主线叶推导并记 Warn。thread 不在树表（存量会话）不注入保持框架默认；树化会话上推导失败一律拒绝运行（fail-closed，空/默认 key 会泄漏事件进全部分支）。锚定 RunHook 在运行启动后把 runId 幂等锚定到提问的 A 行（目标与 key 推导同规则；失败只记日志不反噬运行），主线快照据此收拢本轮消息——客户端中途离开（刷新/断连）不影响该轮进主线。 |
+| [dialogue.go](dialogue.go) | 对话树（可重编辑提问）的分支 filter key 注入与回答行锚定：resolver 每次运行必被调用——live 运行按 `forwardedProps.dialogue.nodeId` 推导（节点必须在当前主线上，不在即拒绝）；ack 恢复续跑（无 forwardedProps、user/tool 结尾）按工具调用归属推导：续跑输入末尾 tool 消息的 ToolCallID 发生于被中断的运行（track 里 TOOL_CALL_START 所在运行段），在树里找该 run_id 锚定的 A 行、其父提问即被承接的轮次，按该提问的父链构造 key（= 该轮原始运行的 key，`biz.ParentChainFilterKey`，不要求在主线上——被中断轮可能已切出主线或不再是主线叶）；推导不出回落主线叶推导并记 Warn。taskrun 唤醒运行（RunID 以 `taskresult-` 开头、由回送器注入）直接走主线叶推导、锚定跳过——归属推导对无 forwardedProps 的注入输入必然失败，先试只会各多一条 Warn。thread 不在树表（存量会话）不注入保持框架默认；树化会话上推导失败一律拒绝运行（fail-closed，空/默认 key 会泄漏事件进全部分支）。锚定 RunHook 在运行启动后把 runId 幂等锚定到提问的 A 行（目标与 key 推导同规则；失败只记日志不反噬运行），主线快照据此收拢本轮消息——客户端中途离开（刷新/断连）不影响该轮进主线。 |
 | [concurrency.go](concurrency.go) | 按 userKey 的 chat 在途运行门控（超限 429），并向观测推送起止与拒绝。 |
-| [relay_runner.go](relay_runner.go) | 主 AG-UI runner 的事件流中继装饰器（tee）：每次运行的事件先进程内中继再原样转发（背压不变，内侧通道必排空到关闭），`Cancel` / `MessagesSnapshot` 原样委托（装配期校验内层具备，缺失即启动失败而非请求期 501）。ack 网关 Bind 与 runner 工厂持同一装饰器实例，运行（含恢复续跑）都经它入中继。 |
-| [relay/](relay/relay.go) | 在途运行事件的进程内中继：以 userKey + threadID 为键、携带 runId 的只增帧缓冲（存序列化 JSON），订阅者共享缓冲各持游标（自 RUN_STARTED 整轮重放、按序号无缝续接），发布只追加与非阻塞唤醒；终态后保留 5s（到期不再接受新订阅、在挂订阅读完即释放），单运行 32 MiB / 全局 256 MiB 上限（触顶先弃保留窗条目），超限或序列化失败即该运行不可重放（跟流回落查库），运行本身不受影响。每实例内存态，`Stack.Close` 清空。 |
+| [relay_runner.go](relay_runner.go) | 主 AG-UI runner 的事件流中继装饰器（tee）：每次运行的事件先进程内中继再原样转发（背压不变，内侧通道必排空到关闭），`Cancel` / `MessagesSnapshot` 原样委托（装配期校验内层具备，缺失即启动失败而非请求期 501）。流收尾（内侧排空关闭、条目 `End` 后）异步触发 `onEnd` 收尾回调（`withRelayRunnerOnEnd` 注入，缺省不注册）。ack 网关 Bind 与 runner 工厂持同一装饰器实例，运行（含恢复续跑）都经它入中继。 |
+| [relay/](relay/relay.go) | 在途运行事件的进程内中继：以 userKey + threadID 为键、携带 runId 的只增帧缓冲（存序列化 JSON），订阅者共享缓冲各持游标（自 RUN_STARTED 整轮重放、按序号无缝续接），发布只追加与非阻塞唤醒；`Active` 按键查询是否有在途条目并返回其 runId（供跟流在途检测补一路）。终态后保留 5s（到期不再接受新订阅、在挂订阅读完即释放），单运行 32 MiB / 全局 256 MiB 上限（触顶先弃保留窗条目），超限或序列化失败即该运行不可重放（跟流回落查库），运行本身不受影响。每实例内存态，`Stack.Close` 清空。 |
+| [taskrun.go](taskrun.go) | 子 agent 委派（taskrun）的常量契约（只增不改）：六件任务工具名、`Run.Metadata` 约定键（`branch_key` / `redispatched_from` / `timeout_seconds`）、任务结果卡片事件名与 origin、唤醒运行 id 前缀、forwardedProps 键、唤醒消息 Name、`TaskRunCard` 结构与唤醒消息模板、重派血缘 ctx 键。框架自身不写任何保留 Metadata 键，controller / deliverer / 装配各文件只引用这里的名字。 |
+| [taskrun_registry.go](taskrun_registry.go) | 父运行在途登记与卡片 hook：`trackHook` 以 userKey + threadID 登记主 runner 的每次运行直至收尾（hook 立即返回、注销挂在运行 ctx 取消——框架 runEventLoop 在收口前等待全部 hook 返回，hook 阻塞到 ctx.Done 会互相死锁；注销按运行句柄比对，不误清新一轮的登记），`cardHook` 把输入 `forwardedProps.taskrun` 的 `TaskRunCard` 载荷逐条 Emit 成 `task_run_result` 事件（解析失败与 Emit 失败只记 Warn，不反噬运行）；`get` / `emit` 供回送器判定父运行在途与在途投卡片，未登记与运行刚结束同形 `ErrRunNotInFlight`。 |
+| [taskrun_return.go](taskrun_return.go) | 回送器（实现框架 `taskrun.Observer`）：任务终态幂等落回送锚点（outbox，恒落不看分支），再按主线分支 key 集判定可见性决定投递形态——父运行在途只推卡片不消费（留给收尾补投），空闲才认领锚点并注入唤醒运行（id 以 `taskresult-` 为前缀，经 bind 晚绑定的主 runner 走完整 resolver 链并入中继；失败按凭证回退认领）；卡片载荷来自进程内有界缓存（锚点表不存 `childSessionId` / `summary`：`OnRunUpdate` 终态写入、重启由 `LoadRuns` 预热、锚点消费后删除）；带内消费（wait / 同步 / 终态 get 已拿到结果即销锚点）、切分支与打开会话补投、重启补投（`redeliverAfterRestart`）。同线程取锁串行，唤醒通道必须持续排空。 |
+| [taskrun_store.go](taskrun_store.go) | 框架 taskrun 运行时 Store 契约的 Postgres 适配：框架 Run ↔ biz.TaskRun DO 显式逐字段映射（userKey 编解码收在本层，身份从 `Run.OwnerUserID` 自解——框架以 Background ctx 调存储与通知），Save 以整行 JSON 指纹 diff 只写变更行（空 diff 不调仓储、不删行），Load 记「加载即非终态」集合（`takeInterrupted`：重启被静默标 failed 的任务由回送器补走同一回送通道）。 |
+| [taskrun_controller.go](taskrun_controller.go) | 框架 taskrun 控制面（`taskrun.Controller`，内层 `*inprocess.Service`）的包装：可见性规则（归属 + 主线分支 key 命中，fail-closed，不可见一律 `ErrRunNotFound`）统一收口 Get / Cancel / Wait / List / Spawn；Spawn 现场合成子运行事实——分支 key（显式 Metadata 或调用 filter key）、身份 RunContext、stack 同链 resolver 的 RunOptions（父运行 forwardedProps 去 dialogue 键合成子会话输入）、超时缺省与 Metadata 三键、id / 子会话 / 请求 id 预指派（与框架 markRunning 同形）并回填返回视图；Get / Wait 终态带内消费锚点；`Redispatch`（按钮端点入口）与 `start_task_run` 装饰器（可选 `redispatch_of`、缺省字段补齐 + ctx 血缘）共用同一派生请求构造。 |
 | [provider.go](provider.go) | Wire `ProviderSet`：骨架、框架会话存储（预建表、TTL 翻译）、向量适配器。 |
 | [identity/](identity/) | userKey 编解码、`UserKeyFromContext`、`ErrMissingIdentity`；身份的单一代码点。 |
 | [tools/](tools/README.md) | 业务工具（echo / 用户 / 检索 / 列库）、检索 ctx 事实接线（会话 + 查询 + 来源）、biz 向量契约的框架适配器（top_k 20 硬上限，当前仅框架侧面保留）。 |
 | [audit/](audit/) | 审计挂点 `Hook`、工具终态 wrapper、恢复路径代执行归集器、自动授权终态转写器、共用写入纪律 `WriteAudit`。 |
-| [httpapi/](httpapi/) | 会话列表（框架元数据 + 对话树侧会话名投影）、事件窗口、会话模型用量（模型型号与 token 用量；首字/思考为本轮口径）、授权管理、工具箱用户级启停端点（`{base}/toolboxes`）、对话树端点（`{base}/dialogue*`：threads/tree/question/rename/switch 与主线过滤快照 history，后者按主线各提问的 run_id 运行边界过滤 track 事件后复用框架快照折叠，`follow=true` 且有属于主线的在途运行时快照后整轮重放并跟流到终态——刷新/断连后的输出恢复，事件源优先取进程内中继实时推送、未命中回落查库轮询（见 relay/）；快照器为内置跟流关闭的专用实例，见 stack.go）、许可源适配器，以及 ack 归属守卫与决定审计拦截器。 |
+| [httpapi/](httpapi/) | 会话列表（框架元数据 + 对话树侧会话名投影；按装配注入的 id 前缀剔除会话并向后补页，taskrun 子会话由此不进列表）、事件窗口、会话模型用量（模型型号与 token 用量；首字/思考为本轮口径）、授权管理、工具箱用户级启停端点（`{base}/toolboxes`）、对话树端点（`{base}/dialogue*`：threads/tree/question/rename/switch 与主线过滤快照 history，后者按主线各提问的 run_id 运行边界过滤 track 事件后复用框架快照折叠，`follow=true` 且有属于主线的在途运行时快照后整轮重放并跟流到终态——刷新/断连后的输出恢复，事件源优先取进程内中继实时推送、未命中回落查库轮询（见 relay/）；快照器为内置跟流关闭的专用实例，见 stack.go）、许可源适配器，以及 ack 归属守卫与决定审计拦截器。 |
+| [httpapi/task.go](httpapi/task.go) | 任务重派端点（`POST {base}/tasks/{id}/redispatch`）：消费侧本地声明 `TaskRedispatcher`（实现在根包 controller），身份缺失 401（挂载被绕过的防御形态），不存在/不可见/非终态统一 404 同形，成功 200 返回新任务视图 `{id, status, childSessionId, parentSessionId, redispatchedFrom}` 并写一条工具调用审计行（`ToolCallID = redispatch:<newID>`，口径见 replay.md）；不经 runGate。 |
 | [internal/testsupport/](internal/testsupport/) | 各包共享的替身与夹具；只允许 `_test.go` 导入，且不 import agent 根包与其余子包的生产包（否则与使用方内部测试成环）——identity 是无回边叶子包，是唯一被引入的 agent 生产包。 |
 
 ## 关键约束
@@ -224,6 +230,12 @@ runner、AG-UI handler 与 ack 许可网关只在本层构造，server 经 servi
 | `get_current_user` | preset | allow | `UserUsecase.GetUser` | 无入参 |
 | `find_users_by_name` | preset | allow | `UserUsecase.ListUsers`（contains 模糊 + 分页） | name ≤64；limit 1–20（缺省 10） |
 | `update_my_nickname` | preset | confirm | `UserUsecase.UpdateNickname`（只改自己） | nickname ≤256 |
+| `start_task_run` | preset（随子 agent 委派接入下发） | confirm | 框架 taskrun 控制面：委派子 agent 运行（控制器包装注入身份 / 分支 key / 超时，见 taskrun.go 常量契约） | task 必填；agent_name、timeout_seconds、mode（async/sync）可选 |
+| `cancel_task_run` | preset（同上） | confirm | 框架 taskrun 控制面：取消在途子运行 | id 必填 |
+| `list_task_runs` | preset（同上） | allow | 框架 taskrun 控制面：按发起用户与父会话列任务 | limit 可选 |
+| `get_task_run` | preset（同上） | allow | 框架 taskrun 控制面：单任务状态与结果 | id 必填 |
+| `wait_task_run` | preset（同上） | allow | 框架 taskrun 控制面：阻塞等待终态 | id 必填；wait_timeout_seconds 可选 |
+| `read_task_run_transcript` | preset（同上） | allow | 框架 taskrun 经会话服务读子会话事件 | id 必填；limit 缺省 40、上限 200 |
 | `discover_tools` | preset（发现入口） | 未列入表（默认 allow） | [discovery](discovery/discovery.go) 索引（真实工具 Declaration） | queries / namespace / tool_names / max_results；结果带 input_schema |
 | `call_tool` | preset（执行入口） | 未列入表（默认 allow） | 转发真实工具的 `CallableTool.Call` | tool_name 必须在索引中；deferred 目标还须权限允许且已加载（preset 目标跳过两者） |
 | `search_internal_docs` | deferred（知识库工具箱） | 未列入表（默认 allow） | `KnowledgeSearchUsecase.Search`（可见库集合 + 固定条件 + 双路召回融合重排 + 回包聚合在 biz 收口） | query ≤512；top_k 缺省 5、上限 20 由检索用例钳制；library_id 可选（十进制字符串，省略=全部可见库，非空必须在可见集合内）；出参逐回包单元一条（mode 标记聚合粒度） |
@@ -296,6 +308,51 @@ ack 分级按 `call_tool` 名评估（未列入分级表 → allow）；当前 d
 工具全部是只读 allow 工具，确认分级不受影响——deferred 工具引入写路径
 时须重新评估该口径。
 
+## 子 agent 委派（taskrun）
+
+`WithTaskRunUsecase`（wire 生产装配传 `biz.TaskRunUsecase`）注入即整套
+接入；缺省 nil 时全部不装配，行为与接入前一致（测试装配口径）。部件与
+常量契约见各 `taskrun*.go` 与 [httpapi/task.go](httpapi/task.go)。
+
+- **装配顺序**（[stack.go](stack.go)）：六件任务工具（`tool/taskrun`，
+  Controller nil 晚绑定）在 `audit.AuditedTools` **之前**进入工具清单——
+  `start_task_run` 先包重派装饰器（可选 `redispatch_of`），wrapper 按集
+  合形状拆段后，装饰器形态同时成为 preset 工具面与 ack 静态工具集实例；
+  随后 registry / 回送器 / Store 适配 / 框架 inprocess 服务（构造期
+  Store.Load，存储故障即启动失败）→ 分支控制面包装（stack 同一条
+  resolver 链）→ 两个 hook 只挂主 runner（快照器不挂）→ 回送器 bind
+  **中继装饰后的** runner（唤醒运行要走完整 resolver 链并入中继，history
+  的 `relay.Active` 在途检测依赖它）→ 六件 `SetController` 与装饰器回填
+  → 尾部 `service.Start` 并做一次重启补投。`Close` 顺序：中继 → taskrun
+  运行时（取消子运行 + 最终 persist，先于 runner）→ runner → 生命周期
+  ctx 取消。重派端点 `POST {base}/tasks/{id}/redispatch` 以精确模式先于
+  前缀通配挂载（不经 runGate）。
+- **分支可见性规则**（控制面与回送器共用，fail-closed）：`run.OwnerUserID
+  == userKey(ctx)` 且 `branch_key == "" ? len(keys) == 0 : keys[branch_key]`
+  （keys 为父会话主线分支 key 集）；不可见一律 `ErrRunNotFound`，不区分
+  不存在与不可见。Spawn 的分支 key 取显式 Metadata 或调用 ctx 的 filter
+  key，都没有即拒绝。
+- **回送与补投触发面**：`OnRunUpdate`（Observer，仅终态：幂等落锚点 +
+  异步投递）、`onRunEnded`（中继装饰器收尾回调：释放唤醒运行占用的
+  gate 槽 + 补投「运行中只推卡片」的锚点）、`OnBranchChanged`（switch
+  成功后同步补投）、`DeliverOnOpen`（history 打开会话投递，返回唤醒
+  runId 供跟流）、`redeliverAfterRestart`（装配尾部一次：中断任务补走
+  同一回送通道 + 未消费锚点全量扫描投递）。
+- **子会话与用户会话列表**：子会话以同一 userKey 建档，框架会话列表不
+  区分它；装配 taskrun 时 stack 向会话列表端点注入 `taskrun:` 前缀剔除
+  规则（`NewSessionList` 的 excludePrefixes），端点剔除后继续向后取页补
+  足 limit——侧栏与复现页的会话列表都不再出现子会话，其事件与工具调
+  用记录仍在库中，面向用户的入口归任务列表（后续迭代）。
+- **重启口径**：框架 `normalizeLoadedRuns` 把加载即非终态的运行静默标
+  `failed`（不恢复、不重跑、不触发 Observer），Store 适配在 Load 时记下
+  该集合，启动后由重启补投补走回送通道。重派有双入口：按钮端点
+  （`TaskAdmin` → `Redispatch`）与对话内 `start_task_run` 的
+  `redispatch_of` 参数（装饰器补齐缺省字段、血缘经 ctx 落
+  `Metadata.redispatched_from`），共用同一派生请求构造；重派写一条工具
+  调用审计行（口径见 [replay.md](../../replay.md)）。
+- **带内消费**：`wait_task_run` / 同步模式 / 终态 `get_task_run` 读到终
+  态即销锚点、不唤醒——父已拿到结果，重复唤醒会让模型二次应答。
+
 ## 测试
 
 测试与被测代码同包；需要完整 Stack 的子包集成测试用外部测试包
@@ -325,6 +382,23 @@ ack 分级按 `call_tool` 名评估（未列入分级表 → allow）；当前 d
 - 模型链与日志：failover / hedge 组合与全候选失败聚合；logging 开关、
   截断、api_key 永不落日志、trace_id 展开；log_chunks 分片时序（两形态
   各记、无内容泄漏、关闭零行）。
+- 子 agent 委派（taskrun）：装配形态（未注入用例行为不变、注入后六件进
+  preset 工具面且 start_task_run 为重派装饰器、required 不变、重派端点
+  先于通配、运行时已启动、Close 幂等）、重启补投（中断任务落锚点 + 未
+  消费锚点全量扫描）、唤醒运行绑定中继装饰后的 runner（relay.Active
+  命中）、history 打开触发回送投递、模型经网关执行 allow 分级任务工具；
+  Store 适配（指纹 diff 只写变更行、Load 后首次 Save 只写被标 failed 的
+  行、不改写入参快照、Run ↔ DO 映射往返）；控制面（可见性判定与跨用户
+  同形 not found、Spawn 的身份 RunContext / 分支 key / 缺省超时 /
+  Metadata 三键 / 子会话与请求 id 视图回填、终态 Get / Wait 带内消费、
+  `Redispatch` 与重派装饰器的缺省补齐 / 血缘 / 非终态与不可见拒绝）；
+  registry（登记与过期句柄注销、Emit 不在途降级、卡片载荷形状）；回送器
+  （父在途只推卡片、空闲认领唤醒、分支不匹配只落锚点、唤醒失败回退认领
+  与 gate、带内消费、多锚点合并一次唤醒、重启卡片预热）；重派端点（401 /
+  404 同形 / 200 视图 / 审计行 / 无挂点不审计）；history 已投递锚点归属
+  （主线内并入唤醒轮、切出主线排除、无树跳过、RUN_STARTED 未落库窗口与
+  `relay.Active` 在途检测）与 switch 成功后的补投触发（失败与未注入不
+  触发）。
 - 输出恢复中继：缓冲自首帧起有序只增、订阅按各自游标重放并与实时帧无缝
   衔接（不重叠不遗漏）、键与 runId 的隔离、保留窗（虚拟时钟驱动）与内存
   上限 / 序列化失败的降级、发布不阻塞也不丢帧；tee 装饰器逐帧原对象原序

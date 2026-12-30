@@ -35,9 +35,34 @@ type MessagesSnapshotter interface {
 
 // RunRelay 是在途运行事件中继的订阅能力（relay 包实现；以消费侧的本地
 // 接口表述，本包不依赖装配侧）：按 userKey、threadID、runID 三元组订阅
-// 本实例内存里的在途运行，未命中返回 false。
+// 本实例内存里的在途运行，未命中返回 false；Active 报告该会话当前的在
+// 途运行（RUN_STARTED 尚未落库的窗口里 track 查无在途，据此补一路，未
+// 命中得空串与 false）。
 type RunRelay interface {
 	Subscribe(userKey, threadID, runID string) (*relay.Subscription, bool)
+	Active(userKey, threadID string) (string, bool)
+}
+
+// TaskReturner 是任务结果回送器的消费面（实现在 agent 根包的回送器，
+// 以消费侧的本地接口表述，本包不依赖根包）：DeliverOnOpen 在 history
+// 打开会话时投递未消费锚点并返回本次唤醒的 runId（无投递得空串）；
+// DeliveredReturns 列已投递锚点（唤醒轮的历史归属数据源）；OnBranchChanged
+// 在主线切换成功后同步补投（切回的分支可能有切出期间完成的任务）。
+type TaskReturner interface {
+	DeliverOnOpen(ctx context.Context, auth biz.Identity, threadID string) string
+	DeliveredReturns(ctx context.Context, auth biz.Identity, threadID string) ([]*biz.TaskReturn, error)
+	OnBranchChanged(ctx context.Context, auth biz.Identity, threadID string)
+}
+
+// DialogueOption 定制对话树端点装配：可选依赖经函数式选项注入（既有
+// 位置参数保持不动，存量调用点不受影响）。
+type DialogueOption func(*Dialogue)
+
+// WithTaskReturner 注入任务结果回送器：history 打开即投递、已投递锚点
+// 归属与 switch 后补投都经它。缺省 nil = 未启用回送（测试装配与未接入
+// taskrun 的存量行为不变）。
+func WithTaskReturner(returns TaskReturner) DialogueOption {
+	return func(s *Dialogue) { s.returns = returns }
 }
 
 // Dialogue 是对话树端点的装配物：消费对话树用例、骨架既有的框架会话
@@ -53,19 +78,28 @@ type Dialogue struct {
 	appName     string
 	followTTL   time.Duration
 	relay       RunRelay
+	// returns 是任务结果回送器（taskrun 接入，见 WithTaskReturner）：
+	// nil 即未启用，history 与 switch 的相关路径全部短路。
+	returns TaskReturner
 }
 
 // NewDialogue 构造对话树端点装配物：会话存储与快照器取自骨架（与
 // AG-UI 同实例、同命名空间与 userKey 编码）；snapshotter 为框架 runner
 // 时经运行时断言取其 MessagesSnapshot 能力，缺失即装配错误；followTTL
 // 传运行超时（跟流不比运行先死）；relay 传骨架的进程内中继，nil 即关闭
-// 实时推送、跟流只走查库轮询。
-func NewDialogue(dialogue *biz.DialogueUsecase, sessions session.Service, snapshotter any, appName string, followTTL time.Duration, relay RunRelay) (*Dialogue, error) {
+// 实时推送、跟流只走查库轮询。可选项见 DialogueOption。
+func NewDialogue(dialogue *biz.DialogueUsecase, sessions session.Service, snapshotter any, appName string, followTTL time.Duration, relay RunRelay, opts ...DialogueOption) (*Dialogue, error) {
 	snap, ok := snapshotter.(MessagesSnapshotter)
 	if !ok {
 		return nil, errors.New("httpapi: runner does not implement MessagesSnapshot")
 	}
-	return &Dialogue{dialogue: dialogue, sessions: sessions, snapshotter: snap, appName: appName, followTTL: followTTL, relay: relay}, nil
+	s := &Dialogue{dialogue: dialogue, sessions: sessions, snapshotter: snap, appName: appName, followTTL: followTTL, relay: relay}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(s)
+		}
+	}
+	return s, nil
 }
 
 // dialogueNodeDTO 是树节点的响应投影：parentId 为空串即根节点；runId
@@ -238,6 +272,12 @@ func (s *Dialogue) handleSwitch(w nethttp.ResponseWriter, r *nethttp.Request) {
 	if err := s.dialogue.Switch(r.Context(), auth, req.NodeID, req.Direction); err != nil {
 		writeDialogueError(r.Context(), w, err)
 		return
+	}
+	// 主线切换成功即通知回送器：切回的分支可能有切出期间完成的任务（锚
+	// 点只落不投），在此同步补投。取树前调用，切换与补投对后续请求原子
+	// 生效；nil 即未启用回送。
+	if s.returns != nil {
+		s.returns.OnBranchChanged(r.Context(), auth, req.ThreadID)
 	}
 	tree, err := s.dialogue.Tree(r.Context(), auth, req.ThreadID)
 	if err != nil {

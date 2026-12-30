@@ -8,6 +8,76 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+// 任务结果回送锚点（outbox）：任务到达终态恒落一行（幂等），作为「父会话尚未消费该结果」的事实依据；消费侧按主线分支 key 集判定投递，认领即消费（consumed_at 置时刻），唤醒失败凭 delivered_run_id 凭证回退。租户隔离 RLS + 应用层 tenant_id/user_id 参数双保险；重启补投的全量扫描走 ops 槽（设施维护例外，归属事实在行内）
+type AgentAgentTaskReturn struct {
+	// 租户 ID：仓储按行归属显式过滤，不来自请求侧输入；列缺省取 app.tenant_id GUC 兜底
+	TenantID string `db:"tenant_id" json:"tenant_id"`
+	// 属主用户 ID（数值 ID；ops 全量扫描后由消费方按行解码归属）
+	UserID int64 `db:"user_id" json:"user_id"`
+	// 父会话 ID（锚点归属维度，与 tenant_id/user_id/run_id 共同构成主键）
+	ParentSessionID string `db:"parent_session_id" json:"parent_session_id"`
+	// 任务运行 ID（agent.agent_task_run.id）
+	RunID string `db:"run_id" json:"run_id"`
+	// 任务发起轮的分支 filter key（可见性判定）；空串即无树会话的存量任务（无分支维度，恒可见）
+	BranchKey string `db:"branch_key" json:"branch_key"`
+	// 锚定时的任务终态（completed/failed/canceled，只落终态）
+	Status string `db:"status" json:"status"`
+	// 消费时刻；NULL 即未消费
+	ConsumedAt pgtype.Timestamp `db:"consumed_at" json:"consumed_at"`
+	// 唤醒运行 id；空串为带内消费（父运行已直接读到结果），NULL 即未消费（认领时落值）
+	DeliveredRunID *string `db:"delivered_run_id" json:"delivered_run_id"`
+	// 注入时刻的主线叶 key（唤醒轮历史归属判定）；带内消费随 delivered_run_id 一并落空串
+	DeliveredBranchKey *string `db:"delivered_branch_key" json:"delivered_branch_key"`
+	// 锚点落库时间（数据库时钟）
+	CreatedAt pgtype.Timestamp `db:"created_at" json:"created_at"`
+	// 最后更新时间（数据库时钟，认领/回退时刷新）
+	UpdatedAt pgtype.Timestamp `db:"updated_at" json:"updated_at"`
+}
+
+// 子 agent 任务运行：框架 taskrun Run 的持久化镜像，一次委派一行；框架以整体快照调存储（Load 全量 / Save 只写 diff 后的变更行），归属（tenant_id + user_id）随行走、Save 每行以自身归属开事务。租户隔离 RLS + 应用层 tenant_id/user_id 参数双保险；启动期全量加载走 ops 槽（设施维护例外，归属事实在行内）
+type AgentAgentTaskRun struct {
+	// 框架 run id（uuid，应用层生成）
+	ID string `db:"id" json:"id"`
+	// 租户 ID：仓储按行归属显式过滤，不来自请求侧输入；列缺省取 app.tenant_id GUC 兜底
+	TenantID string `db:"tenant_id" json:"tenant_id"`
+	// 属主用户 ID（数值 ID，非框架 userKey；Save 的事务身份来源）
+	UserID int64 `db:"user_id" json:"user_id"`
+	// 发起委派的父会话 ID（框架会话 ID）
+	ParentSessionID string `db:"parent_session_id" json:"parent_session_id"`
+	// 父运行的应用名（框架 WithParentAppNamePropagation 传播，缺省空串）
+	ParentAppName string `db:"parent_app_name" json:"parent_app_name"`
+	// 子运行的应用名
+	AppName string `db:"app_name" json:"app_name"`
+	// 子会话 ID（框架 taskrun:<runId>:<unixnano> 或 Spawn 预指派）
+	ChildSessionID string `db:"child_session_id" json:"child_session_id"`
+	// 关联的 AG-UI 请求 ID（同子会话生成形）
+	RequestID string `db:"request_id" json:"request_id"`
+	// 执行任务的 agent 名
+	AgentName string `db:"agent_name" json:"agent_name"`
+	// 委派的任务正文
+	Task string `db:"task" json:"task"`
+	// 运行状态七态：queued/running/finalizing/canceling 在途，completed/failed/canceled 终态（CHECK 收口）
+	Status string `db:"status" json:"status"`
+	// 终态摘要（失败任务取自 error，框架口径）
+	Summary string `db:"summary" json:"summary"`
+	// 终态结果正文
+	Result string `db:"result" json:"result"`
+	// 失败原因
+	Error string `db:"error" json:"error"`
+	// 框架上报的过程进度（jsonb，可空：NULL 即无进度）
+	Progress []byte `db:"progress" json:"progress"`
+	// 框架保留键值（jsonb）：branch_key / redispatched_from / timeout_seconds 等约定键，空对象即无键值
+	Metadata []byte `db:"metadata" json:"metadata"`
+	// 创建时间（框架时钟随行携带，写入方显式赋值；冲突更新保留原值）
+	CreatedAt pgtype.Timestamp `db:"created_at" json:"created_at"`
+	// 最后更新时间（框架时钟随行携带，写入方显式赋值）
+	UpdatedAt pgtype.Timestamp `db:"updated_at" json:"updated_at"`
+	// 开始执行时刻；NULL 即未开始
+	StartedAt pgtype.Timestamp `db:"started_at" json:"started_at"`
+	// 到达终态时刻；NULL 即未结束
+	FinishedAt pgtype.Timestamp `db:"finished_at" json:"finished_at"`
+}
+
 // 授权确认审计表：记录 ack 工具确认的授权终态——人工决定与系统自动决定互斥，每次工具调用恰好一行（一确认一行），append-only 不可变更
 type AgentConfirmationLog struct {
 	// 日志 ID，自增序列

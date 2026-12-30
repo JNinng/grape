@@ -35,6 +35,7 @@ import {
 import {
   applyChatEvent,
   initialChatState,
+  isQuestionMessage,
   settleChatState,
   type ChatState,
   type MessageItem,
@@ -95,6 +96,12 @@ import { Textarea } from '@/components/ui/textarea'
 // （如另一端决定、恢复路径孤儿确认）。运行结束与切换会话会立即查询，
 // 不依赖该定时器。
 const PENDING_POLL_INTERVAL_MS = 30_000
+
+// 会话活动探测周期：子 agent 任务完成后的回送由服务端发起唤醒运行（父
+// 会话空闲时没有来自浏览器的请求级 SSE 连接），页面靠会话元数据的
+// updatedAt 变化发现新活动并重拉主线快照，避免停留在旧视图直到手动刷新。
+// 只在树化会话空闲时探测，轮询只读会话列表元数据。
+const THREAD_ACTIVITY_POLL_INTERVAL_MS = 5_000
 
 // 决定后历史收敛的重拉节奏：确认沿 ack 落定后，续跑产物要等服务端写
 // 回快照才能拉到；按先密后疏的间隔重拉，相邻两轮一致（快照已稳定）
@@ -181,6 +188,13 @@ export function ChatPage() {
   // pollTimerRef 持有决定后历史收敛轮询的当前定时器：重复决定重置节奏，
   // 会话切换或卸载即时作废。
   const pollTimerRef = useRef<number | null>(null)
+  // threadActivityRef 缓存各会话最近一次已知的会话元数据 updatedAt，供
+  // 活动探测判定服务端是否产生了新活动；会话列表加载与活动刷新时同步。
+  const threadActivityRef = useRef<Record<string, string>>({})
+  const chatRunningRef = useRef(false)
+  chatRunningRef.current = chat.running
+  const inlineEditRef = useRef(inlineEdit)
+  inlineEditRef.current = inlineEdit
   // historyAbortRef 持有主线过滤快照跟流的中止器：会话切换或卸载时中止
   // 跟流读取，避免跨会话写入。
   const historyAbortRef = useRef<AbortController | null>(null)
@@ -291,8 +305,45 @@ export function ChatPage() {
       setSessions(list)
       setDialogueThreads(threads)
       setSessionsError(null)
+      // 记录会话活动基线：后续活动探测以此判断 updatedAt 是否变化，避免
+      // 把本次主动刷新刚刚看到的元数据再次当作新活动重拉快照。
+      for (const session of list) {
+        threadActivityRef.current[session.id] = session.updatedAt
+      }
     } catch (err) {
       setSessionsError(err instanceof Error ? err.message : '会话列表加载失败')
+    }
+  }, [])
+
+  // pollThreadActivity 探测当前树化会话的服务端新活动：taskrun 回送在父
+  // 会话空闲时由服务端发起唤醒运行，页面没有对应的请求级 SSE 连接，靠
+  // 会话元数据 updatedAt 变化发现并重拉主线快照；侧栏会话列表同步刷新
+  // （活动时间与排序随之更新）。探测是旁路，失败静默、下一轮重试。
+  const pollThreadActivity = useCallback(async (tid: string) => {
+    if (runIdRef.current !== null || chatRunningRef.current || inlineEditRef.current !== null) {
+      return
+    }
+    if (dialogueRef.current === null) {
+      return
+    }
+    try {
+      const list = await fetchAgentSessions()
+      if (threadIdRef.current !== tid) {
+        return
+      }
+      const meta = list.find((session) => session.id === tid)
+      if (meta === undefined || threadActivityRef.current[tid] === meta.updatedAt) {
+        return
+      }
+      const items = await fetchDialogueHistory(tid)
+      if (threadIdRef.current !== tid || runIdRef.current !== null) {
+        return
+      }
+      threadActivityRef.current[tid] = meta.updatedAt
+      setChat((s) => ({ ...s, items }))
+      setSessions(list)
+    } catch {
+      // 活动探测失败不打断对话，下一轮重试。
     }
   }, [])
 
@@ -433,6 +484,13 @@ export function ChatPage() {
     return () => window.clearInterval(timer)
   }, [refreshPending])
 
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      void pollThreadActivity(threadIdRef.current)
+    }, THREAD_ACTIVITY_POLL_INTERVAL_MS)
+    return () => window.clearInterval(timer)
+  }, [pollThreadActivity])
+
   // refreshDialogueTree 重拉当前会话的对话树（发送/切换后刷新主线与
   // 分叉视图）；树为空的会话回落 null（存量形态）。
   const refreshDialogueTree = useCallback(async (tid: string) => {
@@ -492,7 +550,10 @@ export function ChatPage() {
     })
 
     const agent = createChatAgent({ threadId: tid })
-    const message: Message = { id: userMessage.id, role: 'user', content: text }
+    // 服务端消息契约：Message.Name ∈ {"user", "taskrun"}。用户主动发送
+    // 显式标记 'user'，与子 agent 任务结果回送的 'taskrun' 区分（历史与
+    // 实时路径按 name 区分提示框与用户气泡的渲染）。
+    const message: Message = { id: userMessage.id, role: 'user', name: 'user', content: text }
     agent.addMessage(message)
     agentRef.current = agent
     const runId = newId('run')
@@ -579,6 +640,8 @@ export function ChatPage() {
   // handleEditQuestion 打开该条提问的行内编辑态（原气泡替换为编辑器，
   // 原文预填）：记录对应主线提问节点与消息下标，发送时经 submit 编辑
   // 路径建兄弟提问（同分叉组、接管主线选择）。同一时刻至多一条编辑态。
+  // 消息序对主线提问序的对位按 isQuestionMessage 口径：任务结果回送不是
+  // 提问，不计入，否则后续提问的节点与剪枝下标都会后移。
   const handleEditQuestion = (messageId: string, content: string) => {
     const tree = dialogueRef.current
     if (tree === null) {
@@ -586,14 +649,14 @@ export function ChatPage() {
     }
     const questions = mainlineQuestions(tree)
     const userMessages = chat.items.filter(
-      (item): item is MessageItem => item.kind === 'message' && item.role === 'user',
+      (item): item is MessageItem => item.kind === 'message' && isQuestionMessage(item),
     )
     const index = userMessages.findIndex((item) => item.id === messageId)
     if (index < 0 || index >= questions.length) {
       return
     }
     const messageIndex = chat.items.findIndex(
-      (item) => item.kind === 'message' && item.role === 'user' && item.id === messageId,
+      (item) => item.kind === 'message' && isQuestionMessage(item) && item.id === messageId,
     )
     setInlineEdit({ messageId, messageIndex, nodeId: questions[index].nodeId, text: content })
   }
@@ -615,8 +678,9 @@ export function ChatPage() {
   }
 
   // mainlineQuestionFor 按用户消息 id 定位其主线提问与分叉位次（消息序
-  // 与主线提问序一一对应）：工具位与提问导航共用同一映射。存量无树会话
-  // 或消息不在主线提问序内返回 undefined。
+  // 与主线提问序一一对应，对位口径为 isQuestionMessage——任务结果回送
+  // 不是提问，不计入消息序）：工具位与提问导航共用同一映射。存量无树会
+  // 话或消息不在主线提问序内返回 undefined。
   const mainlineQuestionFor = (
     messageId: string,
   ): { question: DialogueNodeDTO; fork: { index: number; count: number } | undefined } | undefined => {
@@ -626,7 +690,7 @@ export function ChatPage() {
     }
     const questions = mainlineQuestions(tree)
     const userMessages = chat.items.filter(
-      (chatItem): chatItem is MessageItem => chatItem.kind === 'message' && chatItem.role === 'user',
+      (chatItem): chatItem is MessageItem => chatItem.kind === 'message' && isQuestionMessage(chatItem),
     )
     const index = userMessages.findIndex((chatItem) => chatItem.id === messageId)
     if (index < 0 || index >= questions.length) {

@@ -12,7 +12,7 @@ import (
 // 可见库集合解析接缝（单一实现，检索与列库工具同源）；管线调用日志
 // 用例同时绑定为管线侧的 PipelineCallObserver 观察面（四个能力目录经接口
 // 消费）。
-var ProviderSet = wire.NewSet(NewUserUsecase, NewAssignmentUsecase, NewDeptUsecase, NewUserGroupUsecase, NewRoleUsecase, NewMenuUsecase, NewPermissionUsecase, NewDictUsecase, NewConfigUsecase, NewTenantConfigUsecase, NewFeatureFlagUsecase, NewTranslationUsecase, NewTenantUsecase, NewAuditLogUsecase, NewSessionUsecase, NewAuthUsecase, NewAuditUsecase, NewDocumentUsecaseDefault, NewGrantUsecase, NewDialogueUsecase, NewRetrievalLogUsecase, NewPipelineCallLogUsecase, NewQueryUsecase, NewRedactRegistry, NewKnowledgeUsecase, NewKnowledgeSearchUsecase, NewModelUsecase,
+var ProviderSet = wire.NewSet(NewUserUsecase, NewAssignmentUsecase, NewDeptUsecase, NewUserGroupUsecase, NewRoleUsecase, NewMenuUsecase, NewPermissionUsecase, NewDictUsecase, NewConfigUsecase, NewTenantConfigUsecase, NewFeatureFlagUsecase, NewTranslationUsecase, NewTenantUsecase, NewAuditLogUsecase, NewSessionUsecase, NewAuthUsecase, NewAuditUsecase, NewDocumentUsecaseDefault, NewGrantUsecase, NewDialogueUsecase, NewTaskRunUsecase, NewRetrievalLogUsecase, NewPipelineCallLogUsecase, NewQueryUsecase, NewRedactRegistry, NewKnowledgeUsecase, NewKnowledgeSearchUsecase, NewModelUsecase,
 	wire.Bind(new(KnowledgeLibraryDirectory), new(*KnowledgeUsecase)),
 	wire.Bind(new(DocumentIndexHandler), new(*KnowledgeUsecase)),
 	wire.Bind(new(PipelineCallObserver), new(*PipelineCallLogUsecase)))

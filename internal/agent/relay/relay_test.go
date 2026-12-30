@@ -370,6 +370,87 @@ func TestRelaySubscribe_afterRelayClose_returnsMiss(t *testing.T) {
 	}
 }
 
+func TestRelayActive_withoutEntry_reportsFalse(t *testing.T) {
+	r := newTestRelay(newFakeClock(), 1<<20, 2<<20)
+
+	if got, ok := r.Active(testUserKey, testThreadID); ok || got != "" {
+		t.Fatalf("Active on an empty relay = (%q, %v), want (\"\", false)", got, ok)
+	}
+}
+
+func TestRelayActive_liveRun_reportsRunID(t *testing.T) {
+	r := newTestRelay(newFakeClock(), 1<<20, 2<<20)
+	h := r.Begin(testUserKey, testThreadID, testRunID)
+	h.Publish(runStarted(testRunID))
+
+	got, ok := r.Active(testUserKey, testThreadID)
+	if !ok {
+		t.Fatal("Active reported false for a live run, want true")
+	}
+	if got != testRunID {
+		t.Fatalf("Active runID = %q, want %q", got, testRunID)
+	}
+}
+
+func TestRelayActive_afterEnd_reportsFalse(t *testing.T) {
+	r := newTestRelay(newFakeClock(), 1<<20, 2<<20)
+	h := r.Begin(testUserKey, testThreadID, testRunID)
+	h.Publish(runStarted(testRunID))
+	h.End()
+
+	if got, ok := r.Active(testUserKey, testThreadID); ok || got != "" {
+		t.Fatalf("Active for a finished run in its retention window = (%q, %v), want (\"\", false)", got, ok)
+	}
+}
+
+func TestRelayActive_retentionExpiredWithAttachedSubscriber_reportsFalse(t *testing.T) {
+	// 到期但仍有订阅在重放：条目留在表中（expired 标记），Active 不得因
+	// 条目尚在而误报在途。
+	clock := newFakeClock()
+	r := newTestRelay(clock, 1<<20, 2<<20)
+	h := r.Begin(testUserKey, testThreadID, testRunID)
+	h.Publish(runStarted(testRunID))
+	sub := mustSubscribe(t, r, testUserKey, testThreadID, testRunID)
+	bufferedFrames(t, sub)
+	h.End()
+	clock.Advance(relayRetention)
+
+	if got, ok := r.Active(testUserKey, testThreadID); ok || got != "" {
+		t.Fatalf("Active for an expired run retained for its subscriber = (%q, %v), want (\"\", false)", got, ok)
+	}
+}
+
+func TestRelayActive_afterRelayClose_reportsFalse(t *testing.T) {
+	r := newTestRelay(newFakeClock(), 1<<20, 2<<20)
+	h := r.Begin(testUserKey, testThreadID, testRunID)
+	h.Publish(runStarted(testRunID))
+	r.Close()
+
+	if got, ok := r.Active(testUserKey, testThreadID); ok || got != "" {
+		t.Fatalf("Active after relay close = (%q, %v), want (\"\", false)", got, ok)
+	}
+}
+
+func TestRelayActive_runDegradedBeyondCap_reportsFalse(t *testing.T) {
+	started := runStarted(testRunID)
+	r := newTestRelay(newFakeClock(), len(payloadOf(t, started)), 1<<20)
+	h := r.Begin(testUserKey, testThreadID, testRunID)
+	h.Publish(started)
+	h.Publish(textDelta("甲"))
+
+	if got, ok := r.Active(testUserKey, testThreadID); ok || got != "" {
+		t.Fatalf("Active for a run degraded beyond the buffer cap = (%q, %v), want (\"\", false)", got, ok)
+	}
+}
+
+func TestRelayActive_onNilRelay_reportsFalse(t *testing.T) {
+	var r *Relay
+
+	if got, ok := r.Active(testUserKey, testThreadID); ok || got != "" {
+		t.Fatalf("nil relay Active = (%q, %v), want (\"\", false)", got, ok)
+	}
+}
+
 func TestRelayEnd_schedulesExpiryAfterRetention(t *testing.T) {
 	clock := newFakeClock()
 	r := newTestRelay(clock, 1<<20, 2<<20)

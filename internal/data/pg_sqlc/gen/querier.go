@@ -52,6 +52,11 @@ type Querier interface {
 	// 按维度掩码判断归属是否可见/可操作（读写同权）；dims 1=归属人、
 	// 2=归属部门、4=归属用户组，可按位组合；归属参数为 NULL 表示无该归属
 	CheckVisible(ctx context.Context, arg CheckVisibleParams) (bool, error)
+	// 认领即消费：原子置 consumed_at 与 delivered_*（恰好命中返回 1 行，
+	// 已被消费或不存在含跨租户/跨用户返回 0 行）。delivered_run_id 空串为
+	// 带内消费；delivered_* 由调用方成对传入（唤醒投递为运行 id + 注入
+	// 时刻主线叶 key）
+	ClaimAgentTaskReturn(ctx context.Context, arg ClaimAgentTaskReturnParams) (int64, error)
 	// 删除已撤销或过期超过宽限期的会话，返回删除行数
 	CleanupExpiredSysSessions(ctx context.Context, graceSeconds int64) (int64, error)
 	// 分叉组内清零主线选择：重编辑与切主线的「组内清零」半步，与目标置位
@@ -128,6 +133,9 @@ type Querier interface {
 	// 首个根提问落库时的默认命名：只在会话尚无名称行时插入（ON CONFLICT
 	// DO NOTHING），用户改名后不再覆盖；与节点写入同事务执行
 	EnsureAgentDialogueThreadName(ctx context.Context, arg EnsureAgentDialogueThreadNameParams) (int64, error)
+	// 幂等落回送锚点（任务终态恒落事实，重复终态通知跳过）：同主键已存在
+	// 时 DO NOTHING，0 行即已锚定
+	EnsureAgentTaskReturn(ctx context.Context, arg EnsureAgentTaskReturnParams) (int64, error)
 	// 会话级活跃许可：许可评估第一优先（会话级先于全局级，次序由用例层
 	// 编排）；tenant_id 显式过滤是 RLS 之外的应用层兜底（与向量层隔离口径一致）
 	GetActiveAgentToolGrantForSession(ctx context.Context, arg GetActiveAgentToolGrantForSessionParams) (AgentToolGrant, error)
@@ -475,6 +483,9 @@ type Querier interface {
 	// page_size+1 以判定 has_more。「尚未拥有」只按活跃映射排除，已撤销的
 	// 软删历史行不排除（重复授予由部分唯一索引与 ON CONFLICT 兜底）
 	ListAssignableRoleOptions(ctx context.Context, arg ListAssignableRoleOptionsParams) ([]ListAssignableRoleOptionsRow, error)
+	// 按父会话列已唤醒投递的锚点（历史归属判定数据源）：带内消费不算
+	// 投递（delivered_run_id = '' 排除），未消费行两列为 NULL 天然排除
+	ListDeliveredAgentTaskReturns(ctx context.Context, arg ListDeliveredAgentTaskReturnsParams) ([]AgentAgentTaskReturn, error)
 	// 分页列出指定库下的未删除条目（管理面子列表：固定 offset 分页，
 	// updated_at 倒序、同秒 id 倒序稳定排序）
 	ListKbDocumentsByLibrary(ctx context.Context, arg ListKbDocumentsByLibraryParams) ([]KbDocument, error)
@@ -496,6 +507,11 @@ type Querier interface {
 	// 关键字匹配 name/nickname，label 取 nickname 优先、空则 name；
 	// limit 由调用方传 page_size+1
 	ListOwnerUserOptions(ctx context.Context, arg ListOwnerUserOptionsParams) ([]ListOwnerUserOptionsRow, error)
+	// 按父会话列未消费锚点（回送器投递扫描）：升序与锚定顺序对齐
+	ListPendingAgentTaskReturns(ctx context.Context, arg ListPendingAgentTaskReturnsParams) ([]AgentAgentTaskReturn, error)
+	// 全量列未消费锚点（重启补投扫描，ops 槽设施维护读，无租户条件）：
+	// 升序与锚定顺序对齐
+	ListPendingAgentTaskReturnsAll(ctx context.Context) ([]AgentAgentTaskReturn, error)
 	// 读取租户内全部未软删部门（组织树装配与环检测的专用列表，租户规模内
 	// 全量返回；created_at ASC、id ASC 稳定排序）
 	ListSysDeptAll(ctx context.Context) ([]SysDept, error)
@@ -527,6 +543,22 @@ type Querier interface {
 	// 枚举数据范围内可见的未软删知识库：检索用例的可见库集合解析与列库工具
 	// 共用本查询（单一实现，避免「列得出、查不到」的口径漂移）
 	ListVisibleKbLibraries(ctx context.Context, operator int64) ([]KbLibrary, error)
+	// 子 agent 任务运行与回送锚点的固定查询（agent.agent_task_run /
+	// agent.agent_task_return）。带身份的查询经 IdentityTx 在租户事务内执行，
+	// 每条显式携带 tenant_id + user_id（取认证身份，不取请求侧输入）作 RLS
+	// 关闭时的应用层兜底（与 queries/agent_dialogue.sql 口径一致）；
+	// LoadAgentTaskRuns 与 ListPendingAgentTaskReturnsAll 是启动期/重启补投
+	// 的设施维护读，走 ops 直连槽、不携带租户条件（归属事实在行内，见
+	// permission.md 例外清单）。
+	//
+	// delivered_* 列的空值约定（与 biz.TaskReturn 的 *string 语义对齐）：
+	// 未消费行两列为 NULL；认领时落值——带内消费落空串（DeliveredRunID
+	// 读回指向空串的指针）、唤醒投递落非空运行 id。列表查询据此区分三态：
+	// consumed_at IS NULL 未消费、delivered_run_id = '' 带内已消费、
+	// delivered_run_id <> '' 唤醒已投递。
+	// 全量加载任务运行（框架启动期重建内存表，ops 槽设施维护读，无租户
+	// 条件）：排序与落库时间对齐，保证重启前后视图稳定
+	LoadAgentTaskRuns(ctx context.Context) ([]AgentAgentTaskRun, error)
 	// 按 id 锁定未软删条目（更新/删除/重摄取路径先锁后写）
 	LockKbDocumentByID(ctx context.Context, id int64) (KbDocument, error)
 	// 按 id 锁定未软删介质行（宿主条目删除路径先锁后写）
@@ -578,6 +610,10 @@ type Querier interface {
 	// 字段。发布是权威事实，不做新旧 CAS——新事件必须赢；deleted_at 守卫
 	// 防已删行被登记。
 	QueueKbDocumentIndex(ctx context.Context, arg QueueKbDocumentIndexParams) (KbDocument, error)
+	// 唤醒失败回退：只退自己认领且 delivered_run_id 与传入凭证相等的行，
+	// 置回未消费并清 delivered_*；无匹配（他人认领、带内消费或非该唤醒行）
+	// 更新 0 行
+	ReleaseAgentTaskReturn(ctx context.Context, arg ReleaseAgentTaskReturnParams) (int64, error)
 	// 批量物理删除成员映射；移除非成员更新 0 行（幂等）
 	RemoveSysUserGroupMembers(ctx context.Context, arg RemoveSysUserGroupMembersParams) (int64, error)
 	// 用户显式改名：只更新名称与审计列；行不存在（本功能上线前没有名称行的
@@ -729,6 +765,10 @@ type Querier interface {
 	UpdateSysUserGroup(ctx context.Context, arg UpdateSysUserGroupParams) (SysUserGroup, error)
 	// 更新用户归属三元组；归属参数为 NULL 表示清空该归属
 	UpdateSysUserOwner(ctx context.Context, arg UpdateSysUserOwnerParams) error
+	// 整行 upsert（框架快照 diff 后的变更行）：同 id 已有行且归属一致时
+	// 覆盖可变字段（created_at 保留原值，保留框架时钟语义）；归属不一致
+	// （同 id 不同租户/用户）时冲突更新 WHERE 不命中，0 行不变更
+	UpsertAgentTaskRun(ctx context.Context, arg UpsertAgentTaskRunParams) (int64, error)
 	// 内嵌 OSS（gofakes3 PG Backend）的固定命名查询：调用方是
 	// internal/data/pg_sqlc/oss 的 gofakes3 Backend，以池直连执行（设施面，
 	// 无租户/身份语义，oss_object 无 RLS）。不参与动态查询协议；bucket 即

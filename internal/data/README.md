@@ -47,6 +47,7 @@ SQL 对象的签名、属性与三态返回值见
 | [pg_sqlc/knowledge_file.go](pg_sqlc/knowledge_file.go) | 文件介质仓储（kb_file 固定 CRUD）：行 ID 派生对象键 `kb-file/<发号 ID>`，跨租户介质行受 RLS 隔离等同不存在 |
 | [pg_sqlc/session_repo.go](pg_sqlc/session_repo.go) | 会话仓储兼介质维护：过期清理与 token_hash 索引 REINDEX 判定 |
 | [pg_sqlc/agent_session_maintenance.go](pg_sqlc/agent_session_maintenance.go) | 框架会话存储 TTL 清理接管面（biz.FacilityMaintenance）：经 OpsData（BYPASSRLS）软删过期行，语义同框架内置清理，TTL 取 conf `agent.session_storage` |
+| [pg_sqlc/taskrun_repo.go](pg_sqlc/taskrun_repo.go) | 子 agent 任务运行与回送锚点仓储（框架 taskrun 整体快照的落库面）：逐行以记录自身归属开事务 upsert（同 id 跨归属不覆盖）、锚点认领/回退与归属过滤；启动期全量加载与重启补投扫描走 ops 槽（设施维护读例外） |
 | [pg_sqlc/tenant_admin.go](pg_sqlc/tenant_admin.go) | 租户树管理、平台租户判定与删除前置受控计数 |
 | [pg_sqlc/diagnostics.go](pg_sqlc/diagnostics.go) | PostgreSQL 原始压力指标采集（专题见 [diagnostics.md](pg_sqlc/diagnostics.md)） |
 | [pg_sqlc/vector/vector_repo.go](pg_sqlc/vector/vector_repo.go) | 多嵌入空间向量介质的装配探针、metadata 条件翻译与手写参数化 SQL |
@@ -81,13 +82,19 @@ SQL 对象的签名、属性与三态返回值见
   逐语句包事务并注入事务级 `app.tenant_id`（agent schema 五表 RLS），
   缺身份 fail-closed；框架清理接管面（[agent_session_maintenance.go](pg_sqlc/agent_session_maintenance.go)）
   经 ops 槽直连（`grape_ops_u` BYPASSRLS，无租户上下文的设施维护面例外）。
+- 子 agent taskrun 的两处无身份读（[taskrun_repo.go](pg_sqlc/taskrun_repo.go)
+  的 `LoadRuns` 启动期全量加载、`ListPendingReturnsAll` 重启补投扫描）
+  同走 ops 槽直连：框架以 Background ctx 调存储、无租户身份可注入；归属
+  仍由仓储按行内 `user_id` 强制（身份来自记录本身，不来自调用方），
+  完整清单见 [permission.md](../../permission.md)。
 
 绕过门面即绕过 RLS 会话变量注入，普通连接不得直连数据库。三层权限模型
 （租户边界、行级数据范围、功能权限码）与读写形态见
 [permission.md](../../permission.md)。
 
 关系仓储按领域分布在 `pg_sqlc` 根包：用户与分配、部门/用户组/角色/
-菜单/字典、权限码与 Agent 工具授权、对话树与会话名（`dialogue.go`）、配置族、
+菜单/字典、权限码与 Agent 工具授权、对话树与会话名（`dialogue.go`）、
+子 agent 任务运行与回送锚点（`taskrun_repo.go`）、配置族、
 会话与审计、租户。各仓储
 构造函数统一注册在 [pg_sqlc/provider.go](pg_sqlc/provider.go)。
 
@@ -342,7 +349,10 @@ postgres 是当前唯一设施，采集范围、指标清单、可见性边界�
   同型），集成测试断言跨租户不可见与无身份拒绝。
 - **仓储读写边界**：固定 CRUD 的软删复用、唯一冲突与错误映射
   （NotFound / AlreadyExists / InvalidArgument）；动态 List 的过滤、排序、
-  分页，以及 `total` 不随游标漂移。
+  分页，以及 `total` 不随游标漂移；taskrun 的逐行身份 upsert（重复
+  upsert 更新可变字段且 created_at 不变、同 id 跨租户/跨用户 0 行不
+  覆盖）、锚点幂等落库、跨租户/跨用户不可见、并发认领恰好一胜、回退
+  只退自己的认领、带内消费不算投递与 ops 槽全量读跨租户可见。
 - **行级权限与分配**：`fn_can_*` 的可见性、归属、分配与撤销口径，候选
   过滤、整组替换的 manageable/locked 分区与自锁保护；受控写函数拒绝
   运行角色直写。

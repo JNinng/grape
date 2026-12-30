@@ -365,3 +365,62 @@ func TestAnchorDialogueAnswer_fallback_with_unanswered_leaf_question_never_ancho
 	waitAnchor(t, repo, false)
 	assertFallbackWarn(t, buf)
 }
+
+// wakeInput 构造 taskrun 唤醒运行的输入形态：RunID 以 taskresult- 开头、
+// 无 forwardedProps、以 user 消息结尾（回送器注入形态，见 taskrun.go）。
+func wakeInput(threadID, runID string) *adapter.RunAgentInput {
+	return &adapter.RunAgentInput{
+		ThreadID: threadID,
+		RunID:    runID,
+		Messages: []aguitypes.Message{{
+			Role:    aguitypes.RoleUser,
+			Name:    messageNameTaskRun,
+			Content: "[taskrun] Background task finished.",
+		}},
+	}
+}
+
+func TestDialogueRunOptionResolver_wake_input_goes_straight_to_mainline_leaf(t *testing.T) {
+	// 唤醒运行直接走主线叶推导：不读 track（不触发归属推导）、不记回落
+	// Warn，注入的 key 与主线叶推导一致（行为与降噪前等价）。
+	repo := newAnchorFakeRepo(resumeRepoMainlineIntact()...)
+	reader := &fakeTrackReader{}
+	uc := biz.NewDialogueUsecase(repo)
+	logger, buf := captureLogger()
+	calls := 0
+	resolver := dialogueRunOptionResolver(uc, reader, "grape-agent", logger, passthroughBase(&calls))
+	opts, err := resolver(anchorIdentityCtx(context.Background()), wakeInput("th", taskRunWakeRunIDPrefix+"abc"))
+	if err != nil {
+		t.Fatalf("resolver: %v", err)
+	}
+	if calls != 1 {
+		t.Fatalf("base calls = %d, want 1", calls)
+	}
+	if key := appliedFilterKey(t, opts); key != "grape-agent/n1/a1/n2" {
+		t.Fatalf("key = %s, want grape-agent/n1/a1/n2 via mainline leaf", key)
+	}
+	if len(reader.keys) != 0 {
+		t.Fatalf("track reads = %d, want 0 (resume derivation must be skipped)", len(reader.keys))
+	}
+	if strings.Contains(buf.String(), "WARN") {
+		t.Fatalf("wake input must not warn: %q", buf.String())
+	}
+}
+
+func TestAnchorDialogueAnswer_wake_input_skips_anchoring(t *testing.T) {
+	// 唤醒运行不落锚点：跳过树查询与归属推导（不读 track），A 行不落、
+	// 无回落 Warn——唤醒 runId 不许错锚在任何提问的 A 行上。
+	repo := newAnchorFakeRepo(resumeRepoMainlineIntact()...)
+	reader := &fakeTrackReader{}
+	uc := biz.NewDialogueUsecase(repo)
+	logger, buf := captureLogger()
+	anchor := anchorDialogueAnswer(uc, reader, "grape-agent", logger)
+	anchor(anchorIdentityCtx(context.Background()), wakeInput("th", taskRunWakeRunIDPrefix+"abc"))
+	waitAnchor(t, repo, false)
+	if len(reader.keys) != 0 {
+		t.Fatalf("track reads = %d, want 0 (anchoring must be skipped)", len(reader.keys))
+	}
+	if strings.Contains(buf.String(), "WARN") {
+		t.Fatalf("wake input must not warn: %q", buf.String())
+	}
+}

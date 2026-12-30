@@ -53,6 +53,63 @@ describe('MessageList rendering', () => {
     expect(screen.getByRole('log')).toHaveTextContent('<img src=x onerror="alert(1)">')
   })
 
+  it('renders_a_taskrun_user_message_as_a_notice_instead_of_a_user_bubble', () => {
+    const items: ChatItem[] = [
+      {
+        kind: 'message',
+        id: 'u-1',
+        role: 'user',
+        name: 'taskrun',
+        content: '[taskrun] Background task t-1 finished: completed. Summary: 3 files changed.',
+      },
+    ]
+    render(<MessageList items={items} />)
+
+    expect(screen.getByRole('log')).toHaveTextContent(
+      '[taskrun] Background task t-1 finished: completed. Summary: 3 files changed.',
+    )
+    const notice = screen.getByRole('log').querySelector('[data-taskrun-notice="true"]')
+    expect(notice).not.toBeNull()
+    expect(within(notice as HTMLElement).getByText('任务结果')).toBeInTheDocument()
+    // 不走用户气泡：没有「你」角色标签，也没有「复制提问」动作。
+    expect(screen.queryByText('你')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '复制提问' })).not.toBeInTheDocument()
+  })
+
+  it('renders_taskrun_notice_text_as_plain_text_nodes_never_as_raw_html', () => {
+    const items: ChatItem[] = [
+      {
+        kind: 'message',
+        id: 'u-1',
+        role: 'user',
+        name: 'taskrun',
+        content: '<b>bold</b> <img src=x onerror="alert(1)">',
+      },
+    ]
+    render(<MessageList items={items} />)
+
+    const log = screen.getByRole('log')
+    expect(log.querySelector('b')).toBeNull()
+    expect(log.querySelector('img')).toBeNull()
+    expect(log).toHaveTextContent('<b>bold</b> <img src=x onerror="alert(1)">')
+  })
+
+  it('renders_user_messages_without_the_taskrun_name_as_the_regular_bubble', () => {
+    const items: ChatItem[] = [
+      { kind: 'message', id: 'u-1', role: 'user', name: 'user', content: 'explicit user name' },
+      { kind: 'message', id: 'u-2', role: 'user', name: 'U4d616242legacy-key', content: 'legacy user key' },
+      { kind: 'message', id: 'u-3', role: 'user', content: 'no name at all' },
+    ]
+    render(<MessageList items={items} />)
+
+    const log = screen.getByRole('log')
+    expect(log).toHaveTextContent('explicit user name')
+    expect(log).toHaveTextContent('legacy user key')
+    expect(log).toHaveTextContent('no name at all')
+    expect(screen.getAllByText('你')).toHaveLength(3)
+    expect(log.querySelector('[data-taskrun-notice="true"]')).toBeNull()
+  })
+
   it('copies_the_user_question_from_the_hover_action', async () => {
     const user = userEvent.setup()
     const writeText = stubClipboard()

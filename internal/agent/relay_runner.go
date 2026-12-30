@@ -35,6 +35,10 @@ type relayRunner struct {
 	relay       *relay.Relay
 	canceler    aguirunner.Canceler
 	snapshotter aguirunner.MessagesSnapshotter
+	// onEnd 是运行收尾回调：流循环结束（内侧通道已关闭，框架已注销运行）
+	// 且中继条目 End 之后异步触发，参数为运行的归属键与 runId（子 agent
+	// 结果补投的挂点）；未设置即不触发。
+	onEnd func(userKey, threadID, runID string)
 }
 
 var _ interface {
@@ -43,10 +47,18 @@ var _ interface {
 	aguirunner.MessagesSnapshotter
 } = (*relayRunner)(nil)
 
+// relayRunnerOption 是 newRelayRunner 的可选装配项。
+type relayRunnerOption func(*relayRunner)
+
+// withRelayRunnerOnEnd 注册运行收尾回调（见 relayRunner.onEnd）。
+func withRelayRunnerOnEnd(fn func(userKey, threadID, runID string)) relayRunnerOption {
+	return func(d *relayRunner) { d.onEnd = fn }
+}
+
 // newRelayRunner 用中继装饰主 runner。内层必须具备 Cancel 与
 // MessagesSnapshot 能力（装配层无条件开启 cancel 与快照，缺失属装配错
-// 误，在启动期暴露而非请求期 501）。
-func newRelayRunner(inner aguirunner.Runner, r *relay.Relay) (aguirunner.Runner, error) {
+// 误，在启动期暴露而非请求期 501）。可选项缺省不注册收尾回调。
+func newRelayRunner(inner aguirunner.Runner, r *relay.Relay, opts ...relayRunnerOption) (aguirunner.Runner, error) {
 	if inner == nil {
 		return nil, errors.New("agent: relay runner requires an inner runner")
 	}
@@ -61,7 +73,13 @@ func newRelayRunner(inner aguirunner.Runner, r *relay.Relay) (aguirunner.Runner,
 	if !ok {
 		return nil, errors.New("agent: relay runner requires inner aguirunner.MessagesSnapshotter")
 	}
-	return &relayRunner{inner: inner, relay: r, canceler: canceler, snapshotter: snapshotter}, nil
+	d := &relayRunner{inner: inner, relay: r, canceler: canceler, snapshotter: snapshotter}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(d)
+		}
+	}
+	return d, nil
 }
 
 // Run 启动一次运行：内层错误原样返回（ErrRunAlreadyExists 等，调用方按
@@ -83,14 +101,20 @@ func (d *relayRunner) Run(ctx context.Context, input *adapter.RunAgentInput) (<-
 }
 
 // relayStream 是 tee 的转发循环：每条事件先进缓冲再转发（缓冲永不落后于
-// 原始消费方已收到的事件）；内侧排空到关闭后结束中继条目、关闭外侧。
+// 原始消费方已收到的事件）；内侧排空到关闭后结束中继条目，再异步触发收尾
+// 回调（不得阻塞收尾），最后关闭外侧。
 func (d *relayRunner) relayStream(userKey string, input *adapter.RunAgentInput, in <-chan aguievents.Event, out chan<- aguievents.Event) {
 	defer close(out)
 	h := d.relay.Begin(userKey, input.ThreadID, input.RunID)
-	defer h.End()
 	for evt := range in {
 		h.Publish(evt)
 		out <- evt
+	}
+	// 内侧通道已关闭（框架已注销本次运行）：先收口中继条目再触发收尾回
+	// 调，回调看到的是已 End 的保留窗条目。
+	h.End()
+	if d.onEnd != nil {
+		go d.onEnd(userKey, input.ThreadID, input.RunID)
 	}
 }
 

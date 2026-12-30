@@ -122,6 +122,15 @@ func (s *Dialogue) handleHistory(w nethttp.ResponseWriter, r *nethttp.Request) {
 		writeDialogueJSON(w, nethttp.StatusUnauthorized, map[string]string{"message": "unauthenticated"})
 		return
 	}
+	// 打开即投递（任务结果回送）：父会话有未消费锚点且父运行空闲时，回
+	// 送器在此注入唤醒运行，返回本次唤醒的 runId。取快照前调用——唤醒
+	// 轮的 RUN_STARTED 异步落库尚未可见，在途检测据此补一路（见下）；唤
+	// 醒轮的历史归属由已投递锚点并入主线集合（见下）。nil 即未启用回送
+	// （得空串），行为与注入前一致。
+	wakeRunID := ""
+	if s.returns != nil {
+		wakeRunID = s.returns.DeliverOnOpen(r.Context(), auth, req.ThreadID)
+	}
 	trackEvents, err := s.trackEvents(r, req.ThreadID, userKey)
 	if err != nil {
 		slog.ErrorContext(r.Context(), "dialogue history: load track events failed", "error", err)
@@ -135,20 +144,65 @@ func (s *Dialogue) handleHistory(w nethttp.ResponseWriter, r *nethttp.Request) {
 	for runID := range resumeRunIDsOf(trackEvents, runIDs) {
 		runIDs[runID] = true
 	}
+	// 已投递锚点并入主线集合：唤醒运行不锚进 A 行（注入输入无
+	// forwardedProps，锚定撞 A 行唯一索引按幂等吞掉）、也没有续跑的工具
+	// 调用关联——两路既有归属都不命中，不并入则唤醒轮的消息刷新后被永
+	// 久过滤。可见性按注入时刻的主线叶 key 判定（切到兄弟分支后该轮按叶
+	// key 自然消失）；无树会话（keys 空）没有分支维度，整体跳过。两步查
+	// 询失败都只记日志：历史可见性的旁路数据源，不得反噬 history。
+	if s.returns != nil {
+		keys, err := biz.DialogueMainlineFilterKeys(s.appName, tree.Nodes)
+		if err != nil {
+			slog.WarnContext(r.Context(), "dialogue history: derive mainline filter keys failed", "error", err)
+		} else if len(keys) > 0 {
+			delivered, err := s.returns.DeliveredReturns(r.Context(), auth, req.ThreadID)
+			if err != nil {
+				slog.WarnContext(r.Context(), "dialogue history: list delivered task returns failed", "error", err)
+			}
+			for _, ret := range delivered {
+				if ret == nil {
+					continue
+				}
+				// DeliveredBranchKey 为 nil 即带内消费（无唤醒运行），不参与
+				// 历史归属；DeliveredRunID 恒非空串。
+				if ret.DeliveredBranchKey != nil && ret.DeliveredRunID != nil && keys[*ret.DeliveredBranchKey] {
+					runIDs[*ret.DeliveredRunID] = true
+				}
+			}
+		}
+	}
 	active, inflight := activeRunOf(trackEvents, time.Now(), s.followLimit())
+	// 在途检测补一路（RUN_STARTED 落库前的窗口）：track 查无在途时，本次
+	// 打开注入的唤醒运行（wakeRunID 非空优先）或中继里同键的在途条目即
+	// 正在输出——track 落库是异步批量，唤醒注入与运行启动不等落库，紧随
+	// 唤醒的刷新会落到本路。index 取该运行的 RUN_STARTED 下标，事件序列
+	// 尚无该运行时取 len(trackEvents)（跟流查库路以此为基线只轮询增量，
+	// 不重放不存在的段）；startedAt 记当下，补一路的命中没有陈旧问题。
+	if !inflight {
+		id, hit := "", false
+		if wakeRunID != "" {
+			id, hit = wakeRunID, true
+		} else if s.relay != nil {
+			id, hit = s.relay.Active(userKey, req.ThreadID)
+		}
+		if hit && runIDs[id] {
+			active = activeRun{runID: id, index: runStartIndexOf(trackEvents, id), startedAt: time.Now()}
+			inflight = true
+		}
+	}
 	// 在途归属门控（单点，一次性并入与跟流两路共用）：在途运行不属于当
 	// 前主线即视同无在途。在途检测读的是会话级 track，事件不携带分支
 	// key；会话级并发限制下，切主线后在途的只可能是切出前发起的存量运行
 	// ——「在途必为主线构造」只在运行发起时成立，之后切主线即破，跨分
-	// 支并入或跟流都是可见性破口。归属从树反推，恰为 runIDs 的两路来源：
+	// 支并入或跟流都是可见性破口。归属从树反推，恰为 runIDs 的三路来源：
 	// ① 已锚定运行——A 行 RunID 命中且其父提问在主线序列
 	// （mainlineRunIDsOf）；② 在途续跑（换 runId 永不锚定）——经
-	// resumeRunIDsOf 的承接关系归属到被承接轮次所在分支。两样证据皆无
-	// （锚定异步写尚未落库的毫秒级窗口、锚定失败不重试）按保守排除处理
-	// 即视同无在途：破口彻底封死，代价是窗口内刷新主线页暂看不到新这一
-	// 轮（锚定落库后刷新即恢复；锚定失败的轮次收口后本就不进主线视图，
-	// 在途期与其保持一致）。门控通过即 runIDs 已含在途运行，一次性形态
-	// 无需再并入。
+	// resumeRunIDsOf 的承接关系归属到被承接轮次所在分支；③ 任务唤醒轮
+	// ——经已投递锚点的主线叶 key 并入（上文）。三样证据皆无（锚定异步
+	// 写尚未落库的毫秒级窗口、锚定失败不重试）按保守排除处理即视同无在
+	// 途：破口彻底封死，代价是窗口内刷新主线页暂看不到新这一轮（锚定落
+	// 库后刷新即恢复；锚定失败的轮次收口后本就不进主线视图，在途期与其
+	// 保持一致）。门控通过即 runIDs 已含在途运行，一次性形态无需再并入。
 	if inflight && !runIDs[active.runID] {
 		inflight = false
 	}
@@ -317,6 +371,25 @@ func activeRunOf(events []session.TrackEvent, now time.Time, ttl time.Duration) 
 		return activeRun{}, false
 	}
 	return found, true
+}
+
+// runStartIndexOf 返回 runID 的 RUN_STARTED 在 track 事件序列中的下标：
+// 事件序列尚无该运行（异步落库未可见，在途检测补一路的常态）时返回
+// len(events)，跟流查库路以此为基线只轮询该运行其后的事件。
+func runStartIndexOf(events []session.TrackEvent, runID string) int {
+	for i, trackEvent := range events {
+		if len(trackEvent.Payload) == 0 {
+			continue
+		}
+		evt, err := aguievents.EventFromJSON(trackEvent.Payload)
+		if err != nil {
+			continue
+		}
+		if e, ok := evt.(*aguievents.RunStartedEvent); ok && e.RunID() == runID {
+			return i
+		}
+	}
+	return len(events)
 }
 
 // followLimit 是跟流上限的归一化取值（装配层传运行超时，≤0 取缺省）：

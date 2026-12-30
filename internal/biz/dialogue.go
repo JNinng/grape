@@ -377,6 +377,21 @@ func (uc *DialogueUsecase) MainlineFilterKey(ctx context.Context, auth Identity,
 	return key, nil
 }
 
+// MainlineFilterKeys 返回主线上全部提问的分支 filter key 集合（子任务
+// 可见性判定与唤醒历史归属判定的共用数据源）：每个提问的 key 与单点推导
+// 同构造（agent 名 + 根到该 Q 的父链），叶提问的 key 即 MainlineFilterKey
+// 的结果。无树会话返回空集——调用方据此关闭分支维度；仓储错误透传。
+func (uc *DialogueUsecase) MainlineFilterKeys(ctx context.Context, auth Identity, appName, threadID string) (map[string]bool, error) {
+	if appName == "" || threadID == "" {
+		return nil, ErrDialogueInvalidArgument
+	}
+	nodes, err := uc.repo.ListThread(ctx, auth, threadID)
+	if err != nil {
+		return nil, err
+	}
+	return DialogueMainlineFilterKeys(appName, nodes)
+}
+
 // QuestionByRunID 按运行 ID 找其回答行所属的提问（ack 恢复续跑的归属推
 // 导用）：ListThread 全量扫描，命中 run_id 的 A 行即返回其父提问。运行
 // 未锚定（A 行缺失）、A 行父节点异常或 run_id 不属于该会话统一
@@ -562,6 +577,33 @@ func DialogueFilterKey(appName string, nodes []*DialogueNode, qNodeID string) (s
 		return "", err
 	}
 	return dialogueFilterKeyOf(appName, chain), nil
+}
+
+// DialogueMainlineFilterKeys 返回主线上每个提问节点的分支 filter key 集
+// 合（biz 层纯函数）：主线投影上逐个提问经父链构造 key（与
+// DialogueFilterKey 共用同一构造出口），叶提问的 key 与 MainlineFilterKey
+// 的结果一致。空树返回空集——父链不达根的孤儿树主线同为空，亦得空集
+// （无主线提问即无分支维度；单点推导对此返回 NotFound，语义分界在此）；
+// appName 为空或链构造出错一律错误（fail-closed）。
+func DialogueMainlineFilterKeys(appName string, nodes []*DialogueNode) (map[string]bool, error) {
+	if appName == "" {
+		return nil, errors.New("dialogue: empty app name")
+	}
+	keys := make(map[string]bool)
+	if len(nodes) == 0 {
+		return keys, nil
+	}
+	for _, node := range DialogueMainline(nodes) {
+		if node.Kind != DialogueNodeKindQuestion {
+			continue
+		}
+		chain, err := dialogueParentChainPath(nodes, node.NodeID)
+		if err != nil {
+			return nil, err
+		}
+		keys[dialogueFilterKeyOf(appName, chain)] = true
+	}
+	return keys, nil
 }
 
 // dialogueParentChainPath 返回根到目标节点的父链 id 序列（含自身，途经

@@ -17,6 +17,7 @@ var ProviderSet = wire.NewSet(
 	NewTenantConfigRepo, NewFeatureFlagRepo, NewTranslationRepo, NewTenantRepo,
 	NewPlatformTenantGuard, NewSessionRepo, NewAuditLogRepo, NewRetrievalLogRepo,
 	NewPipelineCallLogRepo, NewAuditRepo, NewGrantRepo, NewDialogueRepo, NewPermissionRepo,
+	NewTaskRunRepo,
 	NewQuerySchemaRepo, NewDiagnostics, NewSessionMaintenance, NewKnowledgeIndexMaintenance,
 	NewModelCatalog,
 	NewSecretCipher, NewKnowledgeRepo, NewKnowledgeFileRepo, NewModelRepo,

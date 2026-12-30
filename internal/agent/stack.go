@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"log/slog"
 	nethttp "net/http"
+	"sync"
 	"time"
 
 	"grape/internal/agent/audit"
@@ -25,6 +26,7 @@ import (
 	"github.com/jninng/trpc_agent_go_ack"
 	"github.com/jninng/trpc_agent_go_ack/ackhttp"
 	"trpc.group/trpc-go/trpc-agent-go/agent/llmagent"
+	taskruninprocess "trpc.group/trpc-go/trpc-agent-go/agent/taskrun/inprocess"
 	"trpc.group/trpc-go/trpc-agent-go/knowledge/vectorstore"
 	"trpc.group/trpc-go/trpc-agent-go/model"
 	"trpc.group/trpc-go/trpc-agent-go/runner"
@@ -33,6 +35,7 @@ import (
 	aguirunner "trpc.group/trpc-go/trpc-agent-go/server/agui/runner"
 	"trpc.group/trpc-go/trpc-agent-go/session"
 	"trpc.group/trpc-go/trpc-agent-go/tool"
+	taskruntools "trpc.group/trpc-go/trpc-agent-go/tool/taskrun"
 )
 
 // default* 是配置缺省时的骨架默认值：运行超时取 30m（未决确认由它结算
@@ -91,6 +94,14 @@ type Stack struct {
 	audit    audit.Hook
 	gate     *runGate
 	relay    *relay.Relay
+	// taskRun 是子 agent 委派（taskrun）的运行时（框架 inprocess.Service
+	// 外包分支控制面），持引用只为 Close 取消子运行并最终 persist；nil 即
+	// 未接入 taskrun（测试装配，行为与接入前一致）。stackCancel 是其生命
+	// 周期 ctx 的取消函数（重启补投等后台 goroutine 随之退出）。
+	taskRun     *taskruninprocess.Service
+	stackCancel context.CancelFunc
+	// closeOnce 保证 Close 幂等（测试与清理钩子可能重复触发）。
+	closeOnce sync.Once
 }
 
 // StackOption 定制骨架装配，供测试注入替身（如 stub 模型）。
@@ -102,6 +113,7 @@ type stackOptions struct {
 	observer      biz.AgentRunObserver
 	catalog       biz.TextModelCatalog
 	dialogue      *biz.DialogueUsecase
+	taskRun       *biz.TaskRunUsecase
 }
 
 // WithDialogueUsecase 注入对话树用例：树化会话的每次运行经 resolver 注入
@@ -109,6 +121,13 @@ type stackOptions struct {
 // 树端点面。缺省 nil = 未启用对话树（测试装配、存量行为不变）。
 func WithDialogueUsecase(dialogue *biz.DialogueUsecase) StackOption {
 	return func(o *stackOptions) { o.dialogue = dialogue }
+}
+
+// WithTaskRunUsecase 注入子 agent 委派用例：装配 taskrun 运行时（六件任
+// 务工具、控制面包装、回送器、重派端点与重启补投，见 taskrun*.go）。缺省
+// nil = 整套 taskrun 不装配（测试装配、存量行为不变）。
+func WithTaskRunUsecase(taskRun *biz.TaskRunUsecase) StackOption {
+	return func(o *stackOptions) { o.taskRun = taskRun }
 }
 
 // WithModelOverride 用给定模型替换按配置构造的 LLM provider。
@@ -141,8 +160,9 @@ func WithRunObserver(observer biz.AgentRunObserver) StackOption {
 // NewStackWithOptions 按 conf 与注入依赖装配 Agent 骨架：模型 → 工具 →
 // ack 网关 → LLMAgent → core runner → AG-UI runner（外包中继装饰器）→
 // AG-UI server → 外层 ServeMux，任一环失败即拒绝启动。grants 非 nil 时接入
-// 许可存储；知识检索经检索用例（可见库集合与检索条件在 biz 收口），
-// 依赖 nil 均属装配错误。
+// 许可存储；知识检索经检索用例（可见库集合与检索条件在 biz 收口）；对话
+// 树与子 agent 委派分别经 WithDialogueUsecase / WithTaskRunUsecase 注入，
+// 缺省不装配；其余依赖 nil 均属装配错误。
 func NewStackWithOptions(c *conf.Agent, logger *slog.Logger, sessions session.Service, vectors vectorstore.VectorStore, users *biz.UserUsecase, search *biz.KnowledgeSearchUsecase, grants *biz.GrantUsecase, opts ...StackOption) (*Stack, error) {
 	o := &stackOptions{}
 	for _, opt := range opts {
@@ -181,6 +201,36 @@ func NewStackWithOptions(c *conf.Agent, logger *slog.Logger, sessions session.Se
 	knowledgeTools := []tool.Tool{
 		agenttools.NewSearchTool(search),
 		agenttools.NewKnowledgeLibrariesTool(search),
+	}
+	// 子 agent 委派六件（o.taskRun 非 nil 时装配，见 taskrun*.go）：框架
+	// tool/taskrun 的 Controller 稍后经 SetController 晚绑定（构造序上
+	// 工具先于运行时）；start_task_run 包重派装饰器（可选 redispatch_of，
+	// 血缘/缺省补齐）。装饰器必须在本清单进入下方 audit wrapper 之前——
+	// wrapper 按原集合形状拆段，装饰器形态由此同时成为 preset 工具面与
+	// ack 网关静态工具集（恢复路径代执行目标）的真实实例。
+	var (
+		taskToolsSet  taskruntools.Tools
+		taskDecorator *redispatchAwareSpawnTool
+	)
+	if o.taskRun != nil {
+		taskToolsSet = taskruntools.NewTools(nil,
+			taskruntools.WithDefaultAgentName(c.GetAppName()),
+			taskruntools.WithSessionService(sessions),
+			taskruntools.WithParentAppNamePropagation(true))
+		taskList := taskToolsSet.All()
+		for i, t := range taskList {
+			decl := t.Declaration()
+			if decl == nil || decl.Name != taskRunToolStart {
+				continue
+			}
+			decorated, ok := newRedispatchAwareSpawnTool(t, nil, logger).(*redispatchAwareSpawnTool)
+			if !ok {
+				continue
+			}
+			taskDecorator = decorated
+			taskList[i] = decorated
+		}
+		presetTools = append(presetTools, taskList...)
 	}
 	tools := append(append([]tool.Tool{}, presetTools...), knowledgeTools...)
 	// 挂点或观测契约非 nil 时给全量工具清单包一层 wrapper（echo 同样留
@@ -244,6 +294,9 @@ func NewStackWithOptions(c *conf.Agent, logger *slog.Logger, sessions session.Se
 	)
 
 	runTimeout := runTimeoutOf(c)
+	// 运行入口并发门控：回送器的唤醒运行也受它约束（占用与 chat 相同的
+	// 身份槽位），超限留给后续触发（运行收尾 / 切分支 / 打开会话补投）。
+	gate := newRunGate(c.GetAgui().GetMaxConcurrentRuns(), o.observer)
 	// 恢复路径的 track 读取能力：会话存储实现 GetTrackEvents（框架
 	// session/postgres 已实现）时接线，供恢复续跑按工具调用归属推导被承
 	// 接轮次；缺失按推导不出处理（回落主线叶推导），不报错。
@@ -264,6 +317,30 @@ func NewStackWithOptions(c *conf.Agent, logger *slog.Logger, sessions session.Se
 			llm,
 			gateway.RunOptionResolver(),
 		)))
+	// 子 agent 委派（taskrun）运行时（o.taskRun 非 nil 时装配）：登记表、
+	// 回送器、存储适配与框架 inprocess 服务。构造期即 Store.Load——存储不
+	// 可用在此暴露为启动失败（与其他启动期检查一致）。控制面包装把可见性
+	// 判定与 Spawn 合成收口到分支规则上，resolver 链与主运行同一条。
+	var (
+		taskService  *taskruninprocess.Service
+		taskCtrl     *branchController
+		taskRegistry *runRegistry
+		deliverer    *returnDeliverer
+		taskStore    *taskRunStore
+	)
+	if o.taskRun != nil {
+		taskRegistry = newRunRegistry(logger)
+		deliverer = newReturnDeliverer(o.taskRun, o.dialogue, taskRegistry, gate, c.GetAppName(), logger)
+		taskStore = newTaskRunStore(o.taskRun, logger)
+		svc, err := taskruninprocess.NewService(coreRunner,
+			taskruninprocess.WithStore(taskStore),
+			taskruninprocess.WithObserver(deliverer))
+		if err != nil {
+			return nil, fmt.Errorf("agent: create taskrun service: %w", err)
+		}
+		taskService = svc
+		taskCtrl = newBranchController(svc, o.dialogue, c.GetAppName(), runOptionResolver, runTimeout, deliverer, logger)
+	}
 	// AG-UI runner 公共选项基座：主 runner 与对话树端点的专用快照器共享
 	// （同会话存储、同身份解析、同快照折叠口径）。框架 New 是纯构造——
 	// 只建私有 tracker、拷贝选项，不在内核 runner 上注册任何东西，也无
@@ -301,10 +378,20 @@ func NewStackWithOptions(c *conf.Agent, logger *slog.Logger, sessions session.Se
 	// /dialogue/history follow=true 的恢复跟流整轮重放并实时续接（挂点选
 	// 择与转发语义见 relay_runner.go）。ack 网关 Bind 与下方 runner 工厂
 	// 必须拿到同一个装饰器实例：运行（含恢复续跑）都经它入中继，跟流才
-	// 订阅得到。
+	// 订阅得到。taskrun 的两个 hook 只挂主 runner（快照器不挂——快照器
+	// 没有运行，登记与卡片都无从谈起）；运行收尾回调把「运行中只推卡片」
+	// 的锚点在流关闭后补投为唤醒。
+	mainRunnerExtras := []aguirunner.Option{aguirunner.WithMessagesSnapshotFollowEnabled(true)}
+	var relayRunnerOpts []relayRunnerOption
+	if o.taskRun != nil {
+		mainRunnerExtras = append(mainRunnerExtras,
+			aguirunner.WithRunHook(taskRegistry.trackHook()),
+			aguirunner.WithRunHook(taskRegistry.cardHook()))
+		relayRunnerOpts = append(relayRunnerOpts, withRelayRunnerOnEnd(deliverer.onRunEnded))
+	}
 	aguiRunner, err := newRelayRunner(aguirunner.New(coreRunner, withRunnerOptions(
-		aguirunner.WithMessagesSnapshotFollowEnabled(true),
-	)...), runRelay)
+		mainRunnerExtras...,
+	)...), runRelay, relayRunnerOpts...)
 	if err != nil {
 		return nil, fmt.Errorf("agent: create relay runner: %w", err)
 	}
@@ -323,6 +410,17 @@ func NewStackWithOptions(c *conf.Agent, logger *slog.Logger, sessions session.Se
 	// 恢复路径退化为拒绝。
 	if err := gateway.Bind(aguiRunner); err != nil {
 		return nil, fmt.Errorf("agent: bind ack resume runner: %w", err)
+	}
+	// 回送器晚绑定主 runner，绑定的是中继装饰后的实例：唤醒运行必须走完
+	// 整 resolver 链并入中继——history 的在途检测有 relay.Active 一路，
+	// 唤醒运行不进中继该路即失效。控制面在工具清单就绪后回填（六件经
+	// SetController 晚绑定共享 state，重派装饰器单独回填自身持有的引用）。
+	if o.taskRun != nil {
+		deliverer.bind(aguiRunner)
+		taskToolsSet.SetController(taskCtrl)
+		if taskDecorator != nil {
+			taskDecorator.setController(taskCtrl)
+		}
 	}
 
 	aguiServer, err := agui.New(coreRunner,
@@ -352,20 +450,41 @@ func NewStackWithOptions(c *conf.Agent, logger *slog.Logger, sessions session.Se
 	}
 
 	base := basePathOf(c)
-	gate := newRunGate(c.GetAgui().GetMaxConcurrentRuns(), o.observer)
 	sessionTools := httpapi.NewSessionTools(sessions, c.GetAppName(), []httpapi.ToolboxView{
 		{Name: knowledgeToolboxName, Description: knowledgeToolboxDescription},
 	})
 	// 对话树端点面：未注入用例即不装配（nil 挂载跳过）；快照能力在
 	// 构造期断言（框架 runner 的可选能力接口）。快照器是内置跟流关闭的
 	// 专用实例（见上方 dialogueSnapshotter），与主 runner 不共用；中继
-	// 即上方主 runner 的事件流缓冲，跟流据此实时推送。
+	// 即上方主 runner 的事件流缓冲，跟流据此实时推送。taskrun 接入时注
+	// 入回送器：history 打开即投递、switch 后补投、已投递锚点供历史归属。
 	var dialogue *httpapi.Dialogue
 	if o.dialogue != nil {
-		dialogue, err = httpapi.NewDialogue(o.dialogue, sessions, dialogueSnapshotter, c.GetAppName(), runTimeout, runRelay)
+		var dialogueOpts []httpapi.DialogueOption
+		if o.taskRun != nil {
+			dialogueOpts = append(dialogueOpts, httpapi.WithTaskReturner(deliverer))
+		}
+		dialogue, err = httpapi.NewDialogue(o.dialogue, sessions, dialogueSnapshotter, c.GetAppName(), runTimeout, runRelay, dialogueOpts...)
 		if err != nil {
 			return nil, fmt.Errorf("agent: create dialogue endpoints: %w", err)
 		}
+	}
+	// 任务重派端点（o.taskRun 非 nil 时装配）：控制面包装收口可见性与
+	// 派生构造，audit 非 nil 时端点补一条工具调用审计行。
+	var taskAdmin *httpapi.TaskAdmin
+	if o.taskRun != nil {
+		taskAdmin = httpapi.NewTaskAdmin(taskCtrl, o.audit, logger)
+	}
+	// 装配尾部：启动 taskrun 运行时生命周期并做一次重启补投——Store.Load
+	// 记下的中断任务（框架已静默标 failed）补走同一回送通道，未消费锚点
+	// 全量扫描投递。stackCtx 随 Stack.Close 取消，补投等后台 goroutine 随
+	// 之退出。
+	var stackCancel context.CancelFunc
+	if o.taskRun != nil {
+		stackCtx, cancel := context.WithCancel(context.Background())
+		stackCancel = cancel
+		taskService.Start(stackCtx)
+		go deliverer.redeliverAfterRestart(stackCtx, taskStore.takeInterrupted(), taskService)
 	}
 	// 会话列表的名称来源：对话树用例未注入时为 nil 接口（避免把 nil
 	// 指针装成非 nil 接口后误调）。
@@ -373,31 +492,51 @@ func NewStackWithOptions(c *conf.Agent, logger *slog.Logger, sessions session.Se
 	if o.dialogue != nil {
 		threadNamer = o.dialogue
 	}
+	// 会话列表的剔除规则：装配了 taskrun 时把子 agent 子会话（taskrun:
+	// 前缀）剔出用户会话列表——子会话以同一 userKey 建档，框架会话列表
+	// 不区分它；未装配时无规则，列表行为不变。
+	var sessionExcludes []string
+	if o.taskRun != nil {
+		sessionExcludes = []string{childSessionIDPrefix}
+	}
 	return &Stack{
-		handler:     newMux(aguiServer.Handler(), gateway, sessions, httpapi.NewGrantAdmin(grants), sessionTools, dialogue, c.GetAppName(), base, o.audit, gate, logger),
+		handler:     newMux(aguiServer.Handler(), gateway, sessions, httpapi.NewGrantAdmin(grants), sessionTools, dialogue, taskAdmin, c.GetAppName(), base, o.audit, gate, logger),
 		runner:      coreRunner,
 		basePath:    base,
 		vectors:     vectors,
-		sessions:    httpapi.NewSessionList(sessions, c.GetAppName(), threadNamer),
+		sessions:    httpapi.NewSessionList(sessions, c.GetAppName(), threadNamer, sessionExcludes...),
 		eventWindow: httpapi.NewEventWindow(sessions, c.GetAppName()),
 		usage:       httpapi.NewSessionUsage(sessions, c.GetAppName()),
 		dialogue:    dialogue,
 		audit:       o.audit,
 		gate:        gate,
 		relay:       runRelay,
+		taskRun:     taskService,
+		stackCancel: stackCancel,
 	}, nil
 }
 
 // Close 释放骨架持有的框架资源：先关中继（在挂的恢复跟流订阅立即收
-// 流），再关 core runner（runner 只关自建的 ownedSessionService，注入的
-// 会话存储不在此释放，由 wire 装配层为其生成的独立 cleanup 释放）。
+// 流），再关 taskrun 运行时（取消子运行并最终 persist——此刻 runner 尚
+// 在，子运行的收尾仍有承接；须先于 runner 关闭），然后关 core runner
+// （runner 只关自建的 ownedSessionService，注入的会话存储不在此释放，由
+// wire 装配层为其生成的独立 cleanup 释放），最后取消生命周期 ctx（重启
+// 补投等后台 goroutine 退出）。各步按字段 nil 守卫，幂等可重复调用。
 func (s *Stack) Close() {
-	if s.relay != nil {
-		s.relay.Close()
-	}
-	if s.runner != nil {
-		_ = s.runner.Close()
-	}
+	s.closeOnce.Do(func() {
+		if s.relay != nil {
+			s.relay.Close()
+		}
+		if s.taskRun != nil {
+			_ = s.taskRun.Close()
+		}
+		if s.runner != nil {
+			_ = s.runner.Close()
+		}
+		if s.stackCancel != nil {
+			s.stackCancel()
+		}
+	})
 }
 
 // Handler 返回外层 ServeMux：AG-UI（chat / cancel，含 /history）与
@@ -434,10 +573,11 @@ func (s *Stack) EventWindowHandler() nethttp.Handler { return s.eventWindow }
 func (s *Stack) SessionUsageHandler() nethttp.Handler { return s.usage }
 
 // newMux 构造外层 ServeMux：AG-UI 子树按前缀挂载，ackhttp 挂更深前缀，
-// 授权管理、工具箱启停与对话树端点以方法+路径模式先命中；ack 子树外套
+// 授权管理、工具箱启停、对话树端点与任务重派端点以方法+路径模式先命中
+// （重派端点 taskAdmin 为 nil 即不挂载，路径落回前缀通配）；ack 子树外套
 // 会话归属守卫，audit 非 nil 时守卫内层再套决定路由审计面。gate 为 nil
 // 时 AG-UI 原样挂载。
-func newMux(aguiHandler nethttp.Handler, gateway *ack.Gateway, sessions session.Service, grants *httpapi.GrantAdmin, toolboxes *httpapi.SessionTools, dialogue *httpapi.Dialogue, appName, basePath string, auditHook audit.Hook, gate *runGate, logger *slog.Logger) nethttp.Handler {
+func newMux(aguiHandler nethttp.Handler, gateway *ack.Gateway, sessions session.Service, grants *httpapi.GrantAdmin, toolboxes *httpapi.SessionTools, dialogue *httpapi.Dialogue, taskAdmin *httpapi.TaskAdmin, appName, basePath string, auditHook audit.Hook, gate *runGate, logger *slog.Logger) nethttp.Handler {
 	mux := nethttp.NewServeMux()
 	if grants != nil {
 		mux.Handle(nethttp.MethodGet+" "+basePath+"/grants", grants)
@@ -452,6 +592,11 @@ func newMux(aguiHandler nethttp.Handler, gateway *ack.Gateway, sessions session.
 		mux.Handle(nethttp.MethodPost+" "+basePath+"/dialogue/question", dialogue)
 		mux.Handle(nethttp.MethodPost+" "+basePath+"/dialogue/rename", dialogue)
 		mux.Handle(nethttp.MethodPost+" "+basePath+"/dialogue/switch", dialogue)
+	}
+	if taskAdmin != nil {
+		// 任务重派端点：精确模式先于前缀通配注册（ServeMux 按模式长短择
+		// 优，显式在前只为装配可读——子路径模式本就更具体）。
+		mux.Handle(nethttp.MethodPost+" "+basePath+taskAdmin.Pattern(), taskAdmin)
 	}
 	mux.Handle(basePath+"/", gate.wrap(basePath, aguiHandler))
 	ackMux := nethttp.NewServeMux()

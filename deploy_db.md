@@ -1,7 +1,7 @@
 # 数据库部署
 
 grape 关系存储（PostgreSQL）的部署：按序执行
-`internal/data/pg_sqlc/sqlc/` 部署清单的 41 个 SQL 文件（不含测试种子
+`internal/data/pg_sqlc/sqlc/` 部署清单的 42 个 SQL 文件（不含测试种子
 `test_seed.sql`），最后补一次连接授权。
 执行顺序的单一事实源是
 [deploy.go](internal/data/pg_sqlc/deploy/deploy.go) 的 `DeployFiles` 清单
@@ -32,7 +32,7 @@ NOTHING`）可重复；结构 DDL 为裸创建，对已部署库重复执行会�
 
 ## 执行顺序
 
-按序执行 30 个步骤、41 个文件，顺序不能变（步骤 16 的种子包按
+按序执行 31 个步骤、42 个文件，顺序不能变（步骤 16 的种子包按
 `seed.Files` 逐文件执行）。`queries/` 是 sqlc 的 Go 生成输入，不执行。
 
 | 步骤 | 文件 | 作用 | 关键约束 |
@@ -59,14 +59,15 @@ NOTHING`）可重复；结构 DDL 为裸创建，对已部署库重复执行会�
 | 20 | schema/95_agent_audit.sql | Agent 审计两表、索引与租户 RLS | 尾部追加；依赖 12；授权由 role.sql 默认权限覆盖 |
 | 21 | 96_agent_grant.sql | 工具授权表、未撤销唯一约束与租户 RLS | 后于 12；超级用户执行；策略随域文件 |
 | 22 | 96_agent_dialogue.sql | 对话树节点表、会话名表、回答部分唯一约束与租户 RLS | 后于 12；超级用户执行；策略随域文件 |
-| 23 | schema/97_agent_retrieval_log.sql | 检索留痕表、索引与租户 RLS | 同 20 追加口径 |
-| 24 | 98_menu_write.sql | 四个受控写函数 | 尾部追加；依赖 4；EXECUTE 默认 PUBLIC |
-| 25 | 98_config_write.sql | 三个受控写函数 | 尾部；依赖 9；EXECUTE 默认 PUBLIC |
-| 26 | 98_model_write.sql | 平台模型建/改/软删三个受控写函数 | 尾部；依赖 11；EXECUTE 默认 PUBLIC |
-| 27 | 98_tenant_guard.sql | 租户删除前置计数函数 | 尾部；依赖 2；`CREATE OR REPLACE` 可重复 |
-| 28 | schema/99_pipeline_call_log.sql | 管线调用日志表、索引与租户 RLS | 同 20 追加口径 |
-| 29 | 99_goevent.sql | go_event 事件设施（schema grape_event：event / event_claim 两表与索引）+ grape_u/test_u DML 授权 | 尾部；依赖 12 的角色；语句自 go_event pgxc.Statements 导出固化（幂等可重放），升级随库重导出 |
-| 30 | 98_kb_index_sweep.sql | 知识条目索引状态扫尾函数（事件终态对账 + 超时兜底） | 尾部；依赖 10 与 29；`CREATE OR REPLACE` 可重复 |
+| 23 | 96_agent_taskrun.sql | 子 agent 任务运行表与回送锚点表（agent 设施域）、租户 RLS 与运行角色授权 | 后于 12 与 18（agent schema 先建）；超级用户执行；策略随域文件 |
+| 24 | schema/97_agent_retrieval_log.sql | 检索留痕表、索引与租户 RLS | 同 20 追加口径 |
+| 25 | 98_menu_write.sql | 四个受控写函数 | 尾部追加；依赖 4；EXECUTE 默认 PUBLIC |
+| 26 | 98_config_write.sql | 三个受控写函数 | 尾部；依赖 9；EXECUTE 默认 PUBLIC |
+| 27 | 98_model_write.sql | 平台模型建/改/软删三个受控写函数 | 尾部；依赖 11；EXECUTE 默认 PUBLIC |
+| 28 | 98_tenant_guard.sql | 租户删除前置计数函数 | 尾部；依赖 2；`CREATE OR REPLACE` 可重复 |
+| 29 | schema/99_pipeline_call_log.sql | 管线调用日志表、索引与租户 RLS | 同 20 追加口径 |
+| 30 | 99_goevent.sql | go_event 事件设施（schema grape_event：event / event_claim 两表与索引）+ grape_u/test_u DML 授权 | 尾部；依赖 12 的角色；语句自 go_event pgxc.Statements 导出固化（幂等可重放），升级随库重导出 |
+| 31 | 98_kb_index_sweep.sql | 知识条目索引状态扫尾函数（事件终态对账 + 超时兜底） | 尾部；依赖 10 与 29；`CREATE OR REPLACE` 可重复 |
 
 手工执行按上表顺序；`role.sql` 的口令占位符需先替换，最后补
 `GRANT CONNECT`（见下节）。
@@ -82,7 +83,7 @@ NOTHING`）可重复；结构 DDL 为裸创建，对已部署库重复执行会�
 `role.sql`（角色判存 + 授权）与种子包（`ON CONFLICT DO NOTHING`，不覆盖
 已有行）可重复执行；其余文件不保证可重复：步骤 1–11 的 `CREATE TABLE` /
 `CREATE INDEX`、`rls.sql` 的 `CREATE POLICY`、rls/expose 的
-`CREATE TRIGGER` 均为裸创建，重复执行报错。agent 域两个文件的
+`CREATE TRIGGER` 均为裸创建，重复执行报错。agent 域三个文件的
 `CREATE SCHEMA IF NOT EXISTS` 与扩展安装幂等，但文件内建表/建索引仍为裸
 创建；函数为 `CREATE OR REPLACE` 不足以让文件整体可重复。全量重建先
 `DROP DATABASE`，再从步骤 1 开始。

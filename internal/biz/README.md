@@ -74,7 +74,8 @@
 | [reranker.go](reranker.go) | 检索重排契约（query + documents 逐段打分，质量增强面）与重排模型目录解析：未配置（`ErrRerankUnavailable`）按跳过该层处理，调用失败降级融合序；实现按当前身份解析租户重排模型，解析出的模型键随 `RerankResult` 返回供阶段留痕记录。 |
 | [tokenizer.go](tokenizer.go) | 词元切分契约（词法召回的正确性前提）：摄取建索引与查询分词必须共用同一实现实例（口径漂移即静默漏召回），本层只声明形状不消费。 |
 | [objectstore.go](objectstore.go) | 对象存储契约（Put/Get/Delete/PresignGet/PresignPut，S3 语义）与端点解析契约：端点事实在 sys_config 的 oss.* 键，AK/SK 明文口径见 [permission.md](../../permission.md)。 |
-| [dialogue.go](dialogue.go) | 对话树用例（agent 会话分支）：提问创建（继续与重编辑同入口，分叉组内定序）与回答提交（run_id 随 A 行落库、部分唯一索引防重）、主线投影/切换（只改 selected，不改写已落库事件）、分支 filter key 推导（运行注入与 ack 恢复续跑两入口，节点不在主线即错、不回落默认 key）、会话侧栏元数据与改名（默认名由首问截断生成）；`DialogueMainline` / `DialogueForkGroup` / `DialogueFilterKey` 是纯函数。 |
+| [dialogue.go](dialogue.go) | 对话树用例（agent 会话分支）：提问创建（继续与重编辑同入口，分叉组内定序）与回答提交（run_id 随 A 行落库、部分唯一索引防重）、主线投影/切换（只改 selected，不改写已落库事件）、分支 filter key 推导（运行注入与 ack 恢复续跑两入口，节点不在主线即错、不回落默认 key）与主线 key 集推导（`MainlineFilterKeys`：主线上全部提问的 key 集，子任务可见性判定与唤醒历史归属判定的共用数据源，空树返回空集）、会话侧栏元数据与改名（默认名由首问截断生成）；`DialogueMainline` / `DialogueForkGroup` / `DialogueFilterKey` / `DialogueMainlineFilterKeys` 是纯函数。 |
+| [taskrun.go](taskrun.go) | 子 agent 任务运行与回送锚点契约：`TaskRun` / `TaskReturn` DO（镜像 `agent.agent_task_run` / `agent.agent_task_return`，归属随行落库供 ops 槽全量读后解码）、`TaskRunRepo` 端口（快照全量 Load 与逐行自证身份的 Save；锚点 Ensure 幂等恒落、Claim 认领即消费、Release 只退自己凭证相符的认领）与薄用例 `TaskRunUsecase`（入参校验、锚点只落终态；跨租户/跨用户与不存在同形，哨兵 `ErrTaskRunNotFound`；`LoadRuns` / `ListPendingReturnsAll` 走 ops 槽，不携带身份）。 | |
 | [document.go](document.go) | 摄取管线：按 kind 分派切分（text 区分串切段（缺省段落空行，空串关闭）+ 超长段 rune 窗口二次切分；markdown/file 标题切分，节超长回退块级装箱与固定窗口）、heading_path 元数据、内容哈希切片 ID（`<source>#<index>#<hash8>`，空间参与哈希）、逐块 embed（库级上下文检索开关开启时先为每块生成上下文前缀，文档摘要一次、前缀只拼进 embed 输入，失败降级）、按新批 ID 差量对账写入（仍在 → Update 刷新并复活、消失 → 标记退役、全新 → Add）；重摄即迁移路径。 |
 | [event.go](event.go) | 事件面契约：`DocumentIndexRequest` 载荷（租户/操作者身份随载荷走、`EventID` 为目录行 CAS 幂等依据）与 `DocumentIndexHandler` 消费者；`InstanceStarted` 启动事件消息（实例/应用身份与启动时刻随载荷走）与 `InstanceStartedHandler` 消费者；`EventBus` 消费宿主（进程级设施面，不绑定单一领域；发布分直接发布与 outbox 追加两形态，订阅分广播与认领两模式，由 data/eventbus 实现，订阅须在启动前完成）。 |
 | [vectorstore.go](vectorstore.go) | 向量设施契约：文档/过滤/评分形状与读写方法面（多嵌入空间、metadata 条件（含 is_null 键缺失算子）与批量更新/退役标记 `MarkSuperseded`、枚举读面 `List`/`GetMetadata`、词法检索 `SearchLexical`——ts_rank_cd 分数未归一、与向量相似度跨方法不可比；`Count` 只计现行切片）。 |
@@ -104,7 +105,10 @@
 - Agent 面：审计词表配对与脱敏截断、授权会话优先/幂等/权限码边界、检索留痕分页
   与 fail-closed、管线调用日志的观察面纪律（脱敏截断、身份缺失放弃、旁路失败
   不反噬、超时预算、panic 恢复、身份与动态查询透传）、对话树主线推导（selected 命中与首兄弟回落）与分支
-  filter key（链式构造、越界拒绝、A 回落所属 Q）、继续/重编辑/切换的分支
+  filter key（链式构造、越界拒绝、A 回落所属 Q）、主线 key 集推导（空树与孤儿树空集、多轮链逐提问成键、
+  切出主线的轮次不产生 key、叶 key 与单点推导一致、入参校验与仓储错误透传）、子 agent 任务运行
+  （七态与终态判定、认领成功/已被消费同形 false、跨租户/跨用户不可见同形、回退只退凭证相符的本人认领、
+  锚点幂等恒落与非终态拒绝、Save 逐行身份校验、Load/全量扫描不分租户、带内消费不算投递）、继续/重编辑/切换的分支
   语义、摄取切分（固定窗口与区分串、markdown 标题切分）/切片 ID 内容哈希（同内容同 ID、改内容或换空间出新 ID）/维度对账/
   重摄差量对账（刷新/退役/新增三分支、内容改回旧版本复活）/中途失败/上下文前缀生成与降级（开关关闭零调用、失败降级无前缀、前缀只进 embed
   输入）、条目 kind 校验矩阵（创建接受/拒绝、更新不可变）、知识检索的

@@ -49,9 +49,11 @@ import { logout } from '../api/session'
 import {
   consumeDialogueHistory,
   createDialogueQuestion,
+  fetchDialogueHistory,
   fetchDialogueThreads,
   fetchDialogueTree,
   renameDialogueThread,
+  switchDialogueMainline,
   type DialogueTree,
 } from '../agui/dialogue'
 import { fetchHistorySnapshot } from '../agui/history'
@@ -64,6 +66,7 @@ import type { ChatItem, ToolConfirmationPayload } from '../agui/events'
 
 const mockFetchSessions = vi.mocked(fetchAgentSessions)
 const mockFetchHistory = vi.mocked(fetchHistorySnapshot)
+const mockFetchDialogueHistory = vi.mocked(fetchDialogueHistory)
 const mockFetchPending = vi.mocked(fetchPendingConfirmations)
 const mockDecide = vi.mocked(decideConfirmation)
 const mockCancelRun = vi.mocked(cancelRun)
@@ -312,7 +315,7 @@ describe('ChatPage streaming run', () => {
     expect(subscriber).toHaveProperty('onEvent')
     expect(mockCreateAgent).toHaveBeenCalledWith({ threadId: expect.any(String) })
     expect(stub.addMessage).toHaveBeenCalledWith(
-      expect.objectContaining({ role: 'user', content: 'say ping' }),
+      expect.objectContaining({ role: 'user', name: 'user', content: 'say ping' }),
     )
     // 用户消息即时上屏。
     expect(screen.getByRole('log')).toHaveTextContent('say ping')
@@ -650,6 +653,130 @@ describe('ChatPage history convergence after decision', () => {
   })
 })
 
+describe('ChatPage thread activity polling', () => {
+  // 本组用例在假定时器下运行：交互用 fireEvent，异步链以假时间推进冲刷。
+  const treeOfThreadB: DialogueTree = {
+    threadId: 'thread-bbbb-2',
+    nodes: [
+      {
+        nodeId: 'n1',
+        parentId: '',
+        kind: 'q',
+        content: '旧提问',
+        runId: 'run-1',
+        siblingOrder: 1,
+        selected: true,
+        createdAt: '2026-01-01T00:00:00Z',
+      },
+    ],
+    mainline: ['n1'],
+  }
+
+  async function openThreadB() {
+    await vi.advanceTimersByTimeAsync(0)
+    await vi.advanceTimersByTimeAsync(0)
+    fireEvent.click(screen.getByRole('button', { name: /会话 thread-b/ }))
+    await vi.advanceTimersByTimeAsync(0)
+    await vi.advanceTimersByTimeAsync(0)
+  }
+
+  it('reloads_the_tree_thread_snapshot_when_session_activity_changes', async () => {
+    vi.useFakeTimers()
+    try {
+      vi.mocked(fetchDialogueTree).mockResolvedValue(treeOfThreadB)
+      vi.mocked(consumeDialogueHistory).mockImplementation(async (_threadId, handlers) => {
+        handlers.onSnapshot([{ kind: 'message', id: 'u-1', role: 'user', content: '旧提问' }] as never)
+      })
+      mockFetchDialogueHistory.mockResolvedValue([
+        {
+          kind: 'message',
+          id: 't-1',
+          role: 'user',
+          name: 'taskrun',
+          content: '[taskrun] Background task t-9 finished: completed.',
+        },
+        { kind: 'message', id: 'a-1', role: 'assistant', content: '唤醒续跑回答' },
+      ])
+      let sessionCalls = 0
+      mockFetchSessions.mockImplementation(async () => {
+        sessionCalls += 1
+        return [
+          {
+            id: 'thread-bbbb-2',
+            createdAt: '2026-01-01T00:00:00Z',
+            updatedAt: sessionCalls === 1 ? '2026-01-01T02:00:00Z' : '2026-01-01T02:00:05Z',
+          },
+        ]
+      })
+      renderChat()
+      await vi.advanceTimersByTimeAsync(0)
+      await openThreadB()
+      expect(screen.getByRole('log')).toHaveTextContent('旧提问')
+      expect(mockFetchDialogueHistory).not.toHaveBeenCalled()
+
+      await vi.advanceTimersByTimeAsync(5_000)
+      await vi.advanceTimersByTimeAsync(0)
+
+      expect(mockFetchDialogueHistory).toHaveBeenCalledWith('thread-bbbb-2')
+      expect(screen.getByRole('log')).toHaveTextContent('唤醒续跑回答')
+      expect(screen.getByRole('log')).toHaveTextContent('任务结果')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('skips_history_reload_when_updated_at_is_unchanged', async () => {
+    vi.useFakeTimers()
+    try {
+      vi.mocked(fetchDialogueTree).mockResolvedValue(treeOfThreadB)
+      vi.mocked(consumeDialogueHistory).mockImplementation(async (_threadId, handlers) => {
+        handlers.onSnapshot([{ kind: 'message', id: 'u-1', role: 'user', content: '旧提问' }] as never)
+      })
+      mockFetchSessions.mockResolvedValue([
+        { id: 'thread-bbbb-2', createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T02:00:00Z' },
+      ])
+      renderChat()
+      await vi.advanceTimersByTimeAsync(0)
+      await openThreadB()
+
+      await vi.advanceTimersByTimeAsync(5_000)
+
+      expect(mockFetchDialogueHistory).not.toHaveBeenCalled()
+      expect(screen.getByRole('log')).toHaveTextContent('旧提问')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('skips_activity_probe_for_a_legacy_thread_without_tree', async () => {
+    vi.useFakeTimers()
+    try {
+      vi.mocked(fetchDialogueTree).mockResolvedValue({ threadId: 'thread-bbbb-2', nodes: [], mainline: [] })
+      mockFetchHistory.mockResolvedValue([])
+      let sessionCalls = 0
+      mockFetchSessions.mockImplementation(async () => {
+        sessionCalls += 1
+        return [
+          {
+            id: 'thread-bbbb-2',
+            createdAt: '2026-01-01T00:00:00Z',
+            updatedAt: sessionCalls === 1 ? '2026-01-01T02:00:00Z' : '2026-01-01T02:00:05Z',
+          },
+        ]
+      })
+      renderChat()
+      await vi.advanceTimersByTimeAsync(0)
+      await openThreadB()
+
+      await vi.advanceTimersByTimeAsync(5_000)
+
+      expect(mockFetchDialogueHistory).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})
+
 describe('ChatPage inline question edit', () => {
   it('edits_inline_prunes_the_old_branch_and_runs_with_dialogue_node', async () => {
     // 树化会话：主线 n1（提问）→ a1（回答），历史已回放。
@@ -711,5 +838,120 @@ describe('ChatPage inline question edit', () => {
     const log = screen.getByRole('log')
     expect(log).toHaveTextContent('修改后的问题')
     expect(log).not.toHaveTextContent('第一答')
+  })
+})
+
+describe('ChatPage taskrun return alignment', () => {
+  // 主线三问场景：第二问（n2）有 2 个兄弟（n2b 为分支侧），第三问（n3）
+  // 独苗无分叉。历史快照在第一答与第二问之间混入 taskrun 回送消息——
+  // 提问导航 / 序号 / 重编辑对位主线提问节点时必须排除它，否则第二问会
+  // 被对位到第三问的节点、第三问越界落空。
+
+  function alignmentTree(): DialogueTree {
+    return {
+      threadId: 'thread-align',
+      nodes: [
+        { nodeId: 'n1', parentId: '', kind: 'q', content: '第一个问题', siblingOrder: 1, selected: true, createdAt: '2026-01-01T00:00:00Z' },
+        { nodeId: 'a1', parentId: 'n1', kind: 'a', content: '', runId: 'run-1', siblingOrder: 1, selected: false, createdAt: '2026-01-01T00:01:00Z' },
+        { nodeId: 'n2', parentId: 'a1', kind: 'q', content: '第二个问题', siblingOrder: 1, selected: true, createdAt: '2026-01-01T00:02:00Z' },
+        { nodeId: 'n2b', parentId: 'a1', kind: 'q', content: '第二问的分支改写', siblingOrder: 2, selected: false, createdAt: '2026-01-01T00:03:00Z' },
+        { nodeId: 'a2', parentId: 'n2', kind: 'a', content: '', runId: 'run-2', siblingOrder: 1, selected: false, createdAt: '2026-01-01T00:04:00Z' },
+        { nodeId: 'n3', parentId: 'a2', kind: 'q', content: '第三个问题', siblingOrder: 1, selected: true, createdAt: '2026-01-01T00:05:00Z' },
+        { nodeId: 'a3', parentId: 'n3', kind: 'a', content: '', runId: 'run-3', siblingOrder: 1, selected: false, createdAt: '2026-01-01T00:06:00Z' },
+      ],
+      mainline: ['n1', 'a1', 'n2', 'a2', 'n3', 'a3'],
+    }
+  }
+
+  function alignmentSnapshot(): ChatItem[] {
+    return [
+      { kind: 'message', id: 'u-1', role: 'user', name: 'user', content: '第一个问题' },
+      { kind: 'message', id: 'a-1', role: 'assistant', content: '第一答' },
+      { kind: 'message', id: 't-1', role: 'user', name: 'taskrun', content: '[taskrun] Background task t-9 finished: completed.' },
+      { kind: 'message', id: 'u-2', role: 'user', name: 'user', content: '第二个问题' },
+      { kind: 'message', id: 'a-2', role: 'assistant', content: '第二答' },
+      { kind: 'message', id: 'u-3', role: 'user', name: 'user', content: '第三个问题' },
+      { kind: 'message', id: 'a-3', role: 'assistant', content: '第三答' },
+    ]
+  }
+
+  async function mountAlignmentScene(snapshot: ChatItem[]) {
+    vi.mocked(fetchDialogueTree).mockResolvedValue(alignmentTree())
+    vi.mocked(consumeDialogueHistory).mockImplementation(async (_threadId, handlers) => {
+      handlers.onSnapshot(snapshot as never)
+    })
+    renderChat()
+    await screen.findByText('第三答')
+  }
+
+  function messageTurn(messageId: string): HTMLElement {
+    return document.querySelector(`[data-message-id="${messageId}"]`) as HTMLElement
+  }
+
+  it('shows_the_fork_position_of_the_second_mainline_node_for_the_question_after_a_taskrun_return', async () => {
+    const user = userEvent.setup()
+    await mountAlignmentScene(alignmentSnapshot())
+
+    // 导航点恰为真实提问数：回送消息不占位次。
+    expect(screen.getAllByRole('button', { name: /跳转到提问/ })).toHaveLength(3)
+
+    await user.hover(screen.getByRole('button', { name: '跳转到提问 2' }))
+    const list = await screen.findByLabelText('提问列表')
+    expect(within(list).getByRole('button', { name: '第二个问题' })).toBeInTheDocument()
+    // 第二问对位主线第 2 个提问节点：取 n2 的分叉位次 1/2（顺移一位会
+    // 落到独苗的第三问，无位次可显）。
+    expect(within(list).getByText('1/2')).toBeInTheDocument()
+    expect(within(list).queryByRole('button', { name: /taskrun/ })).not.toBeInTheDocument()
+
+    // 消息工具位的分叉控件同源对位：第二问带 1/2，第三问独苗不带。
+    expect(within(messageTurn('u-2')).getByLabelText('分支切换')).toHaveTextContent('1/2')
+    expect(within(messageTurn('u-3')).queryByLabelText('分支切换')).toBeNull()
+  })
+
+  it('switches_the_question_after_a_taskrun_return_to_its_own_mainline_node', async () => {
+    vi.mocked(switchDialogueMainline).mockResolvedValue(alignmentTree())
+    const user = userEvent.setup()
+    await mountAlignmentScene(alignmentSnapshot())
+
+    await user.hover(screen.getByRole('button', { name: '跳转到提问 2' }))
+    const list = await screen.findByLabelText('提问列表')
+    await user.click(within(list).getByRole('button', { name: '下一分支' }))
+
+    // 分支切换落在第二问自己的节点（n2），而非顺移后的其它节点。
+    await waitFor(() =>
+      expect(switchDialogueMainline).toHaveBeenCalledWith(expect.any(String), 'n2', 'right'),
+    )
+  })
+
+  it('edits_the_question_after_a_taskrun_return_against_its_own_mainline_node', async () => {
+    const stub = agentStub()
+    mockCreateAgent.mockReturnValue(stub as never)
+    const user = userEvent.setup()
+    await mountAlignmentScene(alignmentSnapshot())
+
+    await user.click(within(messageTurn('u-2')).getByRole('button', { name: '重编辑提问' }))
+    const editor = screen.getByLabelText('编辑提问') as HTMLTextAreaElement
+    expect(editor.value).toBe('第二个问题')
+    await user.clear(editor)
+    await user.type(editor, '修改后的第二问')
+    await user.click(screen.getByRole('button', { name: '发送编辑后的提问' }))
+
+    // 重编辑的兄弟提问建在第二问自己的节点（n2）：对位错一位会落到 n3
+    // 或越界返回。
+    await waitFor(() =>
+      expect(createDialogueQuestion).toHaveBeenCalledWith(expect.any(String), '修改后的第二问', 'n2'),
+    )
+    expect(stub.runAgent).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps_question_alignment_unchanged_without_a_taskrun_return', async () => {
+    const user = userEvent.setup()
+    await mountAlignmentScene(alignmentSnapshot().filter((item) => item.kind !== 'message' || item.id !== 't-1'))
+
+    expect(screen.getAllByRole('button', { name: /跳转到提问/ })).toHaveLength(3)
+    await user.hover(screen.getByRole('button', { name: '跳转到提问 2' }))
+    const list = await screen.findByLabelText('提问列表')
+    expect(within(list).getByText('1/2')).toBeInTheDocument()
+    expect(within(messageTurn('u-2')).getByLabelText('分支切换')).toHaveTextContent('1/2')
   })
 })

@@ -12,7 +12,7 @@
 | 证据面 | 事实粒度 | 介质 | 写入点 |
 | --- | --- | --- | --- |
 | 会话事件流 | 会话内消息与工具事件；每次模型调用的模型型号与 token 用量（首字/思考为本轮口径） | 框架六表（`agent` schema，枚举见「会话事件流」） | 框架 `session/postgres` |
-| 工具调用审计 | 一次工具调用的终态 | `public.agent_tool_call_log` | 工具执行审计包装器（含恢复路径代执行） |
+| 工具调用审计 | 一次工具调用的终态 | `public.agent_tool_call_log` | 工具执行审计包装器（含恢复路径代执行）与任务重派端点 |
 | 授权确认审计 | 一次授权终态（人工或系统决定，互斥） | `public.agent_confirmation_log` | ack 决定路由审计面 + 授权终态观察挂点 |
 | 检索留痕 | 一次检索或摄取操作（编排检索行带阶段时间线） | `public.agent_retrieval_log` | `biz.VectorStore` 留痕装饰器与知识检索编排层 |
 | 管线调用日志 | 管线侧一次模型/类模型调用（文本生成、向量化、检索重排、外部解析） | `public.agent_pipeline_call_log` | `biz.PipelineCallObserver` 观察面（四个能力目录） |
@@ -86,6 +86,15 @@ session_id（会话）
   但以目标工具名与本次 `call_tool` 的调用 ID 补一条 `status=error` 行（参数
   与拒绝原因入摘要，`duration_ms` 记 0、落库为 NULL）——工具未进入执行面，
   调用尝试与拒绝依据仍在审计面可见。未知名字不落行（索引无真实目标工具）。
+- 任务重派端点（`POST {base}/tasks/{id}/redispatch`）在模型工具面之外，
+  成功重派后补一条 `status=success` 的工具调用行：`tool_call_id` 以新任务
+  id 派生为 `redispatch:<新任务 id>`（模型没有为本端点生成调用 ID，派生
+  值保持租户内唯一）、`tool_name` 记 `start_task_run`（重派与对话内重派
+  是同一委派语义）、`session_id` 记原任务的父会话（重派作用于父会话的
+  对话面）、参数摘要记血缘 `{"redispatch_of":"<原任务 id>"}`（与对话内
+  `start_task_run` 的同名参数对账）、结果摘要记 `<新任务 id>/<初始状态>`
+  。`trace_id` 取写入 ctx（重派请求自身链路）。写入走同一旁路纪律（挂点
+  缺失不写、失败不反噬响应）；重派被拒（404 同形）不落行。
 - `tool_call_id` 取框架执行 ctx；恢复路径代执行时取确认 ID（同源）。缺失
   调用 ID 无法构造合法行，记警告并跳过。`session_id` 在 live 路径取框架
   Invocation，恢复路径由确认捕获器补入；`trace_id` 取 ctx 的 SpanContext，

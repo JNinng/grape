@@ -262,7 +262,13 @@ update/delete`；平台行写面另设 `sys:model:platform:create/update/delete`
    [data/README.md](internal/data/README.md#租户管理与删除孤儿判定)。
    设施面并列例外（同属绕过路径清单）：内嵌 OSS 数据面 `oss_object` 无
    RLS、`/s3/` 挂载面经 SigV4 签名自证身份（池直连读写，不经事务门面），
-   边界口径见上文「三层约束」的内嵌 OSS 段。
+   边界口径见上文「三层约束」的内嵌 OSS 段；子 agent taskrun 的两处无
+   身份读（仓储 `LoadRuns` 启动期全量加载与 `ListPendingReturnsAll` 重启
+   补投扫描，表 `agent.agent_task_run` / `agent.agent_task_return`）经 ops
+   槽直连——框架以 Background ctx 调存储、无租户身份可注入，属设施维护
+   读例外：只读不分租户、无越权写面，归属仍由仓储层按行内 `user_id`
+   强制（身份来自记录本身，不来自调用方），带身份的读写照常走
+   `IdentityTx` 并显式携带认证租户 + 归属过滤。
 9. **明文密钥的存储口径**：模型 api_key 落自描述密文
    （`<基础名@版本>:<nonce>:<密文+tag>`，业务键 `module_key_encrypt`）：
    密钥材料只来自装配期登记表固化的只读注册表，不随密文传播；加密按该组

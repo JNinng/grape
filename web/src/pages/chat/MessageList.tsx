@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom'
 import { ChevronDownIcon, SparklesIcon } from 'lucide-react'
 import {
   groupChatRuns,
+  isTaskRunMessage,
   type AssistantEntry,
   type ChatItem,
   type MessageItem,
@@ -94,6 +95,26 @@ function MessageTurn({
           {item.content !== '' && <CopyTextButton text={item.content} label="复制提问" />}
         </div>
       )}
+    </article>
+  )
+}
+
+// TaskRunNotice 是子 agent 任务结果回送（role=user 且 name=taskrun）的
+// 提示块：居左的虚线弱化卡片，与用户提问气泡（品牌色、右对齐）明显区分，
+// 只呈现回送的文本内容——按 React 文本节点渲染，不走 innerHTML。完整任
+// 务卡片与任务列表归后续迭代。
+function TaskRunNotice({ item }: { item: MessageItem }) {
+  return (
+    <article
+      data-role={item.role}
+      data-taskrun-notice="true"
+      data-message-id={item.id}
+      className="scroll-mt-6 flex flex-col items-start"
+    >
+      <span className="mb-1 px-1 text-xs text-muted-foreground">任务结果</span>
+      <p className="max-w-[85%] rounded-2xl rounded-bl-sm border border-dashed bg-muted px-4 py-2.5 text-sm leading-relaxed wrap-break-word whitespace-pre-wrap text-muted-foreground">
+        {item.content}
+      </p>
     </article>
   )
 }
@@ -556,14 +577,15 @@ function ToolCallEntry({ item }: { item: ToolCallItem }) {
   )
 }
 
-// MessageList 按到达顺序渲染对话项：用户/系统消息独立成组；一次运行的
-// 全部助手侧成员（思考、工具调用、正文）合并为一个助手运行段，共用段首
-// 「助手」标签。一轮运行内消息按模式交替：只有尾部连续的助手正文是最终
-// 回答，中间正文与思考、工具调用一律收进聚合框，主轴只留聚合框与最终回
-// 答；running 修饰最后一个助手运行段为存活段，聚合框运行中保持收起、摘
-// 要行单行推进显示最新推送信息（见 AssistantRun）。运行中且无任何流式项
-// 时补一行载入提示——模型在等首个 token 或内部处理阶段，界面仍需表达
-// 「正在思考」。空列表给出占位文案。
+// MessageList 按到达顺序渲染对话项：用户/系统消息独立成组（role=user 且
+// name=taskrun 的任务结果回送渲染为 TaskRunNotice 提示块，不走用户气泡）；
+// 一次运行的全部助手侧成员（思考、工具调用、正文）合并为一个助手运行段，
+// 共用段首「助手」标签。一轮运行内消息按模式交替：只有尾部连续的助手正
+// 文是最终回答，中间正文与思考、工具调用一律收进聚合框，主轴只留聚合框
+// 与最终回答；running 修饰最后一个助手运行段为存活段，聚合框运行中保持
+// 收起、摘要行单行推进显示最新推送信息（见 AssistantRun）。运行中且无任
+// 何流式项时补一行载入提示——模型在等首个 token 或内部处理阶段，界面仍
+// 需表达「正在思考」。空列表给出占位文案。
 export function MessageList({
   items,
   running = false,
@@ -604,6 +626,9 @@ export function MessageList({
       )}
       {groupChatRuns(items).map((run, index) => {
         if (run.kind === 'item') {
+          if (isTaskRunMessage(run.item)) {
+            return <TaskRunNotice key={run.item.id} item={run.item} />
+          }
           return (
             <MessageTurn
               key={run.item.id}

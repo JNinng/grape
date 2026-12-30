@@ -24,7 +24,9 @@ func (noopPolicy) Consult(context.Context, ack.ToolCall) (ack.Verdict, error) {
 }
 
 // toolTiers 是工具分级静态表：echo 与只读业务工具放行，
-// 写工具需人工确认。未列入表中的工具走 ack 默认层级 TierAllow。
+// 写工具需人工确认；子 agent 任务六件里发起与取消改变外部执行状态
+// （派生子运行 / 终止在途任务）须确认，观察与等待只读放行（wait 阻塞
+// 至终态，不产生副作用）。未列入表中的工具走 ack 默认层级 TierAllow。
 // 分级当前静态声明，未做 conf 化配置。
 func toolTiers() map[string]ack.Tier {
 	return map[string]ack.Tier{
@@ -32,6 +34,12 @@ func toolTiers() map[string]ack.Tier {
 		tools.GetCurrentUserToolName:   ack.TierAllow,
 		tools.FindUsersByNameToolName:  ack.TierAllow,
 		tools.UpdateMyNicknameToolName: ack.TierConfirm,
+		taskRunToolStart:               ack.TierConfirm,
+		taskRunToolCancel:              ack.TierConfirm,
+		taskRunToolList:                ack.TierAllow,
+		taskRunToolGet:                 ack.TierAllow,
+		taskRunToolTranscript:          ack.TierAllow,
+		taskRunToolWait:                ack.TierAllow,
 	}
 }
 

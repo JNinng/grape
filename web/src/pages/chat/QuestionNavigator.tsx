@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import type { ChatItem } from '../../agui/events'
+import { isQuestionMessage, type ChatItem } from '../../agui/events'
 import {
   Popover,
   PopoverAnchor,
@@ -17,16 +17,18 @@ export interface QuestionNode {
   fork?: { index: number; count: number }
 }
 
-// userQuestionsOf 按流内顺序提取用户提问节点：只取用户消息，空正文不造
-// 节点（历史脏数据不生成不可读的跳转目标）。forkOf 由调用方按树投影
-// 提供分叉位次（存量无树会话不传，节点不带 fork）。
+// userQuestionsOf 按流内顺序提取用户提问节点：只取提问消息（isQuestionMessage
+// 口径——任务结果回送虽为 user 角色，但不是提问、没有主线 Q 节点，计入会
+// 使后续提问位次后移），空正文不造节点（历史脏数据不生成不可读的跳转目
+// 标）。forkOf 由调用方按树投影提供分叉位次（存量无树会话不传，节点不带
+// fork）。
 export function userQuestionsOf(
   items: ChatItem[],
   forkOf?: (messageId: string) => { index: number; count: number } | undefined,
 ): QuestionNode[] {
   const questions: QuestionNode[] = []
   for (const item of items) {
-    if (item.kind === 'message' && item.role === 'user' && item.content !== '') {
+    if (item.kind === 'message' && isQuestionMessage(item) && item.content !== '') {
       questions.push({ id: item.id, text: item.content, fork: forkOf?.(item.id) })
     }
   }

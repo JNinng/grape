@@ -26,11 +26,32 @@ export interface MessageItem {
   kind: 'message'
   id: string
   role: 'user' | 'assistant' | 'system' | 'developer'
+  // name 是消息作者名（服务端契约 Message.Name ∈ {"user", "taskrun"}）：
+  // 'user' 为用户主动发送的提问；'taskrun' 为子 agent 任务结果回送，渲染
+  // 为任务结果提示框而非用户气泡。存量消息为框架 userKey 或缺省，照旧
+  // 渲染。来源同消息本体：实时流取 TEXT_MESSAGE_START.name，历史快照取
+  // 快照消息的 name。
+  name?: string
   content: string
   startedAt?: number
   // streaming 标记流式文本仍在增量中（START 之后、END 之前）：渲染端据此
   // 给出输出中的载入提示。快照折叠的历史消息与用户消息一律不带该标记。
   streaming?: boolean
+}
+
+// isTaskRunMessage 收窄任务结果回送消息：role=user 且作者名为 taskrun。
+// 服务端契约 Message.Name ∈ {"user", "taskrun"}；存量消息 name 为框架
+// userKey 或缺省，不会命中。
+export function isTaskRunMessage(item: MessageItem): boolean {
+  return item.role === 'user' && item.name === 'taskrun'
+}
+
+// isQuestionMessage 判定消息是否为用户提问（可与主线提问节点按消息序一
+// 一对位）：任务结果回送虽同为 user 角色消息，但它不是提问、没有对话树
+// Q 节点，凡按消息序对位主线提问节点的逻辑（导航、序号、重编辑）一律
+// 排除；纯渲染列表不受此判定约束。
+export function isQuestionMessage(item: MessageItem): boolean {
+  return item.role === 'user' && !isTaskRunMessage(item)
 }
 
 // ReasoningItem 是模型思考内容（协议 role=reasoning 的消息）：实时流由
@@ -228,6 +249,9 @@ export function applyChatEvent(state: ChatState, event: Event): ChatState {
         return state
       }
       const item: MessageItem = { kind: 'message', id: event.messageId, role, content: '', streaming: true }
+      if (event.name !== undefined) {
+        item.name = event.name
+      }
       return { ...state, items: [...state.items, item] }
     }
     case 'TEXT_MESSAGE_CONTENT': {
@@ -409,7 +433,8 @@ function startedAtOf(index: Record<string, { timestamp?: number } | undefined> |
 }
 
 // messagesToItems 把 /agui/history 快照回放的消息列表折叠为渲染项：
-// user/assistant 文本直映；reasoning 消息折叠为思考项（空内容不造空块）；
+// user/assistant 文本直映（作者名 name 一并带到消息项，缺省不设该字段）；
+// reasoning 消息折叠为思考项（空内容不造空块）；
 // assistant.toolCalls 展开为工具项；tool 消息按 toolCallId 合并进既有工具
 // 项的结果，孤儿结果单独成项（与流式 reducer 的 TOOL_CALL_RESULT 语义
 // 一致）。source 非空时按 messageId / toolCallId 回填起始时间，缺失即不
@@ -423,13 +448,17 @@ export function messagesToItems(messages: Message[], source?: SnapshotSourceMeta
   }
   for (const message of messages) {
     if (message.role === 'user') {
-      items.push({
+      const item: MessageItem = {
         kind: 'message',
         id: message.id,
         role: 'user',
         content: contentToText(message.content),
         startedAt: startedAtOf(source?.messages, message.id),
-      })
+      }
+      if (message.name !== undefined) {
+        item.name = message.name
+      }
+      items.push(item)
       continue
     }
     if (message.role === 'reasoning') {

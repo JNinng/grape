@@ -6,11 +6,14 @@ import {
   groupChatRuns,
   groupChatUnits,
   initialChatState,
+  isQuestionMessage,
+  isTaskRunMessage,
   isToolConfirmationPayload,
   messagesToItems,
   settleChatState,
   type ChatItem,
   type ChatState,
+  type MessageItem,
   type ToolConfirmationPayload,
 } from './events'
 
@@ -19,6 +22,7 @@ function textEvent(partial: {
   messageId: string
   delta?: string
   role?: 'user' | 'assistant'
+  name?: string
 }): Event {
   return { ...partial, role: partial.role } as unknown as Event
 }
@@ -43,6 +47,30 @@ describe('applyChatEvent text message accumulation', () => {
     state = applyChatEvent(state, textEvent({ type: 'TEXT_MESSAGE_START', messageId: 'm-1' }))
 
     expect(state.items).toHaveLength(1)
+  })
+
+  it('carries_the_author_name_from_text_message_start_to_the_message_item', () => {
+    let state = initialChatState()
+    state = applyChatEvent(
+      state,
+      textEvent({ type: 'TEXT_MESSAGE_START', messageId: 'm-1', role: 'user', name: 'taskrun' }),
+    )
+    state = applyChatEvent(state, textEvent({ type: 'TEXT_MESSAGE_CONTENT', messageId: 'm-1', delta: 'done' }))
+    state = applyChatEvent(state, textEvent({ type: 'TEXT_MESSAGE_END', messageId: 'm-1' }))
+
+    expect(state.items).toEqual([
+      { kind: 'message', id: 'm-1', role: 'user', name: 'taskrun', content: 'done', streaming: false },
+    ])
+  })
+
+  it('omits_the_name_field_when_text_message_start_has_no_name', () => {
+    let state = initialChatState()
+    state = applyChatEvent(state, textEvent({ type: 'TEXT_MESSAGE_START', messageId: 'm-1' }))
+    state = applyChatEvent(state, textEvent({ type: 'TEXT_MESSAGE_END', messageId: 'm-1' }))
+
+    expect(state.items).toEqual([
+      { kind: 'message', id: 'm-1', role: 'assistant', content: '', streaming: false },
+    ])
   })
 })
 
@@ -415,6 +443,22 @@ describe('messagesToItems history snapshot mapping', () => {
     ])
   })
 
+  it('carries_the_taskrun_name_to_the_user_item_from_the_snapshot', () => {
+    const items = messagesToItems([
+      { id: 'u-1', role: 'user', name: 'taskrun', content: '[taskrun] Background task t-1 finished: completed.' },
+    ] as never[])
+
+    expect(items).toEqual([
+      {
+        kind: 'message',
+        id: 'u-1',
+        role: 'user',
+        name: 'taskrun',
+        content: '[taskrun] Background task t-1 finished: completed.',
+      },
+    ])
+  })
+
   it('drops_reasoning_messages_without_content', () => {
     const items = messagesToItems([{ id: 'r-1', role: 'reasoning', content: '' }] as never[])
 
@@ -427,5 +471,31 @@ describe('messagesToItems history snapshot mapping', () => {
     expect(items).toEqual([
       { kind: 'tool', toolCallId: 'call-9', name: '', argsText: '', result: 'orphan', done: true },
     ])
+  })
+})
+
+describe('isQuestionMessage question narrowing', () => {
+  it('accepts_a_user_message_without_a_name_as_a_question', () => {
+    const item: MessageItem = { kind: 'message', id: 'u-1', role: 'user', content: '问' }
+    expect(isQuestionMessage(item)).toBe(true)
+    expect(isTaskRunMessage(item)).toBe(false)
+  })
+
+  it('accepts_a_user_message_with_the_explicit_user_name_as_a_question', () => {
+    const item: MessageItem = { kind: 'message', id: 'u-1', role: 'user', name: 'user', content: '问' }
+    expect(isQuestionMessage(item)).toBe(true)
+    expect(isTaskRunMessage(item)).toBe(false)
+  })
+
+  it('rejects_a_user_message_with_the_taskrun_name_as_a_question', () => {
+    const item: MessageItem = { kind: 'message', id: 't-1', role: 'user', name: 'taskrun', content: '[taskrun] done' }
+    expect(isQuestionMessage(item)).toBe(false)
+    expect(isTaskRunMessage(item)).toBe(true)
+  })
+
+  it('rejects_an_assistant_message_as_a_question', () => {
+    const item: MessageItem = { kind: 'message', id: 'a-1', role: 'assistant', content: '答' }
+    expect(isQuestionMessage(item)).toBe(false)
+    expect(isTaskRunMessage(item)).toBe(false)
   })
 })

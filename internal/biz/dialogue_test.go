@@ -635,3 +635,135 @@ func TestDialogueUsecase_mainline_leaf_exposes_kind(t *testing.T) {
 		t.Fatalf("orphan tree err = %v, want ErrDialogueNodeNotFound", err)
 	}
 }
+
+// failingDialogueRepo 在替身上注入 ListThread 失败，供仓储错误透传断言。
+type failingDialogueRepo struct {
+	fakeDialogueRepo
+	listErr error
+}
+
+func (f *failingDialogueRepo) ListThread(_ context.Context, _ Identity, _ string) ([]*DialogueNode, error) {
+	return nil, f.listErr
+}
+
+func TestDialogueMainlineFilterKeys_empty_tree_returns_empty_set(t *testing.T) {
+	keys, err := DialogueMainlineFilterKeys("grape-agent", nil)
+	if err != nil || len(keys) != 0 {
+		t.Fatalf("keys = %v err = %v, want empty set <nil>", keys, err)
+	}
+}
+
+func TestDialogueMainlineFilterKeys_single_root_question(t *testing.T) {
+	keys, err := DialogueMainlineFilterKeys("grape-agent", []*DialogueNode{q("t", "n1", "", 1, true)})
+	if err != nil {
+		t.Fatalf("filter keys: %v", err)
+	}
+	if len(keys) != 1 || !keys["grape-agent/n1"] {
+		t.Fatalf("keys = %v, want only grape-agent/n1", keys)
+	}
+}
+
+func TestDialogueMainlineFilterKeys_collects_all_mainline_questions(t *testing.T) {
+	// 多轮链 n1 → a1 → n2 → a2 → n3：每个提问一个 key，途经 A 行的链段
+	// 与 DialogueFilterKey 同形。
+	nodes := []*DialogueNode{
+		q("t", "n1", "", 1, true),
+		a("t", "a1", "n1", "r1"),
+		q("t", "n2", "a1", 1, true),
+		a("t", "a2", "n2", "r2"),
+		q("t", "n3", "a2", 1, true),
+	}
+	keys, err := DialogueMainlineFilterKeys("grape-agent", nodes)
+	if err != nil {
+		t.Fatalf("filter keys: %v", err)
+	}
+	want := []string{
+		"grape-agent/n1",
+		"grape-agent/n1/a1/n2",
+		"grape-agent/n1/a1/n2/a2/n3",
+	}
+	if len(keys) != len(want) {
+		t.Fatalf("keys = %v, want %d entries", keys, len(want))
+	}
+	for _, k := range want {
+		if !keys[k] {
+			t.Fatalf("keys = %v, want %s present", keys, k)
+		}
+	}
+}
+
+func TestDialogueMainlineFilterKeys_ignores_off_mainline_questions(t *testing.T) {
+	// 被切出主线的轮次不产生 key：可见性只沿主线判定。
+	nodes := []*DialogueNode{
+		q("t", "n1", "", 1, true),
+		a("t", "a1", "n1", "r0"),
+		q("t", "n2", "a1", 1, false),
+		q("t", "n2x", "a1", 2, true),
+	}
+	keys, err := DialogueMainlineFilterKeys("grape-agent", nodes)
+	if err != nil {
+		t.Fatalf("filter keys: %v", err)
+	}
+	if len(keys) != 2 || !keys["grape-agent/n1"] || !keys["grape-agent/n1/a1/n2x"] {
+		t.Fatalf("keys = %v, want mainline questions only", keys)
+	}
+}
+
+func TestDialogueMainlineFilterKeys_orphan_tree_yields_empty_set(t *testing.T) {
+	// 父链不达根的孤儿树主线为空：无主线提问即空集（分支维度关闭）。
+	nodes := []*DialogueNode{q("t", "n1", "ghost", 1, true)}
+	keys, err := DialogueMainlineFilterKeys("grape-agent", nodes)
+	if err != nil || len(keys) != 0 {
+		t.Fatalf("keys = %v err = %v, want empty set <nil>", keys, err)
+	}
+}
+
+func TestDialogueUsecase_mainline_filter_keys_empty_thread_returns_empty_set(t *testing.T) {
+	uc := NewDialogueUsecase(&fakeDialogueRepo{})
+	keys, err := uc.MainlineFilterKeys(context.Background(), Identity{TenantID: "t-1", UserID: 7}, "grape-agent", "t")
+	if err != nil || len(keys) != 0 {
+		t.Fatalf("keys = %v err = %v, want empty set <nil>", keys, err)
+	}
+}
+
+func TestDialogueUsecase_mainline_filter_keys_validates_arguments(t *testing.T) {
+	uc := NewDialogueUsecase(&fakeDialogueRepo{})
+	auth := Identity{TenantID: "t-1", UserID: 7}
+	if _, err := uc.MainlineFilterKeys(context.Background(), auth, "", "t"); err != ErrDialogueInvalidArgument {
+		t.Fatalf("empty app err = %v, want ErrDialogueInvalidArgument", err)
+	}
+	if _, err := uc.MainlineFilterKeys(context.Background(), auth, "grape-agent", ""); err != ErrDialogueInvalidArgument {
+		t.Fatalf("empty thread err = %v, want ErrDialogueInvalidArgument", err)
+	}
+}
+
+func TestDialogueUsecase_mainline_filter_keys_leaf_matches_mainline_filter_key(t *testing.T) {
+	// 叶提问的 key 与既有 MainlineFilterKey 逐字节一致（复用同一构造出口）。
+	uc := NewDialogueUsecase(&fakeDialogueRepo{nodes: []*DialogueNode{
+		q("t", "n1", "", 1, true),
+		a("t", "a1", "n1", "r0"),
+		q("t", "n2", "a1", 1, true),
+	}})
+	auth := Identity{TenantID: "t-1", UserID: 7}
+	ctx := context.Background()
+	leaf, err := uc.MainlineFilterKey(ctx, auth, "grape-agent", "t")
+	if err != nil {
+		t.Fatalf("mainline filter key: %v", err)
+	}
+	keys, err := uc.MainlineFilterKeys(ctx, auth, "grape-agent", "t")
+	if err != nil {
+		t.Fatalf("mainline filter keys: %v", err)
+	}
+	if len(keys) != 2 || !keys[leaf] {
+		t.Fatalf("keys = %v, want leaf key %s among them", keys, leaf)
+	}
+}
+
+func TestDialogueUsecase_mainline_filter_keys_propagates_repo_error(t *testing.T) {
+	listErr := errors.New("list thread failed")
+	uc := NewDialogueUsecase(&failingDialogueRepo{listErr: listErr})
+	_, err := uc.MainlineFilterKeys(context.Background(), Identity{TenantID: "t-1", UserID: 7}, "grape-agent", "t")
+	if err != listErr {
+		t.Fatalf("err = %v, want repo error propagated", err)
+	}
+}
